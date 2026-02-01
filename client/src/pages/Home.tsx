@@ -247,11 +247,6 @@ export default function Home() {
 
   const isLoading = legacyLoading || planLoading;
 
-  const weeklyGoalMinutes = 60;
-  const weeklyTotalSeconds = (progress?.weeklyMeditationTime || 0) + (progress?.weeklyScriptureTime || 0);
-  const weeklyTotalMinutes = weeklyTotalSeconds / 60;
-  const weeklyProgressPercent = Math.min((weeklyTotalMinutes / weeklyGoalMinutes) * 100, 100);
-
   const hasReadingPlan = todayPlan?.plan && todayPlan.chapters.length > 0;
   const dayNumber = todayPlan?.dayNumber || 0;
   const planTitle = todayPlan?.plan?.title || "Community Reading";
@@ -477,24 +472,25 @@ export default function Home() {
             <h3 className="font-display font-bold text-foreground">Time Dedicated to God</h3>
           </div>
           
+          {/* Scripture Progress - Chapters based */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Weekly Goal</span>
-              <span className="text-foreground font-medium">{formatTime(weeklyTotalSeconds)} / 1h</span>
+              <span className="text-muted-foreground">Today's Chapters</span>
+              <span className="text-foreground font-medium">{progress?.todayBooksCount || 0} / 5 completed</span>
             </div>
-            <Progress value={weeklyProgressPercent} className="h-3" />
+            <Progress value={Math.min(((progress?.todayBooksCount || 0) / 5) * 100, 100)} className="h-3" />
           </div>
 
           <div className="grid grid-cols-2 gap-4 pt-2">
             <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-              <Sparkles className="w-6 h-6 text-primary mx-auto mb-1" />
-              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
-              <p className="text-xs text-muted-foreground">Meditation Today</p>
+              <BookOpen className="w-6 h-6 text-primary mx-auto mb-1" />
+              <p className="text-lg font-bold text-foreground">{progress?.todayBooksCount || 0}/5</p>
+              <p className="text-xs text-muted-foreground">Chapters Today</p>
             </div>
             <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-              <BookOpen className="w-6 h-6 text-primary mx-auto mb-1" />
-              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayScriptureTime || 0)}</p>
-              <p className="text-xs text-muted-foreground">Scripture Today</p>
+              <Sparkles className="w-6 h-6 text-primary mx-auto mb-1" />
+              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
+              <p className="text-xs text-muted-foreground">Amplification Tools</p>
             </div>
           </div>
         </CardContent>

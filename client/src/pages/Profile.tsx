@@ -46,11 +46,11 @@ export default function Profile() {
     }
   };
 
-  const weeklyGoalMinutes = 60;
-  const weeklyMeditationMinutes = (progress?.weeklyMeditationTime || 0) / 60;
-  const weeklyScriptureMinutes = (progress?.weeklyScriptureTime || 0) / 60;
-  const weeklyTotalMinutes = weeklyMeditationMinutes + weeklyScriptureMinutes;
-  const weeklyProgress = Math.min((weeklyTotalMinutes / weeklyGoalMinutes) * 100, 100);
+  // Chapters completed (5 per day goal)
+  const todayChapters = progress?.todayBooksCount || 0;
+  const weeklyChapters = progress?.weeklyBooksCount || 0;
+  const monthlyChapters = progress?.monthlyBooksCount || 0;
+  const yearlyChapters = progress?.yearlyBooksCount || 0;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -161,30 +161,43 @@ export default function Profile() {
             </div>
           ) : (
             <>
+              {/* Today's chapters progress bar */}
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{t('profile.scriptureGoal')}</span>
+                  <span className="text-muted-foreground">
+                    {viewPeriod === 'day' ? "Today's Chapters" : 
+                     viewPeriod === 'week' ? "This Week's Chapters" :
+                     viewPeriod === 'month' ? "This Month's Chapters" : "This Year's Chapters"}
+                  </span>
                   <span className="text-foreground font-medium">
-                    {formatTime(
-                      viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
-                      viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) :
-                      viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) :
-                      (progress?.yearlyScriptureTime || 0)
-                    )} / {viewPeriod === 'day' ? '15m' : viewPeriod === 'week' ? '30m' : viewPeriod === 'month' ? '2h' : '24h'}
+                    {viewPeriod === 'day' ? `${todayChapters} / 5 completed` :
+                     viewPeriod === 'week' ? `${weeklyChapters} / 35 completed` :
+                     viewPeriod === 'month' ? `${monthlyChapters} chapters` :
+                     `${yearlyChapters} chapters`}
                   </span>
                 </div>
                 <Progress 
                   value={Math.min((
-                    (viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) / 900 :
-                    viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) / 1800 :
-                    viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) / 7200 :
-                    (progress?.yearlyScriptureTime || 0) / 86400)
-                  ) * 100, 100)} 
+                    viewPeriod === 'day' ? (todayChapters / 5) * 100 :
+                    viewPeriod === 'week' ? (weeklyChapters / 35) * 100 :
+                    viewPeriod === 'month' ? Math.min((monthlyChapters / 150) * 100, 100) :
+                    Math.min((yearlyChapters / 1800) * 100, 100)
+                  ), 100)} 
                   className="h-3" 
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
+                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
+                  <BookOpen className="w-8 h-8 text-primary mx-auto mb-2" />
+                  <p className="text-2xl font-bold text-foreground">
+                    {viewPeriod === 'day' ? `${todayChapters}/5` :
+                     viewPeriod === 'week' ? `${weeklyChapters}/35` :
+                     viewPeriod === 'month' ? monthlyChapters :
+                     yearlyChapters}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{t('profile.books')}</p>
+                </div>
                 <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
                   <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-2xl font-bold text-foreground">
@@ -197,15 +210,21 @@ export default function Profile() {
                   </p>
                   <p className="text-sm text-muted-foreground">{t('profile.minutes')}</p>
                 </div>
+              </div>
+
+              {/* Amplification Tools (Meditation) */}
+              <div className="pt-4 border-t border-border">
+                <p className="text-sm font-medium text-muted-foreground mb-3">{t('profile.meditationTools')}</p>
                 <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <BookOpen className="w-8 h-8 text-primary mx-auto mb-2" />
                   <p className="text-2xl font-bold text-foreground">
-                    {viewPeriod === 'day' ? (progress?.todayBooksCount || 0) :
-                     viewPeriod === 'week' ? (progress?.weeklyBooksCount || 0) :
-                     viewPeriod === 'month' ? (progress?.monthlyBooksCount || 0) :
-                     (progress?.yearlyBooksCount || 0)}
+                    {formatTime(
+                      viewPeriod === 'day' ? (progress?.todayMeditationTime || 0) :
+                      viewPeriod === 'week' ? (progress?.weeklyMeditationTime || 0) :
+                      viewPeriod === 'month' ? (progress?.monthlyMeditationTime || 0) :
+                      (progress?.yearlyMeditationTime || 0)
+                    )}
                   </p>
-                  <p className="text-sm text-muted-foreground">{t('profile.books')}</p>
+                  <p className="text-sm text-muted-foreground">{t('profile.meditationToolsDesc')}</p>
                 </div>
               </div>
             </>
