@@ -164,11 +164,14 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
 - **Admin Interface**: Reading Plan tab to manage plans and chapter videos
 
-### Three Reading Modes (Home Page)
-The app provides three distinct ways to access scripture:
-1. **Today's Reading with Everyone** - Community reading plan with auto-play video chapters and read-along text
-2. **5 Chapter Library** - Browse all Bible books with audio/video content at `/library`
-3. **1 Chapter Library** - Text-only scripture reading at `/reading-library` (no YouTube links)
+### Three Reading Modes (Navigation Order)
+The app provides three distinct ways to access scripture (accessible via navigation):
+1. **Today's Reading** - Community reading plan with auto-play video chapters and read-along text (`/`)
+2. **Audio Bible** - Browse all Bible books with audio/video content at `/library`
+3. **Digital Bible** - Text-only scripture reading at `/reading-library` with static book/chapter data
+4. **Meditations** - Pre-written meditation scripts from admin panel at `/meditations`
+
+Note: Bible API integration (api.scripture.api.bible) is prepared in `server/bible-api.ts` but currently disabled pending a valid API key. The Digital Bible page uses static chapter counts and fetches chapter text content from local `scriptureChapters` table.
 
 ### Read-Along Feature
 - **Collapsible Text Panel**: Users can expand/collapse scripture text while video plays

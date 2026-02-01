@@ -5,28 +5,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
-import { useTranslation } from "react-i18next";
 import type { ScriptureChapter } from "@shared/schema";
-
-interface BibleBook {
-  id: string;
-  abbreviation: string;
-  name: string;
-  nameLong: string;
-}
-
-interface BibleChapter {
-  id: string;
-  number: string;
-  reference: string;
-}
-
-interface ChapterContent {
-  id: string;
-  content: string;
-  reference: string;
-  copyright: string;
-}
 
 const BIBLE_BOOKS = {
   "Old Testament": [
@@ -101,32 +80,17 @@ const BIBLE_BOOKS = {
   ],
 };
 
-function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string; chapter: number; chapterId?: string; onBack: () => void }) {
-  const { i18n } = useTranslation();
-  const language = i18n.language || 'en';
-  
-  const { data: bibleChapter, isLoading: bibleLoading } = useQuery<ChapterContent>({
-    queryKey: ['/api/bible/chapters', chapterId, language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/chapters/${chapterId}?language=${language}`);
-      if (!res.ok) throw new Error("Failed to fetch chapter from Bible API");
-      return res.json();
-    },
-    enabled: !!chapterId,
-  });
-
-  const { data: localChapter, isLoading: localLoading } = useQuery<ScriptureChapter | null>({
+function ChapterReadingView({ book, chapter, onBack }: { book: string; chapter: number; onBack: () => void }) {
+  const { data: localChapter, isLoading } = useQuery<ScriptureChapter | null>({
     queryKey: ['/api/scripture-chapters', book, chapter],
     queryFn: async () => {
       const res = await fetch(`/api/scripture-chapters/${encodeURIComponent(book)}/${chapter}`);
       if (!res.ok) return null;
       return res.json();
     },
-    enabled: !chapterId,
   });
 
-  const isLoading = bibleLoading || localLoading;
-  const content = bibleChapter?.content || localChapter?.textContent;
+  const content = localChapter?.textContent;
 
   return (
     <div className="max-w-3xl mx-auto space-y-6">
@@ -143,7 +107,7 @@ function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string
       <Card className="bg-card border-border">
         <CardContent className="p-6">
           <h1 className="text-2xl font-display font-bold text-foreground mb-6">
-            {bibleChapter?.reference || `${book} ${chapter}`}
+            {`${book} ${chapter}`}
           </h1>
           
           {isLoading ? (
@@ -157,11 +121,6 @@ function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string
                 style={{ lineHeight: '1.8' }}
                 dangerouslySetInnerHTML={{ __html: content }}
               />
-              {bibleChapter?.copyright && (
-                <p className="text-xs text-muted-foreground mt-6 pt-4 border-t border-border">
-                  {bibleChapter.copyright}
-                </p>
-              )}
             </div>
           ) : (
             <div className="text-center py-12 text-muted-foreground">
@@ -176,25 +135,12 @@ function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string
   );
 }
 
-function BookView({ book, bookId, onBack, onSelectChapter }: { 
+function BookView({ book, totalChapters, onBack, onSelectChapter }: { 
   book: string; 
-  bookId?: string;
+  totalChapters: number;
   onBack: () => void;
-  onSelectChapter: (chapter: number, chapterId: string) => void;
+  onSelectChapter: (chapter: number) => void;
 }) {
-  const { i18n } = useTranslation();
-  const language = i18n.language || 'en';
-
-  const { data: chapters, isLoading } = useQuery<BibleChapter[]>({
-    queryKey: ['/api/bible/books', bookId, 'chapters', language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/books/${bookId}/chapters?language=${language}`);
-      if (!res.ok) throw new Error("Failed to fetch chapters");
-      return res.json();
-    },
-    enabled: !!bookId,
-  });
-
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <Button
@@ -208,58 +154,34 @@ function BookView({ book, bookId, onBack, onSelectChapter }: {
       </Button>
 
       <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
-      <p className="text-muted-foreground">{chapters?.length || 0} chapters</p>
+      <p className="text-muted-foreground">{totalChapters} chapters</p>
 
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
-          {chapters?.map((chapter) => (
-            <Button
-              key={chapter.id}
-              variant="outline"
-              size="lg"
-              onClick={() => onSelectChapter(parseInt(chapter.number), chapter.id)}
-              data-testid={`button-chapter-${chapter.number}`}
-            >
-              {chapter.number}
-            </Button>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
+        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
+          <Button
+            key={chapter}
+            variant="outline"
+            size="lg"
+            onClick={() => onSelectChapter(chapter)}
+            data-testid={`button-chapter-${chapter}`}
+          >
+            {chapter}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }
 
 type Testament = "Old Testament" | "New Testament";
 
-const OLD_TESTAMENT_BOOKS = [
-  "GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA",
-  "1KI", "2KI", "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO",
-  "ECC", "SNG", "ISA", "JER", "LAM", "EZK", "DAN", "HOS", "JOL", "AMO",
-  "OBA", "JON", "MIC", "NAM", "HAB", "ZEP", "HAG", "ZEC", "MAL"
-];
-
 export default function ReadingLibrary() {
-  const { i18n, t } = useTranslation();
-  const language = i18n.language || 'en';
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedBook, setSelectedBook] = useState<{ name: string; bookId?: string } | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<{ chapter: number; chapterId: string } | null>(null);
+  const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
 
-  const { data: bibleBooks, isLoading: booksLoading } = useQuery<BibleBook[]>({
-    queryKey: ['/api/bible/books', language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/books?language=${language}`);
-      if (!res.ok) throw new Error("Failed to fetch Bible books");
-      return res.json();
-    },
-  });
-
-  const filterBooks = (books: { name: string; bookId?: string }[]) => {
+  const filterBooks = (books: { name: string; chapters: number }[]) => {
     if (!searchQuery) return books;
     return books.filter((book) =>
       book.name.toLowerCase().includes(searchQuery.toLowerCase())
@@ -270,8 +192,7 @@ export default function ReadingLibrary() {
     return (
       <ChapterReadingView
         book={selectedBook.name}
-        chapter={selectedChapter.chapter}
-        chapterId={selectedChapter.chapterId}
+        chapter={selectedChapter}
         onBack={() => setSelectedChapter(null)}
       />
     );
@@ -281,28 +202,14 @@ export default function ReadingLibrary() {
     return (
       <BookView
         book={selectedBook.name}
-        bookId={selectedBook.bookId}
+        totalChapters={selectedBook.chapters}
         onBack={() => setSelectedBook(null)}
-        onSelectChapter={(chapter, chapterId) => setSelectedChapter({ chapter, chapterId })}
+        onSelectChapter={(chapter) => setSelectedChapter(chapter)}
       />
     );
   }
 
-  const getBooksByTestament = () => {
-    if (bibleBooks && bibleBooks.length > 0) {
-      const filteredApiBooks = bibleBooks.filter(book => {
-        const isOT = OLD_TESTAMENT_BOOKS.includes(book.id);
-        return activeTestament === "Old Testament" ? isOT : !isOT;
-      });
-      return filteredApiBooks.map(book => ({
-        name: book.name,
-        bookId: book.id
-      }));
-    }
-    return BIBLE_BOOKS[activeTestament].map(b => ({ name: b.name, bookId: undefined }));
-  };
-
-  const activeBooks = getBooksByTestament();
+  const activeBooks = BIBLE_BOOKS[activeTestament];
   const filteredBooks = filterBooks(activeBooks);
 
   return (
@@ -371,6 +278,7 @@ export default function ReadingLibrary() {
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-foreground truncate">{book.name}</p>
+                    <p className="text-xs text-muted-foreground">{book.chapters} chapters</p>
                   </div>
                 </CardContent>
               </Card>
