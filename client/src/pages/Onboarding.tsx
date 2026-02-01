@@ -82,7 +82,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     htmlFor="lang-en" 
                     className="flex flex-col items-center justify-center rounded-xl border-2 border-muted bg-muted/50 p-4 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-colors"
                   >
-                    <span className="text-2xl mb-1">🇺🇸</span>
+                    <span className="text-xl font-bold text-primary mb-1">EN</span>
                     <span className="text-sm font-medium">English</span>
                   </Label>
                 </div>
@@ -92,7 +92,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     htmlFor="lang-es" 
                     className="flex flex-col items-center justify-center rounded-xl border-2 border-muted bg-muted/50 p-4 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-colors"
                   >
-                    <span className="text-2xl mb-1">🇪🇸</span>
+                    <span className="text-xl font-bold text-primary mb-1">ES</span>
                     <span className="text-sm font-medium">Español</span>
                   </Label>
                 </div>
@@ -102,7 +102,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     htmlFor="lang-it" 
                     className="flex flex-col items-center justify-center rounded-xl border-2 border-muted bg-muted/50 p-4 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-colors"
                   >
-                    <span className="text-2xl mb-1">🇮🇹</span>
+                    <span className="text-xl font-bold text-primary mb-1">IT</span>
                     <span className="text-sm font-medium">Italiano</span>
                   </Label>
                 </div>
@@ -121,7 +121,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     htmlFor="gender-male" 
                     className="flex flex-col items-center justify-center rounded-xl border-2 border-muted bg-muted/50 p-4 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-colors"
                   >
-                    <span className="text-2xl mb-1">👨</span>
+                    <User className="w-8 h-8 text-primary mb-1" />
                     <span className="text-sm font-medium">{t('onboarding.male')}</span>
                   </Label>
                 </div>
@@ -131,7 +131,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                     htmlFor="gender-female" 
                     className="flex flex-col items-center justify-center rounded-xl border-2 border-muted bg-muted/50 p-4 hover:bg-muted peer-data-[state=checked]:border-primary peer-data-[state=checked]:bg-primary/10 cursor-pointer transition-colors"
                   >
-                    <span className="text-2xl mb-1">👩</span>
+                    <User className="w-8 h-8 text-primary mb-1" />
                     <span className="text-sm font-medium">{t('onboarding.female')}</span>
                   </Label>
                 </div>
