@@ -5,37 +5,90 @@
 @tailwind utilities;
 
 :root {
-  /* Spiritual/Calm Palette - Warm Earth Tones & Gold */
-  --background: 35 30% 98%;      /* Soft cream/parchment */
-  --foreground: 25 10% 20%;      /* Dark earthy brown text */
+  /* The Upper Room - Deep Navy & Gold Palette */
+  --background: 220 35% 12%;         /* Deep navy blue */
+  --foreground: 40 30% 90%;          /* Cream/off-white text */
   
-  --primary: 35 40% 50%;         /* Muted Gold/Bronze */
-  --primary-foreground: 35 30% 98%;
+  --primary: 38 50% 55%;             /* Warm amber gold */
+  --primary-foreground: 220 35% 10%;
   
-  --secondary: 25 20% 92%;       /* Very light beige */
-  --secondary-foreground: 25 10% 25%;
+  --secondary: 220 25% 18%;          /* Slightly lighter navy */
+  --secondary-foreground: 40 25% 85%;
   
-  --muted: 25 15% 90%;
-  --muted-foreground: 25 5% 45%;
+  --muted: 220 20% 22%;
+  --muted-foreground: 220 10% 55%;
   
-  --accent: 35 60% 60%;          /* Brighter Gold for highlights */
-  --accent-foreground: 25 10% 15%;
+  --accent: 38 60% 65%;              /* Brighter Gold for highlights */
+  --accent-foreground: 220 35% 10%;
   
-  --destructive: 0 40% 50%;      /* Muted terra-cotta red */
-  --destructive-foreground: 25 10% 98%;
+  --destructive: 0 50% 50%;
+  --destructive-foreground: 40 30% 95%;
 
-  --border: 35 15% 85%;
-  --input: 35 15% 85%;
-  --ring: 35 40% 50%;
+  --border: 220 20% 25%;
+  --input: 220 20% 25%;
+  --ring: 38 50% 55%;
 
-  --card: 0 0% 100%;
-  --card-foreground: 25 10% 20%;
+  --card: 220 30% 15%;
+  --card-foreground: 40 30% 90%;
+  --card-border: 220 20% 25%;
+
+  --popover: 220 30% 15%;
+  --popover-foreground: 40 30% 90%;
+  --popover-border: 220 20% 25%;
+
+  --sidebar: 220 35% 10%;
+  --sidebar-foreground: 40 25% 85%;
+  --sidebar-border: 220 20% 20%;
+  --sidebar-primary: 38 50% 55%;
+  --sidebar-primary-foreground: 220 35% 10%;
+  --sidebar-accent: 220 25% 20%;
+  --sidebar-accent-foreground: 40 25% 90%;
+  --sidebar-ring: 38 50% 55%;
 
   --radius: 0.75rem;
 
   --font-serif: 'Cormorant Garamond', serif;
   --font-display: 'Cinzel Decorative', cursive;
   --font-sans: 'Lato', sans-serif;
+
+  --button-outline: rgba(255,255,255, .10);
+  --badge-outline: rgba(255,255,255, .05);
+  --opaque-button-border-intensity: 8;
+  --elevate-1: rgba(255,255,255, .04);
+  --elevate-2: rgba(255,255,255, .09);
+}
+
+.dark {
+  /* Same as root for this dark-themed app */
+  --background: 220 35% 12%;
+  --foreground: 40 30% 90%;
+  --primary: 38 50% 55%;
+  --primary-foreground: 220 35% 10%;
+  --secondary: 220 25% 18%;
+  --secondary-foreground: 40 25% 85%;
+  --muted: 220 20% 22%;
+  --muted-foreground: 220 10% 55%;
+  --accent: 38 60% 65%;
+  --accent-foreground: 220 35% 10%;
+  --destructive: 0 50% 50%;
+  --destructive-foreground: 40 30% 95%;
+  --border: 220 20% 25%;
+  --input: 220 20% 25%;
+  --ring: 38 50% 55%;
+  --card: 220 30% 15%;
+  --card-foreground: 40 30% 90%;
+  --card-border: 220 20% 25%;
+  --popover: 220 30% 15%;
+  --popover-foreground: 40 30% 90%;
+  --popover-border: 220 20% 25%;
+  --sidebar: 220 35% 10%;
+  --sidebar-foreground: 40 25% 85%;
+  --sidebar-border: 220 20% 20%;
+  --sidebar-primary: 38 50% 55%;
+  --sidebar-primary-foreground: 220 35% 10%;
+  --sidebar-accent: 220 25% 20%;
+  --sidebar-accent-foreground: 40 25% 90%;
+  --sidebar-ring: 38 50% 55%;
 }
 
 @layer base {
@@ -45,21 +98,41 @@
   body {
     @apply bg-background text-foreground antialiased;
     font-family: var(--font-sans);
-    background-image: 
-      radial-gradient(at 0% 0%, hsla(35, 40%, 90%, 0.3) 0px, transparent 50%),
-      radial-gradient(at 100% 100%, hsla(35, 40%, 90%, 0.3) 0px, transparent 50%);
-    background-attachment: fixed;
   }
   
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-serif);
-    @apply font-semibold tracking-tight text-primary;
+    @apply font-semibold tracking-tight text-foreground;
   }
 
   h1 {
     font-family: var(--font-display);
     @apply font-bold;
   }
+}
+
+/* Starry background effect */
+.starry-bg {
+  background: linear-gradient(to bottom, hsl(220 35% 8%), hsl(220 35% 14%));
+  position: relative;
+}
+
+.starry-bg::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-image: 
+    radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.3), transparent),
+    radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 90px 40px, rgba(255,255,255,0.4), transparent),
+    radial-gradient(2px 2px at 130px 80px, rgba(255,255,255,0.2), transparent),
+    radial-gradient(1px 1px at 160px 120px, rgba(255,255,255,0.3), transparent),
+    radial-gradient(1.5px 1.5px at 200px 60px, rgba(255,255,255,0.25), transparent),
+    radial-gradient(1px 1px at 250px 150px, rgba(255,255,255,0.35), transparent),
+    radial-gradient(2px 2px at 300px 100px, rgba(255,255,255,0.2), transparent);
+  background-repeat: repeat;
+  background-size: 350px 200px;
+  pointer-events: none;
 }
 
 /* Custom Scrollbar */
@@ -71,7 +144,7 @@
   @apply bg-secondary/30;
 }
 ::-webkit-scrollbar-thumb {
-  @apply bg-primary/20 rounded-full hover:bg-primary/40 transition-colors;
+  @apply bg-primary/30 rounded-full hover:bg-primary/50 transition-colors;
 }
 
 /* Premium Card Hover Effect */
@@ -93,4 +166,22 @@
 
 .animate-float {
   animation: float 6s ease-in-out infinite;
+}
+
+@keyframes fade-in-up {
+  0% { opacity: 0; transform: translateY(20px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+.animate-fade-in-up {
+  animation: fade-in-up 0.8s ease-out forwards;
+}
+
+.animate-fade-in {
+  animation: fade-in-up 0.6s ease-out forwards;
+}
+
+/* Glow effect for buttons */
+.glow-gold {
+  box-shadow: 0 0 20px rgba(200, 160, 80, 0.3), 0 0 40px rgba(200, 160, 80, 0.1);
 }
