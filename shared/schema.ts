@@ -84,6 +84,8 @@ export const adminMeditations = pgTable("admin_meditations", {
   script: text("script").notNull(),
   audioUrl: text("audio_url"),
   category: text("category"),
+  gender: text("gender").default("neutral"), // male, female, neutral
+  language: text("language").default("en"), // en, es, it
   isPublished: boolean("is_published").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
@@ -130,11 +132,11 @@ export const userSettings = pgTable("user_settings", {
   bibleVersionId: text("bible_version_id"), // User's preferred Bible version ID
   gender: text("gender").default("male"), // 'male', 'female', or null for not set
   onboardingComplete: boolean("onboarding_complete").default(false),
-  notificationsEnabled: boolean("notifications_enabled").default(false),
+  notificationsEnabled: boolean("notifications_enabled").default(true), // ON by default
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
   meditationReminderEnabled: boolean("meditation_reminder_enabled").default(true),
-  scriptureReminderTime: text("scripture_reminder_time").default("07:00"),
-  meditationReminderTime: text("meditation_reminder_time").default("20:00"),
+  scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
+  meditationReminderTime: text("meditation_reminder_time").default("20:33"), // 8:33 PM
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -145,6 +147,8 @@ export const meditationScripts = pgTable("meditation_scripts", {
   title: text("title").notNull(),
   script: text("script").notNull(),
   category: text("category"),
+  gender: text("gender").default("neutral"), // male, female, neutral
+  language: text("language").default("en"), // en, es, it
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });

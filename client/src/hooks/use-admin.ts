@@ -28,7 +28,7 @@ export function useAdminMeditations() {
 
 export function useCreateAdminMeditation() {
   return useMutation({
-    mutationFn: async (data: { title: string; description?: string; script: string; category?: string; isPublished?: boolean }) => {
+    mutationFn: async (data: { title: string; description?: string; script: string; category?: string; gender?: string; language?: string; isPublished?: boolean }) => {
       const response = await apiRequest("POST", "/api/admin/meditations", data);
       return response.json();
     },

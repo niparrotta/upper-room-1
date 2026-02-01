@@ -233,6 +233,8 @@ function MeditationsTab() {
     description: "",
     script: "",
     category: "",
+    gender: "neutral",
+    language: "en",
     isPublished: false,
   });
 
@@ -241,7 +243,7 @@ function MeditationsTab() {
       await createMeditation.mutateAsync(formData);
       toast({ title: "Meditation created successfully!" });
       setIsCreateOpen(false);
-      setFormData({ title: "", description: "", script: "", category: "", isPublished: false });
+      setFormData({ title: "", description: "", script: "", category: "", gender: "neutral", language: "en", isPublished: false });
     } catch {
       toast({ title: "Failed to create meditation", variant: "destructive" });
     }
@@ -325,6 +327,34 @@ function MeditationsTab() {
                   </SelectContent>
                 </Select>
               </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="gender">Gender (for personalization)</Label>
+                  <Select value={formData.gender} onValueChange={(v) => setFormData({ ...formData, gender: v })}>
+                    <SelectTrigger data-testid="select-meditation-gender">
+                      <SelectValue placeholder="Select gender" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="neutral">Neutral (All)</SelectItem>
+                      <SelectItem value="male">Male</SelectItem>
+                      <SelectItem value="female">Female</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="language">Language</Label>
+                  <Select value={formData.language} onValueChange={(v) => setFormData({ ...formData, language: v })}>
+                    <SelectTrigger data-testid="select-meditation-language">
+                      <SelectValue placeholder="Select language" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="en">English</SelectItem>
+                      <SelectItem value="es">Español</SelectItem>
+                      <SelectItem value="it">Italiano</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
               <div>
                 <Label htmlFor="script">Meditation Script</Label>
                 <Textarea
@@ -366,13 +396,21 @@ function MeditationsTab() {
             <CardContent className="p-4">
               <div className="flex items-start justify-between gap-4">
                 <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2 mb-1">
+                  <div className="flex items-center gap-2 mb-1 flex-wrap">
                     <h3 className="font-medium text-foreground">{meditation.title}</h3>
                     <Badge variant={meditation.isPublished ? "default" : "secondary"}>
                       {meditation.isPublished ? "Published" : "Draft"}
                     </Badge>
                     {meditation.category && (
                       <Badge variant="outline">{meditation.category}</Badge>
+                    )}
+                    {meditation.gender && meditation.gender !== "neutral" && (
+                      <Badge variant="outline" className="capitalize">{meditation.gender}</Badge>
+                    )}
+                    {meditation.language && (
+                      <Badge variant="outline">
+                        {meditation.language === "en" ? "EN" : meditation.language === "es" ? "ES" : "IT"}
+                      </Badge>
                     )}
                   </div>
                   <p className="text-sm text-muted-foreground line-clamp-2">{meditation.description || meditation.script.slice(0, 100)}...</p>
