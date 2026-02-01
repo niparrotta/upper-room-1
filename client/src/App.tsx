@@ -9,6 +9,7 @@ import Home from "@/pages/Home";
 import Meditations from "@/pages/Meditations";
 import Profile from "@/pages/Profile";
 import Library from "@/pages/Library";
+import Admin from "@/pages/Admin";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -66,6 +67,9 @@ function Router() {
       </Route>
       <Route path="/profile">
         <ProtectedRoute component={Profile} />
+      </Route>
+      <Route path="/admin">
+        <ProtectedRoute component={Admin} />
       </Route>
       
       {/* Fallbacks */}

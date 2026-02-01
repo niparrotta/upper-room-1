@@ -38,13 +38,31 @@ Key backend patterns:
 - SSE (Server-Sent Events) support for streaming AI responses
 
 ### Data Models
-- **Users & Sessions**: Managed by Replit Auth integration
+- **Users & Sessions**: Managed by Replit Auth integration (with isAdmin flag and phoneNumber)
 - **Profiles**: Extended user data (subscription status, voice preferences)
 - **Daily Readings**: Bible content with audio/video URLs and chapter lists
 - **Generated Meditations**: AI-created content with optional audio
 - **Community Messages**: Simple chat/discussion system
 - **Courses**: Locked/purchaseable spiritual courses
 - **Conversations/Messages**: Chat history for AI conversations
+- **Meditation Progress**: Tracks time spent on meditations per user
+- **Scripture Progress**: Tracks time spent on scripture reading per user
+- **Admin Meditations**: Admin-uploaded meditation scripts for the library
+- **Videos**: Admin-managed video content (YouTube or hosted)
+- **Admin Messages**: Messages from admin to users
+
+### Admin Features
+The app includes a full admin panel accessible at `/admin` for users with `isAdmin = true`:
+- **User Management**: View all users, their contact info, toggle admin status, send messages
+- **Meditation Management**: Create, edit, publish/unpublish, delete meditation scripts
+- **Video Management**: Add YouTube or hosted videos, manage publishing status
+- **User Messaging**: Send direct messages to users from the admin panel
+
+### Progress Tracking
+Users can track their spiritual journey with:
+- **Time Dedicated to God**: Shows total, weekly, and daily time spent in meditation and scripture
+- **Progress Bars**: Visual progress toward weekly goals
+- **Automatic Logging**: Time is logged when playing meditations or scripture chapters
 
 ### Authentication Flow
 Authentication is handled through Replit's OpenID Connect provider:

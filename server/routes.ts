@@ -145,6 +145,207 @@ export async function registerRoutes(
     res.json(courses);
   });
 
+  // Progress Tracking
+  app.post(api.progress.log.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      const data = api.progress.log.input.parse(req.body);
+      
+      if (data.type === 'meditation') {
+        await storage.logMeditationProgress(userId, data.durationSeconds, data.meditationId);
+      } else if (data.type === 'scripture') {
+        await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds);
+      }
+      
+      res.status(201).json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.get(api.progress.get.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    const progress = await storage.getUserProgress(userId);
+    res.json(progress);
+  });
+
+  // User Routes
+  app.get(api.users.me.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    const userData = await storage.getUser(userId);
+    if (!userData) return res.status(404).json({ message: "User not found" });
+    res.json(userData);
+  });
+
+  app.patch(api.users.update.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      const data = api.users.update.input.parse(req.body);
+      const updated = await storage.updateUser(userId, data);
+      res.json(updated);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  // Admin middleware helper
+  const requireAdmin = async (req: any, res: any, next: any) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    
+    const userData = await storage.getUser(userId);
+    if (!userData?.isAdmin) return res.status(403).json({ message: "Forbidden - Admin access required" });
+    
+    next();
+  };
+
+  // Admin User Routes
+  app.get(api.admin.users.list.path, requireAdmin, async (req, res) => {
+    const users = await storage.getAllUsers();
+    res.json(users);
+  });
+
+  app.get('/api/admin/users/:id', requireAdmin, async (req, res) => {
+    const user = await storage.getUser(req.params.id);
+    if (!user) return res.status(404).json({ message: "User not found" });
+    res.json(user);
+  });
+
+  app.patch('/api/admin/users/:id', requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.users.update.input.parse(req.body);
+      const updated = await storage.updateUser(req.params.id, data);
+      res.json(updated);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  // Admin Meditations Routes
+  app.get(api.admin.meditations.list.path, requireAdmin, async (req, res) => {
+    const meditations = await storage.getAdminMeditations();
+    res.json(meditations);
+  });
+
+  app.post(api.admin.meditations.create.path, requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.meditations.create.input.parse(req.body);
+      const meditation = await storage.createAdminMeditation(data);
+      res.status(201).json(meditation);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.patch('/api/admin/meditations/:id', requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.meditations.update.input.parse(req.body);
+      const meditation = await storage.updateAdminMeditation(Number(req.params.id), data);
+      res.json(meditation);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.delete('/api/admin/meditations/:id', requireAdmin, async (req, res) => {
+    await storage.deleteAdminMeditation(Number(req.params.id));
+    res.json({ success: true });
+  });
+
+  // Admin Videos Routes
+  app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
+    const videos = await storage.getVideos();
+    res.json(videos);
+  });
+
+  app.post(api.admin.videos.create.path, requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.videos.create.input.parse(req.body);
+      const video = await storage.createVideo(data);
+      res.status(201).json(video);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.patch('/api/admin/videos/:id', requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.videos.update.input.parse(req.body);
+      const video = await storage.updateVideo(Number(req.params.id), data);
+      res.json(video);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.delete('/api/admin/videos/:id', requireAdmin, async (req, res) => {
+    await storage.deleteVideo(Number(req.params.id));
+    res.json({ success: true });
+  });
+
+  // Admin Messages Routes
+  app.post(api.admin.messages.send.path, requireAdmin, async (req, res) => {
+    const user = req.user as any;
+    const adminId = user.claims.sub;
+
+    try {
+      const data = api.admin.messages.send.input.parse(req.body);
+      const message = await storage.sendAdminMessage(adminId, data.toUserId, data.subject, data.content);
+      res.status(201).json(message);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  // Public Library Routes (published content)
+  app.get(api.publicMeditations.list.path, async (req, res) => {
+    const meditations = await storage.getPublishedMeditations();
+    res.json(meditations);
+  });
+
+  app.get(api.publicVideos.list.path, async (req, res) => {
+    const videos = await storage.getPublishedVideos();
+    res.json(videos);
+  });
+
+  // User Inbox Routes
+  app.get(api.userMessages.list.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    const messages = await storage.getUserMessages(userId);
+    res.json(messages);
+  });
+
+  app.patch('/api/messages/:id/read', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    
+    await storage.markMessageRead(Number(req.params.id));
+    res.json({ success: true });
+  });
+
   // Seed Data
   await seedDatabase();
 

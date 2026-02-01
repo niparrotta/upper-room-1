@@ -1,10 +1,12 @@
 import { db } from "./db";
 import { 
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
+  meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
-  type CreateMeditationRequest
+  type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
+  type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User
 } from "@shared/schema";
-import { eq, desc } from "drizzle-orm";
+import { eq, desc, sql, and, gte } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -29,6 +31,35 @@ export interface IStorage {
   // Courses
   getCourses(): Promise<Course[]>;
   createCourse(course: typeof courses.$inferInsert): Promise<Course>;
+
+  // Progress Tracking
+  logMeditationProgress(userId: string, durationSeconds: number, meditationId?: number): Promise<MeditationProgress>;
+  logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress>;
+  getUserProgress(userId: string): Promise<UserProgress>;
+
+  // Users (Admin)
+  getAllUsers(): Promise<User[]>;
+  getUser(userId: string): Promise<User | undefined>;
+  updateUser(userId: string, data: Partial<User>): Promise<User>;
+
+  // Admin Meditations
+  getAdminMeditations(): Promise<AdminMeditation[]>;
+  getPublishedMeditations(): Promise<AdminMeditation[]>;
+  createAdminMeditation(data: typeof adminMeditations.$inferInsert): Promise<AdminMeditation>;
+  updateAdminMeditation(id: number, data: Partial<AdminMeditation>): Promise<AdminMeditation>;
+  deleteAdminMeditation(id: number): Promise<void>;
+
+  // Videos
+  getVideos(): Promise<Video[]>;
+  getPublishedVideos(): Promise<Video[]>;
+  createVideo(data: typeof videos.$inferInsert): Promise<Video>;
+  updateVideo(id: number, data: Partial<Video>): Promise<Video>;
+  deleteVideo(id: number): Promise<void>;
+
+  // Admin Messages
+  sendAdminMessage(fromAdminId: string, toUserId: string, subject: string, content: string): Promise<AdminMessage>;
+  getUserMessages(userId: string): Promise<AdminMessage[]>;
+  markMessageRead(messageId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -96,6 +127,153 @@ export class DatabaseStorage implements IStorage {
   async createCourse(course: typeof courses.$inferInsert): Promise<Course> {
     const [newCourse] = await db.insert(courses).values(course).returning();
     return newCourse;
+  }
+
+  // Progress Tracking
+  async logMeditationProgress(userId: string, durationSeconds: number, meditationId?: number): Promise<MeditationProgress> {
+    const [progress] = await db.insert(meditationProgress).values({
+      userId,
+      durationSeconds,
+      meditationId: meditationId || null
+    }).returning();
+    return progress;
+  }
+
+  async logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress> {
+    const [progress] = await db.insert(scriptureProgress).values({
+      userId,
+      chapter,
+      durationSeconds
+    }).returning();
+    return progress;
+  }
+
+  async getUserProgress(userId: string): Promise<UserProgress> {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfWeek = new Date(startOfToday);
+    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+
+    const [medTotal] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(meditationProgress).where(eq(meditationProgress.userId, userId));
+
+    const [scrTotal] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+
+    const [medToday] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(meditationProgress).where(
+      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfToday))
+    );
+
+    const [scrToday] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfToday))
+    );
+
+    const [medWeek] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(meditationProgress).where(
+      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfWeek))
+    );
+
+    const [scrWeek] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
+    );
+
+    return {
+      totalMeditationTime: Number(medTotal?.total) || 0,
+      totalScriptureTime: Number(scrTotal?.total) || 0,
+      todayMeditationTime: Number(medToday?.total) || 0,
+      todayScriptureTime: Number(scrToday?.total) || 0,
+      weeklyMeditationTime: Number(medWeek?.total) || 0,
+      weeklyScriptureTime: Number(scrWeek?.total) || 0,
+    };
+  }
+
+  // Users (Admin)
+  async getAllUsers(): Promise<User[]> {
+    return await db.select().from(users).orderBy(desc(users.createdAt));
+  }
+
+  async getUser(userId: string): Promise<User | undefined> {
+    const [user] = await db.select().from(users).where(eq(users.id, userId));
+    return user;
+  }
+
+  async updateUser(userId: string, data: Partial<User>): Promise<User> {
+    const [updated] = await db.update(users).set({ ...data, updatedAt: new Date() }).where(eq(users.id, userId)).returning();
+    return updated;
+  }
+
+  // Admin Meditations
+  async getAdminMeditations(): Promise<AdminMeditation[]> {
+    return await db.select().from(adminMeditations).orderBy(desc(adminMeditations.createdAt));
+  }
+
+  async getPublishedMeditations(): Promise<AdminMeditation[]> {
+    return await db.select().from(adminMeditations).where(eq(adminMeditations.isPublished, true)).orderBy(desc(adminMeditations.createdAt));
+  }
+
+  async createAdminMeditation(data: typeof adminMeditations.$inferInsert): Promise<AdminMeditation> {
+    const [meditation] = await db.insert(adminMeditations).values(data).returning();
+    return meditation;
+  }
+
+  async updateAdminMeditation(id: number, data: Partial<AdminMeditation>): Promise<AdminMeditation> {
+    const [updated] = await db.update(adminMeditations).set({ ...data, updatedAt: new Date() }).where(eq(adminMeditations.id, id)).returning();
+    return updated;
+  }
+
+  async deleteAdminMeditation(id: number): Promise<void> {
+    await db.delete(adminMeditations).where(eq(adminMeditations.id, id));
+  }
+
+  // Videos
+  async getVideos(): Promise<Video[]> {
+    return await db.select().from(videos).orderBy(desc(videos.createdAt));
+  }
+
+  async getPublishedVideos(): Promise<Video[]> {
+    return await db.select().from(videos).where(eq(videos.isPublished, true)).orderBy(desc(videos.createdAt));
+  }
+
+  async createVideo(data: typeof videos.$inferInsert): Promise<Video> {
+    const [video] = await db.insert(videos).values(data).returning();
+    return video;
+  }
+
+  async updateVideo(id: number, data: Partial<Video>): Promise<Video> {
+    const [updated] = await db.update(videos).set(data).where(eq(videos.id, id)).returning();
+    return updated;
+  }
+
+  async deleteVideo(id: number): Promise<void> {
+    await db.delete(videos).where(eq(videos.id, id));
+  }
+
+  // Admin Messages
+  async sendAdminMessage(fromAdminId: string, toUserId: string, subject: string, content: string): Promise<AdminMessage> {
+    const [message] = await db.insert(adminMessages).values({
+      fromAdminId,
+      toUserId,
+      subject,
+      content
+    }).returning();
+    return message;
+  }
+
+  async getUserMessages(userId: string): Promise<AdminMessage[]> {
+    return await db.select().from(adminMessages).where(eq(adminMessages.toUserId, userId)).orderBy(desc(adminMessages.createdAt));
+  }
+
+  async markMessageRead(messageId: number): Promise<void> {
+    await db.update(adminMessages).set({ isRead: true }).where(eq(adminMessages.id, messageId));
   }
 }
 

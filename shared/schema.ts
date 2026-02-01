@@ -52,8 +52,62 @@ export const generatedMeditations = pgTable("generated_meditations", {
 export const communityMessages = pgTable("community_messages", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
-  username: text("username").notNull(), // Cache username for display
+  username: text("username").notNull(),
   content: text("content").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Progress Tracking - Meditation Time
+export const meditationProgress = pgTable("meditation_progress", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  meditationId: integer("meditation_id"),
+  durationSeconds: integer("duration_seconds").notNull(),
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+// Progress Tracking - Scripture Time
+export const scriptureProgress = pgTable("scripture_progress", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  chapter: text("chapter").notNull(),
+  durationSeconds: integer("duration_seconds").notNull(),
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+// Admin-uploaded Meditation Scripts
+export const adminMeditations = pgTable("admin_meditations", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  script: text("script").notNull(),
+  audioUrl: text("audio_url"),
+  category: text("category"),
+  isPublished: boolean("is_published").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Videos (Admin managed)
+export const videos = pgTable("videos", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  description: text("description"),
+  url: text("url").notNull(),
+  thumbnailUrl: text("thumbnail_url"),
+  category: text("category"),
+  isPublished: boolean("is_published").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Admin Messages to Users
+export const adminMessages = pgTable("admin_messages", {
+  id: serial("id").primaryKey(),
+  fromAdminId: text("from_admin_id").notNull(),
+  toUserId: text("to_user_id").notNull(),
+  subject: text("subject").notNull(),
+  content: text("content").notNull(),
+  isRead: boolean("is_read").default(false),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -69,6 +123,11 @@ export const insertReadingSchema = createInsertSchema(dailyReadings).omit({ id: 
 export const insertMeditationSchema = createInsertSchema(generatedMeditations).omit({ id: true, createdAt: true });
 export const insertMessageSchema = createInsertSchema(communityMessages).omit({ id: true, createdAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true });
+export const insertMeditationProgressSchema = createInsertSchema(meditationProgress).omit({ id: true, completedAt: true });
+export const insertScriptureProgressSchema = createInsertSchema(scriptureProgress).omit({ id: true, completedAt: true });
+export const insertAdminMeditationSchema = createInsertSchema(adminMeditations).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertVideoSchema = createInsertSchema(videos).omit({ id: true, createdAt: true });
+export const insertAdminMessageSchema = createInsertSchema(adminMessages).omit({ id: true, createdAt: true, isRead: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -76,6 +135,11 @@ export type DailyReading = typeof dailyReadings.$inferSelect;
 export type GeneratedMeditation = typeof generatedMeditations.$inferSelect;
 export type CommunityMessage = typeof communityMessages.$inferSelect;
 export type Course = typeof courses.$inferSelect;
+export type MeditationProgress = typeof meditationProgress.$inferSelect;
+export type ScriptureProgress = typeof scriptureProgress.$inferSelect;
+export type AdminMeditation = typeof adminMeditations.$inferSelect;
+export type Video = typeof videos.$inferSelect;
+export type AdminMessage = typeof adminMessages.$inferSelect;
 
 export type CreateMeditationRequest = {
   topic: string;
@@ -83,4 +147,20 @@ export type CreateMeditationRequest = {
 
 export type CreateMessageRequest = {
   content: string;
+};
+
+export type LogProgressRequest = {
+  type: "meditation" | "scripture";
+  durationSeconds: number;
+  meditationId?: number;
+  chapter?: string;
+};
+
+export type UserProgress = {
+  totalMeditationTime: number;
+  totalScriptureTime: number;
+  todayMeditationTime: number;
+  todayScriptureTime: number;
+  weeklyMeditationTime: number;
+  weeklyScriptureTime: number;
 };

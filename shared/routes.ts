@@ -4,11 +4,17 @@ import {
   insertReadingSchema, 
   insertMeditationSchema, 
   insertMessageSchema,
+  insertAdminMeditationSchema,
+  insertVideoSchema,
   profiles,
   dailyReadings,
   generatedMeditations,
   communityMessages,
-  courses
+  courses,
+  adminMeditations,
+  videos,
+  adminMessages,
+  users
 } from './schema';
 
 export const errorSchemas = {
@@ -119,7 +125,228 @@ export const api = {
         200: z.array(z.custom<typeof courses.$inferSelect>()),
       },
     },
-  }
+  },
+  progress: {
+    log: {
+      method: 'POST' as const,
+      path: '/api/progress',
+      input: z.object({
+        type: z.enum(['meditation', 'scripture']),
+        durationSeconds: z.number().min(1),
+        meditationId: z.number().optional(),
+        chapter: z.string().optional(),
+      }),
+      responses: {
+        201: z.object({ success: z.boolean() }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    get: {
+      method: 'GET' as const,
+      path: '/api/progress',
+      responses: {
+        200: z.object({
+          totalMeditationTime: z.number(),
+          totalScriptureTime: z.number(),
+          todayMeditationTime: z.number(),
+          todayScriptureTime: z.number(),
+          weeklyMeditationTime: z.number(),
+          weeklyScriptureTime: z.number(),
+        }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  users: {
+    me: {
+      method: 'GET' as const,
+      path: '/api/users/me',
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    update: {
+      method: 'PATCH' as const,
+      path: '/api/users/me',
+      input: z.object({
+        phoneNumber: z.string().optional(),
+        email: z.string().email().optional(),
+      }),
+      responses: {
+        200: z.custom<typeof users.$inferSelect>(),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
+  admin: {
+    users: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/users',
+        responses: {
+          200: z.array(z.custom<typeof users.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      get: {
+        method: 'GET' as const,
+        path: '/api/admin/users/:id',
+        responses: {
+          200: z.custom<typeof users.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+          404: errorSchemas.notFound,
+        },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/users/:id',
+        input: z.object({
+          isAdmin: z.boolean().optional(),
+          phoneNumber: z.string().optional(),
+        }),
+        responses: {
+          200: z.custom<typeof users.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+    },
+    meditations: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/meditations',
+        responses: {
+          200: z.array(z.custom<typeof adminMeditations.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/meditations',
+        input: insertAdminMeditationSchema,
+        responses: {
+          201: z.custom<typeof adminMeditations.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/meditations/:id',
+        input: insertAdminMeditationSchema.partial(),
+        responses: {
+          200: z.custom<typeof adminMeditations.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/meditations/:id',
+        responses: {
+          200: z.object({ success: z.boolean() }),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+    },
+    videos: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/videos',
+        responses: {
+          200: z.array(z.custom<typeof videos.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/videos',
+        input: insertVideoSchema,
+        responses: {
+          201: z.custom<typeof videos.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/videos/:id',
+        input: insertVideoSchema.partial(),
+        responses: {
+          200: z.custom<typeof videos.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/videos/:id',
+        responses: {
+          200: z.object({ success: z.boolean() }),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+    },
+    messages: {
+      send: {
+        method: 'POST' as const,
+        path: '/api/admin/messages',
+        input: z.object({
+          toUserId: z.string(),
+          subject: z.string().min(1),
+          content: z.string().min(1),
+        }),
+        responses: {
+          201: z.custom<typeof adminMessages.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+    },
+  },
+  publicMeditations: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/library/meditations',
+      responses: {
+        200: z.array(z.custom<typeof adminMeditations.$inferSelect>()),
+      },
+    },
+  },
+  publicVideos: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/library/videos',
+      responses: {
+        200: z.array(z.custom<typeof videos.$inferSelect>()),
+      },
+    },
+  },
+  userMessages: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/messages/inbox',
+      responses: {
+        200: z.array(z.custom<typeof adminMessages.$inferSelect>()),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    markRead: {
+      method: 'PATCH' as const,
+      path: '/api/messages/:id/read',
+      responses: {
+        200: z.object({ success: z.boolean() }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+  },
 };
 
 export function buildUrl(path: string, params?: Record<string, string | number>): string {

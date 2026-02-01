@@ -1,5 +1,6 @@
 import { useMeditations, useCreateMeditation } from "@/hooks/use-meditations";
-import { Plus, Sparkles, Mic, Loader2, Play } from "lucide-react";
+import { useLogProgress } from "@/hooks/use-progress";
+import { Plus, Sparkles, Mic, Loader2, Play, Square } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -10,14 +11,37 @@ import {
   DialogTrigger,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { useToast } from "@/hooks/use-toast";
 
 export default function Meditations() {
   const { data: meditations, isLoading } = useMeditations();
   const createMutation = useCreateMeditation();
+  const logProgress = useLogProgress();
+  const { toast } = useToast();
   const [isOpen, setIsOpen] = useState(false);
   const [topic, setTopic] = useState("");
+  const [playingId, setPlayingId] = useState<number | null>(null);
+  const startTimeRef = useRef<number>(0);
+
+  const handlePlay = (meditationId: number) => {
+    if (playingId === meditationId) {
+      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      if (elapsed > 5) {
+        logProgress.mutate({
+          type: "meditation",
+          durationSeconds: elapsed,
+          meditationId,
+        });
+        toast({ title: `Logged ${Math.floor(elapsed / 60)}m ${elapsed % 60}s of meditation time` });
+      }
+      setPlayingId(null);
+    } else {
+      setPlayingId(meditationId);
+      startTimeRef.current = Date.now();
+    }
+  };
 
   const handleCreate = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -118,9 +142,23 @@ export default function Meditations() {
                 {meditation.script}
               </p>
 
-              <Button variant="outline" className="w-full border-primary/20 text-primary hover:bg-primary/5 group/btn">
-                <Play className="w-4 h-4 mr-2 fill-current" />
-                Play Meditation
+              <Button 
+                variant={playingId === meditation.id ? "default" : "outline"} 
+                className={playingId === meditation.id ? "w-full" : "w-full border-primary/20 text-primary hover:bg-primary/5 group/btn"}
+                onClick={() => handlePlay(meditation.id)}
+                data-testid={`button-play-meditation-${meditation.id}`}
+              >
+                {playingId === meditation.id ? (
+                  <>
+                    <Square className="w-4 h-4 mr-2 fill-current" />
+                    Stop & Log Time
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4 mr-2 fill-current" />
+                    Play Meditation
+                  </>
+                )}
               </Button>
             </div>
           ))}

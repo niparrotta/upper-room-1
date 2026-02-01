@@ -1,11 +1,22 @@
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useDailyReading } from "@/hooks/use-readings";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ArrowLeft } from "lucide-react";
+import { useProgress, useLogProgress } from "@/hooks/use-progress";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ArrowLeft, Clock, Sparkles, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { format } from "date-fns";
 import { Link } from "wouter";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+
+function formatTime(seconds: number): string {
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0) {
+    return `${hours}h ${minutes}m`;
+  }
+  return `${minutes}m`;
+}
 
 function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
   return (
@@ -27,8 +38,25 @@ function ChapterPlayer({ reading, onBack }: { reading: any; onBack: () => void }
   const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
   const chapters = reading.chapters || [];
   const currentChapter = chapters[currentChapterIndex];
+  const logProgress = useLogProgress();
+  const startTimeRef = useRef<number>(Date.now());
   
   const sampleVideoId = "dQw4w9WgXcQ";
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
+    
+    return () => {
+      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      if (elapsed > 5) {
+        logProgress.mutate({
+          type: "scripture",
+          durationSeconds: elapsed,
+          chapter: currentChapter,
+        });
+      }
+    };
+  }, [currentChapter]);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -114,7 +142,13 @@ function ChapterPlayer({ reading, onBack }: { reading: any; onBack: () => void }
 
 export default function Home() {
   const { data: reading, isLoading, error } = useDailyReading();
+  const { data: progress } = useProgress();
   const [showPlayer, setShowPlayer] = useState(false);
+
+  const weeklyGoalMinutes = 60;
+  const weeklyTotalSeconds = (progress?.weeklyMeditationTime || 0) + (progress?.weeklyScriptureTime || 0);
+  const weeklyTotalMinutes = weeklyTotalSeconds / 60;
+  const weeklyProgressPercent = Math.min((weeklyTotalMinutes / weeklyGoalMinutes) * 100, 100);
 
   if (isLoading) {
     return (
@@ -207,12 +241,36 @@ export default function Home() {
         </Link>
       </div>
 
-      {/* Reading Streak / Progress (placeholder) */}
-      <div className="bg-sidebar-accent/50 rounded-2xl p-6 text-center">
-        <p className="text-sm text-muted-foreground mb-1">Your Progress</p>
-        <p className="text-2xl font-display font-bold text-primary">Day 1</p>
-        <p className="text-xs text-muted-foreground mt-1">Keep going!</p>
-      </div>
+      {/* Time Dedicated to God - Progress Section */}
+      <Card className="bg-card border-border">
+        <CardContent className="p-6 space-y-4">
+          <div className="flex items-center gap-2 mb-2">
+            <Clock className="w-5 h-5 text-primary" />
+            <h3 className="font-display font-bold text-foreground">Time Dedicated to God</h3>
+          </div>
+          
+          <div className="space-y-2">
+            <div className="flex justify-between text-sm">
+              <span className="text-muted-foreground">Weekly Goal</span>
+              <span className="text-foreground font-medium">{formatTime(weeklyTotalSeconds)} / 1h</span>
+            </div>
+            <Progress value={weeklyProgressPercent} className="h-3" />
+          </div>
+
+          <div className="grid grid-cols-2 gap-4 pt-2">
+            <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
+              <Sparkles className="w-6 h-6 text-primary mx-auto mb-1" />
+              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
+              <p className="text-xs text-muted-foreground">Meditation Today</p>
+            </div>
+            <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
+              <BookOpen className="w-6 h-6 text-primary mx-auto mb-1" />
+              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayScriptureTime || 0)}</p>
+              <p className="text-xs text-muted-foreground">Scripture Today</p>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
