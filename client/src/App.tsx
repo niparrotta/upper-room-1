@@ -6,7 +6,6 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Home from "@/pages/Home";
-import Meditations from "@/pages/Meditations";
 import Profile from "@/pages/Profile";
 import Library from "@/pages/Library";
 import Admin from "@/pages/Admin";
@@ -63,7 +62,7 @@ function Router() {
         <ProtectedRoute component={Home} />
       </Route>
       <Route path="/meditations">
-        <ProtectedRoute component={Meditations} />
+        <ProtectedRoute component={VoiceCloning} />
       </Route>
       <Route path="/library">
         <ProtectedRoute component={Library} />
@@ -78,7 +77,7 @@ function Router() {
         <ProtectedRoute component={Settings} />
       </Route>
       <Route path="/voice-cloning">
-        <ProtectedRoute component={VoiceCloning} />
+        <Redirect to="/meditations" />
       </Route>
       
       {/* Fallbacks */}

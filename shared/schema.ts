@@ -216,4 +216,12 @@ export type UserProgress = {
   todayScriptureTime: number;
   weeklyMeditationTime: number;
   weeklyScriptureTime: number;
+  monthlyMeditationTime: number;
+  monthlyScriptureTime: number;
+  yearlyMeditationTime: number;
+  yearlyScriptureTime: number;
+  todayBooksCount: number;
+  weeklyBooksCount: number;
+  monthlyBooksCount: number;
+  yearlyBooksCount: number;
 };

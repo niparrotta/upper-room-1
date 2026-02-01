@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, Sparkles, User, LogOut, Settings, Mic } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Mic } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -12,8 +12,7 @@ export function Navigation() {
 
   const mainLinks = [
     { href: "/", label: t('nav.dailyScripture'), icon: BookOpen },
-    { href: "/meditations", label: t('nav.meditations'), icon: Sparkles },
-    { href: "/voice-cloning", label: t('voiceCloning.title'), icon: Mic },
+    { href: "/meditations", label: t('nav.meditations'), icon: Mic },
   ];
 
   return (

@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrentUser, useUpdateUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
-import { User, Mail, Crown, LogOut, Phone, Clock, BookOpen, Sparkles, Loader2, Check, Settings } from "lucide-react";
+import { User, Mail, LogOut, Phone, Clock, BookOpen, Loader2, Check, Settings } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -12,6 +12,8 @@ import { Progress } from "@/components/ui/progress";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { Link } from "wouter";
+
+type ViewPeriod = 'day' | 'week' | 'month' | 'year';
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -32,6 +34,7 @@ export default function Profile() {
   
   const [phoneNumber, setPhoneNumber] = useState("");
   const [isEditing, setIsEditing] = useState(false);
+  const [viewPeriod, setViewPeriod] = useState<ViewPeriod>('day');
 
   const handleSavePhone = async () => {
     try {
@@ -89,14 +92,6 @@ export default function Profile() {
           </div>
         </CardHeader>
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-3 p-4 bg-sidebar-accent/50 rounded-xl">
-            <Crown className="w-6 h-6 text-primary" />
-            <div>
-              <p className="font-medium text-foreground">{t('profile.freePlan')}</p>
-              <p className="text-sm text-muted-foreground">{t('profile.upgrade')}</p>
-            </div>
-          </div>
-
           {!userData?.phoneNumber && !isEditing && (
             <Button 
               variant="outline" 
@@ -136,12 +131,28 @@ export default function Profile() {
 
       {/* Time with God - Scripture Section */}
       <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <BookOpen className="w-5 h-5 text-primary" />
-            {t('profile.timeWithGod')}
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">{t('profile.timeWithGodDesc')}</p>
+        <CardHeader className="flex flex-row items-start justify-between gap-4">
+          <div>
+            <CardTitle className="text-lg text-foreground flex items-center gap-2">
+              <BookOpen className="w-5 h-5 text-primary" />
+              {t('profile.timeWithGod')}
+            </CardTitle>
+            <p className="text-sm text-muted-foreground mt-1">{t('profile.timeWithGodDesc')}</p>
+          </div>
+          <div className="flex gap-1 flex-wrap">
+            {(['day', 'week', 'month', 'year'] as ViewPeriod[]).map((period) => (
+              <Button
+                key={period}
+                variant={viewPeriod === period ? "default" : "outline"}
+                size="sm"
+                onClick={() => setViewPeriod(period)}
+                className="text-xs px-2 py-1 h-7"
+                data-testid={`button-view-${period}`}
+              >
+                {t(`profile.${period}`)}
+              </Button>
+            ))}
+          </div>
         </CardHeader>
         <CardContent className="space-y-6">
           {progressLoading ? (
@@ -152,63 +163,49 @@ export default function Profile() {
             <>
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{t('profile.weeklyScriptureGoal')}</span>
-                  <span className="text-foreground font-medium">{formatTime(progress?.weeklyScriptureTime || 0)} / 30m</span>
+                  <span className="text-muted-foreground">{t('profile.scriptureGoal')}</span>
+                  <span className="text-foreground font-medium">
+                    {formatTime(
+                      viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
+                      viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) :
+                      viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) :
+                      (progress?.yearlyScriptureTime || 0)
+                    )} / {viewPeriod === 'day' ? '15m' : viewPeriod === 'week' ? '30m' : viewPeriod === 'month' ? '2h' : '24h'}
+                  </span>
                 </div>
-                <Progress value={Math.min(((progress?.weeklyScriptureTime || 0) / 1800) * 100, 100)} className="h-3" />
+                <Progress 
+                  value={Math.min((
+                    (viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) / 900 :
+                    viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) / 1800 :
+                    viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) / 7200 :
+                    (progress?.yearlyScriptureTime || 0) / 86400)
+                  ) * 100, 100)} 
+                  className="h-3" 
+                />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
                   <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{formatTime(progress?.totalScriptureTime || 0)}</p>
-                  <p className="text-sm text-muted-foreground">{t('profile.totalTime')}</p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {formatTime(
+                      viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
+                      viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) :
+                      viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) :
+                      (progress?.yearlyScriptureTime || 0)
+                    )}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{t('profile.minutes')}</p>
                 </div>
                 <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
                   <BookOpen className="w-8 h-8 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{formatTime(progress?.todayScriptureTime || 0)}</p>
-                  <p className="text-sm text-muted-foreground">{t('profile.today')}</p>
-                </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Meditations - Amplification Tools Section */}
-      <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <Sparkles className="w-5 h-5 text-primary" />
-            {t('profile.meditationTools')}
-          </CardTitle>
-          <p className="text-sm text-muted-foreground">{t('profile.meditationToolsDesc')}</p>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          {progressLoading ? (
-            <div className="flex justify-center py-4">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
-          ) : (
-            <>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">{t('profile.weeklyMeditationGoal')}</span>
-                  <span className="text-foreground font-medium">{formatTime(progress?.weeklyMeditationTime || 0)} / 30m</span>
-                </div>
-                <Progress value={Math.min(((progress?.weeklyMeditationTime || 0) / 1800) * 100, 100)} className="h-3" />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{formatTime(progress?.totalMeditationTime || 0)}</p>
-                  <p className="text-sm text-muted-foreground">{t('profile.totalTime')}</p>
-                </div>
-                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <Sparkles className="w-8 h-8 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
-                  <p className="text-sm text-muted-foreground">{t('profile.today')}</p>
+                  <p className="text-2xl font-bold text-foreground">
+                    {viewPeriod === 'day' ? (progress?.todayBooksCount || 0) :
+                     viewPeriod === 'week' ? (progress?.weeklyBooksCount || 0) :
+                     viewPeriod === 'month' ? (progress?.monthlyBooksCount || 0) :
+                     (progress?.yearlyBooksCount || 0)}
+                  </p>
+                  <p className="text-sm text-muted-foreground">{t('profile.books')}</p>
                 </div>
               </div>
             </>

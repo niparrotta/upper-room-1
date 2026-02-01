@@ -174,6 +174,8 @@ export class DatabaseStorage implements IStorage {
     const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
     const startOfWeek = new Date(startOfToday);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+    const startOfYear = new Date(now.getFullYear(), 0, 1);
 
     const [medTotal] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
@@ -207,6 +209,54 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
     );
 
+    const [medMonth] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(meditationProgress).where(
+      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfMonth))
+    );
+
+    const [scrMonth] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfMonth))
+    );
+
+    const [medYear] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(meditationProgress).where(
+      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfYear))
+    );
+
+    const [scrYear] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
+    );
+
+    const todayBooks = await db.select({
+      count: sql<number>`COUNT(DISTINCT chapter)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfToday))
+    );
+
+    const weeklyBooks = await db.select({
+      count: sql<number>`COUNT(DISTINCT chapter)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
+    );
+
+    const monthlyBooks = await db.select({
+      count: sql<number>`COUNT(DISTINCT chapter)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfMonth))
+    );
+
+    const yearlyBooks = await db.select({
+      count: sql<number>`COUNT(DISTINCT chapter)`
+    }).from(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
+    );
+
     return {
       totalMeditationTime: Number(medTotal?.total) || 0,
       totalScriptureTime: Number(scrTotal?.total) || 0,
@@ -214,6 +264,14 @@ export class DatabaseStorage implements IStorage {
       todayScriptureTime: Number(scrToday?.total) || 0,
       weeklyMeditationTime: Number(medWeek?.total) || 0,
       weeklyScriptureTime: Number(scrWeek?.total) || 0,
+      monthlyMeditationTime: Number(medMonth?.total) || 0,
+      monthlyScriptureTime: Number(scrMonth?.total) || 0,
+      yearlyMeditationTime: Number(medYear?.total) || 0,
+      yearlyScriptureTime: Number(scrYear?.total) || 0,
+      todayBooksCount: Number(todayBooks[0]?.count) || 0,
+      weeklyBooksCount: Number(weeklyBooks[0]?.count) || 0,
+      monthlyBooksCount: Number(monthlyBooks[0]?.count) || 0,
+      yearlyBooksCount: Number(yearlyBooks[0]?.count) || 0,
     };
   }
 
