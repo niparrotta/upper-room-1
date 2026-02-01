@@ -156,6 +156,16 @@ export const voiceMeditations = pgTable("voice_meditations", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Scripture Chapters - individual chapters for reading (1 Chapter Library)
+export const scriptureChapters = pgTable("scripture_chapters", {
+  id: serial("id").primaryKey(),
+  bookName: text("book_name").notNull(), // e.g., "Genesis"
+  chapterNumber: integer("chapter_number").notNull(), // e.g., 1, 2, 3
+  title: text("title").notNull(), // Display title e.g., "Genesis 1"
+  textContent: text("text_content").notNull(), // Full scripture text
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // Community Reading Plan - defines which day number the community is on
 export const readingPlan = pgTable("reading_plan", {
   id: serial("id").primaryKey(),
@@ -177,6 +187,7 @@ export const chapterVideos = pgTable("chapter_videos", {
   videoUrl: text("video_url"), // YouTube URL or hosted URL
   thumbnailUrl: text("thumbnail_url"),
   durationSeconds: integer("duration_seconds"),
+  textContent: text("text_content"), // Scripture text for reading along
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -203,6 +214,7 @@ export const insertMeditationScriptSchema = createInsertSchema(meditationScripts
 export const insertVoiceMeditationSchema = createInsertSchema(voiceMeditations).omit({ id: true, createdAt: true });
 export const insertReadingPlanSchema = createInsertSchema(readingPlan).omit({ id: true, createdAt: true });
 export const insertChapterVideoSchema = createInsertSchema(chapterVideos).omit({ id: true, createdAt: true });
+export const insertScriptureChapterSchema = createInsertSchema(scriptureChapters).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -221,6 +233,7 @@ export type MeditationScript = typeof meditationScripts.$inferSelect;
 export type VoiceMeditation = typeof voiceMeditations.$inferSelect;
 export type ReadingPlan = typeof readingPlan.$inferSelect;
 export type ChapterVideo = typeof chapterVideos.$inferSelect;
+export type ScriptureChapter = typeof scriptureChapters.$inferSelect;
 
 export type CreateMeditationRequest = {
   topic: string;

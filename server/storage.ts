@@ -3,11 +3,12 @@ import {
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
   voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
+  scriptureChapters,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
   type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
   type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation,
-  type ReadingPlan, type ChapterVideo
+  type ReadingPlan, type ChapterVideo, type ScriptureChapter
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -95,6 +96,12 @@ export interface IStorage {
   createChapterVideo(data: typeof chapterVideos.$inferInsert): Promise<ChapterVideo>;
   updateChapterVideo(id: number, data: Partial<ChapterVideo>): Promise<ChapterVideo>;
   deleteChapterVideo(id: number): Promise<void>;
+
+  // Scripture Chapters (1 Chapter Library)
+  getScriptureChapter(bookName: string, chapterNumber: number): Promise<ScriptureChapter | undefined>;
+  getAllScriptureChapters(): Promise<ScriptureChapter[]>;
+  createScriptureChapter(data: typeof scriptureChapters.$inferInsert): Promise<ScriptureChapter>;
+  updateScriptureChapter(id: number, data: Partial<ScriptureChapter>): Promise<ScriptureChapter>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -477,6 +484,31 @@ export class DatabaseStorage implements IStorage {
 
   async deleteChapterVideo(id: number): Promise<void> {
     await db.delete(chapterVideos).where(eq(chapterVideos.id, id));
+  }
+
+  // Scripture Chapters (1 Chapter Library)
+  async getScriptureChapter(bookName: string, chapterNumber: number): Promise<ScriptureChapter | undefined> {
+    const [chapter] = await db.select().from(scriptureChapters)
+      .where(and(
+        eq(scriptureChapters.bookName, bookName),
+        eq(scriptureChapters.chapterNumber, chapterNumber)
+      ));
+    return chapter;
+  }
+
+  async getAllScriptureChapters(): Promise<ScriptureChapter[]> {
+    return await db.select().from(scriptureChapters)
+      .orderBy(asc(scriptureChapters.bookName), asc(scriptureChapters.chapterNumber));
+  }
+
+  async createScriptureChapter(data: typeof scriptureChapters.$inferInsert): Promise<ScriptureChapter> {
+    const [chapter] = await db.insert(scriptureChapters).values(data).returning();
+    return chapter;
+  }
+
+  async updateScriptureChapter(id: number, data: Partial<ScriptureChapter>): Promise<ScriptureChapter> {
+    const [updated] = await db.update(scriptureChapters).set(data).where(eq(scriptureChapters.id, id)).returning();
+    return updated;
   }
 }
 

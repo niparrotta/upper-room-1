@@ -8,6 +8,7 @@ import Landing from "@/pages/Landing";
 import Home from "@/pages/Home";
 import Profile from "@/pages/Profile";
 import Library from "@/pages/Library";
+import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import VoiceCloning from "@/pages/VoiceCloning";
@@ -66,6 +67,9 @@ function Router() {
       </Route>
       <Route path="/library">
         <ProtectedRoute component={Library} />
+      </Route>
+      <Route path="/reading-library">
+        <ProtectedRoute component={ReadingLibrary} />
       </Route>
       <Route path="/profile">
         <ProtectedRoute component={Profile} />

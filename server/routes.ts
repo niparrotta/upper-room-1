@@ -812,6 +812,68 @@ export async function registerRoutes(
     }
   });
 
+  // Scripture Chapters (1 Chapter Library - text only)
+  app.get('/api/scripture-chapters/:bookName/:chapterNumber', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    
+    try {
+      const { bookName, chapterNumber } = req.params;
+      const chapter = await storage.getScriptureChapter(
+        decodeURIComponent(bookName), 
+        parseInt(chapterNumber)
+      );
+      res.json(chapter || null);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get scripture chapter" });
+    }
+  });
+
+  app.get('/api/scripture-chapters', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    
+    try {
+      const chapters = await storage.getAllScriptureChapters();
+      res.json(chapters);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get scripture chapters" });
+    }
+  });
+
+  // Create/Update scripture chapter (Admin)
+  app.post('/api/scripture-chapters', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const { bookName, chapterNumber, title, textContent } = req.body;
+      const chapter = await storage.createScriptureChapter({
+        bookName, chapterNumber, title, textContent
+      });
+      res.json(chapter);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to create scripture chapter" });
+    }
+  });
+
+  app.patch('/api/scripture-chapters/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const chapterId = parseInt(req.params.id);
+      const chapter = await storage.updateScriptureChapter(chapterId, req.body);
+      res.json(chapter);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to update scripture chapter" });
+    }
+  });
+
   // Seed Data
   await seedDatabase();
 

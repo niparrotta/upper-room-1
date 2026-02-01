@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -381,7 +381,7 @@ export default function Home() {
 
       {/* Main Options */}
       <div className="space-y-4">
-        {/* Start Today's Chapters */}
+        {/* Today's Reading with Everyone */}
         <button
           onClick={() => {
             if (hasReadingPlan) {
@@ -391,21 +391,21 @@ export default function Home() {
             }
           }}
           className="w-full"
-          data-testid="button-start-todays-chapters"
+          data-testid="button-todays-reading-everyone"
         >
           <Card className="bg-primary text-primary-foreground hover-elevate">
             <CardContent className="p-6 flex items-center gap-4">
               <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                <Play className="w-7 h-7 fill-current" />
+                <Users className="w-7 h-7" />
               </div>
               <div className="flex-1 text-left">
                 <h3 className="text-xl font-display font-bold mb-1">
-                  {hasReadingPlan ? `Start Day ${dayNumber}` : "Start Today's Chapters"}
+                  Today's Reading with Everyone
                 </h3>
                 <p className="text-sm opacity-80">
                   {hasReadingPlan 
-                    ? `${chapters.length} chapters • Auto-play` 
-                    : `Listen to ${readingTitle}`
+                    ? `Day ${dayNumber} • ${chapters.length} chapters together` 
+                    : "Join the community reading"
                   }
                 </p>
               </div>
@@ -414,16 +414,32 @@ export default function Home() {
           </Card>
         </button>
 
-        {/* Browse Library */}
-        <Link href="/library" data-testid="link-browse-library">
+        {/* 5 Chapter Library */}
+        <Link href="/library" data-testid="link-5-chapter-library">
           <Card className="bg-card border-border hover-elevate cursor-pointer">
             <CardContent className="p-6 flex items-center gap-4">
               <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                 <Library className="w-7 h-7 text-primary" />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold text-foreground mb-1">Browse Library</h3>
-                <p className="text-sm text-muted-foreground">Explore past days or any book</p>
+                <h3 className="text-xl font-display font-bold text-foreground mb-1">5 Chapter Library</h3>
+                <p className="text-sm text-muted-foreground">Browse past days or any collection</p>
+              </div>
+              <ChevronRight className="w-6 h-6 text-muted-foreground" />
+            </CardContent>
+          </Card>
+        </Link>
+
+        {/* 1 Chapter Library (Reading) */}
+        <Link href="/reading-library" data-testid="link-1-chapter-library">
+          <Card className="bg-card border-border hover-elevate cursor-pointer">
+            <CardContent className="p-6 flex items-center gap-4">
+              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <BookMarked className="w-7 h-7 text-primary" />
+              </div>
+              <div className="flex-1 text-left">
+                <h3 className="text-xl font-display font-bold text-foreground mb-1">1 Chapter Library</h3>
+                <p className="text-sm text-muted-foreground">Read individual chapters as text</p>
               </div>
               <ChevronRight className="w-6 h-6 text-muted-foreground" />
             </CardContent>
