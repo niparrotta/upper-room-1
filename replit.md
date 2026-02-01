@@ -151,9 +151,12 @@ Authentication is handled through Replit's OpenID Connect provider:
   - Mute toggle and playback controls
 
 ### Community Reading Plan
-- **Schema**: `readingPlan` and `chapterVideos` tables track shared journey
-- **Day Tracking**: Everyone follows the same day (Day 1, Day 2, etc.)
-- **5 Chapters Per Day**: Admin uploads up to 5 video chapters per day
+- **Static Reading Plan**: 240-day Bible reading plan in `client/src/lib/readingPlan.ts`
+- **Start Date**: December 15, 2025 (Day 1 = Genesis 1-5)
+- **Day Calculation**: `getCurrentReadingDay()` calculates current day based on start date
+- **5 Chapters Per Day**: Each day covers approximately 5 chapters
+- **Combined Books**: Short books are combined (Obadiah+Jonah, 2 John+3 John+Jude)
+- **Schema**: `readingPlan` and `chapterVideos` tables for admin-uploaded video content
 - **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
 - **Admin Interface**: Reading Plan tab to manage plans and chapter videos
 
