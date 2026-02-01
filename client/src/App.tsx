@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
-import "@/lib/i18n";
+import i18n from "@/lib/i18n";
 
 interface UserSettings {
   onboardingComplete?: boolean;
@@ -33,6 +33,14 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
     queryKey: ['/api/user/settings'],
     enabled: isAuthenticated
   });
+
+  useEffect(() => {
+    if (settings?.language && settings.language !== i18n.language) {
+      i18n.changeLanguage(settings.language);
+      localStorage.setItem('i18nextLng', settings.language);
+      queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
+    }
+  }, [settings?.language]);
 
   if (isLoading || settingsLoading) {
     return (

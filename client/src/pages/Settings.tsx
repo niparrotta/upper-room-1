@@ -86,6 +86,7 @@ export default function Settings() {
     setLanguage(lang);
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
+    queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     try {
       await updateSettingsMutation.mutateAsync({ language: lang });
     } catch (error) {
