@@ -179,7 +179,11 @@ const resources = {
         noContentToDownload: "No content available to download",
         downloadTodaysChapters: "Download Today's Chapters",
         downloadMeditations: "Download Meditations",
-        offlineReady: "Ready for offline use"
+        offlineReady: "Ready for offline use",
+        bibleVersion: "Bible Version",
+        bibleVersionDesc: "Select your preferred Bible translation",
+        selectBibleVersion: "Select Bible Version",
+        noBibleVersions: "No Bible versions available for this language"
       },
       notifications: {
         scriptureTitle: "Time for Scripture",
@@ -477,7 +481,11 @@ const resources = {
         noContentToDownload: "No hay contenido disponible para descargar",
         downloadTodaysChapters: "Descargar Capítulos de Hoy",
         downloadMeditations: "Descargar Meditaciones",
-        offlineReady: "Listo para uso sin conexión"
+        offlineReady: "Listo para uso sin conexión",
+        bibleVersion: "Versión de la Biblia",
+        bibleVersionDesc: "Selecciona tu traducción preferida de la Biblia",
+        selectBibleVersion: "Seleccionar Versión de la Biblia",
+        noBibleVersions: "No hay versiones de la Biblia disponibles para este idioma"
       },
       notifications: {
         scriptureTitle: "Tiempo para las Escrituras",
@@ -775,7 +783,11 @@ const resources = {
         noContentToDownload: "Nessun contenuto disponibile per il download",
         downloadTodaysChapters: "Scarica Capitoli di Oggi",
         downloadMeditations: "Scarica Meditazioni",
-        offlineReady: "Pronto per uso offline"
+        offlineReady: "Pronto per uso offline",
+        bibleVersion: "Versione della Bibbia",
+        bibleVersionDesc: "Seleziona la tua traduzione preferita della Bibbia",
+        selectBibleVersion: "Seleziona Versione della Bibbia",
+        noBibleVersions: "Nessuna versione della Bibbia disponibile per questa lingua"
       },
       notifications: {
         scriptureTitle: "Tempo per le Scritture",

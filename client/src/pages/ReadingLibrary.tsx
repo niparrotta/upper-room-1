@@ -100,6 +100,10 @@ interface ChapterContent {
   copyright: string;
 }
 
+interface UserSettings {
+  bibleVersionId?: string | null;
+}
+
 function ChapterReadingView({ 
   book, 
   chapter, 
@@ -122,10 +126,20 @@ function ChapterReadingView({
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
 
+  const { data: settings } = useQuery<UserSettings>({
+    queryKey: ['/api/settings'],
+  });
+
+  const bibleVersionId = settings?.bibleVersionId;
+
   const { data: bibleChapter, isLoading, error } = useQuery<ChapterContent>({
-    queryKey: ['/api/bible/chapters', chapterId, language],
+    queryKey: ['/api/bible/chapters', chapterId, language, bibleVersionId],
     queryFn: async () => {
-      const res = await fetch(`/api/bible/chapters/${chapterId}?language=${language}`);
+      let url = `/api/bible/chapters/${chapterId}?language=${language}`;
+      if (bibleVersionId) {
+        url += `&bibleVersionId=${bibleVersionId}`;
+      }
+      const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch chapter");
       return res.json();
     },
@@ -228,12 +242,13 @@ function ChapterReadingView({
   );
 }
 
-function BookView({ book, bookId, totalChapters, onBack, onSelectChapter }: { 
+function BookView({ book, bookId, totalChapters, onBack, onSelectChapter, setChaptersList }: { 
   book: string; 
   bookId: string;
   totalChapters: number;
   onBack: () => void;
   onSelectChapter: (chapter: number, chapterId: string) => void;
+  setChaptersList: (chapters: BibleChapter[]) => void;
 }) {
   const { t } = useTranslation();
   const translatedBook = t(`bibleBooks.${book}`, book);
@@ -242,6 +257,16 @@ function BookView({ book, bookId, totalChapters, onBack, onSelectChapter }: {
     number: i + 1,
     id: `${bookId}.${i + 1}`
   }));
+
+  const handleSelectChapter = (chapter: number, chapterId: string) => {
+    const chapterList: BibleChapter[] = chapters.map(ch => ({
+      id: ch.id,
+      number: String(ch.number),
+      reference: `${book} ${ch.number}`
+    }));
+    setChaptersList(chapterList);
+    onSelectChapter(chapter, chapterId);
+  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -264,7 +289,7 @@ function BookView({ book, bookId, totalChapters, onBack, onSelectChapter }: {
             key={chapter.id}
             variant="outline"
             size="lg"
-            onClick={() => onSelectChapter(chapter.number, chapter.id)}
+            onClick={() => handleSelectChapter(chapter.number, chapter.id)}
             data-testid={`button-chapter-${chapter.number}`}
           >
             {chapter.number}
@@ -362,6 +387,7 @@ export default function ReadingLibrary() {
         totalChapters={selectedBook.chapters}
         onBack={() => setSelectedBook(null)}
         onSelectChapter={(chapter, chapterId) => setSelectedChapter({ chapter, chapterId })}
+        setChaptersList={setChaptersList}
       />
     );
   }

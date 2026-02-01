@@ -1,9 +1,9 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft, Book, Play, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 
 const BIBLE_BOOKS = {
@@ -183,21 +183,6 @@ function ChapterGroupPlayer({
         </CardContent>
       </Card>
 
-      {/* Chapter Selection */}
-      <div className="grid grid-cols-5 gap-2">
-        {chapters.map((ch) => (
-          <Button
-            key={ch}
-            variant={ch === currentChapter ? "default" : "outline"}
-            size="sm"
-            onClick={() => setCurrentChapter(ch)}
-            data-testid={`button-chapter-${ch}`}
-          >
-            {ch}
-          </Button>
-        ))}
-      </div>
-
       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
         <p className="text-muted-foreground text-sm">
           {t('bible.addYouTubeLinks')}
@@ -263,10 +248,32 @@ type Testament = "Old Testament" | "New Testament";
 
 export default function Library() {
   const { t } = useTranslation();
+  const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<{ start: number; end: number } | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
+
+  useEffect(() => {
+    if (searchString) {
+      const params = new URLSearchParams(searchString);
+      const bookName = params.get('book');
+      const start = params.get('start');
+      const end = params.get('end');
+      
+      if (bookName) {
+        const allBooks = [...BIBLE_BOOKS["Old Testament"], ...BIBLE_BOOKS["New Testament"]];
+        const book = allBooks.find(b => b.name === bookName);
+        
+        if (book) {
+          setSelectedBook(book);
+          if (start && end) {
+            setSelectedGroup({ start: parseInt(start), end: parseInt(end) });
+          }
+        }
+      }
+    }
+  }, [searchString]);
 
   const filteredBooks = (testament: string) => {
     const books = BIBLE_BOOKS[testament as keyof typeof BIBLE_BOOKS];

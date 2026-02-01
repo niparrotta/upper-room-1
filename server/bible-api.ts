@@ -3,7 +3,7 @@ const BIBLE_API_KEY = process.env.BIBLE_APP_API_KEY || '';
 
 const KJV_BIBLE_ID = 'de4e12af7f28f599-02';
 const RVR_BIBLE_ID = '592420522e16049f-01';
-const NR2006_BIBLE_ID = '41aa925271d2c823-01';
+const DIODATI_BIBLE_ID = '41f25b97f468e10b-01';
 
 interface BibleBook {
   id: string;
@@ -36,7 +36,7 @@ export function getBibleIdForLanguage(language: string): string {
     case 'es':
       return RVR_BIBLE_ID;
     case 'it':
-      return NR2006_BIBLE_ID;
+      return DIODATI_BIBLE_ID;
     case 'en':
     default:
       return KJV_BIBLE_ID;
@@ -85,12 +85,12 @@ export async function fetchBookChapters(bookId: string, language: string = 'en')
   return data.data.filter((ch: BibleChapter) => ch.number !== 'intro');
 }
 
-export async function fetchChapterContent(chapterId: string, language: string = 'en'): Promise<ChapterContent> {
+export async function fetchChapterContent(chapterId: string, language: string = 'en', bibleVersionId?: string): Promise<ChapterContent> {
   if (!BIBLE_API_KEY) {
     throw new Error('Bible API key not configured');
   }
 
-  const bibleId = getBibleIdForLanguage(language);
+  const bibleId = bibleVersionId || getBibleIdForLanguage(language);
   
   const response = await fetch(`${BIBLE_API_BASE}/bibles/${bibleId}/chapters/${chapterId}?content-type=text&include-notes=false&include-titles=true&include-chapter-numbers=false&include-verse-numbers=true`, {
     headers: {
@@ -125,4 +125,48 @@ export async function searchBible(query: string, language: string = 'en'): Promi
 
   const data = await response.json();
   return data.data;
+}
+
+interface BibleVersion {
+  id: string;
+  name: string;
+  nameLocal: string;
+  abbreviation: string;
+  description: string;
+  language: {
+    id: string;
+    name: string;
+    nameLocal: string;
+  };
+}
+
+const LANGUAGE_MAP: { [key: string]: string } = {
+  'en': 'eng',
+  'es': 'spa',
+  'it': 'ita'
+};
+
+export async function fetchBibleVersions(language: string = 'en'): Promise<BibleVersion[]> {
+  if (!BIBLE_API_KEY) {
+    throw new Error('Bible API key not configured');
+  }
+
+  const langCode = LANGUAGE_MAP[language] || 'eng';
+  
+  const response = await fetch(`${BIBLE_API_BASE}/bibles?language=${langCode}`, {
+    headers: {
+      'api-key': BIBLE_API_KEY
+    }
+  });
+
+  if (!response.ok) {
+    throw new Error(`Bible API error: ${response.status}`);
+  }
+
+  const data = await response.json();
+  return data.data || [];
+}
+
+export function getDefaultBibleIdForLanguage(language: string): string {
+  return getBibleIdForLanguage(language);
 }

@@ -10,7 +10,7 @@ import OpenAI from "openai";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
-import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible } from "./bible-api";
+import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, fetchBibleVersions, getDefaultBibleIdForLanguage } from "./bible-api";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -45,6 +45,7 @@ const voiceUpload = multer({
 // Zod schemas for validation
 const userSettingsUpdateSchema = z.object({
   language: z.string().optional(),
+  bibleVersionId: z.string().optional(),
   notificationsEnabled: z.boolean().optional(),
   scriptureReminderEnabled: z.boolean().optional(),
   scriptureReminderTime: z.string().optional(),
@@ -849,6 +850,19 @@ async function seedDatabase() {
 
 // Bible API Routes
 export function registerBibleApiRoutes(app: Express) {
+  // Get available Bible versions for a language
+  app.get('/api/bible/versions', async (req, res) => {
+    try {
+      const language = (req.query.language as string) || 'en';
+      const versions = await fetchBibleVersions(language);
+      const defaultVersionId = getDefaultBibleIdForLanguage(language);
+      res.json({ versions, defaultVersionId });
+    } catch (error: any) {
+      console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
   // Get all Bible books
   app.get('/api/bible/books', async (req, res) => {
     try {
@@ -879,7 +893,8 @@ export function registerBibleApiRoutes(app: Express) {
     try {
       const { chapterId } = req.params;
       const language = (req.query.language as string) || 'en';
-      const content = await fetchChapterContent(chapterId, language);
+      const bibleVersionId = req.query.bibleVersionId as string | undefined;
+      const content = await fetchChapterContent(chapterId, language, bibleVersionId);
       res.json(content);
     } catch (error: any) {
       console.error('Bible API error:', error.message);

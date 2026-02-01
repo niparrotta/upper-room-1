@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
@@ -18,10 +18,19 @@ import {
   setupDailyReminders,
 } from "@/lib/notifications";
 
+interface BibleVersion {
+  id: string;
+  name: string;
+  nameLocal: string;
+  abbreviation: string;
+  description: string;
+}
+
 interface UserSettings {
   id: number;
   userId: string;
   language: string;
+  bibleVersionId: string | null;
   notificationsEnabled: boolean;
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
@@ -39,12 +48,22 @@ export default function Settings() {
   });
 
   const [language, setLanguage] = useState('en');
+  const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [scriptureEnabled, setScriptureEnabled] = useState(true);
   const [scriptureTime, setScriptureTime] = useState('07:00');
   const [meditationEnabled, setMeditationEnabled] = useState(true);
   const [meditationTime, setMeditationTime] = useState('20:00');
   const [isClearing, setIsClearing] = useState(false);
+
+  const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
+    queryKey: ['/api/bible/versions', language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/versions?language=${language}`);
+      if (!res.ok) throw new Error('Failed to fetch Bible versions');
+      return res.json();
+    }
+  });
 
   const handleClearCache = async () => {
     setIsClearing(true);
@@ -70,8 +89,17 @@ export default function Settings() {
       setScriptureTime(settings.scriptureReminderTime);
       setMeditationEnabled(settings.meditationReminderEnabled);
       setMeditationTime(settings.meditationReminderTime);
+      if (settings.bibleVersionId) {
+        setBibleVersionId(settings.bibleVersionId);
+      }
     }
   }, [settings, i18n.language]);
+
+  useEffect(() => {
+    if (bibleVersions && !bibleVersionId) {
+      setBibleVersionId(bibleVersions.defaultVersionId);
+    }
+  }, [bibleVersions, bibleVersionId]);
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: Partial<UserSettings>) => {
@@ -110,10 +138,16 @@ export default function Settings() {
     setNotificationsEnabled(enabled);
   };
 
+  const handleBibleVersionChange = async (versionId: string) => {
+    setBibleVersionId(versionId);
+    queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
+  };
+
   const handleSave = async () => {
     try {
       await updateSettingsMutation.mutateAsync({
         language,
+        bibleVersionId,
         notificationsEnabled,
         scriptureReminderEnabled: scriptureEnabled,
         scriptureReminderTime: scriptureTime,
@@ -168,6 +202,40 @@ export default function Settings() {
               <SelectItem value="it" data-testid="option-language-it">{t('settings.languageItalian')}</SelectItem>
             </SelectContent>
           </Select>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground flex items-center gap-2">
+            <Book className="w-5 h-5 text-primary" />
+            {t('settings.bibleVersion')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <p className="text-sm text-muted-foreground mb-3">{t('settings.bibleVersionDesc')}</p>
+          {versionsLoading ? (
+            <Skeleton className="h-10 w-full" />
+          ) : bibleVersions?.versions && bibleVersions.versions.length > 0 ? (
+            <Select value={bibleVersionId} onValueChange={handleBibleVersionChange}>
+              <SelectTrigger className="w-full" data-testid="select-bible-version">
+                <SelectValue placeholder={t('settings.selectBibleVersion')} />
+              </SelectTrigger>
+              <SelectContent>
+                {bibleVersions.versions.map((version) => (
+                  <SelectItem 
+                    key={version.id} 
+                    value={version.id}
+                    data-testid={`option-bible-${version.abbreviation}`}
+                  >
+                    {version.nameLocal || version.name} ({version.abbreviation})
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          ) : (
+            <p className="text-sm text-muted-foreground">{t('settings.noBibleVersions')}</p>
+          )}
         </CardContent>
       </Card>
 

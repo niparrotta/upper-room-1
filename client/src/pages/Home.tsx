@@ -441,6 +441,12 @@ export default function Home() {
           onClick={() => {
             if (hasUploadedChapters) {
               setShowPlayer(true);
+            } else if (staticReading) {
+              const firstReading = staticReading.readings[0];
+              const bookName = encodeURIComponent(firstReading.book);
+              const start = firstReading.startChapter;
+              const end = firstReading.endChapter;
+              navigate(`/library?book=${bookName}&start=${start}&end=${end}`);
             } else {
               navigate("/library");
             }
