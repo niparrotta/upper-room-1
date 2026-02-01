@@ -1,4 +1,4 @@
-const BIBLE_API_BASE = 'https://api.scripture.api.bible/v1';
+const BIBLE_API_BASE = 'https://rest.api.bible/v1';
 const BIBLE_API_KEY = process.env.BIBLE_APP_API_KEY || '';
 
 const KJV_BIBLE_ID = 'de4e12af7f28f599-02';
