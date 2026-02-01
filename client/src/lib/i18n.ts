@@ -12,7 +12,7 @@ const resources = {
         profile: "Profile",
         signOut: "Sign Out",
         todaysReading: "Today's Reading",
-        chapterLibrary: "5 Chapter Library"
+        audioBible: "Audio Bible"
       },
       home: {
         title: "Today's Scripture",
@@ -25,8 +25,8 @@ const resources = {
         todaysReadingEveryoneDesc: "Join the community reading",
         chaptersToday: "{{count}} chapters today",
         dayNumber: "Day {{day}}",
-        chapterLibrary5: "5 Chapter Library",
-        chapterLibrary5Desc: "Browse past days or any collection",
+        audioBibleTitle: "Audio Bible",
+        audioBibleDesc: "Browse past days or any collection",
         digitalBible: "Digital Bible",
         digitalBibleDesc: "Read individual chapters as text",
         downloadForOffline: "Download for Offline",
@@ -39,7 +39,6 @@ const resources = {
         completed: "completed",
         chaptersToday2: "Chapters Today",
         amplificationTools: "Amplification Tools",
-        readAlong: "Read Along",
         readAlongDesc: "Follow the text while listening",
         noChaptersAvailable: "No Chapters Available",
         noChaptersUploaded: "Today's chapters haven't been uploaded yet.",
@@ -218,7 +217,7 @@ const resources = {
         profile: "Perfil",
         signOut: "Cerrar Sesión",
         todaysReading: "Lectura de Hoy",
-        chapterLibrary: "Biblioteca 5 Capítulos"
+        audioBible: "Biblia en Audio"
       },
       home: {
         title: "Escritura de Hoy",
@@ -231,8 +230,8 @@ const resources = {
         todaysReadingEveryoneDesc: "Únete a la lectura comunitaria",
         chaptersToday: "{{count}} capítulos hoy",
         dayNumber: "Día {{day}}",
-        chapterLibrary5: "Biblioteca de 5 Capítulos",
-        chapterLibrary5Desc: "Explora días pasados o cualquier colección",
+        audioBibleTitle: "Biblia en Audio",
+        audioBibleDesc: "Explora días pasados o cualquier colección",
         digitalBible: "Biblia Digital",
         digitalBibleDesc: "Lee capítulos individuales como texto",
         downloadForOffline: "Descargar para Sin Conexión",
@@ -245,7 +244,6 @@ const resources = {
         completed: "completados",
         chaptersToday2: "Capítulos Hoy",
         amplificationTools: "Herramientas de Amplificación",
-        readAlong: "Leer Junto",
         readAlongDesc: "Sigue el texto mientras escuchas",
         noChaptersAvailable: "No Hay Capítulos Disponibles",
         noChaptersUploaded: "Los capítulos de hoy aún no han sido subidos.",
@@ -424,7 +422,7 @@ const resources = {
         profile: "Profilo",
         signOut: "Esci",
         todaysReading: "Lettura di Oggi",
-        chapterLibrary: "Libreria 5 Capitoli"
+        audioBible: "Bibbia Audio"
       },
       home: {
         title: "Scrittura di Oggi",
@@ -437,8 +435,8 @@ const resources = {
         todaysReadingEveryoneDesc: "Unisciti alla lettura comunitaria",
         chaptersToday: "{{count}} capitoli oggi",
         dayNumber: "Giorno {{day}}",
-        chapterLibrary5: "Libreria 5 Capitoli",
-        chapterLibrary5Desc: "Esplora giorni passati o qualsiasi collezione",
+        audioBibleTitle: "Bibbia Audio",
+        audioBibleDesc: "Esplora giorni passati o qualsiasi collezione",
         digitalBible: "Bibbia Digitale",
         digitalBibleDesc: "Leggi singoli capitoli come testo",
         downloadForOffline: "Scarica per Offline",
@@ -451,7 +449,6 @@ const resources = {
         completed: "completati",
         chaptersToday2: "Capitoli Oggi",
         amplificationTools: "Strumenti di Amplificazione",
-        readAlong: "Leggi Insieme",
         readAlongDesc: "Segui il testo mentre ascolti",
         noChaptersAvailable: "Nessun Capitolo Disponibile",
         noChaptersUploaded: "I capitoli di oggi non sono ancora stati caricati.",
