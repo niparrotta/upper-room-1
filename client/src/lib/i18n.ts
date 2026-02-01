@@ -158,7 +158,7 @@ const resources = {
         meditationBody: "Take a moment to center yourself. Your meditation awaits."
       },
       voiceCloning: {
-        title: "Voice Cloning",
+        title: "Meditation",
         subtitle: "Generate meditations in your own voice",
         uploadVoice: "Upload Voice Sample",
         uploadDesc: "Upload a 30-60 second audio clip of your voice speaking naturally.",
@@ -203,8 +203,8 @@ const resources = {
         success: "Success!",
         ready: "Ready",
         appName: "The Upper Room",
-        appTagline: "The Word of God in the 21st Century",
-        appMotto: "Learning to live a purposeful life by mastering one thing"
+        appTagline: "Bringing the Word of God to the 21st Century",
+        appMotto: "Jack of All Master of One"
       }
     }
   },
@@ -363,7 +363,7 @@ const resources = {
         meditationBody: "Tómate un momento para centrarte. Tu meditación te espera."
       },
       voiceCloning: {
-        title: "Clonación de Voz",
+        title: "Meditación",
         subtitle: "Genera meditaciones con tu propia voz",
         uploadVoice: "Subir Muestra de Voz",
         uploadDesc: "Sube un clip de audio de 30-60 segundos de tu voz hablando naturalmente.",
@@ -408,8 +408,8 @@ const resources = {
         success: "¡Éxito!",
         ready: "Listo",
         appName: "The Upper Room",
-        appTagline: "The Word of God in the 21st Century",
-        appMotto: "Aprendiendo a vivir una vida con propósito dominando una cosa"
+        appTagline: "Llevando la Palabra de Dios al Siglo 21",
+        appMotto: "Jack of All Master of One"
       }
     }
   },
@@ -568,7 +568,7 @@ const resources = {
         meditationBody: "Prenditi un momento per centrarti. La tua meditazione ti aspetta."
       },
       voiceCloning: {
-        title: "Clonazione Vocale",
+        title: "Meditazione",
         subtitle: "Genera meditazioni con la tua voce",
         uploadVoice: "Carica Campione Vocale",
         uploadDesc: "Carica un clip audio di 30-60 secondi della tua voce mentre parli naturalmente.",
@@ -613,8 +613,8 @@ const resources = {
         success: "Successo!",
         ready: "Pronto",
         appName: "The Upper Room",
-        appTagline: "The Word of God in the 21st Century",
-        appMotto: "Imparare a vivere una vita significativa padroneggiando una cosa"
+        appTagline: "Portando la Parola di Dio nel 21° Secolo",
+        appMotto: "Jack of All Master of One"
       }
     }
   }
