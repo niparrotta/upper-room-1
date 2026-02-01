@@ -14,6 +14,7 @@ import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay } from "@/lib/readingPlan";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -306,14 +307,20 @@ export default function Home() {
 
   const isLoading = legacyLoading || planLoading;
 
-  const hasReadingPlan = todayPlan?.plan && todayPlan.chapters.length > 0;
-  const dayNumber = todayPlan?.dayNumber || 0;
+  const staticReadingDay = getCurrentReadingDay();
+  const staticReading = getTodaysReading();
+  const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
+  const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
+  const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
+
+  const hasUploadedChapters = todayPlan?.plan && todayPlan.chapters.length > 0;
+  const dayNumber = hasUploadedChapters ? (todayPlan?.dayNumber || staticReadingDay) : staticReadingDay;
   const planTitle = todayPlan?.plan?.title || t('home.communityReading');
   const chapters = todayPlan?.chapters || [];
 
-  const readingTitle = hasReadingPlan 
+  const readingTitle = hasUploadedChapters 
     ? chapters.map(c => c.title).join(", ")
-    : legacyReading?.title || t('home.todaysReadingTitle');
+    : staticReadingTitle || legacyReading?.title || t('home.todaysReadingTitle');
 
   const downloadableUrls = chapters
     .filter(c => c.videoUrl && !c.videoUrl.includes('youtube'))
@@ -370,7 +377,7 @@ export default function Home() {
     );
   }
 
-  if (!hasReadingPlan && !legacyReading) {
+  if (!staticReading && !legacyReading) {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[50vh] text-center p-6">
         <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
@@ -382,7 +389,7 @@ export default function Home() {
     );
   }
 
-  if (showPlayer && hasReadingPlan) {
+  if (showPlayer && hasUploadedChapters) {
     return (
       <AutoPlayChapterPlayer 
         chapters={chapters}
@@ -414,26 +421,16 @@ export default function Home() {
       {/* Today's Reading Preview */}
       <Card className="bg-card border-border">
         <CardContent className="p-6">
-          {hasReadingPlan ? (
-            <>
-              <div className="flex items-center gap-2 mb-2">
-                <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
-                <span className="text-sm text-muted-foreground">{planTitle}</span>
-              </div>
-              <h2 className="text-xl font-display font-bold text-foreground mb-2">
-                {t('home.chaptersToday', { count: chapters.length })}
-              </h2>
-              <p className="text-muted-foreground text-sm">
-                {chapters.map(c => c.title).join(" • ")}
-              </p>
-            </>
-          ) : (
-            <>
-              <p className="text-sm text-muted-foreground mb-1">{t('home.todaysReading')}</p>
-              <h2 className="text-xl font-display font-bold text-foreground mb-2">{legacyReading?.title}</h2>
-              <p className="text-muted-foreground text-sm">{legacyReading?.chapters?.length || 5} chapters</p>
-            </>
-          )}
+          <div className="flex items-center gap-2 mb-2">
+            <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
+            <span className="text-sm text-muted-foreground">{planTitle}</span>
+          </div>
+          <h2 className="text-xl font-display font-bold text-foreground mb-2">
+            {staticReadingTitle}
+          </h2>
+          <p className="text-muted-foreground text-sm">
+            {t('home.chaptersToday', { count: staticChapterCount })}
+          </p>
         </CardContent>
       </Card>
 
@@ -442,7 +439,7 @@ export default function Home() {
         {/* Today's Reading with Everyone */}
         <button
           onClick={() => {
-            if (hasReadingPlan) {
+            if (hasUploadedChapters) {
               setShowPlayer(true);
             } else {
               navigate("/library");
@@ -458,13 +455,10 @@ export default function Home() {
               </div>
               <div className="flex-1 text-left">
                 <h3 className="text-xl font-display font-bold mb-1">
-                  {t('home.todaysReadingEveryone')}
+                  {t('home.joinCommunityReading')}
                 </h3>
                 <p className="text-sm opacity-80">
-                  {hasReadingPlan 
-                    ? `${t('home.dayNumber', { day: dayNumber })} • ${t('home.chaptersToday', { count: chapters.length })}` 
-                    : t('home.todaysReadingEveryoneDesc')
-                  }
+                  {t('home.dayNumber', { day: dayNumber })} - {staticReadingTitle}
                 </p>
               </div>
               <ChevronRight className="w-6 h-6 opacity-60" />
@@ -473,7 +467,7 @@ export default function Home() {
         </button>
 
         {/* Download for Offline */}
-        {hasReadingPlan && downloadableUrls.length > 0 && (
+        {hasUploadedChapters && downloadableUrls.length > 0 && (
           <button
             onClick={handleDownloadChapters}
             className="w-full"

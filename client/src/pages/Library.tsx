@@ -110,6 +110,7 @@ function ChapterGroupPlayer({
   const [currentChapter, setCurrentChapter] = useState(startChapter);
   const chapters = Array.from({ length: endChapter - startChapter + 1 }, (_, i) => startChapter + i);
   const sampleVideoId = "dQw4w9WgXcQ";
+  const translatedBook = t(`bibleBooks.${book}`, book);
 
   const goToNext = () => {
     if (currentChapter < endChapter) {
@@ -136,7 +137,7 @@ function ChapterGroupPlayer({
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
-          {book}
+          {translatedBook}
         </h1>
         <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: startChapter, end: endChapter })}</p>
       </header>
@@ -234,7 +235,7 @@ function BookView({ book, totalChapters, onBack, onSelectGroup }: {
       </button>
 
       <header>
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
+        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t(`bibleBooks.${book}`, book)}</h1>
         <p className="text-muted-foreground mt-2">{totalChapters} {t('bible.chapters')} • {t('bible.selectChapterGroup')}</p>
       </header>
 
@@ -363,7 +364,7 @@ export default function Library() {
             >
               <Card className="bg-card border-border hover-elevate h-full">
                 <CardContent className="p-4">
-                  <h3 className="font-medium text-foreground truncate">{book.name}</h3>
+                  <h3 className="font-medium text-foreground truncate">{t(`bibleBooks.${book.name}`, book.name)}</h3>
                   <p className="text-xs text-muted-foreground">{book.chapters} {t('bible.chapters')}</p>
                 </CardContent>
               </Card>

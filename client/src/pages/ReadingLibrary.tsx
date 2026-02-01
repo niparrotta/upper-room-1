@@ -7,6 +7,79 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
+const STATIC_BIBLE_BOOKS = {
+  "Old Testament": [
+    { id: "GEN", name: "Genesis", chapters: 50 },
+    { id: "EXO", name: "Exodus", chapters: 40 },
+    { id: "LEV", name: "Leviticus", chapters: 27 },
+    { id: "NUM", name: "Numbers", chapters: 36 },
+    { id: "DEU", name: "Deuteronomy", chapters: 34 },
+    { id: "JOS", name: "Joshua", chapters: 24 },
+    { id: "JDG", name: "Judges", chapters: 21 },
+    { id: "RUT", name: "Ruth", chapters: 4 },
+    { id: "1SA", name: "1 Samuel", chapters: 31 },
+    { id: "2SA", name: "2 Samuel", chapters: 24 },
+    { id: "1KI", name: "1 Kings", chapters: 22 },
+    { id: "2KI", name: "2 Kings", chapters: 25 },
+    { id: "1CH", name: "1 Chronicles", chapters: 29 },
+    { id: "2CH", name: "2 Chronicles", chapters: 36 },
+    { id: "EZR", name: "Ezra", chapters: 10 },
+    { id: "NEH", name: "Nehemiah", chapters: 13 },
+    { id: "EST", name: "Esther", chapters: 10 },
+    { id: "JOB", name: "Job", chapters: 42 },
+    { id: "PSA", name: "Psalms", chapters: 150 },
+    { id: "PRO", name: "Proverbs", chapters: 31 },
+    { id: "ECC", name: "Ecclesiastes", chapters: 12 },
+    { id: "SNG", name: "Song of Solomon", chapters: 8 },
+    { id: "ISA", name: "Isaiah", chapters: 66 },
+    { id: "JER", name: "Jeremiah", chapters: 52 },
+    { id: "LAM", name: "Lamentations", chapters: 5 },
+    { id: "EZK", name: "Ezekiel", chapters: 48 },
+    { id: "DAN", name: "Daniel", chapters: 12 },
+    { id: "HOS", name: "Hosea", chapters: 14 },
+    { id: "JOL", name: "Joel", chapters: 3 },
+    { id: "AMO", name: "Amos", chapters: 9 },
+    { id: "OBA", name: "Obadiah", chapters: 1 },
+    { id: "JON", name: "Jonah", chapters: 4 },
+    { id: "MIC", name: "Micah", chapters: 7 },
+    { id: "NAM", name: "Nahum", chapters: 3 },
+    { id: "HAB", name: "Habakkuk", chapters: 3 },
+    { id: "ZEP", name: "Zephaniah", chapters: 3 },
+    { id: "HAG", name: "Haggai", chapters: 2 },
+    { id: "ZEC", name: "Zechariah", chapters: 14 },
+    { id: "MAL", name: "Malachi", chapters: 4 },
+  ],
+  "New Testament": [
+    { id: "MAT", name: "Matthew", chapters: 28 },
+    { id: "MRK", name: "Mark", chapters: 16 },
+    { id: "LUK", name: "Luke", chapters: 24 },
+    { id: "JHN", name: "John", chapters: 21 },
+    { id: "ACT", name: "Acts", chapters: 28 },
+    { id: "ROM", name: "Romans", chapters: 16 },
+    { id: "1CO", name: "1 Corinthians", chapters: 16 },
+    { id: "2CO", name: "2 Corinthians", chapters: 13 },
+    { id: "GAL", name: "Galatians", chapters: 6 },
+    { id: "EPH", name: "Ephesians", chapters: 6 },
+    { id: "PHP", name: "Philippians", chapters: 4 },
+    { id: "COL", name: "Colossians", chapters: 4 },
+    { id: "1TH", name: "1 Thessalonians", chapters: 5 },
+    { id: "2TH", name: "2 Thessalonians", chapters: 3 },
+    { id: "1TI", name: "1 Timothy", chapters: 6 },
+    { id: "2TI", name: "2 Timothy", chapters: 4 },
+    { id: "TIT", name: "Titus", chapters: 3 },
+    { id: "PHM", name: "Philemon", chapters: 1 },
+    { id: "HEB", name: "Hebrews", chapters: 13 },
+    { id: "JAS", name: "James", chapters: 5 },
+    { id: "1PE", name: "1 Peter", chapters: 5 },
+    { id: "2PE", name: "2 Peter", chapters: 3 },
+    { id: "1JN", name: "1 John", chapters: 5 },
+    { id: "2JN", name: "2 John", chapters: 1 },
+    { id: "3JN", name: "3 John", chapters: 1 },
+    { id: "JUD", name: "Jude", chapters: 1 },
+    { id: "REV", name: "Revelation", chapters: 22 },
+  ],
+};
+
 interface BibleBook {
   id: string;
   abbreviation: string;
@@ -155,27 +228,20 @@ function ChapterReadingView({
   );
 }
 
-function BookView({ book, bookId, onBack, onSelectChapter, onChaptersLoaded }: { 
+function BookView({ book, bookId, totalChapters, onBack, onSelectChapter }: { 
   book: string; 
   bookId: string;
+  totalChapters: number;
   onBack: () => void;
   onSelectChapter: (chapter: number, chapterId: string) => void;
-  onChaptersLoaded: (chapters: BibleChapter[]) => void;
 }) {
-  const { t, i18n } = useTranslation();
-  const language = i18n.language || 'en';
-
-  const { data: chapters, isLoading } = useQuery<BibleChapter[]>({
-    queryKey: ['/api/bible/books', bookId, 'chapters', language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/books/${bookId}/chapters?language=${language}`);
-      if (!res.ok) throw new Error("Failed to fetch chapters");
-      const data = await res.json();
-      onChaptersLoaded(data);
-      return data;
-    },
-    enabled: !!bookId,
-  });
+  const { t } = useTranslation();
+  const translatedBook = t(`bibleBooks.${book}`, book);
+  
+  const chapters = Array.from({ length: totalChapters }, (_, i) => ({
+    number: i + 1,
+    id: `${bookId}.${i + 1}`
+  }));
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -189,28 +255,22 @@ function BookView({ book, bookId, onBack, onSelectChapter, onChaptersLoaded }: {
         {t('bible.backToBooks')}
       </Button>
 
-      <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
-      <p className="text-muted-foreground">{chapters?.length || 0} {t('bible.chapters')}</p>
+      <h1 className="text-2xl font-display font-bold text-foreground">{translatedBook}</h1>
+      <p className="text-muted-foreground">{totalChapters} {t('bible.chapters')}</p>
 
-      {isLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : (
-        <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
-          {chapters?.map((chapter) => (
-            <Button
-              key={chapter.id}
-              variant="outline"
-              size="lg"
-              onClick={() => onSelectChapter(parseInt(chapter.number), chapter.id)}
-              data-testid={`button-chapter-${chapter.number}`}
-            >
-              {chapter.number}
-            </Button>
-          ))}
-        </div>
-      )}
+      <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
+        {chapters.map((chapter) => (
+          <Button
+            key={chapter.id}
+            variant="outline"
+            size="lg"
+            onClick={() => onSelectChapter(chapter.number, chapter.id)}
+            data-testid={`button-chapter-${chapter.number}`}
+          >
+            {chapter.number}
+          </Button>
+        ))}
+      </div>
     </div>
   );
 }
@@ -228,35 +288,26 @@ export default function ReadingLibrary() {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
   const [searchQuery, setSearchQuery] = useState("");
-  const [selectedBook, setSelectedBook] = useState<{ name: string; bookId: string } | null>(null);
+  const [selectedBook, setSelectedBook] = useState<{ name: string; bookId: string; chapters: number } | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<{ chapter: number; chapterId: string } | null>(null);
   const [chaptersList, setChaptersList] = useState<BibleChapter[]>([]);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
 
-  const { data: bibleBooks, isLoading: booksLoading } = useQuery<BibleBook[]>({
-    queryKey: ['/api/bible/books', language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/books?language=${language}`);
-      if (!res.ok) throw new Error("Failed to fetch Bible books");
-      return res.json();
-    },
-  });
-
   const getBooksByTestament = () => {
-    if (!bibleBooks) return [];
-    return bibleBooks.filter(book => {
-      const isOT = OLD_TESTAMENT_BOOKS.includes(book.id);
-      return activeTestament === "Old Testament" ? isOT : !isOT;
-    }).map(book => ({
+    const books = STATIC_BIBLE_BOOKS[activeTestament];
+    return books.map(book => ({
       name: book.name,
-      bookId: book.id
+      bookId: book.id,
+      chapters: book.chapters,
+      translatedName: t(`bibleBooks.${book.name}`, book.name)
     }));
   };
 
-  const filterBooks = (books: { name: string; bookId: string }[]) => {
+  const filterBooks = (books: { name: string; bookId: string; chapters: number; translatedName: string }[]) => {
     if (!searchQuery) return books;
     return books.filter((book) =>
-      book.name.toLowerCase().includes(searchQuery.toLowerCase())
+      book.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      book.translatedName.toLowerCase().includes(searchQuery.toLowerCase())
     );
   };
 
@@ -308,9 +359,9 @@ export default function ReadingLibrary() {
       <BookView
         book={selectedBook.name}
         bookId={selectedBook.bookId}
+        totalChapters={selectedBook.chapters}
         onBack={() => setSelectedBook(null)}
         onSelectChapter={(chapter, chapterId) => setSelectedChapter({ chapter, chapterId })}
-        onChaptersLoaded={setChaptersList}
       />
     );
   }
@@ -369,33 +420,28 @@ export default function ReadingLibrary() {
         <h2 className="text-lg font-display font-bold text-primary mb-3">
           {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks.length} {t('bible.books')})
         </h2>
-        {booksLoading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-            {filteredBooks.map((book) => (
-              <button
-                key={book.bookId}
-                onClick={() => setSelectedBook(book)}
-                className="w-full text-left"
-                data-testid={`button-book-${book.name.replace(/\s+/g, '-').toLowerCase()}`}
-              >
-                <Card className="bg-card border-border hover-elevate cursor-pointer">
-                  <CardContent className="p-4 flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Book className="w-5 h-5 text-primary" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="font-medium text-foreground truncate">{book.name}</p>
-                    </div>
-                  </CardContent>
-                </Card>
-              </button>
-            ))}
-          </div>
-        )}
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {filteredBooks.map((book) => (
+            <button
+              key={book.bookId}
+              onClick={() => setSelectedBook(book)}
+              className="w-full text-left"
+              data-testid={`button-book-${book.name.replace(/\s+/g, '-').toLowerCase()}`}
+            >
+              <Card className="bg-card border-border hover-elevate cursor-pointer">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Book className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground truncate">{book.translatedName}</p>
+                    <p className="text-xs text-muted-foreground">{book.chapters} {t('bible.chapters')}</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </button>
+          ))}
+        </div>
       </div>
     </div>
   );
