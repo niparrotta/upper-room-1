@@ -152,7 +152,7 @@ Authentication is handled through Replit's OpenID Connect provider:
 
 ### Community Reading Plan
 - **Static Reading Plan**: 240-day Bible reading plan in `client/src/lib/readingPlan.ts`
-- **Start Date**: December 15, 2025 (Day 1 = Genesis 1-5)
+- **Start Date**: December 16, 2025 (Day 1 = Genesis 1-5)
 - **Day Calculation**: `getCurrentReadingDay()` calculates current day based on start date
 - **5 Chapters Per Day**: Each day covers approximately 5 chapters
 - **Combined Books**: Short books are combined (Obadiah+Jonah, 2 John+3 John+Jude)
