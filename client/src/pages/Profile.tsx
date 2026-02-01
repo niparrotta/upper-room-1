@@ -2,7 +2,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { User, Mail, Crown, LogOut } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import logoImage from "@assets/Logo_1769959497146.jpg";
+import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
 export default function Profile() {
   const { user, logout } = useAuth();

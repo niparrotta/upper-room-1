@@ -2,7 +2,7 @@ import { Link, useLocation } from "wouter";
 import { BookOpen, Sparkles, User, LogOut, Settings } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
-import logoImage from "@assets/Logo_1769959497146.jpg";
+import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
 export function Navigation() {
   const [location] = useLocation();

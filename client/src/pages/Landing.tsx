@@ -1,6 +1,6 @@
 import { BookOpen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import logoImage from "@assets/Logo_1769959497146.jpg";
+import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
 export default function Landing() {
   return (
@@ -10,15 +10,12 @@ export default function Landing() {
         <div className="text-center relative z-10">
           {/* Logo - cropped to show only the door */}
           <div className="mb-8 animate-fade-in-up">
-            <div className="w-40 h-40 md:w-56 md:h-56 mx-auto rounded-2xl shadow-2xl overflow-hidden animate-float">
-              <img 
-                src={logoImage} 
-                alt="The Upper Room" 
-                className="w-full h-full object-cover object-top scale-125"
-                style={{ objectPosition: 'center 25%' }}
-                data-testid="img-hero-logo"
-              />
-            </div>
+            <img 
+              src={logoImage} 
+              alt="The Upper Room" 
+              className="w-40 h-40 md:w-56 md:h-56 mx-auto rounded-2xl shadow-2xl object-cover animate-float"
+              data-testid="img-hero-logo"
+            />
           </div>
           
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold text-foreground mb-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
