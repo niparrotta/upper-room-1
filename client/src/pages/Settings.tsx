@@ -96,8 +96,11 @@ export default function Settings() {
   }, [settings, i18n.language]);
 
   useEffect(() => {
-    if (bibleVersions && !bibleVersionId) {
+    // Set default version when versions are loaded and no version is selected
+    if (bibleVersions && bibleVersions.defaultVersionId && !bibleVersionId) {
       setBibleVersionId(bibleVersions.defaultVersionId);
+      // Auto-save the default version for the current language
+      updateSettingsMutation.mutate({ bibleVersionId: bibleVersions.defaultVersionId });
     }
   }, [bibleVersions, bibleVersionId]);
 
@@ -112,10 +115,13 @@ export default function Settings() {
 
   const handleLanguageChange = async (lang: string) => {
     setLanguage(lang);
+    // Reset Bible version so the new language's default will be applied
+    setBibleVersionId('');
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     try {
+      // Clear the bibleVersionId so it gets reset to the new language's default
       await updateSettingsMutation.mutateAsync({ language: lang });
     } catch (error) {
       console.error('Failed to save language preference:', error);
@@ -141,6 +147,12 @@ export default function Settings() {
   const handleBibleVersionChange = async (versionId: string) => {
     setBibleVersionId(versionId);
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
+    // Auto-save the selected Bible version
+    try {
+      await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId });
+    } catch (error) {
+      console.error('Failed to save Bible version preference:', error);
+    }
   };
 
   const handleSave = async () => {
