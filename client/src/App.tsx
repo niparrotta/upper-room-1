@@ -8,6 +8,7 @@ import Landing from "@/pages/Landing";
 import Home from "@/pages/Home";
 import Meditations from "@/pages/Meditations";
 import Profile from "@/pages/Profile";
+import Library from "@/pages/Library";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -59,6 +60,9 @@ function Router() {
       </Route>
       <Route path="/meditations">
         <ProtectedRoute component={Meditations} />
+      </Route>
+      <Route path="/library">
+        <ProtectedRoute component={Library} />
       </Route>
       <Route path="/profile">
         <ProtectedRoute component={Profile} />
