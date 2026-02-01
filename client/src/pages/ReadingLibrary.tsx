@@ -225,7 +225,7 @@ const OLD_TESTAMENT_BOOKS = [
 ];
 
 export default function ReadingLibrary() {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; bookId: string } | null>(null);
@@ -317,8 +317,6 @@ export default function ReadingLibrary() {
 
   const activeBooks = getBooksByTestament();
   const filteredBooks = filterBooks(activeBooks);
-
-  const { t } = useTranslation();
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
