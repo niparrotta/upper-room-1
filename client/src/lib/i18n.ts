@@ -141,7 +141,7 @@ const resources = {
         ready: "Ready",
         appName: "The Upper Room",
         appTagline: "Jack of All, Master of One",
-        appMotto: "Learning to live a complete and purposeful life by mastering one thing"
+        appMotto: "Learning to live a purposeful life by mastering one thing"
       }
     }
   },
@@ -283,7 +283,7 @@ const resources = {
         ready: "Listo",
         appName: "The Upper Room",
         appTagline: "Jack of All, Master of One",
-        appMotto: "Aprendiendo a vivir una vida completa y con propósito dominando una cosa"
+        appMotto: "Aprendiendo a vivir una vida con propósito dominando una cosa"
       }
     }
   },
@@ -425,7 +425,7 @@ const resources = {
         ready: "Pronto",
         appName: "The Upper Room",
         appTagline: "Jack of All, Master of One",
-        appMotto: "Imparare a vivere una vita completa e significativa padroneggiando una cosa"
+        appMotto: "Imparare a vivere una vita significativa padroneggiando una cosa"
       }
     }
   }
