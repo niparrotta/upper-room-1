@@ -4,6 +4,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Link } from "wouter";
+import { useTranslation } from "react-i18next";
 
 const BIBLE_BOOKS = {
   "Old Testament": [
@@ -95,6 +96,7 @@ function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
 }
 
 function ChapterView({ book, chapter, onBack }: { book: string; chapter: number; onBack: () => void }) {
+  const { t } = useTranslation();
   const sampleVideoId = "dQw4w9WgXcQ";
 
   return (
@@ -105,14 +107,14 @@ function ChapterView({ book, chapter, onBack }: { book: string; chapter: number;
         data-testid="button-back-to-book"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to {book}
+        {t('bible.backTo', { book })}
       </button>
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
           {book} {chapter}
         </h1>
-        <p className="text-muted-foreground mt-2">Listen to this chapter</p>
+        <p className="text-muted-foreground mt-2">{t('bible.listenToChapter')}</p>
       </header>
 
       <Card className="bg-card border-border overflow-hidden">
@@ -123,7 +125,7 @@ function ChapterView({ book, chapter, onBack }: { book: string; chapter: number;
 
       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
         <p className="text-muted-foreground text-sm">
-          Add your YouTube video links to the database to display actual Bible audio content here.
+          {t('bible.addYouTubeLinks')}
         </p>
       </div>
     </div>
@@ -136,6 +138,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   onBack: () => void;
   onSelectChapter: (chapter: number) => void;
 }) {
+  const { t } = useTranslation();
   const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
   
   const chapterGroups: { start: number; end: number }[] = [];
@@ -156,12 +159,12 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
           data-testid="button-back-to-groups"
         >
           <ArrowLeft className="w-4 h-4" />
-          Back to Chapter Groups
+          {t('bible.backToChapterGroups')}
         </button>
 
         <header>
           <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
-          <p className="text-muted-foreground mt-2">Chapters {group.start}-{group.end}</p>
+          <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: group.start, end: group.end })}</p>
         </header>
 
         <div className="grid grid-cols-5 gap-3">
@@ -189,12 +192,12 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
         data-testid="button-back-to-library"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to Library
+        {t('bible.backToBooks')}
       </button>
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
-        <p className="text-muted-foreground mt-2">{totalChapters} chapters • Select a group of 5</p>
+        <p className="text-muted-foreground mt-2">{totalChapters} {t('bible.chapters')} • {t('bible.selectChapterGroup')}</p>
       </header>
 
       <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
@@ -220,6 +223,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
 type Testament = "Old Testament" | "New Testament";
 
 export default function Library() {
+  const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
@@ -258,13 +262,13 @@ export default function Library() {
     <div className="space-y-6 max-w-4xl mx-auto">
       <header className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">5 Chapter Library</h1>
-          <p className="text-muted-foreground mt-1">Listen to scripture with audio</p>
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
+          <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
         </div>
         <Link href="/" data-testid="link-back-home">
           <Button variant="outline" size="sm">
             <ArrowLeft className="w-4 h-4 mr-2" />
-            Daily Scripture
+            {t('nav.todaysReading')}
           </Button>
         </Link>
       </header>
@@ -278,7 +282,7 @@ export default function Library() {
           data-testid="button-old-testament"
         >
           <Book className="w-4 h-4 mr-2" />
-          Old Testament
+          {t('bible.oldTestament')}
         </Button>
         <Button
           variant={activeTestament === "New Testament" ? "default" : "outline"}
@@ -287,7 +291,7 @@ export default function Library() {
           data-testid="button-new-testament"
         >
           <Book className="w-4 h-4 mr-2" />
-          New Testament
+          {t('bible.newTestament')}
         </Button>
       </div>
 
@@ -296,7 +300,7 @@ export default function Library() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
         <Input
           type="text"
-          placeholder="Search for a book..."
+          placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10 h-12 text-base"
@@ -308,7 +312,7 @@ export default function Library() {
       <section>
         <h2 className="text-lg font-display font-bold text-foreground mb-4 flex items-center gap-2">
           <Book className="w-5 h-5 text-primary" />
-          {activeTestament} ({filteredBooks(activeTestament).length} books)
+          {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks(activeTestament).length} {t('bible.books')})
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {filteredBooks(activeTestament).map((book) => (
@@ -321,7 +325,7 @@ export default function Library() {
               <Card className="bg-card border-border hover-elevate h-full">
                 <CardContent className="p-4">
                   <h3 className="font-medium text-foreground truncate">{book.name}</h3>
-                  <p className="text-xs text-muted-foreground">{book.chapters} chapters</p>
+                  <p className="text-xs text-muted-foreground">{book.chapters} {t('bible.chapters')}</p>
                 </CardContent>
               </Card>
             </button>

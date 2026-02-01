@@ -92,7 +92,6 @@ export default function VoiceCloning() {
 
   const { data: meditationScripts } = useQuery<MeditationScript[]>({
     queryKey: ['/api/meditation-scripts'],
-    enabled: hasPurchased
   });
 
   const uploadVoiceMutation = useMutation({
@@ -206,25 +205,71 @@ export default function VoiceCloning() {
     checkoutMutation.mutate();
   };
 
-  if (!hasPurchased) {
-    return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <div className="text-center mb-8">
-          <h1 className="text-3xl md:text-4xl font-display font-bold mb-2 text-primary">
-            {t('voiceCloning.title')}
-          </h1>
-          <p className="text-muted-foreground font-serif text-lg">
-            {t('voiceCloning.subtitle')}
-          </p>
-        </div>
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div className="text-center mb-8">
+        <h1 className="text-3xl md:text-4xl font-display font-bold mb-2 text-primary">
+          {t('voiceCloning.title')}
+        </h1>
+        <p className="text-muted-foreground font-serif text-lg">
+          {t('voiceCloning.subtitle')}
+        </p>
+      </div>
 
-        <Card className="bg-card border-border overflow-hidden">
-          <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-8 text-center">
-            <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-4">
-              <Mic className="w-10 h-10 text-primary" />
+      {/* Meditation Scripts - FREE for all users */}
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground">{t('voiceCloning.availableMeditations')}</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {meditationScripts?.map((script) => (
+            <div
+              key={script.id}
+              className="p-4 bg-sidebar-accent/30 rounded-xl space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <h4 className="font-medium">{script.title}</h4>
+                {script.audioUrl && (
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    onClick={() => setIsLooping(!isLooping)}
+                    data-testid={`button-loop-${script.id}`}
+                  >
+                    <Repeat className={`w-4 h-4 ${isLooping ? 'text-primary' : ''}`} />
+                  </Button>
+                )}
+              </div>
+              <p className="text-sm text-muted-foreground">{script.script}</p>
+              
+              {script.audioUrl && (
+                <audio
+                  controls
+                  loop={isLooping}
+                  className="w-full"
+                  src={script.audioUrl}
+                />
+              )}
             </div>
-            <h2 className="text-2xl font-display font-bold mb-2">{t('voiceCloning.personalizedMeditations')}</h2>
-            <p className="text-muted-foreground mb-4">
+          ))}
+
+          {(!meditationScripts || meditationScripts.length === 0) && (
+            <p className="text-center text-muted-foreground py-8">
+              {t('voiceCloning.noScriptsYet')}
+            </p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Voice Cloning Feature - $33 */}
+      {!hasPurchased ? (
+        <Card className="bg-card border-border overflow-hidden">
+          <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-6 text-center">
+            <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
+              <Mic className="w-8 h-8 text-primary" />
+            </div>
+            <h2 className="text-xl font-display font-bold mb-2">{t('voiceCloning.personalizedMeditations')}</h2>
+            <p className="text-sm text-muted-foreground mb-4">
               {t('voiceCloning.personalizedDesc')}
             </p>
           </div>
@@ -236,13 +281,6 @@ export default function VoiceCloning() {
                 <div>
                   <p className="font-medium">{t('voiceCloning.featureVoiceClone')}</p>
                   <p className="text-sm text-muted-foreground">{t('voiceCloning.featureVoiceCloneDesc')}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Check className="w-5 h-5 text-primary mt-0.5" />
-                <div>
-                  <p className="font-medium">{t('voiceCloning.featureScripts')}</p>
-                  <p className="text-sm text-muted-foreground">{t('voiceCloning.featureScriptsDesc')}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
@@ -261,7 +299,8 @@ export default function VoiceCloning() {
               </div>
               <Button 
                 onClick={handlePurchase}
-                className="w-full bg-primary hover:bg-primary/90 h-12 text-lg"
+                className="w-full"
+                size="lg"
                 data-testid="button-unlock-voice-cloning"
               >
                 <Lock className="w-5 h-5 mr-2" />
@@ -270,22 +309,7 @@ export default function VoiceCloning() {
             </div>
           </CardContent>
         </Card>
-      </div>
-    );
-  }
-
-  return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="text-center mb-8">
-        <h1 className="text-3xl md:text-4xl font-display font-bold mb-2 text-primary">
-          {t('voiceCloning.title')}
-        </h1>
-        <p className="text-muted-foreground font-serif text-lg">
-          {t('voiceCloning.subtitle')}
-        </p>
-      </div>
-
-      {!voiceProfile ? (
+      ) : !voiceProfile ? (
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
@@ -380,69 +404,23 @@ export default function VoiceCloning() {
           </CardContent>
         </Card>
       ) : (
-        <>
-          <Card className="bg-card border-border">
-            <CardContent className="p-6">
-              <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
-                  <Volume2 className="w-6 h-6 text-primary" />
-                </div>
-                <div className="flex-1">
-                  <p className="font-medium text-foreground">{t('voiceCloning.yourVoiceProfile')}</p>
-                  <p className="text-sm text-muted-foreground">{t('voiceCloning.ready')}</p>
-                </div>
-                <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-600 rounded-full text-sm">
-                  <Check className="w-4 h-4" />
-                  {t('common.ready')}
-                </div>
+        <Card className="bg-card border-border">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
+                <Volume2 className="w-6 h-6 text-primary" />
               </div>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border">
-            <CardHeader>
-              <CardTitle className="text-lg text-foreground">{t('voiceCloning.availableMeditations')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              {meditationScripts?.map((script) => (
-                <div
-                  key={script.id}
-                  className="p-4 bg-sidebar-accent/30 rounded-xl space-y-3"
-                >
-                  <div className="flex items-center justify-between">
-                    <h4 className="font-medium">{script.title}</h4>
-                    {script.audioUrl && (
-                      <Button
-                        size="icon"
-                        variant="ghost"
-                        onClick={() => setIsLooping(!isLooping)}
-                        data-testid={`button-loop-${script.id}`}
-                      >
-                        <Repeat className={`w-4 h-4 ${isLooping ? 'text-primary' : ''}`} />
-                      </Button>
-                    )}
-                  </div>
-                  <p className="text-sm text-muted-foreground line-clamp-2">{script.script}</p>
-                  
-                  {script.audioUrl && (
-                    <audio
-                      controls
-                      loop={isLooping}
-                      className="w-full"
-                      src={script.audioUrl}
-                    />
-                  )}
-                </div>
-              ))}
-
-              {(!meditationScripts || meditationScripts.length === 0) && (
-                <p className="text-center text-muted-foreground py-8">
-                  {t('voiceCloning.noScriptsYet')}
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        </>
+              <div className="flex-1">
+                <p className="font-medium text-foreground">{t('voiceCloning.yourVoiceProfile')}</p>
+                <p className="text-sm text-muted-foreground">{t('voiceCloning.ready')}</p>
+              </div>
+              <div className="flex items-center gap-2 px-3 py-1 bg-green-500/20 text-green-600 rounded-full text-sm">
+                <Check className="w-4 h-4" />
+                {t('common.ready')}
+              </div>
+            </div>
+          </CardContent>
+        </Card>
       )}
     </div>
   );

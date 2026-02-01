@@ -28,7 +28,7 @@ interface ChapterContent {
 }
 
 function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string; chapter: number; chapterId?: string; onBack: () => void }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
 
   const { data: bibleChapter, isLoading, error } = useQuery<ChapterContent>({
@@ -52,7 +52,7 @@ function ChapterReadingView({ book, chapter, chapterId, onBack }: { book: string
         data-testid="button-back-from-reading"
       >
         <ArrowLeft className="w-4 h-4 mr-2" />
-        Back to Library
+        {t('bible.backToChapters')}
       </Button>
 
       <Card className="bg-card border-border">
@@ -97,7 +97,7 @@ function BookView({ book, bookId, onBack, onSelectChapter }: {
   onBack: () => void;
   onSelectChapter: (chapter: number, chapterId: string) => void;
 }) {
-  const { i18n } = useTranslation();
+  const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
 
   const { data: chapters, isLoading } = useQuery<BibleChapter[]>({
@@ -119,11 +119,11 @@ function BookView({ book, bookId, onBack, onSelectChapter }: {
         data-testid="button-back-from-book"
       >
         <ArrowLeft className="w-4 h-4 mr-2" />
-        Back to Books
+        {t('bible.backToBooks')}
       </Button>
 
       <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
-      <p className="text-muted-foreground">{chapters?.length || 0} chapters</p>
+      <p className="text-muted-foreground">{chapters?.length || 0} {t('bible.chapters')}</p>
 
       {isLoading ? (
         <div className="flex justify-center py-12">
@@ -217,6 +217,8 @@ export default function ReadingLibrary() {
   const activeBooks = getBooksByTestament();
   const filteredBooks = filterBooks(activeBooks);
 
+  const { t } = useTranslation();
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4 mb-6">
@@ -226,8 +228,8 @@ export default function ReadingLibrary() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">Digital Bible</h1>
-          <p className="text-muted-foreground text-sm">Read scripture as text</p>
+          <h1 className="text-2xl font-display font-bold text-foreground">{t('bible.digitalBible')}</h1>
+          <p className="text-muted-foreground text-sm">{t('bible.readScriptureText')}</p>
         </div>
       </div>
 
@@ -240,7 +242,7 @@ export default function ReadingLibrary() {
           data-testid="button-old-testament"
         >
           <Book className="w-4 h-4 mr-2" />
-          Old Testament
+          {t('bible.oldTestament')}
         </Button>
         <Button
           variant={activeTestament === "New Testament" ? "default" : "outline"}
@@ -249,14 +251,14 @@ export default function ReadingLibrary() {
           data-testid="button-new-testament"
         >
           <Book className="w-4 h-4 mr-2" />
-          New Testament
+          {t('bible.newTestament')}
         </Button>
       </div>
 
       <div className="relative">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
         <Input
-          placeholder="Search books..."
+          placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-10"
@@ -266,7 +268,7 @@ export default function ReadingLibrary() {
 
       <div>
         <h2 className="text-lg font-display font-bold text-primary mb-3">
-          {activeTestament} ({filteredBooks.length} books)
+          {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks.length} {t('bible.books')})
         </h2>
         {booksLoading ? (
           <div className="flex justify-center py-12">
