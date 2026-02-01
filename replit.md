@@ -107,6 +107,14 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Voice Meditations**: Generated audio in user's cloned voice
 - **Infinite Loop Playback**: Background-capable audio player for meditations
 
+### Stripe Payment Integration
+- **Checkout Session**: Creates Stripe checkout for $33 voice cloning purchase
+- **Webhook Handler**: Processes checkout.session.completed events with raw body signature verification
+- **Purchase Status API**: GET `/api/payments/purchase-status` returns { hasPurchased: boolean }
+- **Environment Variables Needed**: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`
+- **Dev Mode Bypass**: In development, voice cloning is unlocked for testing without payment
+- **Profile Field**: `hasVoiceCloning` boolean tracks purchase status
+
 ### Internationalization (i18n)
 - **Languages Supported**: English, Spanish (Español), Italian (Italiano)
 - **Library**: i18next with react-i18next
