@@ -6,9 +6,8 @@ import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Landing from "@/pages/Landing";
 import Home from "@/pages/Home";
-import Courses from "@/pages/Courses";
 import Meditations from "@/pages/Meditations";
-import Community from "@/pages/Community";
+import Profile from "@/pages/Profile";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
@@ -44,7 +43,7 @@ function Router() {
   const { isAuthenticated, isLoading } = useAuth();
 
   if (isLoading) {
-    return null; // or a splash screen
+    return null;
   }
 
   return (
@@ -58,14 +57,11 @@ function Router() {
       <Route path="/">
         <ProtectedRoute component={Home} />
       </Route>
-      <Route path="/courses">
-        <ProtectedRoute component={Courses} />
-      </Route>
       <Route path="/meditations">
         <ProtectedRoute component={Meditations} />
       </Route>
-      <Route path="/community">
-        <ProtectedRoute component={Community} />
+      <Route path="/profile">
+        <ProtectedRoute component={Profile} />
       </Route>
       
       {/* Fallbacks */}
