@@ -114,7 +114,9 @@ const resources = {
         noScriptsYet: "No meditation scripts available yet. Check back soon!",
         micDenied: "Microphone access denied",
         voiceUploaded: "Voice sample uploaded. Processing...",
-        meditationGenerated: "Meditation generated!"
+        meditationGenerated: "Meditation generated!",
+        purchaseComplete: "Voice cloning feature unlocked! You can now create personalized meditations.",
+        purchaseCanceled: "Purchase was canceled. You can try again when ready."
       },
       common: {
         loading: "Loading...",
@@ -239,7 +241,9 @@ const resources = {
         noScriptsYet: "No hay scripts de meditación disponibles aún. ¡Vuelve pronto!",
         micDenied: "Acceso al micrófono denegado",
         voiceUploaded: "Muestra de voz subida. Procesando...",
-        meditationGenerated: "¡Meditación generada!"
+        meditationGenerated: "¡Meditación generada!",
+        purchaseComplete: "¡Función de clonación de voz desbloqueada! Ahora puedes crear meditaciones personalizadas.",
+        purchaseCanceled: "La compra fue cancelada. Puedes intentarlo de nuevo cuando estés listo."
       },
       common: {
         loading: "Cargando...",
@@ -364,7 +368,9 @@ const resources = {
         noScriptsYet: "Nessuno script di meditazione disponibile ancora. Torna presto!",
         micDenied: "Accesso al microfono negato",
         voiceUploaded: "Campione vocale caricato. Elaborazione...",
-        meditationGenerated: "Meditazione generata!"
+        meditationGenerated: "Meditazione generata!",
+        purchaseComplete: "Funzione di clonazione vocale sbloccata! Ora puoi creare meditazioni personalizzate.",
+        purchaseCanceled: "L'acquisto è stato annullato. Puoi riprovare quando sei pronto."
       },
       common: {
         loading: "Caricamento...",

@@ -10,6 +10,11 @@ import OpenAI from "openai";
 import multer from "multer";
 import path from "path";
 import fs from "fs";
+import Stripe from "stripe";
+
+// Initialize Stripe (will be undefined if no API key)
+const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
+const VOICE_CLONING_PRICE = 3300; // $33.00 in cents
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -391,6 +396,97 @@ export async function registerRoutes(
     
     await storage.markMessageRead(Number(req.params.id));
     res.json({ success: true });
+  });
+
+  // Stripe Payment Routes
+  app.post('/api/payments/create-checkout-session', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    
+    if (!stripe) {
+      return res.status(503).json({ message: "Payment service not configured" });
+    }
+    
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    
+    try {
+      const session = await stripe.checkout.sessions.create({
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price_data: {
+              currency: 'usd',
+              product_data: {
+                name: 'Voice Cloning Feature',
+                description: 'Unlock AI-powered meditations in your own voice',
+              },
+              unit_amount: VOICE_CLONING_PRICE,
+            },
+            quantity: 1,
+          },
+        ],
+        mode: 'payment',
+        success_url: `${req.headers.origin}/voice-cloning?success=true`,
+        cancel_url: `${req.headers.origin}/voice-cloning?canceled=true`,
+        metadata: {
+          userId,
+          product: 'voice_cloning',
+        },
+      });
+      
+      res.json({ url: session.url });
+    } catch (error: any) {
+      console.error('Stripe checkout error:', error);
+      res.status(500).json({ message: error.message });
+    }
+  });
+
+  app.post('/api/payments/webhook', async (req, res) => {
+    if (!stripe) {
+      return res.status(503).json({ message: "Payment service not configured" });
+    }
+    
+    const sig = req.headers['stripe-signature'];
+    const webhookSecret = process.env.STRIPE_WEBHOOK_SECRET;
+    
+    if (!webhookSecret || !sig) {
+      return res.status(400).json({ message: "Missing signature or webhook secret" });
+    }
+    
+    try {
+      // Use raw body for signature verification
+      const rawBody = req.rawBody as Buffer;
+      const event = stripe.webhooks.constructEvent(rawBody, sig, webhookSecret);
+      
+      if (event.type === 'checkout.session.completed') {
+        const session = event.data.object as Stripe.Checkout.Session;
+        const userId = session.metadata?.userId;
+        const product = session.metadata?.product;
+        
+        if (userId && product === 'voice_cloning') {
+          let profile = await storage.getProfile(userId);
+          if (!profile) {
+            profile = await storage.createProfile(userId);
+          }
+          await storage.updateProfile(userId, { hasVoiceCloning: true });
+        }
+      }
+      
+      res.json({ received: true });
+    } catch (error: any) {
+      console.error('Webhook error:', error);
+      res.status(400).json({ message: error.message });
+    }
+  });
+
+  app.get('/api/payments/purchase-status', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    
+    const profile = await storage.getProfile(userId);
+    res.json({ hasPurchased: profile?.hasVoiceCloning || false });
   });
 
   // Voice Profile Routes

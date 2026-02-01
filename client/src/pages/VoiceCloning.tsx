@@ -1,5 +1,6 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
+import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
@@ -36,7 +37,26 @@ export default function VoiceCloning() {
   const chunksRef = useRef<Blob[]>([]);
 
   const isDev = import.meta.env.DEV;
-  const hasPurchased = isDev;
+  const [, setLocation] = useLocation();
+  
+  const { data: purchaseStatus, isLoading: purchaseLoading } = useQuery<{ hasPurchased: boolean }>({
+    queryKey: ['/api/payments/purchase-status'],
+    enabled: !!user
+  });
+  
+  const hasPurchased = isDev || purchaseStatus?.hasPurchased || false;
+  
+  useEffect(() => {
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('success') === 'true') {
+      toast({ title: t('common.success'), description: t('voiceCloning.purchaseComplete') });
+      queryClient.invalidateQueries({ queryKey: ['/api/payments/purchase-status'] });
+      setLocation('/voice-cloning', { replace: true });
+    } else if (urlParams.get('canceled') === 'true') {
+      toast({ title: t('voiceCloning.purchaseCanceled'), variant: "destructive" });
+      setLocation('/voice-cloning', { replace: true });
+    }
+  }, [toast, t, setLocation]);
 
   const { data: voiceProfile, isLoading: voiceLoading } = useQuery<VoiceProfile | null>({
     queryKey: ['/api/voice-profile'],
@@ -137,11 +157,26 @@ export default function VoiceCloning() {
     }
   };
 
+  const checkoutMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('POST', '/api/payments/create-checkout-session', {});
+    },
+    onSuccess: (data: { url: string }) => {
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    },
+    onError: (error: Error) => {
+      toast({ 
+        title: t('common.error'),
+        description: error.message || t('voiceCloning.stripeRequiredDesc'),
+        variant: "destructive"
+      });
+    }
+  });
+
   const handlePurchase = () => {
-    toast({ 
-      title: t('voiceCloning.stripeRequired'),
-      description: t('voiceCloning.stripeRequiredDesc')
-    });
+    checkoutMutation.mutate();
   };
 
   if (!hasPurchased) {
