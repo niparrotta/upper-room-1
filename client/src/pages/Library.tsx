@@ -95,9 +95,33 @@ function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
   );
 }
 
-function ChapterView({ book, chapter, onBack }: { book: string; chapter: number; onBack: () => void }) {
+function ChapterGroupPlayer({ 
+  book, 
+  startChapter, 
+  endChapter, 
+  onBack 
+}: { 
+  book: string; 
+  startChapter: number; 
+  endChapter: number; 
+  onBack: () => void;
+}) {
   const { t } = useTranslation();
+  const [currentChapter, setCurrentChapter] = useState(startChapter);
+  const chapters = Array.from({ length: endChapter - startChapter + 1 }, (_, i) => startChapter + i);
   const sampleVideoId = "dQw4w9WgXcQ";
+
+  const goToNext = () => {
+    if (currentChapter < endChapter) {
+      setCurrentChapter(c => c + 1);
+    }
+  };
+
+  const goToPrev = () => {
+    if (currentChapter > startChapter) {
+      setCurrentChapter(c => c - 1);
+    }
+  };
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -107,21 +131,71 @@ function ChapterView({ book, chapter, onBack }: { book: string; chapter: number;
         data-testid="button-back-to-book"
       >
         <ArrowLeft className="w-4 h-4" />
-        {t('bible.backTo', { book })}
+        {t('bible.backToChapterGroups')}
       </button>
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
-          {book} {chapter}
+          {book}
         </h1>
-        <p className="text-muted-foreground mt-2">{t('bible.listenToChapter')}</p>
+        <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: startChapter, end: endChapter })}</p>
       </header>
+
+      {/* Now Playing */}
+      <div className="flex items-center justify-between bg-primary/10 rounded-xl p-4">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
+            <Play className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <p className="font-medium text-foreground">{book} {currentChapter}</p>
+            <p className="text-sm text-muted-foreground">
+              {currentChapter - startChapter + 1} / {chapters.length}
+            </p>
+          </div>
+        </div>
+        <div className="flex items-center gap-2">
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            onClick={goToPrev}
+            disabled={currentChapter === startChapter}
+            data-testid="button-prev-chapter"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </Button>
+          <Button 
+            size="icon" 
+            variant="ghost" 
+            onClick={goToNext}
+            disabled={currentChapter === endChapter}
+            data-testid="button-next-chapter"
+          >
+            <ArrowLeft className="w-5 h-5 rotate-180" />
+          </Button>
+        </div>
+      </div>
 
       <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
-          <YouTubeEmbed videoId={sampleVideoId} title={`${book} ${chapter}`} />
+          <YouTubeEmbed videoId={sampleVideoId} title={`${book} ${currentChapter}`} />
         </CardContent>
       </Card>
+
+      {/* Chapter Selection */}
+      <div className="grid grid-cols-5 gap-2">
+        {chapters.map((ch) => (
+          <Button
+            key={ch}
+            variant={ch === currentChapter ? "default" : "outline"}
+            size="sm"
+            onClick={() => setCurrentChapter(ch)}
+            data-testid={`button-chapter-${ch}`}
+          >
+            {ch}
+          </Button>
+        ))}
+      </div>
 
       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
         <p className="text-muted-foreground text-sm">
@@ -132,14 +206,13 @@ function ChapterView({ book, chapter, onBack }: { book: string; chapter: number;
   );
 }
 
-function BookView({ book, totalChapters, onBack, onSelectChapter }: { 
+function BookView({ book, totalChapters, onBack, onSelectGroup }: { 
   book: string; 
   totalChapters: number; 
   onBack: () => void;
-  onSelectChapter: (chapter: number) => void;
+  onSelectGroup: (start: number, end: number) => void;
 }) {
   const { t } = useTranslation();
-  const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
   
   const chapterGroups: { start: number; end: number }[] = [];
   for (let i = 0; i < totalChapters; i += 5) {
@@ -147,41 +220,6 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
       start: i + 1,
       end: Math.min(i + 5, totalChapters)
     });
-  }
-
-  if (selectedGroup !== null) {
-    const group = chapterGroups[selectedGroup];
-    return (
-      <div className="space-y-6 max-w-4xl mx-auto">
-        <button
-          onClick={() => setSelectedGroup(null)}
-          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-          data-testid="button-back-to-groups"
-        >
-          <ArrowLeft className="w-4 h-4" />
-          {t('bible.backToChapterGroups')}
-        </button>
-
-        <header>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
-          <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: group.start, end: group.end })}</p>
-        </header>
-
-        <div className="grid grid-cols-5 gap-3">
-          {Array.from({ length: group.end - group.start + 1 }, (_, i) => group.start + i).map((chapter) => (
-            <Button
-              key={chapter}
-              variant="outline"
-              size="lg"
-              onClick={() => onSelectChapter(chapter)}
-              data-testid={`button-chapter-${chapter}`}
-            >
-              {chapter}
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
   }
 
   return (
@@ -206,7 +244,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
             key={index}
             variant="outline"
             size="lg"
-            onClick={() => setSelectedGroup(index)}
+            onClick={() => onSelectGroup(group.start, group.end)}
             data-testid={`button-group-${group.start}-${group.end}`}
           >
             <div className="flex items-center gap-2">
@@ -226,7 +264,7 @@ export default function Library() {
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
-  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<{ start: number; end: number } | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
 
   const filteredBooks = (testament: string) => {
@@ -237,12 +275,13 @@ export default function Library() {
     );
   };
 
-  if (selectedBook && selectedChapter) {
+  if (selectedBook && selectedGroup) {
     return (
-      <ChapterView 
+      <ChapterGroupPlayer 
         book={selectedBook.name} 
-        chapter={selectedChapter} 
-        onBack={() => setSelectedChapter(null)} 
+        startChapter={selectedGroup.start}
+        endChapter={selectedGroup.end}
+        onBack={() => setSelectedGroup(null)} 
       />
     );
   }
@@ -253,7 +292,7 @@ export default function Library() {
         book={selectedBook.name} 
         totalChapters={selectedBook.chapters}
         onBack={() => setSelectedBook(null)}
-        onSelectChapter={setSelectedChapter}
+        onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
       />
     );
   }
