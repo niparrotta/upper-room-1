@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
+import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -57,6 +58,7 @@ function YouTubeEmbed({
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
+  const { t } = useTranslation();
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
@@ -69,8 +71,8 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
                   <BookOpen className="w-5 h-5 text-primary" />
                 </div>
                 <div className="text-left">
-                  <h3 className="font-display font-bold text-foreground">Read Along</h3>
-                  <p className="text-sm text-muted-foreground">Follow the text while listening</p>
+                  <h3 className="font-display font-bold text-foreground">{t('home.readAlong')}</h3>
+                  <p className="text-sm text-muted-foreground">{t('home.readAlongDesc')}</p>
                 </div>
               </div>
               {isOpen ? (
@@ -114,6 +116,7 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
   const [isPlaying, setIsPlaying] = useState(true);
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
+  const { t } = useTranslation();
   
   const currentChapter = chapters[currentChapterIndex];
   const videoId = currentChapter?.videoUrl ? extractYouTubeId(currentChapter.videoUrl) : null;
@@ -149,10 +152,10 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[50vh] text-center p-6">
         <BookOpen className="w-16 h-16 text-muted-foreground mb-4" />
-        <h2 className="text-2xl font-display font-bold text-foreground mb-2">No Chapters Available</h2>
-        <p className="text-muted-foreground">Today's chapters haven't been uploaded yet.</p>
+        <h2 className="text-2xl font-display font-bold text-foreground mb-2">{t('home.noChaptersAvailable')}</h2>
+        <p className="text-muted-foreground">{t('home.noChaptersUploaded')}</p>
         <Button onClick={onBack} className="mt-4" data-testid="button-back-no-chapters">
-          Go Back
+          {t('home.goBack')}
         </Button>
       </div>
     );
@@ -166,19 +169,19 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         data-testid="button-back-to-home"
       >
         <ArrowLeft className="w-4 h-4" />
-        Back to options
+        {t('home.backToOptions')}
       </button>
 
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
           <span className="text-sm tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
-          <Badge variant="secondary" className="ml-2">Day {dayNumber}</Badge>
+          <Badge variant="secondary" className="ml-2">{t('home.day', { day: dayNumber })}</Badge>
         </div>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
           {planTitle}
         </h1>
-        <p className="text-lg text-muted-foreground">Today's 5 Chapters</p>
+        <p className="text-lg text-muted-foreground">{t('home.todays5Chapters')}</p>
       </header>
 
       {/* Video Player */}
@@ -194,7 +197,7 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
             <div className="aspect-video w-full bg-muted flex items-center justify-center">
               <div className="text-center">
                 <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-                <p className="text-muted-foreground">Video not yet available for {currentChapter.title}</p>
+                <p className="text-muted-foreground">{t('home.videoNotAvailable', { title: currentChapter.title })}</p>
               </div>
             </div>
           )}
@@ -203,10 +206,10 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
 
       {/* Current Chapter Info */}
       <div className="text-center py-4">
-        <p className="text-sm text-muted-foreground mb-1">Now Playing</p>
+        <p className="text-sm text-muted-foreground mb-1">{t('home.nowPlaying')}</p>
         <h2 className="text-2xl font-display font-bold text-primary">{currentChapter.title}</h2>
         <p className="text-sm text-muted-foreground mt-2">
-          Chapter {currentChapterIndex + 1} of {chapters.length}
+          {t('home.chapterOf', { current: currentChapterIndex + 1, total: chapters.length })}
         </p>
       </div>
 
@@ -217,8 +220,8 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
           className="h-2"
         />
         <div className="flex justify-between text-xs text-muted-foreground mt-1">
-          <span>Progress</span>
-          <span>{currentChapterIndex + 1}/{chapters.length} chapters</span>
+          <span>{t('home.progress')}</span>
+          <span>{t('home.chaptersProgress', { current: currentChapterIndex + 1, total: chapters.length })}</span>
         </div>
       </div>
 
@@ -259,7 +262,7 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
 
       {/* Chapter List */}
       <div className="space-y-2">
-        <h3 className="font-display font-bold text-foreground text-center">All Chapters</h3>
+        <h3 className="font-display font-bold text-foreground text-center">{t('home.allChapters')}</h3>
         <div className="flex flex-wrap justify-center gap-2">
           {chapters.map((chapter, i) => (
             <Button
@@ -279,9 +282,9 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
 
       {/* Community Message */}
       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center mt-8">
-        <h3 className="text-xl font-display font-bold text-primary mb-2">Community Journey</h3>
+        <h3 className="text-xl font-display font-bold text-primary mb-2">{t('home.communityJourney')}</h3>
         <p className="text-muted-foreground italic">
-          "Join thousands of believers on Day {dayNumber} of our reading journey together."
+          "{t('home.communityJourneyMsg', { day: dayNumber })}"
         </p>
       </div>
     </div>
@@ -294,6 +297,7 @@ export default function Home() {
   const { data: progress } = useProgress();
   const { isOnline, cacheMedia, isMediaCached, isServiceWorkerReady, cacheStatus } = useOffline();
   const { toast } = useToast();
+  const { t } = useTranslation();
   const [, navigate] = useLocation();
   const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -303,12 +307,12 @@ export default function Home() {
 
   const hasReadingPlan = todayPlan?.plan && todayPlan.chapters.length > 0;
   const dayNumber = todayPlan?.dayNumber || 0;
-  const planTitle = todayPlan?.plan?.title || "Community Reading";
+  const planTitle = todayPlan?.plan?.title || t('home.communityReading');
   const chapters = todayPlan?.chapters || [];
 
   const readingTitle = hasReadingPlan 
     ? chapters.map(c => c.title).join(", ")
-    : legacyReading?.title || "Today's Reading";
+    : legacyReading?.title || t('home.todaysReadingTitle');
 
   const downloadableUrls = chapters
     .filter(c => c.videoUrl && !c.videoUrl.includes('youtube'))
@@ -320,8 +324,8 @@ export default function Home() {
   const handleDownloadChapters = async () => {
     if (!isServiceWorkerReady || downloadableUrls.length === 0) {
       toast({
-        title: "No downloadable content",
-        description: "YouTube videos cannot be downloaded for offline use.",
+        title: t('home.noDownloadableContent'),
+        description: t('home.youtubeNoDownload'),
         variant: "destructive"
       });
       return;
@@ -342,13 +346,13 @@ export default function Home() {
         }
       }
       toast({
-        title: "Download complete",
-        description: `${downloadableUrls.length} chapters ready for offline use`
+        title: t('home.downloadComplete'),
+        description: t('home.chaptersReadyOffline', { count: downloadableUrls.length })
       });
     } catch (error) {
       toast({
-        title: "Download failed",
-        description: "Some chapters could not be downloaded",
+        title: t('home.downloadFailed'),
+        description: t('home.someChaptersNotDownloaded'),
         variant: "destructive"
       });
     } finally {
@@ -394,11 +398,11 @@ export default function Home() {
       <div className="text-center pt-4">
         <img 
           src={logoImage} 
-          alt="The Upper Room" 
+          alt={t('common.appName')} 
           className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-6 object-cover"
         />
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
-          Today's Reading
+          {t('home.todaysReading')}
         </h1>
         <div className="flex items-center justify-center gap-2 text-primary">
           <Calendar className="w-4 h-4" />
@@ -412,11 +416,11 @@ export default function Home() {
           {hasReadingPlan ? (
             <>
               <div className="flex items-center gap-2 mb-2">
-                <Badge variant="secondary">Day {dayNumber}</Badge>
+                <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
                 <span className="text-sm text-muted-foreground">{planTitle}</span>
               </div>
               <h2 className="text-xl font-display font-bold text-foreground mb-2">
-                {chapters.length} Chapters Today
+                {t('home.chaptersToday', { count: chapters.length })}
               </h2>
               <p className="text-muted-foreground text-sm">
                 {chapters.map(c => c.title).join(" • ")}
@@ -424,7 +428,7 @@ export default function Home() {
             </>
           ) : (
             <>
-              <p className="text-sm text-muted-foreground mb-1">Today's Reading</p>
+              <p className="text-sm text-muted-foreground mb-1">{t('home.todaysReading')}</p>
               <h2 className="text-xl font-display font-bold text-foreground mb-2">{legacyReading?.title}</h2>
               <p className="text-muted-foreground text-sm">{legacyReading?.chapters?.length || 5} chapters</p>
             </>
@@ -453,12 +457,12 @@ export default function Home() {
               </div>
               <div className="flex-1 text-left">
                 <h3 className="text-xl font-display font-bold mb-1">
-                  Today's Reading with Everyone
+                  {t('home.todaysReadingEveryone')}
                 </h3>
                 <p className="text-sm opacity-80">
                   {hasReadingPlan 
-                    ? `Day ${dayNumber} • ${chapters.length} chapters together` 
-                    : "Join the community reading"
+                    ? `${t('home.dayNumber', { day: dayNumber })} • ${t('home.chaptersToday', { count: chapters.length })}` 
+                    : t('home.todaysReadingEveryoneDesc')
                   }
                 </p>
               </div>
@@ -475,15 +479,15 @@ export default function Home() {
                 <Library className="w-7 h-7 text-primary" />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold text-foreground mb-1">5 Chapter Library</h3>
-                <p className="text-sm text-muted-foreground">Browse past days or any collection</p>
+                <h3 className="text-xl font-display font-bold text-foreground mb-1">{t('home.chapterLibrary5')}</h3>
+                <p className="text-sm text-muted-foreground">{t('home.chapterLibrary5Desc')}</p>
               </div>
               <ChevronRight className="w-6 h-6 text-muted-foreground" />
             </CardContent>
           </Card>
         </Link>
 
-        {/* 1 Chapter Library (Reading) */}
+        {/* Digital Bible (1 Chapter Library) */}
         <Link href="/reading-library" data-testid="link-1-chapter-library">
           <Card className="bg-card border-border hover-elevate cursor-pointer">
             <CardContent className="p-6 flex items-center gap-4">
@@ -491,8 +495,8 @@ export default function Home() {
                 <BookMarked className="w-7 h-7 text-primary" />
               </div>
               <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold text-foreground mb-1">1 Chapter Library</h3>
-                <p className="text-sm text-muted-foreground">Read individual chapters as text</p>
+                <h3 className="text-xl font-display font-bold text-foreground mb-1">{t('home.digitalBible')}</h3>
+                <p className="text-sm text-muted-foreground">{t('home.digitalBibleDesc')}</p>
               </div>
               <ChevronRight className="w-6 h-6 text-muted-foreground" />
             </CardContent>
@@ -520,14 +524,14 @@ export default function Home() {
                 </div>
                 <div className="flex-1 text-left">
                   <h3 className="text-xl font-display font-bold text-foreground mb-1">
-                    {allCached ? 'Downloaded' : isDownloading ? 'Downloading...' : 'Download for Offline'}
+                    {allCached ? t('home.downloaded') : isDownloading ? t('home.downloading') : t('home.downloadForOffline')}
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {isDownloading 
                       ? `${downloadedCount}/${downloadableUrls.length} chapters`
                       : allCached 
-                        ? 'Ready to use offline'
-                        : `${cachedCount}/${downloadableUrls.length} chapters saved`
+                        ? t('home.readyOffline')
+                        : t('home.chaptersSaved', { cached: cachedCount, total: downloadableUrls.length })
                     }
                   </p>
                 </div>
@@ -545,14 +549,14 @@ export default function Home() {
         <CardContent className="p-6 space-y-4">
           <div className="flex items-center gap-2 mb-2">
             <Clock className="w-5 h-5 text-primary" />
-            <h3 className="font-display font-bold text-foreground">Time Dedicated to God</h3>
+            <h3 className="font-display font-bold text-foreground">{t('home.timeDedicatedToGod')}</h3>
           </div>
           
           {/* Scripture Progress - Chapters based */}
           <div className="space-y-2">
             <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">Today's Chapters</span>
-              <span className="text-foreground font-medium">{progress?.todayBooksCount || 0} / 5 completed</span>
+              <span className="text-muted-foreground">{t('home.todaysChapters')}</span>
+              <span className="text-foreground font-medium">{progress?.todayBooksCount || 0} / 5 {t('home.completed')}</span>
             </div>
             <Progress value={Math.min(((progress?.todayBooksCount || 0) / 5) * 100, 100)} className="h-3" />
           </div>
@@ -561,12 +565,12 @@ export default function Home() {
             <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
               <BookOpen className="w-6 h-6 text-primary mx-auto mb-1" />
               <p className="text-lg font-bold text-foreground">{progress?.todayBooksCount || 0}/5</p>
-              <p className="text-xs text-muted-foreground">Chapters Today</p>
+              <p className="text-xs text-muted-foreground">{t('home.chaptersToday2')}</p>
             </div>
             <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
               <Sparkles className="w-6 h-6 text-primary mx-auto mb-1" />
               <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
-              <p className="text-xs text-muted-foreground">Amplification Tools</p>
+              <p className="text-xs text-muted-foreground">{t('home.amplificationTools')}</p>
             </div>
           </div>
         </CardContent>

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, User, LogOut, Settings, Mic } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -10,9 +10,14 @@ export function Navigation() {
   const { user, logout } = useAuth();
   const { t } = useTranslation();
 
+  const dailyScriptureLinks = [
+    { href: "/", label: t('nav.todaysChapters'), icon: Play },
+    { href: "/library", label: t('nav.chapterLibrary'), icon: Library },
+  ];
+
   const mainLinks = [
-    { href: "/", label: t('nav.dailyScripture'), icon: BookOpen },
     { href: "/meditations", label: t('nav.meditations'), icon: Mic },
+    { href: "/reading-library", label: t('nav.digitalBible'), icon: BookMarked },
   ];
 
   return (
@@ -20,7 +25,7 @@ export function Navigation() {
       {/* Desktop Sidebar */}
       <nav className="hidden md:flex flex-col w-64 border-r border-border/40 bg-sidebar backdrop-blur-xl h-screen fixed left-0 top-0 z-40" data-testid="nav-sidebar">
         <div className="p-8 pb-4">
-          <Link href="/" className="flex items-center gap-3 mb-10 group cursor-pointer" data-testid="nav-home-logo">
+          <Link href="/" className="flex items-center gap-3 mb-8 group cursor-pointer" data-testid="nav-home-logo">
             <img src={logoImage} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg group-hover:scale-105 transition-transform" />
             <div>
               <h1 className="text-lg font-bold font-display text-primary group-hover:text-primary/80 transition-colors">{t('common.appName')}</h1>
@@ -28,7 +33,33 @@ export function Navigation() {
             </div>
           </Link>
           
-          <div className="space-y-2">
+          {/* Daily Scripture Section */}
+          <div className="mb-6">
+            <div className="flex items-center gap-2 px-4 mb-2">
+              <BookOpen className="w-4 h-4 text-primary" />
+              <span className="text-xs font-semibold text-primary uppercase tracking-wider">{t('nav.dailyScripture')}</span>
+            </div>
+            <div className="space-y-1">
+              {dailyScriptureLinks.map((link) => {
+                const Icon = link.icon;
+                const isActive = location === link.href;
+                return (
+                  <Link key={link.href} href={link.href} className={cn(
+                    "flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-200 group",
+                    isActive 
+                      ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
+                      : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                  )} data-testid={`nav-link-${link.label.toLowerCase().replace(/\s/g, '-')}`}>
+                    <Icon className={cn("w-4 h-4", isActive && "animate-pulse")} />
+                    <span className="text-sm">{link.label}</span>
+                  </Link>
+                );
+              })}
+            </div>
+          </div>
+
+          {/* Other Sections */}
+          <div className="space-y-1">
             {mainLinks.map((link) => {
               const Icon = link.icon;
               const isActive = location === link.href;
@@ -87,22 +118,34 @@ export function Navigation() {
       </nav>
 
       {/* Mobile Bottom Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-4 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" data-testid="nav-mobile">
+      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-2 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" data-testid="nav-mobile">
         <div className="flex justify-around items-center">
-          {/* Main Links */}
-          {mainLinks.map((link) => {
-            const Icon = link.icon;
-            const isActive = location === link.href;
-            return (
-              <Link key={link.href} href={link.href} className={cn(
-                "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-                isActive ? "text-primary" : "text-muted-foreground"
-              )} data-testid={`nav-mobile-${link.label.toLowerCase().replace(/\s/g, '-')}`}>
-                <Icon className={cn("w-5 h-5", isActive && "fill-current")} />
-                <span className="text-[9px] font-medium">{link.label}</span>
-              </Link>
-            );
-          })}
+          {/* Daily Scripture (Home) */}
+          <Link href="/" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/" || location === "/library" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-scripture">
+            <BookOpen className={cn("w-5 h-5", (location === "/" || location === "/library") && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.dailyScripture')}</span>
+          </Link>
+
+          {/* Meditations */}
+          <Link href="/meditations" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/meditations" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-meditations">
+            <Mic className={cn("w-5 h-5", location === "/meditations" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.meditations')}</span>
+          </Link>
+
+          {/* Digital Bible */}
+          <Link href="/reading-library" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/reading-library" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-digital-bible">
+            <BookMarked className={cn("w-5 h-5", location === "/reading-library" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.digitalBible')}</span>
+          </Link>
 
           {/* Settings */}
           <Link href="/settings" className={cn(
