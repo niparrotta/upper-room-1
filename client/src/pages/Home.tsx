@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -11,6 +11,7 @@ import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 
 function formatTime(seconds: number): string {
@@ -51,6 +52,53 @@ function YouTubeEmbed({
         className="border-0"
       />
     </div>
+  );
+}
+
+function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
+      <Card className="bg-card border-border">
+        <CollapsibleTrigger asChild>
+          <button className="w-full" data-testid="button-toggle-read-along">
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-primary" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-display font-bold text-foreground">Read Along</h3>
+                  <p className="text-sm text-muted-foreground">Follow the text while listening</p>
+                </div>
+              </div>
+              {isOpen ? (
+                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+              )}
+            </CardContent>
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="px-4 pb-4">
+            <div className="bg-muted/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">
+              <h4 className="font-display font-bold text-primary mb-3">{title}</h4>
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {textContent.split('\n').map((paragraph, i) => (
+                  paragraph.trim() && (
+                    <p key={i} className="text-foreground leading-relaxed mb-3">
+                      {paragraph}
+                    </p>
+                  )
+                ))}
+              </div>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }
 
@@ -203,6 +251,11 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
           <SkipForward className="w-5 h-5" />
         </Button>
       </div>
+
+      {/* Read-Along Text */}
+      {currentChapter.textContent && (
+        <ReadAlongText textContent={currentChapter.textContent} title={currentChapter.title} />
+      )}
 
       {/* Chapter List */}
       <div className="space-y-2">

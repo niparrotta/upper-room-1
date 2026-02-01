@@ -82,7 +82,12 @@ const BIBLE_BOOKS = {
 
 function ChapterReadingView({ book, chapter, onBack }: { book: string; chapter: number; onBack: () => void }) {
   const { data: chapterData, isLoading } = useQuery<ScriptureChapter | null>({
-    queryKey: [`/api/scripture-chapters/${encodeURIComponent(book)}/${chapter}`],
+    queryKey: ['/api/scripture-chapters', book, chapter],
+    queryFn: async () => {
+      const res = await fetch(`/api/scripture-chapters/${encodeURIComponent(book)}/${chapter}`);
+      if (!res.ok) throw new Error("Failed to fetch chapter");
+      return res.json();
+    },
   });
 
   return (
