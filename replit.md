@@ -163,3 +163,18 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **5 Chapters Per Day**: Admin uploads up to 5 video chapters per day
 - **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
 - **Admin Interface**: Reading Plan tab to manage plans and chapter videos
+
+### Three Reading Modes (Home Page)
+The app provides three distinct ways to access scripture:
+1. **Today's Reading with Everyone** - Community reading plan with auto-play video chapters and read-along text
+2. **5 Chapter Library** - Browse all Bible books with audio/video content at `/library`
+3. **1 Chapter Library** - Text-only scripture reading at `/reading-library` (no YouTube links)
+
+### Read-Along Feature
+- **Collapsible Text Panel**: Users can expand/collapse scripture text while video plays
+- **Text Content Storage**: `chapterVideos.textContent` field stores optional scripture text
+- **Scripture Chapters Table**: `scriptureChapters` table for standalone text-only chapters
+- **API Endpoints**: 
+  - GET `/api/scripture-chapters/:bookName/:chapterNumber` - Get single chapter text
+  - GET `/api/scripture-chapters` - List all chapters
+  - POST/PATCH `/api/scripture-chapters` - Admin-only create/update
