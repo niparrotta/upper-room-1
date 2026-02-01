@@ -111,6 +111,50 @@ export const adminMessages = pgTable("admin_messages", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Voice Profiles for ElevenLabs cloning
+export const voiceProfiles = pgTable("voice_profiles", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  elevenLabsVoiceId: text("elevenlabs_voice_id"),
+  status: text("status").default("pending").notNull(), // pending, processing, ready, error
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// User Settings (notifications, language, etc.)
+export const userSettings = pgTable("user_settings", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  language: text("language").default("en").notNull(),
+  notificationsEnabled: boolean("notifications_enabled").default(false),
+  scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
+  meditationReminderEnabled: boolean("meditation_reminder_enabled").default(true),
+  scriptureReminderTime: text("scripture_reminder_time").default("07:00"),
+  meditationReminderTime: text("meditation_reminder_time").default("20:00"),
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+// Meditation Scripts (pre-written for voice cloning)
+export const meditationScripts = pgTable("meditation_scripts", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  script: text("script").notNull(),
+  category: text("category"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Voice Meditation Audio (generated from scripts with user's voice)
+export const voiceMeditations = pgTable("voice_meditations", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  scriptId: integer("script_id").notNull(),
+  audioUrl: text("audio_url"),
+  status: text("status").default("pending").notNull(), // pending, generating, ready, error
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
   // We can't strictly define relation to 'users' here because it's in a different file/module imports
@@ -128,6 +172,10 @@ export const insertScriptureProgressSchema = createInsertSchema(scriptureProgres
 export const insertAdminMeditationSchema = createInsertSchema(adminMeditations).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVideoSchema = createInsertSchema(videos).omit({ id: true, createdAt: true });
 export const insertAdminMessageSchema = createInsertSchema(adminMessages).omit({ id: true, createdAt: true, isRead: true });
+export const insertVoiceProfileSchema = createInsertSchema(voiceProfiles).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true, createdAt: true, updatedAt: true });
+export const insertMeditationScriptSchema = createInsertSchema(meditationScripts).omit({ id: true, createdAt: true });
+export const insertVoiceMeditationSchema = createInsertSchema(voiceMeditations).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -140,6 +188,10 @@ export type ScriptureProgress = typeof scriptureProgress.$inferSelect;
 export type AdminMeditation = typeof adminMeditations.$inferSelect;
 export type Video = typeof videos.$inferSelect;
 export type AdminMessage = typeof adminMessages.$inferSelect;
+export type VoiceProfile = typeof voiceProfiles.$inferSelect;
+export type UserSettings = typeof userSettings.$inferSelect;
+export type MeditationScript = typeof meditationScripts.$inferSelect;
+export type VoiceMeditation = typeof voiceMeditations.$inferSelect;
 
 export type CreateMeditationRequest = {
   topic: string;

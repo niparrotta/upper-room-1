@@ -2,9 +2,11 @@ import { db } from "./db";
 import { 
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
+  voiceProfiles, userSettings, meditationScripts, voiceMeditations,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
-  type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User
+  type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
+  type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation
 } from "@shared/schema";
 import { eq, desc, sql, and, gte } from "drizzle-orm";
 
@@ -60,6 +62,25 @@ export interface IStorage {
   sendAdminMessage(fromAdminId: string, toUserId: string, subject: string, content: string): Promise<AdminMessage>;
   getUserMessages(userId: string): Promise<AdminMessage[]>;
   markMessageRead(messageId: number): Promise<void>;
+
+  // Voice Profiles
+  getVoiceProfile(userId: string): Promise<VoiceProfile | undefined>;
+  createVoiceProfile(userId: string): Promise<VoiceProfile>;
+  updateVoiceProfile(userId: string, data: Partial<VoiceProfile>): Promise<VoiceProfile>;
+
+  // User Settings
+  getUserSettings(userId: string): Promise<UserSettings | undefined>;
+  createUserSettings(userId: string): Promise<UserSettings>;
+  updateUserSettings(userId: string, data: Partial<UserSettings>): Promise<UserSettings>;
+
+  // Meditation Scripts
+  getMeditationScripts(): Promise<MeditationScript[]>;
+  createMeditationScript(data: typeof meditationScripts.$inferInsert): Promise<MeditationScript>;
+
+  // Voice Meditations
+  getVoiceMeditations(userId: string): Promise<VoiceMeditation[]>;
+  createVoiceMeditation(userId: string, scriptId: number): Promise<VoiceMeditation>;
+  updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -274,6 +295,69 @@ export class DatabaseStorage implements IStorage {
 
   async markMessageRead(messageId: number): Promise<void> {
     await db.update(adminMessages).set({ isRead: true }).where(eq(adminMessages.id, messageId));
+  }
+
+  // Voice Profiles
+  async getVoiceProfile(userId: string): Promise<VoiceProfile | undefined> {
+    const [profile] = await db.select().from(voiceProfiles).where(eq(voiceProfiles.userId, userId));
+    return profile;
+  }
+
+  async createVoiceProfile(userId: string): Promise<VoiceProfile> {
+    const [profile] = await db.insert(voiceProfiles).values({ userId, status: 'pending' }).returning();
+    return profile;
+  }
+
+  async updateVoiceProfile(userId: string, data: Partial<VoiceProfile>): Promise<VoiceProfile> {
+    const [updated] = await db.update(voiceProfiles)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(voiceProfiles.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  // User Settings
+  async getUserSettings(userId: string): Promise<UserSettings | undefined> {
+    const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
+    return settings;
+  }
+
+  async createUserSettings(userId: string): Promise<UserSettings> {
+    const [settings] = await db.insert(userSettings).values({ userId }).returning();
+    return settings;
+  }
+
+  async updateUserSettings(userId: string, data: Partial<UserSettings>): Promise<UserSettings> {
+    const [updated] = await db.update(userSettings)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(userSettings.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  // Meditation Scripts
+  async getMeditationScripts(): Promise<MeditationScript[]> {
+    return await db.select().from(meditationScripts).where(eq(meditationScripts.isActive, true));
+  }
+
+  async createMeditationScript(data: typeof meditationScripts.$inferInsert): Promise<MeditationScript> {
+    const [script] = await db.insert(meditationScripts).values(data).returning();
+    return script;
+  }
+
+  // Voice Meditations
+  async getVoiceMeditations(userId: string): Promise<VoiceMeditation[]> {
+    return await db.select().from(voiceMeditations).where(eq(voiceMeditations.userId, userId));
+  }
+
+  async createVoiceMeditation(userId: string, scriptId: number): Promise<VoiceMeditation> {
+    const [meditation] = await db.insert(voiceMeditations).values({ userId, scriptId, status: 'pending' }).returning();
+    return meditation;
+  }
+
+  async updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation> {
+    const [updated] = await db.update(voiceMeditations).set(data).where(eq(voiceMeditations.id, id)).returning();
+    return updated;
   }
 }
 

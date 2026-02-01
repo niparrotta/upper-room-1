@@ -1,0 +1,254 @@
+import { useState, useEffect } from "react";
+import { useTranslation } from "react-i18next";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Switch } from "@/components/ui/switch";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Bell, Globe, Clock, Check, Loader2 } from "lucide-react";
+import { useToast } from "@/hooks/use-toast";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import {
+  requestNotificationPermission,
+  registerServiceWorker,
+  setupDailyReminders,
+} from "@/lib/notifications";
+
+interface UserSettings {
+  id: number;
+  userId: string;
+  language: string;
+  notificationsEnabled: boolean;
+  scriptureReminderEnabled: boolean;
+  scriptureReminderTime: string;
+  meditationReminderEnabled: boolean;
+  meditationReminderTime: string;
+}
+
+export default function Settings() {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+
+  const { data: settings, isLoading } = useQuery<UserSettings>({
+    queryKey: ['/api/settings'],
+  });
+
+  const [language, setLanguage] = useState('en');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
+  const [scriptureEnabled, setScriptureEnabled] = useState(true);
+  const [scriptureTime, setScriptureTime] = useState('07:00');
+  const [meditationEnabled, setMeditationEnabled] = useState(true);
+  const [meditationTime, setMeditationTime] = useState('20:00');
+
+  useEffect(() => {
+    if (settings) {
+      setLanguage(settings.language || i18n.language || 'en');
+      setNotificationsEnabled(settings.notificationsEnabled);
+      setScriptureEnabled(settings.scriptureReminderEnabled);
+      setScriptureTime(settings.scriptureReminderTime);
+      setMeditationEnabled(settings.meditationReminderEnabled);
+      setMeditationTime(settings.meditationReminderTime);
+    }
+  }, [settings, i18n.language]);
+
+  const updateSettingsMutation = useMutation({
+    mutationFn: async (data: Partial<UserSettings>) => {
+      return await apiRequest('PATCH', '/api/settings', data);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+    }
+  });
+
+  const handleLanguageChange = async (lang: string) => {
+    setLanguage(lang);
+    await i18n.changeLanguage(lang);
+    localStorage.setItem('i18nextLng', lang);
+    try {
+      await updateSettingsMutation.mutateAsync({ language: lang });
+    } catch (error) {
+      console.error('Failed to save language preference:', error);
+    }
+  };
+
+  const handleNotificationToggle = async (enabled: boolean) => {
+    if (enabled) {
+      const permission = await requestNotificationPermission();
+      if (!permission) {
+        toast({
+          title: t('settings.permissionDenied'),
+          description: t('settings.permissionDeniedDesc'),
+          variant: "destructive"
+        });
+        return;
+      }
+      await registerServiceWorker();
+    }
+    setNotificationsEnabled(enabled);
+  };
+
+  const handleSave = async () => {
+    try {
+      await updateSettingsMutation.mutateAsync({
+        language,
+        notificationsEnabled,
+        scriptureReminderEnabled: scriptureEnabled,
+        scriptureReminderTime: scriptureTime,
+        meditationReminderEnabled: meditationEnabled,
+        meditationReminderTime: meditationTime
+      });
+
+      if (notificationsEnabled) {
+        await setupDailyReminders({
+          enabled: notificationsEnabled,
+          scriptureEnabled,
+          scriptureTime,
+          meditationEnabled,
+          meditationTime
+        });
+      }
+      toast({ title: t('common.success'), description: t('settings.savedSuccess') });
+    } catch (error) {
+      toast({ title: t('common.error'), variant: "destructive" });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-6">
+        <Skeleton className="h-10 w-40" />
+        <Skeleton className="h-32 w-full" />
+        <Skeleton className="h-64 w-full" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="max-w-2xl mx-auto space-y-6">
+      <h1 className="text-3xl font-display font-bold text-primary">{t('settings.title')}</h1>
+
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground flex items-center gap-2">
+            <Globe className="w-5 h-5 text-primary" />
+            {t('settings.language')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <Select value={language} onValueChange={handleLanguageChange}>
+            <SelectTrigger className="w-full" data-testid="select-language">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en" data-testid="option-language-en">{t('settings.languageEnglish')}</SelectItem>
+              <SelectItem value="es" data-testid="option-language-es">{t('settings.languageSpanish')}</SelectItem>
+              <SelectItem value="it" data-testid="option-language-it">{t('settings.languageItalian')}</SelectItem>
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground flex items-center gap-2">
+            <Bell className="w-5 h-5 text-primary" />
+            {t('settings.notifications')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-6">
+          <div className="flex items-center justify-between">
+            <Label htmlFor="notifications-enabled" className="text-foreground">
+              {t('settings.enableNotifications')}
+            </Label>
+            <Switch
+              id="notifications-enabled"
+              checked={notificationsEnabled}
+              onCheckedChange={handleNotificationToggle}
+              data-testid="switch-notifications"
+            />
+          </div>
+
+          {notificationsEnabled && (
+            <>
+              <div className="border-t border-border pt-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-foreground">{t('settings.scriptureReminder')}</Label>
+                    <p className="text-sm text-muted-foreground">{t('settings.scriptureReminderDesc')}</p>
+                  </div>
+                  <Switch
+                    checked={scriptureEnabled}
+                    onCheckedChange={setScriptureEnabled}
+                    data-testid="switch-scripture-reminder"
+                  />
+                </div>
+
+                {scriptureEnabled && (
+                  <div className="flex items-center gap-4 pl-4">
+                    <Clock className="w-4 h-4 text-muted-foreground" />
+                    <Input
+                      type="time"
+                      value={scriptureTime}
+                      onChange={(e) => setScriptureTime(e.target.value)}
+                      className="w-32"
+                      data-testid="input-scripture-time"
+                    />
+                  </div>
+                )}
+              </div>
+
+              <div className="border-t border-border pt-4 space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="space-y-0.5">
+                    <Label className="text-foreground">{t('settings.meditationReminder')}</Label>
+                    <p className="text-sm text-muted-foreground">{t('settings.meditationReminderDesc')}</p>
+                  </div>
+                  <Switch
+                    checked={meditationEnabled}
+                    onCheckedChange={setMeditationEnabled}
+                    data-testid="switch-meditation-reminder"
+                  />
+                </div>
+
+                {meditationEnabled && (
+                  <div className="flex items-center gap-4 pl-4">
+                    <Clock className="w-4 h-4 text-muted-foreground" />
+                    <Input
+                      type="time"
+                      value={meditationTime}
+                      onChange={(e) => setMeditationTime(e.target.value)}
+                      className="w-32"
+                      data-testid="input-meditation-time"
+                    />
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Button 
+        onClick={handleSave} 
+        className="w-full" 
+        disabled={updateSettingsMutation.isPending}
+        data-testid="button-save-settings"
+      >
+        {updateSettingsMutation.isPending ? (
+          <>
+            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+            {t('settings.saving')}
+          </>
+        ) : (
+          <>
+            <Check className="w-4 h-4 mr-2" />
+            {t('settings.save')}
+          </>
+        )}
+      </Button>
+    </div>
+  );
+}

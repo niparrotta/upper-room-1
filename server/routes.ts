@@ -7,6 +7,53 @@ import { registerChatRoutes } from "./replit_integrations/chat";
 import { z } from "zod";
 import { format } from "date-fns";
 import OpenAI from "openai";
+import multer from "multer";
+import path from "path";
+import fs from "fs";
+
+// Configure multer for voice sample uploads
+const voiceUploadStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), 'uploads', 'voice-samples');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const user = req.user as any;
+    const userId = user?.claims?.sub || 'unknown';
+    const ext = path.extname(file.originalname);
+    cb(null, `${userId}-${Date.now()}${ext}`);
+  }
+});
+
+const voiceUpload = multer({
+  storage: voiceUploadStorage,
+  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/webm', 'audio/mp3', 'audio/ogg'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid audio file type'));
+    }
+  }
+});
+
+// Zod schemas for validation
+const userSettingsUpdateSchema = z.object({
+  language: z.string().optional(),
+  notificationsEnabled: z.boolean().optional(),
+  scriptureReminderEnabled: z.boolean().optional(),
+  scriptureReminderTime: z.string().optional(),
+  meditationReminderEnabled: z.boolean().optional(),
+  meditationReminderTime: z.string().optional()
+});
+
+const generateVoiceMeditationSchema = z.object({
+  scriptId: z.number()
+});
 
 const openai = new OpenAI({
   apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
@@ -346,6 +393,158 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Voice Profile Routes
+  app.get('/api/voice-profile', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    const profile = await storage.getVoiceProfile(userId);
+    res.json(profile || null);
+  });
+
+  app.post('/api/voice-profile/upload', voiceUpload.single('voiceSample'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      if (!req.file) {
+        return res.status(400).json({ message: "No audio file uploaded" });
+      }
+
+      // Check if profile exists, create if not
+      let profile = await storage.getVoiceProfile(userId);
+      if (!profile) {
+        profile = await storage.createVoiceProfile(userId);
+      }
+
+      // Store the file path and update status to processing
+      const voiceSampleUrl = `/uploads/voice-samples/${req.file.filename}`;
+      await storage.updateVoiceProfile(userId, { 
+        status: 'processing',
+        voiceSampleUrl 
+      });
+
+      // TODO: When ElevenLabs API is configured:
+      // 1. Upload audio to ElevenLabs voice cloning API
+      // 2. Get the voice_id back
+      // 3. Update profile with elevenLabsVoiceId and status: 'ready'
+      
+      // For now, simulate processing
+      setTimeout(async () => {
+        await storage.updateVoiceProfile(userId, { 
+          status: 'ready',
+          elevenLabsVoiceId: 'placeholder_voice_id' 
+        });
+      }, 5000);
+
+      res.json({ success: true, message: "Voice sample uploaded. Processing..." });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to upload voice sample" });
+    }
+  });
+
+  // User Settings Routes
+  app.get('/api/settings', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    let settings = await storage.getUserSettings(userId);
+    if (!settings) {
+      settings = await storage.createUserSettings(userId);
+    }
+    res.json(settings);
+  });
+
+  app.patch('/api/settings', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      // Validate request body
+      const validatedData = userSettingsUpdateSchema.parse(req.body);
+      
+      let settings = await storage.getUserSettings(userId);
+      if (!settings) {
+        settings = await storage.createUserSettings(userId);
+      }
+      const updated = await storage.updateUserSettings(userId, validatedData);
+      res.json(updated);
+    } catch (err) {
+      console.error(err);
+      if (err instanceof z.ZodError) {
+        return res.status(400).json({ message: "Invalid request", errors: err.errors });
+      }
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  // Meditation Scripts Routes
+  app.get('/api/meditation-scripts', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    const scripts = await storage.getMeditationScripts();
+    const voiceMeditations = await storage.getVoiceMeditations(userId);
+    
+    // Merge scripts with user's generated audios
+    const result = scripts.map(script => {
+      const generated = voiceMeditations.find(vm => vm.scriptId === script.id);
+      return {
+        ...script,
+        audioUrl: generated?.audioUrl || null,
+        generationStatus: generated?.status || null
+      };
+    });
+    
+    res.json(result);
+  });
+
+  // Voice Meditations Routes
+  app.post('/api/voice-meditations/generate', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      // Validate request body
+      const { scriptId } = generateVoiceMeditationSchema.parse(req.body);
+
+      // Check if user has a ready voice profile
+      const voiceProfile = await storage.getVoiceProfile(userId);
+      if (!voiceProfile || voiceProfile.status !== 'ready') {
+        return res.status(400).json({ message: "Voice profile not ready" });
+      }
+
+      // Create voice meditation entry
+      const meditation = await storage.createVoiceMeditation(userId, scriptId);
+
+      // TODO: When ElevenLabs API is configured:
+      // 1. Get the script text
+      // 2. Call ElevenLabs TTS with user's cloned voice
+      // 3. Save audio file
+      // 4. Update meditation with audioUrl and status: 'ready'
+      
+      // For now, simulate generation
+      setTimeout(async () => {
+        await storage.updateVoiceMeditation(meditation.id, { 
+          status: 'ready',
+          audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' // Placeholder
+        });
+      }, 3000);
+
+      res.json({ success: true, meditation });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to generate meditation" });
+    }
+  });
+
   // Seed Data
   await seedDatabase();
 
@@ -382,6 +581,31 @@ async function seedDatabase() {
             description: "Genesis 1-5. The beginning of everything, the creation of man, and the first sin.",
             chapters: ["Genesis 1", "Genesis 2", "Genesis 3", "Genesis 4", "Genesis 5"],
             audioUrl: "https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3", // Placeholder
+        });
+    }
+
+    // Seed meditation scripts for voice cloning
+    const scripts = await storage.getMeditationScripts();
+    if (scripts.length === 0) {
+        await storage.createMeditationScript({
+            title: "Morning Gratitude",
+            script: "I am grateful for this new day. I am blessed with life, health, and opportunity. I release all worry and embrace peace. I am worthy of love and success. Today, I choose joy. I am guided by wisdom and surrounded by grace. I breathe in calm, I breathe out tension. I am exactly where I need to be.",
+            category: "morning"
+        });
+        await storage.createMeditationScript({
+            title: "Evening Peace",
+            script: "I release the day with gratitude. I forgive myself for any mistakes. I am at peace with who I am. My body rests, my mind is calm. I trust God's plan for my life. Tomorrow brings new blessings. I am safe, I am loved, I am whole. I surrender my worries and embrace restful sleep.",
+            category: "evening"
+        });
+        await storage.createMeditationScript({
+            title: "Anxiety Release",
+            script: "I am calm and centered. Fear has no power over me. I breathe deeply and feel peace wash over me. God is with me in this moment. I release what I cannot control. My thoughts are peaceful, my heart is steady. I am stronger than my anxiety. I choose peace over worry.",
+            category: "healing"
+        });
+        await storage.createMeditationScript({
+            title: "Confidence Builder",
+            script: "I am capable and strong. I believe in my abilities. I am worthy of success and happiness. I speak with confidence and act with courage. I trust myself to make good decisions. I am becoming the best version of myself. My voice matters, my presence is valued.",
+            category: "empowerment"
         });
     }
 }

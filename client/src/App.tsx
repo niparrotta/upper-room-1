@@ -10,9 +10,12 @@ import Meditations from "@/pages/Meditations";
 import Profile from "@/pages/Profile";
 import Library from "@/pages/Library";
 import Admin from "@/pages/Admin";
+import Settings from "@/pages/Settings";
+import VoiceCloning from "@/pages/VoiceCloning";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
+import "@/lib/i18n";
 
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated, isLoading } = useAuth();
@@ -70,6 +73,12 @@ function Router() {
       </Route>
       <Route path="/admin">
         <ProtectedRoute component={Admin} />
+      </Route>
+      <Route path="/settings">
+        <ProtectedRoute component={Settings} />
+      </Route>
+      <Route path="/voice-cloning">
+        <ProtectedRoute component={VoiceCloning} />
       </Route>
       
       {/* Fallbacks */}

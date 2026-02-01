@@ -99,3 +99,32 @@ Authentication is handled through Replit's OpenID Connect provider:
 - Custom AudioWorklet for streaming PCM16 playback
 - MediaRecorder API for voice recording (WebM/Opus format)
 - SSE streaming for real-time audio responses
+
+### Voice Cloning Feature ($33 Paid Feature)
+- **ElevenLabs Integration**: Infrastructure ready for voice cloning API (API key needed)
+- **User Voice Profiles**: Users can upload voice samples for cloning
+- **Pre-written Meditation Scripts**: Admin-managed scripts for voice synthesis
+- **Voice Meditations**: Generated audio in user's cloned voice
+- **Infinite Loop Playback**: Background-capable audio player for meditations
+
+### Internationalization (i18n)
+- **Languages Supported**: English, Spanish (Español), Italian (Italiano)
+- **Library**: i18next with react-i18next
+- **Detection**: Browser language auto-detection with localStorage persistence
+- **Translation Coverage**: Navigation, profile, meditations, settings, voice cloning
+
+### Push Notifications
+- **Service Worker**: Registered at `/sw.js` for background notifications
+- **Daily Reminders**: Separate reminders for scripture and meditation
+- **Customizable Times**: Users can set reminder times in settings
+- **Permission Handling**: Graceful permission request flow
+
+### User Settings
+- Language preference
+- Notification settings (enable/disable, scripture time, meditation time)
+- Stored in database for persistence across devices
+
+### Progress Tracking (Updated)
+- **Time with God**: Scripture listening tracked separately
+- **Meditation Tools**: Meditation time tracked as "amplification tools"
+- Separate weekly goals for each category (30 min each)
