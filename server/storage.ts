@@ -2,13 +2,14 @@ import { db } from "./db";
 import { 
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
-  voiceProfiles, userSettings, meditationScripts, voiceMeditations,
+  voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
   type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
-  type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation
+  type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation,
+  type ReadingPlan, type ChapterVideo
 } from "@shared/schema";
-import { eq, desc, sql, and, gte } from "drizzle-orm";
+import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -81,6 +82,19 @@ export interface IStorage {
   getVoiceMeditations(userId: string): Promise<VoiceMeditation[]>;
   createVoiceMeditation(userId: string, scriptId: number): Promise<VoiceMeditation>;
   updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation>;
+
+  // Reading Plan
+  getActiveReadingPlan(): Promise<ReadingPlan | undefined>;
+  getAllReadingPlans(): Promise<ReadingPlan[]>;
+  createReadingPlan(data: typeof readingPlan.$inferInsert): Promise<ReadingPlan>;
+  updateReadingPlan(id: number, data: Partial<ReadingPlan>): Promise<ReadingPlan>;
+
+  // Chapter Videos
+  getChaptersForDay(planId: number, dayNumber: number): Promise<ChapterVideo[]>;
+  getAllChapterVideos(planId: number): Promise<ChapterVideo[]>;
+  createChapterVideo(data: typeof chapterVideos.$inferInsert): Promise<ChapterVideo>;
+  updateChapterVideo(id: number, data: Partial<ChapterVideo>): Promise<ChapterVideo>;
+  deleteChapterVideo(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -416,6 +430,53 @@ export class DatabaseStorage implements IStorage {
   async updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation> {
     const [updated] = await db.update(voiceMeditations).set(data).where(eq(voiceMeditations.id, id)).returning();
     return updated;
+  }
+
+  // Reading Plan
+  async getActiveReadingPlan(): Promise<ReadingPlan | undefined> {
+    const [plan] = await db.select().from(readingPlan).where(eq(readingPlan.isActive, true));
+    return plan;
+  }
+
+  async getAllReadingPlans(): Promise<ReadingPlan[]> {
+    return await db.select().from(readingPlan).orderBy(desc(readingPlan.createdAt));
+  }
+
+  async createReadingPlan(data: typeof readingPlan.$inferInsert): Promise<ReadingPlan> {
+    const [plan] = await db.insert(readingPlan).values(data).returning();
+    return plan;
+  }
+
+  async updateReadingPlan(id: number, data: Partial<ReadingPlan>): Promise<ReadingPlan> {
+    const [updated] = await db.update(readingPlan).set(data).where(eq(readingPlan.id, id)).returning();
+    return updated;
+  }
+
+  // Chapter Videos
+  async getChaptersForDay(planId: number, dayNumber: number): Promise<ChapterVideo[]> {
+    return await db.select().from(chapterVideos)
+      .where(and(eq(chapterVideos.planId, planId), eq(chapterVideos.dayNumber, dayNumber)))
+      .orderBy(asc(chapterVideos.chapterOrder));
+  }
+
+  async getAllChapterVideos(planId: number): Promise<ChapterVideo[]> {
+    return await db.select().from(chapterVideos)
+      .where(eq(chapterVideos.planId, planId))
+      .orderBy(asc(chapterVideos.dayNumber), asc(chapterVideos.chapterOrder));
+  }
+
+  async createChapterVideo(data: typeof chapterVideos.$inferInsert): Promise<ChapterVideo> {
+    const [video] = await db.insert(chapterVideos).values(data).returning();
+    return video;
+  }
+
+  async updateChapterVideo(id: number, data: Partial<ChapterVideo>): Promise<ChapterVideo> {
+    const [updated] = await db.update(chapterVideos).set(data).where(eq(chapterVideos.id, id)).returning();
+    return updated;
+  }
+
+  async deleteChapterVideo(id: number): Promise<void> {
+    await db.delete(chapterVideos).where(eq(chapterVideos.id, id));
   }
 }
 

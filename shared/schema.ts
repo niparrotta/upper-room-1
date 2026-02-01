@@ -156,6 +156,30 @@ export const voiceMeditations = pgTable("voice_meditations", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Community Reading Plan - defines which day number the community is on
+export const readingPlan = pgTable("reading_plan", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(), // e.g., "Bible in a Year 2026"
+  startDate: date("start_date").notNull(), // When Day 1 begins
+  isActive: boolean("is_active").default(true).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Chapter Videos - individual chapter videos linked to the reading plan
+export const chapterVideos = pgTable("chapter_videos", {
+  id: serial("id").primaryKey(),
+  planId: integer("plan_id").notNull(), // Links to readingPlan
+  dayNumber: integer("day_number").notNull(), // Day 1, Day 2, etc.
+  chapterOrder: integer("chapter_order").notNull(), // 1-5 for the 5 chapters per day
+  bookName: text("book_name").notNull(), // e.g., "Genesis"
+  chapterNumber: integer("chapter_number").notNull(), // e.g., 1, 2, 3
+  title: text("title").notNull(), // Display title e.g., "Genesis 1"
+  videoUrl: text("video_url"), // YouTube URL or hosted URL
+  thumbnailUrl: text("thumbnail_url"),
+  durationSeconds: integer("duration_seconds"),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
   // We can't strictly define relation to 'users' here because it's in a different file/module imports
@@ -177,6 +201,8 @@ export const insertVoiceProfileSchema = createInsertSchema(voiceProfiles).omit({
 export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertMeditationScriptSchema = createInsertSchema(meditationScripts).omit({ id: true, createdAt: true });
 export const insertVoiceMeditationSchema = createInsertSchema(voiceMeditations).omit({ id: true, createdAt: true });
+export const insertReadingPlanSchema = createInsertSchema(readingPlan).omit({ id: true, createdAt: true });
+export const insertChapterVideoSchema = createInsertSchema(chapterVideos).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -193,6 +219,8 @@ export type VoiceProfile = typeof voiceProfiles.$inferSelect;
 export type UserSettings = typeof userSettings.$inferSelect;
 export type MeditationScript = typeof meditationScripts.$inferSelect;
 export type VoiceMeditation = typeof voiceMeditations.$inferSelect;
+export type ReadingPlan = typeof readingPlan.$inferSelect;
+export type ChapterVideo = typeof chapterVideos.$inferSelect;
 
 export type CreateMeditationRequest = {
   topic: string;

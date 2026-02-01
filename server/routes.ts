@@ -515,11 +515,9 @@ export async function registerRoutes(
         profile = await storage.createVoiceProfile(userId);
       }
 
-      // Store the file path and update status to processing
-      const voiceSampleUrl = `/uploads/voice-samples/${req.file.filename}`;
+      // Update status to processing (file path is stored on disk)
       await storage.updateVoiceProfile(userId, { 
-        status: 'processing',
-        voiceSampleUrl 
+        status: 'processing'
       });
 
       // TODO: When ElevenLabs API is configured:
@@ -638,6 +636,179 @@ export async function registerRoutes(
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to generate meditation" });
+    }
+  });
+
+  // === Reading Plan Routes ===
+  
+  // Get active reading plan with today's day number
+  app.get('/api/reading-plan/today', async (req, res) => {
+    try {
+      const plan = await storage.getActiveReadingPlan();
+      if (!plan) {
+        return res.json({ plan: null, dayNumber: 0, chapters: [] });
+      }
+      
+      // Calculate the current day number based on start date
+      const startDate = new Date(plan.startDate);
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      startDate.setHours(0, 0, 0, 0);
+      
+      const diffTime = today.getTime() - startDate.getTime();
+      const dayNumber = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      
+      if (dayNumber < 1) {
+        return res.json({ plan, dayNumber: 0, chapters: [], message: "Plan hasn't started yet" });
+      }
+      
+      const chapters = await storage.getChaptersForDay(plan.id, dayNumber);
+      res.json({ plan, dayNumber, chapters });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get reading plan" });
+    }
+  });
+
+  // Get all reading plans (Admin)
+  app.get('/api/reading-plan', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    const plans = await storage.getAllReadingPlans();
+    res.json(plans);
+  });
+
+  // Create reading plan (Admin)
+  app.post('/api/reading-plan', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const { title, startDate, isActive } = req.body;
+      
+      // If this is active, deactivate other plans
+      if (isActive) {
+        const existingPlans = await storage.getAllReadingPlans();
+        for (const p of existingPlans) {
+          if (p.isActive) {
+            await storage.updateReadingPlan(p.id, { isActive: false });
+          }
+        }
+      }
+      
+      const plan = await storage.createReadingPlan({ title, startDate, isActive: isActive ?? true });
+      res.json(plan);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to create reading plan" });
+    }
+  });
+
+  // Update reading plan (Admin)
+  app.patch('/api/reading-plan/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const planId = parseInt(req.params.id);
+      const { title, startDate, isActive } = req.body;
+      
+      // If activating this plan, deactivate others
+      if (isActive) {
+        const existingPlans = await storage.getAllReadingPlans();
+        for (const p of existingPlans) {
+          if (p.isActive && p.id !== planId) {
+            await storage.updateReadingPlan(p.id, { isActive: false });
+          }
+        }
+      }
+      
+      const plan = await storage.updateReadingPlan(planId, { title, startDate, isActive });
+      res.json(plan);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to update reading plan" });
+    }
+  });
+
+  // === Chapter Videos Routes ===
+
+  // Get chapters for a specific day
+  app.get('/api/reading-plan/:planId/day/:dayNumber', async (req, res) => {
+    try {
+      const planId = parseInt(req.params.planId);
+      const dayNumber = parseInt(req.params.dayNumber);
+      const chapters = await storage.getChaptersForDay(planId, dayNumber);
+      res.json(chapters);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get chapters" });
+    }
+  });
+
+  // Get all chapters for a plan (Admin)
+  app.get('/api/reading-plan/:planId/chapters', async (req, res) => {
+    try {
+      const planId = parseInt(req.params.planId);
+      const chapters = await storage.getAllChapterVideos(planId);
+      res.json(chapters);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get chapters" });
+    }
+  });
+
+  // Create chapter video (Admin)
+  app.post('/api/chapter-videos', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds } = req.body;
+      const chapter = await storage.createChapterVideo({
+        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds
+      });
+      res.json(chapter);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to create chapter" });
+    }
+  });
+
+  // Update chapter video (Admin)
+  app.patch('/api/chapter-videos/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const chapterId = parseInt(req.params.id);
+      const chapter = await storage.updateChapterVideo(chapterId, req.body);
+      res.json(chapter);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to update chapter" });
+    }
+  });
+
+  // Delete chapter video (Admin)
+  app.delete('/api/chapter-videos/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const chapterId = parseInt(req.params.id);
+      await storage.deleteChapterVideo(chapterId);
+      res.json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to delete chapter" });
     }
   });
 

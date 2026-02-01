@@ -136,3 +136,30 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Time with God**: Scripture listening tracked separately
 - **Meditation Tools**: Meditation time tracked as "amplification tools"
 - Separate weekly goals for each category (30 min each)
+
+### PWA & Offline Support
+- **Service Worker**: Enhanced `/sw.js` with multi-strategy caching
+  - Cache-first for media (audio/video) including cross-origin content
+  - Network-first for API requests with offline fallback
+  - Stale-while-revalidate for static assets
+- **Manifest**: PWA manifest at `/manifest.json` for installable app
+- **Offline Hook**: `use-offline.ts` manages service worker communication
+  - Tracks online/offline status
+  - Provides cacheMedia/deleteMedia functions
+  - Reports cache status and storage used
+- **Download Features**: 
+  - Home page: Download today's chapters for offline use
+  - Settings page: View storage used and clear cache
+  - Meditations: Download indicator shows cached status
+- **Meditation Player**: Full-featured player component (`MeditationPlayer.tsx`)
+  - Loop playback for continuous meditation
+  - Offline download button
+  - Time tracking with progress bar
+  - Mute toggle and playback controls
+
+### Community Reading Plan
+- **Schema**: `readingPlan` and `chapterVideos` tables track shared journey
+- **Day Tracking**: Everyone follows the same day (Day 1, Day 2, etc.)
+- **5 Chapters Per Day**: Admin uploads up to 5 video chapters per day
+- **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
+- **Admin Interface**: Reading Plan tab to manage plans and chapter videos

@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { User, AdminMeditation, Video, AdminMessage } from "@shared/schema";
+import type { User, AdminMeditation, Video, AdminMessage, ReadingPlan, ChapterVideo } from "@shared/schema";
 
 export function useAdminUsers() {
   return useQuery<User[]>({
@@ -109,6 +109,96 @@ export function useSendAdminMessage() {
     mutationFn: async (data: { toUserId: string; subject: string; content: string }) => {
       const response = await apiRequest("POST", "/api/admin/messages", data);
       return response.json();
+    },
+  });
+}
+
+// Reading Plan Hooks
+export function useReadingPlans() {
+  return useQuery<ReadingPlan[]>({
+    queryKey: ["/api/reading-plan"],
+  });
+}
+
+export function useCreateReadingPlan() {
+  return useMutation({
+    mutationFn: async (data: { title: string; startDate: string; isActive?: boolean }) => {
+      const response = await apiRequest("POST", "/api/reading-plan", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan"] });
+    },
+  });
+}
+
+export function useUpdateReadingPlan() {
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<ReadingPlan> }) => {
+      const response = await apiRequest("PATCH", `/api/reading-plan/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan"] });
+    },
+  });
+}
+
+// Chapter Video Hooks
+export function useChapterVideos(planId: number | null) {
+  return useQuery<ChapterVideo[]>({
+    queryKey: ["/api/reading-plan", planId, "chapters"],
+    queryFn: async () => {
+      if (!planId) return [];
+      const response = await fetch(`/api/reading-plan/${planId}/chapters`);
+      return response.json();
+    },
+    enabled: !!planId,
+  });
+}
+
+export function useCreateChapterVideo() {
+  return useMutation({
+    mutationFn: async (data: {
+      planId: number;
+      dayNumber: number;
+      chapterOrder: number;
+      bookName: string;
+      chapterNumber: number;
+      title: string;
+      videoUrl?: string;
+      thumbnailUrl?: string;
+      durationSeconds?: number;
+    }) => {
+      const response = await apiRequest("POST", "/api/chapter-videos", data);
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
+    },
+  });
+}
+
+export function useUpdateChapterVideo() {
+  return useMutation({
+    mutationFn: async ({ id, data, planId }: { id: number; data: Partial<ChapterVideo>; planId: number }) => {
+      const response = await apiRequest("PATCH", `/api/chapter-videos/${id}`, data);
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
+    },
+  });
+}
+
+export function useDeleteChapterVideo() {
+  return useMutation({
+    mutationFn: async ({ id, planId }: { id: number; planId: number }) => {
+      const response = await apiRequest("DELETE", `/api/chapter-videos/${id}`);
+      return response.json();
+    },
+    onSuccess: (_, variables) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
     },
   });
 }

@@ -74,7 +74,19 @@ const resources = {
         saving: "Saving...",
         savedSuccess: "Settings saved successfully",
         permissionDenied: "Notification permission denied",
-        permissionDeniedDesc: "Please enable notifications in your browser settings."
+        permissionDeniedDesc: "Please enable notifications in your browser settings.",
+        offlineStorage: "Offline Storage",
+        offlineStorageDesc: "Download content for offline access",
+        storageUsed: "Storage Used",
+        itemsCached: "items cached",
+        clearCache: "Clear Cache",
+        cachecleared: "Cache cleared successfully",
+        downloadingContent: "Downloading content...",
+        contentDownloaded: "Content downloaded for offline use",
+        noContentToDownload: "No content available to download",
+        downloadTodaysChapters: "Download Today's Chapters",
+        downloadMeditations: "Download Meditations",
+        offlineReady: "Ready for offline use"
       },
       notifications: {
         scriptureTitle: "Time for Scripture",
@@ -203,7 +215,19 @@ const resources = {
         saving: "Guardando...",
         savedSuccess: "Configuración guardada exitosamente",
         permissionDenied: "Permiso de notificación denegado",
-        permissionDeniedDesc: "Por favor habilite las notificaciones en la configuración de su navegador."
+        permissionDeniedDesc: "Por favor habilite las notificaciones en la configuración de su navegador.",
+        offlineStorage: "Almacenamiento Sin Conexión",
+        offlineStorageDesc: "Descargar contenido para acceso sin conexión",
+        storageUsed: "Almacenamiento Usado",
+        itemsCached: "elementos en caché",
+        clearCache: "Limpiar Caché",
+        cachecleared: "Caché limpiado exitosamente",
+        downloadingContent: "Descargando contenido...",
+        contentDownloaded: "Contenido descargado para uso sin conexión",
+        noContentToDownload: "No hay contenido disponible para descargar",
+        downloadTodaysChapters: "Descargar Capítulos de Hoy",
+        downloadMeditations: "Descargar Meditaciones",
+        offlineReady: "Listo para uso sin conexión"
       },
       notifications: {
         scriptureTitle: "Tiempo para las Escrituras",
@@ -332,7 +356,19 @@ const resources = {
         saving: "Salvataggio...",
         savedSuccess: "Impostazioni salvate con successo",
         permissionDenied: "Permesso notifiche negato",
-        permissionDeniedDesc: "Per favore abilita le notifiche nelle impostazioni del browser."
+        permissionDeniedDesc: "Per favore abilita le notifiche nelle impostazioni del browser.",
+        offlineStorage: "Archiviazione Offline",
+        offlineStorageDesc: "Scarica contenuti per l'accesso offline",
+        storageUsed: "Spazio Utilizzato",
+        itemsCached: "elementi in cache",
+        clearCache: "Svuota Cache",
+        cachecleared: "Cache svuotata con successo",
+        downloadingContent: "Scaricamento contenuto...",
+        contentDownloaded: "Contenuto scaricato per uso offline",
+        noContentToDownload: "Nessun contenuto disponibile per il download",
+        downloadTodaysChapters: "Scarica Capitoli di Oggi",
+        downloadMeditations: "Scarica Meditazioni",
+        offlineReady: "Pronto per uso offline"
       },
       notifications: {
         scriptureTitle: "Tempo per le Scritture",

@@ -8,9 +8,10 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Globe, Clock, Check, Loader2 } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useOffline } from "@/hooks/use-offline";
 import {
   requestNotificationPermission,
   registerServiceWorker,
@@ -31,6 +32,7 @@ interface UserSettings {
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
+  const { isOnline, cacheStatus, formattedCacheSize, refreshCacheStatus, isServiceWorkerReady } = useOffline();
 
   const { data: settings, isLoading } = useQuery<UserSettings>({
     queryKey: ['/api/settings'],
@@ -42,6 +44,23 @@ export default function Settings() {
   const [scriptureTime, setScriptureTime] = useState('07:00');
   const [meditationEnabled, setMeditationEnabled] = useState(true);
   const [meditationTime, setMeditationTime] = useState('20:00');
+  const [isClearing, setIsClearing] = useState(false);
+
+  const handleClearCache = async () => {
+    setIsClearing(true);
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(keys.map(key => caches.delete(key)));
+        await refreshCacheStatus();
+        toast({ title: t('common.success'), description: t('settings.cachecleared') });
+      }
+    } catch (error) {
+      toast({ title: t('common.error'), variant: "destructive" });
+    } finally {
+      setIsClearing(false);
+    }
+  };
 
   useEffect(() => {
     if (settings) {
@@ -228,6 +247,56 @@ export default function Settings() {
               </div>
             </>
           )}
+        </CardContent>
+      </Card>
+
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground flex items-center gap-2">
+            <HardDrive className="w-5 h-5 text-primary" />
+            {t('settings.offlineStorage')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">{t('settings.offlineStorageDesc')}</p>
+          
+          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+            <div className="flex items-center gap-3">
+              {isOnline ? (
+                <CheckCircle className="w-5 h-5 text-green-500" />
+              ) : (
+                <WifiOff className="w-5 h-5 text-yellow-500" />
+              )}
+              <div>
+                <p className="text-sm font-medium text-foreground">
+                  {isOnline ? t('settings.offlineReady') : 'Offline Mode'}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {t('settings.storageUsed')}: {formattedCacheSize} ({cacheStatus?.itemCount || 0} {t('settings.itemsCached')})
+                </p>
+              </div>
+            </div>
+          </div>
+
+          <Button 
+            variant="outline" 
+            onClick={handleClearCache}
+            disabled={isClearing || !isServiceWorkerReady}
+            className="w-full"
+            data-testid="button-clear-cache"
+          >
+            {isClearing ? (
+              <>
+                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                {t('common.loading')}
+              </>
+            ) : (
+              <>
+                <Trash2 className="w-4 h-4 mr-2" />
+                {t('settings.clearCache')}
+              </>
+            )}
+          </Button>
         </CardContent>
       </Card>
 
