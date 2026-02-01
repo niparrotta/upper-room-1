@@ -1,10 +1,8 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
-import { Mic, Upload, Play, Pause, Lock, CreditCard, Loader2, Check, Volume2, Repeat } from "lucide-react";
+import { Mic, Upload, Play, Pause, Loader2, Check, Volume2, Repeat } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -63,31 +61,9 @@ export default function VoiceCloning() {
     return `${mins}:${secs.toString().padStart(2, '0')}`;
   };
 
-  const isDev = import.meta.env.DEV;
-  const [, setLocation] = useLocation();
-  
-  const { data: purchaseStatus, isLoading: purchaseLoading } = useQuery<{ hasPurchased: boolean }>({
-    queryKey: ['/api/payments/purchase-status'],
-    enabled: !!user
-  });
-  
-  const hasPurchased = isDev || purchaseStatus?.hasPurchased || false;
-  
-  useEffect(() => {
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('success') === 'true') {
-      toast({ title: t('common.success'), description: t('voiceCloning.purchaseComplete') });
-      queryClient.invalidateQueries({ queryKey: ['/api/payments/purchase-status'] });
-      setLocation('/voice-cloning', { replace: true });
-    } else if (urlParams.get('canceled') === 'true') {
-      toast({ title: t('voiceCloning.purchaseCanceled'), variant: "destructive" });
-      setLocation('/voice-cloning', { replace: true });
-    }
-  }, [toast, t, setLocation]);
-
   const { data: voiceProfile, isLoading: voiceLoading } = useQuery<VoiceProfile | null>({
     queryKey: ['/api/voice-profile'],
-    enabled: hasPurchased
+    enabled: !!user
   });
 
   const { data: meditationScripts } = useQuery<MeditationScript[]>({
@@ -183,28 +159,6 @@ export default function VoiceCloning() {
     }
   };
 
-  const checkoutMutation = useMutation({
-    mutationFn: async () => {
-      return apiRequest('POST', '/api/payments/create-checkout-session', {});
-    },
-    onSuccess: (data: { url: string }) => {
-      if (data.url) {
-        window.location.href = data.url;
-      }
-    },
-    onError: (error: Error) => {
-      toast({ 
-        title: t('common.error'),
-        description: error.message || t('voiceCloning.stripeRequiredDesc'),
-        variant: "destructive"
-      });
-    }
-  });
-
-  const handlePurchase = () => {
-    checkoutMutation.mutate();
-  };
-
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="text-center mb-8">
@@ -261,55 +215,8 @@ export default function VoiceCloning() {
         </CardContent>
       </Card>
 
-      {/* Voice Cloning Feature - $33 */}
-      {!hasPurchased ? (
-        <Card className="bg-card border-border overflow-hidden">
-          <div className="bg-gradient-to-br from-primary/20 to-primary/5 p-6 text-center">
-            <div className="w-16 h-16 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-3">
-              <Mic className="w-8 h-8 text-primary" />
-            </div>
-            <h2 className="text-xl font-display font-bold mb-2">{t('voiceCloning.personalizedMeditations')}</h2>
-            <p className="text-sm text-muted-foreground mb-4">
-              {t('voiceCloning.personalizedDesc')}
-            </p>
-          </div>
-          
-          <CardContent className="p-6 space-y-4">
-            <div className="space-y-3">
-              <div className="flex items-start gap-3">
-                <Check className="w-5 h-5 text-primary mt-0.5" />
-                <div>
-                  <p className="font-medium">{t('voiceCloning.featureVoiceClone')}</p>
-                  <p className="text-sm text-muted-foreground">{t('voiceCloning.featureVoiceCloneDesc')}</p>
-                </div>
-              </div>
-              <div className="flex items-start gap-3">
-                <Check className="w-5 h-5 text-primary mt-0.5" />
-                <div>
-                  <p className="font-medium">{t('voiceCloning.featureLoop')}</p>
-                  <p className="text-sm text-muted-foreground">{t('voiceCloning.featureLoopDesc')}</p>
-                </div>
-              </div>
-            </div>
-
-            <div className="border-t border-border pt-4">
-              <div className="flex items-center justify-between mb-4">
-                <span className="text-2xl font-bold text-primary">{t('voiceCloning.price')}</span>
-                <span className="text-sm text-muted-foreground">{t('voiceCloning.oneTime')}</span>
-              </div>
-              <Button 
-                onClick={handlePurchase}
-                className="w-full"
-                size="lg"
-                data-testid="button-unlock-voice-cloning"
-              >
-                <Lock className="w-5 h-5 mr-2" />
-                {t('voiceCloning.unlock')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      ) : !voiceProfile ? (
+      {/* Voice Cloning Feature - FREE */}
+      {!voiceProfile ? (
         <Card className="bg-card border-border">
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">

@@ -43,7 +43,7 @@ Key backend patterns:
 - **Daily Readings**: Bible content with audio/video URLs and chapter lists
 - **Generated Meditations**: AI-created content with optional audio
 - **Community Messages**: Simple chat/discussion system
-- **Courses**: Locked/purchaseable spiritual courses
+- **Courses**: Spiritual courses
 - **Conversations/Messages**: Chat history for AI conversations
 - **Meditation Progress**: Tracks time spent on meditations per user
 - **Scripture Progress**: Tracks time spent on scripture reading per user
@@ -100,20 +100,13 @@ Authentication is handled through Replit's OpenID Connect provider:
 - MediaRecorder API for voice recording (WebM/Opus format)
 - SSE streaming for real-time audio responses
 
-### Voice Cloning Feature ($33 Paid Feature)
+### Voice Cloning Feature (FREE)
 - **ElevenLabs Integration**: Infrastructure ready for voice cloning API (API key needed)
 - **User Voice Profiles**: Users can upload voice samples for cloning
 - **Pre-written Meditation Scripts**: Admin-managed scripts for voice synthesis
 - **Voice Meditations**: Generated audio in user's cloned voice
 - **Infinite Loop Playback**: Background-capable audio player for meditations
-
-### Stripe Payment Integration
-- **Checkout Session**: Creates Stripe checkout for $33 voice cloning purchase
-- **Webhook Handler**: Processes checkout.session.completed events with raw body signature verification
-- **Purchase Status API**: GET `/api/payments/purchase-status` returns { hasPurchased: boolean }
-- **Environment Variables Needed**: `STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`
-- **Dev Mode Bypass**: In development, voice cloning is unlocked for testing without payment
-- **Profile Field**: `hasVoiceCloning` boolean tracks purchase status
+- **All features are free** - No payment required for any app functionality
 
 ### Internationalization (i18n)
 - **Languages Supported**: English, Spanish (Español), Italian (Italiano)

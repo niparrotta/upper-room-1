@@ -14,7 +14,7 @@ export const profiles = pgTable("profiles", {
   subscriptionStatus: text("subscription_status").default("free").notNull(),
   voiceId: text("voice_id"), // For ElevenLabs custom voice
   bio: text("bio"),
-  hasVoiceCloning: boolean("has_voice_cloning").default(false).notNull(), // Purchased voice cloning feature
+  hasVoiceCloning: boolean("has_voice_cloning").default(true).notNull(), // Voice cloning enabled for all users (free)
 });
 
 // Daily Bible Content

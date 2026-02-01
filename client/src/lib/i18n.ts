@@ -194,8 +194,6 @@ const resources = {
         processing: "Processing your voice...",
         processingTime: "This usually takes 1-2 minutes.",
         ready: "Voice ready! Generate meditations in your voice.",
-        price: "$33 one-time purchase",
-        unlock: "Unlock Voice Cloning",
         generateInVoice: "Generate in My Voice",
         personalizedMeditations: "Personalized Meditations",
         personalizedDesc: "Experience the power of hearing affirmations and meditations in your own voice.",
@@ -205,9 +203,6 @@ const resources = {
         featureScriptsDesc: "Professionally crafted affirmations and meditations",
         featureLoop: "Infinite loop playback",
         featureLoopDesc: "Play your meditations on repeat, even in the background",
-        oneTime: "One-time purchase",
-        stripeRequired: "Stripe integration required",
-        stripeRequiredDesc: "Add your Stripe API keys to enable payments.",
         recordVoice: "Record Voice",
         stopRecording: "Stop Recording",
         uploadFile: "Upload File",
@@ -220,9 +215,7 @@ const resources = {
         noScriptsYet: "No meditation scripts available yet. Check back soon!",
         micDenied: "Microphone access denied",
         voiceUploaded: "Voice sample uploaded. Processing...",
-        meditationGenerated: "Meditation generated!",
-        purchaseComplete: "Voice cloning feature unlocked! You can now create personalized meditations.",
-        purchaseCanceled: "Purchase was canceled. You can try again when ready."
+        meditationGenerated: "Meditation generated!"
       },
       common: {
         loading: "Loading...",
@@ -428,8 +421,6 @@ const resources = {
         processing: "Procesando tu voz...",
         processingTime: "Esto generalmente toma 1-2 minutos.",
         ready: "¡Voz lista! Genera meditaciones con tu voz.",
-        price: "$33 compra única",
-        unlock: "Desbloquear Clonación de Voz",
         generateInVoice: "Generar con Mi Voz",
         personalizedMeditations: "Meditaciones Personalizadas",
         personalizedDesc: "Experimenta el poder de escuchar afirmaciones y meditaciones con tu propia voz.",
@@ -439,9 +430,6 @@ const resources = {
         featureScriptsDesc: "Afirmaciones y meditaciones elaboradas profesionalmente",
         featureLoop: "Reproducción en bucle infinito",
         featureLoopDesc: "Reproduce tus meditaciones en repetición, incluso en segundo plano",
-        oneTime: "Compra única",
-        stripeRequired: "Se requiere integración con Stripe",
-        stripeRequiredDesc: "Agrega tus claves API de Stripe para habilitar pagos.",
         recordVoice: "Grabar Voz",
         stopRecording: "Detener Grabación",
         uploadFile: "Subir Archivo",
@@ -454,9 +442,7 @@ const resources = {
         noScriptsYet: "No hay scripts de meditación disponibles aún. ¡Vuelve pronto!",
         micDenied: "Acceso al micrófono denegado",
         voiceUploaded: "Muestra de voz subida. Procesando...",
-        meditationGenerated: "¡Meditación generada!",
-        purchaseComplete: "¡Función de clonación de voz desbloqueada! Ahora puedes crear meditaciones personalizadas.",
-        purchaseCanceled: "La compra fue cancelada. Puedes intentarlo de nuevo cuando estés listo."
+        meditationGenerated: "¡Meditación generada!"
       },
       common: {
         loading: "Cargando...",
@@ -662,8 +648,6 @@ const resources = {
         processing: "Elaborazione della tua voce...",
         processingTime: "Di solito ci vogliono 1-2 minuti.",
         ready: "Voce pronta! Genera meditazioni con la tua voce.",
-        price: "$33 acquisto unico",
-        unlock: "Sblocca Clonazione Vocale",
         generateInVoice: "Genera con la Mia Voce",
         personalizedMeditations: "Meditazioni Personalizzate",
         personalizedDesc: "Sperimenta il potere di ascoltare affermazioni e meditazioni con la tua voce.",
@@ -673,9 +657,6 @@ const resources = {
         featureScriptsDesc: "Affermazioni e meditazioni create professionalmente",
         featureLoop: "Riproduzione in loop infinito",
         featureLoopDesc: "Riproduci le tue meditazioni in ripetizione, anche in background",
-        oneTime: "Acquisto unico",
-        stripeRequired: "Integrazione Stripe richiesta",
-        stripeRequiredDesc: "Aggiungi le tue chiavi API Stripe per abilitare i pagamenti.",
         recordVoice: "Registra Voce",
         stopRecording: "Ferma Registrazione",
         uploadFile: "Carica File",
@@ -688,9 +669,7 @@ const resources = {
         noScriptsYet: "Nessuno script di meditazione disponibile ancora. Torna presto!",
         micDenied: "Accesso al microfono negato",
         voiceUploaded: "Campione vocale caricato. Elaborazione...",
-        meditationGenerated: "Meditazione generata!",
-        purchaseComplete: "Funzione di clonazione vocale sbloccata! Ora puoi creare meditazioni personalizzate.",
-        purchaseCanceled: "L'acquisto è stato annullato. Puoi riprovare quando sei pronto."
+        meditationGenerated: "Meditazione generata!"
       },
       common: {
         loading: "Caricamento...",
