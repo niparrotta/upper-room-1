@@ -8,7 +8,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
 import { format } from "date-fns";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import type { ChapterVideo } from "@shared/schema";
@@ -241,6 +241,7 @@ export default function Home() {
   const { data: progress } = useProgress();
   const { isOnline, cacheMedia, isMediaCached, isServiceWorkerReady, cacheStatus } = useOffline();
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadedCount, setDownloadedCount] = useState(0);
@@ -382,7 +383,13 @@ export default function Home() {
       <div className="space-y-4">
         {/* Start Today's Chapters */}
         <button
-          onClick={() => setShowPlayer(true)}
+          onClick={() => {
+            if (hasReadingPlan) {
+              setShowPlayer(true);
+            } else {
+              navigate("/library");
+            }
+          }}
           className="w-full"
           data-testid="button-start-todays-chapters"
         >
