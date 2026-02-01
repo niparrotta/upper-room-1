@@ -11,6 +11,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import Stripe from "stripe";
+import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible } from "./bible-api";
 
 // Initialize Stripe (will be undefined if no API key)
 const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(process.env.STRIPE_SECRET_KEY) : null;
@@ -75,6 +76,9 @@ export async function registerRoutes(
   
   // Register Integration Routes
   registerChatRoutes(app);
+  
+  // Register Bible API Routes
+  registerBibleApiRoutes(app);
 
   // --- API Routes ---
 
@@ -937,4 +941,61 @@ async function seedDatabase() {
             category: "empowerment"
         });
     }
+}
+
+// Bible API Routes
+export function registerBibleApiRoutes(app: Express) {
+  // Get all Bible books
+  app.get('/api/bible/books', async (req, res) => {
+    try {
+      const language = (req.query.language as string) || 'en';
+      const books = await fetchBibleBooks(language);
+      res.json(books);
+    } catch (error: any) {
+      console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get chapters for a book
+  app.get('/api/bible/books/:bookId/chapters', async (req, res) => {
+    try {
+      const { bookId } = req.params;
+      const language = (req.query.language as string) || 'en';
+      const chapters = await fetchBookChapters(bookId, language);
+      res.json(chapters);
+    } catch (error: any) {
+      console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get chapter content
+  app.get('/api/bible/chapters/:chapterId', async (req, res) => {
+    try {
+      const { chapterId } = req.params;
+      const language = (req.query.language as string) || 'en';
+      const content = await fetchChapterContent(chapterId, language);
+      res.json(content);
+    } catch (error: any) {
+      console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Search Bible
+  app.get('/api/bible/search', async (req, res) => {
+    try {
+      const query = req.query.q as string;
+      const language = (req.query.language as string) || 'en';
+      if (!query) {
+        return res.status(400).json({ error: 'Search query required' });
+      }
+      const results = await searchBible(query, language);
+      res.json(results);
+    } catch (error: any) {
+      console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
 }

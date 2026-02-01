@@ -424,32 +424,13 @@ export default function VoiceCloning() {
                   </div>
                   <p className="text-sm text-muted-foreground line-clamp-2">{script.script}</p>
                   
-                  {script.audioUrl ? (
+                  {script.audioUrl && (
                     <audio
                       controls
                       loop={isLooping}
                       className="w-full"
                       src={script.audioUrl}
                     />
-                  ) : (
-                    <Button
-                      onClick={() => generateMeditationMutation.mutate(script.id)}
-                      disabled={generateMeditationMutation.isPending}
-                      className="w-full"
-                      data-testid={`button-generate-${script.id}`}
-                    >
-                      {generateMeditationMutation.isPending ? (
-                        <>
-                          <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                          {t('voiceCloning.generating')}
-                        </>
-                      ) : (
-                        <>
-                          <Mic className="w-4 h-4 mr-2" />
-                          {t('voiceCloning.generateInVoice')}
-                        </>
-                      )}
-                    </Button>
                   )}
                 </div>
               ))}
