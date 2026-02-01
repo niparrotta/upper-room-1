@@ -171,7 +171,6 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
               variant="outline"
               size="lg"
               onClick={() => onSelectChapter(chapter)}
-              className="h-16 text-lg"
               data-testid={`button-chapter-${chapter}`}
             >
               {chapter}
@@ -205,7 +204,6 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
             variant="outline"
             size="lg"
             onClick={() => setSelectedGroup(index)}
-            className="h-16"
             data-testid={`button-group-${group.start}-${group.end}`}
           >
             <div className="flex items-center gap-2">

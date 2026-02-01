@@ -11,7 +11,7 @@ export function Navigation() {
   const { t } = useTranslation();
 
   const dailyScriptureLinks = [
-    { href: "/", label: t('nav.todaysChapters'), icon: Play },
+    { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/library", label: t('nav.chapterLibrary'), icon: Library },
   ];
 

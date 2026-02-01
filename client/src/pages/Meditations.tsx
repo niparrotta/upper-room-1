@@ -128,41 +128,6 @@ export default function Meditations() {
         </Dialog>
       </div>
 
-      {/* Info Section */}
-      <Collapsible open={showInfo} onOpenChange={setShowInfo}>
-        <Card className="bg-card border-border">
-          <CollapsibleTrigger asChild>
-            <button className="w-full" data-testid="button-meditation-info">
-              <CardContent className="p-4 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                    <Info className="w-5 h-5 text-primary" />
-                  </div>
-                  <span className="font-display font-bold text-foreground">{t('info.whyTitle')} & {t('info.howTitle')}</span>
-                </div>
-                {showInfo ? (
-                  <ChevronUp className="w-5 h-5 text-muted-foreground" />
-                ) : (
-                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
-                )}
-              </CardContent>
-            </button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <div className="px-4 pb-4 space-y-4">
-              <div className="bg-muted/50 rounded-xl p-4">
-                <h4 className="font-display font-bold text-primary mb-2">{t('info.whyTitle')}</h4>
-                <p className="text-foreground text-sm leading-relaxed">{t('info.meditationWhy')}</p>
-              </div>
-              <div className="bg-muted/50 rounded-xl p-4">
-                <h4 className="font-display font-bold text-primary mb-2">{t('info.howTitle')}</h4>
-                <p className="text-foreground text-sm leading-relaxed">{t('info.meditationHow')}</p>
-              </div>
-            </div>
-          </CollapsibleContent>
-        </Card>
-      </Collapsible>
-
       {isLoading ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
@@ -217,6 +182,35 @@ export default function Meditations() {
           ))}
         </div>
       )}
+
+      {/* Info Button at Bottom */}
+      <Collapsible open={showInfo} onOpenChange={setShowInfo}>
+        <CollapsibleTrigger asChild>
+          <Button 
+            variant="ghost" 
+            className="w-full text-muted-foreground"
+            data-testid="button-meditation-info"
+          >
+            <Info className="w-4 h-4 mr-2" />
+            {showInfo ? t('home.goBack') : t('info.whyTitle')}
+            {showInfo ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}
+          </Button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <Card className="bg-muted/30 border-border mt-2">
+            <CardContent className="p-4 space-y-3">
+              <div>
+                <h4 className="font-medium text-primary text-sm mb-1">{t('info.whyTitle')}</h4>
+                <p className="text-muted-foreground text-xs leading-relaxed">{t('info.meditationWhy')}</p>
+              </div>
+              <div>
+                <h4 className="font-medium text-primary text-sm mb-1">{t('info.howTitle')}</h4>
+                <p className="text-muted-foreground text-xs leading-relaxed">{t('info.meditationHow')}</p>
+              </div>
+            </CardContent>
+          </Card>
+        </CollapsibleContent>
+      </Collapsible>
 
       {selectedMeditation && (
         <MeditationPlayer

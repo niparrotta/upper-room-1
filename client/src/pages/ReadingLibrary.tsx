@@ -140,50 +140,6 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   onBack: () => void;
   onSelectChapter: (chapter: number) => void;
 }) {
-  const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
-  
-  const chapterGroups: { start: number; end: number }[] = [];
-  for (let i = 0; i < totalChapters; i += 5) {
-    chapterGroups.push({
-      start: i + 1,
-      end: Math.min(i + 5, totalChapters)
-    });
-  }
-
-  if (selectedGroup !== null) {
-    const group = chapterGroups[selectedGroup];
-    return (
-      <div className="max-w-2xl mx-auto space-y-6">
-        <Button
-          variant="ghost"
-          onClick={() => setSelectedGroup(null)}
-          className="mb-4"
-          data-testid="button-back-to-groups"
-        >
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Chapter Groups
-        </Button>
-
-        <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
-        <p className="text-muted-foreground">Chapters {group.start}-{group.end}</p>
-
-        <div className="grid grid-cols-5 gap-3">
-          {Array.from({ length: group.end - group.start + 1 }, (_, i) => group.start + i).map((chapter) => (
-            <Button
-              key={chapter}
-              variant="outline"
-              className="h-14 text-lg font-medium"
-              onClick={() => onSelectChapter(chapter)}
-              data-testid={`button-chapter-${chapter}`}
-            >
-              {chapter}
-            </Button>
-          ))}
-        </div>
-      </div>
-    );
-  }
-
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <Button
@@ -197,21 +153,18 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
       </Button>
 
       <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
-      <p className="text-muted-foreground">{totalChapters} chapters - Select a group of 5</p>
+      <p className="text-muted-foreground">{totalChapters} chapters</p>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-        {chapterGroups.map((group, index) => (
+      <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
+        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
           <Button
-            key={index}
+            key={chapter}
             variant="outline"
-            className="h-14"
-            onClick={() => setSelectedGroup(index)}
-            data-testid={`button-group-${group.start}-${group.end}`}
+            size="lg"
+            onClick={() => onSelectChapter(chapter)}
+            data-testid={`button-chapter-${chapter}`}
           >
-            <div className="flex items-center gap-2">
-              <BookOpen className="w-4 h-4" />
-              <span>{group.start}-{group.end}</span>
-            </div>
+            {chapter}
           </Button>
         ))}
       </div>

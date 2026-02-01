@@ -11,8 +11,8 @@ const resources = {
         digitalBible: "Digital Bible",
         profile: "Profile",
         signOut: "Sign Out",
-        todaysChapters: "Today's Chapters",
-        chapterLibrary: "Chapter Library"
+        todaysReading: "Today's Reading",
+        chapterLibrary: "5 Chapter Library"
       },
       home: {
         title: "Today's Scripture",
@@ -217,8 +217,8 @@ const resources = {
         digitalBible: "Biblia Digital",
         profile: "Perfil",
         signOut: "Cerrar Sesión",
-        todaysChapters: "Capítulos de Hoy",
-        chapterLibrary: "Biblioteca de Capítulos"
+        todaysReading: "Lectura de Hoy",
+        chapterLibrary: "Biblioteca 5 Capítulos"
       },
       home: {
         title: "Escritura de Hoy",
@@ -423,8 +423,8 @@ const resources = {
         digitalBible: "Bibbia Digitale",
         profile: "Profilo",
         signOut: "Esci",
-        todaysChapters: "Capitoli di Oggi",
-        chapterLibrary: "Libreria Capitoli"
+        todaysReading: "Lettura di Oggi",
+        chapterLibrary: "Libreria 5 Capitoli"
       },
       home: {
         title: "Scrittura di Oggi",
