@@ -344,7 +344,7 @@ export default function Home() {
           className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-6 object-cover"
         />
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
-          Daily Scripture
+          Today's Reading
         </h1>
         <div className="flex items-center justify-center gap-2 text-primary">
           <Calendar className="w-4 h-4" />
