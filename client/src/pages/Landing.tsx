@@ -23,7 +23,7 @@ export default function Landing() {
           </h1>
 
           <p className="text-lg text-primary font-medium mb-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-            Jack of All, Master of One
+            The Word of God in the 21st Century
           </p>
           
           <p className="text-muted-foreground max-w-md mx-auto mb-12 leading-relaxed font-serif animate-fade-in-up" style={{ animationDelay: '0.2s' }}>

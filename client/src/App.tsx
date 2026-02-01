@@ -1,6 +1,7 @@
+import { useState } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
-import { QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
@@ -12,15 +13,28 @@ import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import VoiceCloning from "@/pages/VoiceCloning";
+import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import "@/lib/i18n";
 
+interface UserSettings {
+  onboardingComplete?: boolean;
+  language?: string;
+  gender?: string;
+}
+
 function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
   const { isAuthenticated, isLoading } = useAuth();
+  const [onboardingDone, setOnboardingDone] = useState(false);
+  
+  const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
+    queryKey: ['/api/user/settings'],
+    enabled: isAuthenticated
+  });
 
-  if (isLoading) {
+  if (isLoading || settingsLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -30,6 +44,10 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
 
   if (!isAuthenticated) {
     return <Redirect to="/landing" />;
+  }
+
+  if (!onboardingDone && settings && !settings.onboardingComplete) {
+    return <Onboarding onComplete={() => setOnboardingDone(true)} />;
   }
 
   return (

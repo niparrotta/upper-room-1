@@ -64,6 +64,24 @@ const resources = {
         communityReading: "Community Reading",
         todaysReadingTitle: "Today's Reading"
       },
+      onboarding: {
+        welcome: "Welcome to The Upper Room",
+        subtitle: "Let's personalize your experience",
+        languageLabel: "Select your language",
+        genderLabel: "Select your gender",
+        male: "Male",
+        female: "Female",
+        continue: "Continue",
+        skip: "Skip for now"
+      },
+      info: {
+        whyTitle: "Why We Do This",
+        howTitle: "How to Use",
+        scriptureWhy: "Daily scripture reading connects us to God's Word and transforms our minds. Reading together as a community creates accountability and shared spiritual growth. The Bible says 'Faith comes by hearing, and hearing by the word of God.' (Romans 10:17)",
+        scriptureHow: "Watch the daily video chapters, follow along with the text, and let the Word wash over you. Complete all 5 chapters each day to stay on track with the community. You can download chapters for offline listening.",
+        meditationWhy: "Meditation helps us internalize Scripture and hear God's voice. It's not emptying our minds, but filling them with truth. 'Be still, and know that I am God.' (Psalm 46:10)",
+        meditationHow: "Enter a topic, prayer request, or scripture passage. Our AI will generate a personalized meditation for you. Listen with headphones in a quiet place. You can also create meditations in your own cloned voice."
+      },
       meditations: {
         title: "My Meditations",
         subtitle: "Personalized prayers and reflections generated for you.",
@@ -99,7 +117,7 @@ const resources = {
         meditationToolsDesc: "Tools to amplify your spiritual growth",
         meditationGoal: "Meditation Goal",
         about: "About The Upper Room",
-        tagline: "Jack of All, Master of One",
+        tagline: "The Word of God in the 21st Century",
         description: "Daily scriptures and AI-powered meditations for your spiritual journey.",
         adminPanel: "Admin Panel"
       },
@@ -186,7 +204,7 @@ const resources = {
         success: "Success!",
         ready: "Ready",
         appName: "The Upper Room",
-        appTagline: "Jack of All, Master of One",
+        appTagline: "The Word of God in the 21st Century",
         appMotto: "Learning to live a purposeful life by mastering one thing"
       }
     }
@@ -252,6 +270,24 @@ const resources = {
         communityReading: "Lectura Comunitaria",
         todaysReadingTitle: "Lectura de Hoy"
       },
+      onboarding: {
+        welcome: "Bienvenido a The Upper Room",
+        subtitle: "Personalicemos tu experiencia",
+        languageLabel: "Selecciona tu idioma",
+        genderLabel: "Selecciona tu género",
+        male: "Masculino",
+        female: "Femenino",
+        continue: "Continuar",
+        skip: "Omitir por ahora"
+      },
+      info: {
+        whyTitle: "Por Qué Lo Hacemos",
+        howTitle: "Cómo Usarlo",
+        scriptureWhy: "La lectura diaria de las Escrituras nos conecta con la Palabra de Dios y transforma nuestras mentes. Leer juntos como comunidad crea responsabilidad y crecimiento espiritual compartido. La Biblia dice 'La fe viene por el oír, y el oír por la palabra de Dios.' (Romanos 10:17)",
+        scriptureHow: "Mira los capítulos de video diarios, sigue el texto y deja que la Palabra te llene. Completa los 5 capítulos cada día para mantenerte al día con la comunidad. Puedes descargar capítulos para escuchar sin conexión.",
+        meditationWhy: "La meditación nos ayuda a internalizar las Escrituras y escuchar la voz de Dios. No es vaciar nuestras mentes, sino llenarlas de verdad. 'Estad quietos, y conoced que yo soy Dios.' (Salmo 46:10)",
+        meditationHow: "Ingresa un tema, petición de oración o pasaje bíblico. Nuestra IA generará una meditación personalizada para ti. Escucha con auriculares en un lugar tranquilo. También puedes crear meditaciones con tu propia voz clonada."
+      },
       meditations: {
         title: "Mis Meditaciones",
         subtitle: "Oraciones y reflexiones personalizadas generadas para ti.",
@@ -287,7 +323,7 @@ const resources = {
         meditationToolsDesc: "Herramientas para amplificar tu crecimiento espiritual",
         meditationGoal: "Meta de Meditación",
         about: "Sobre The Upper Room",
-        tagline: "Jack of All, Master of One",
+        tagline: "La Palabra de Dios en el Siglo 21",
         description: "Escrituras diarias y meditaciones con IA para tu viaje espiritual.",
         adminPanel: "Panel de Administración"
       },
@@ -374,7 +410,7 @@ const resources = {
         success: "¡Éxito!",
         ready: "Listo",
         appName: "The Upper Room",
-        appTagline: "Jack of All, Master of One",
+        appTagline: "The Word of God in the 21st Century",
         appMotto: "Aprendiendo a vivir una vida con propósito dominando una cosa"
       }
     }
@@ -440,6 +476,24 @@ const resources = {
         communityReading: "Lettura Comunitaria",
         todaysReadingTitle: "Lettura di Oggi"
       },
+      onboarding: {
+        welcome: "Benvenuto a The Upper Room",
+        subtitle: "Personalizziamo la tua esperienza",
+        languageLabel: "Seleziona la tua lingua",
+        genderLabel: "Seleziona il tuo genere",
+        male: "Maschile",
+        female: "Femminile",
+        continue: "Continua",
+        skip: "Salta per ora"
+      },
+      info: {
+        whyTitle: "Perché Lo Facciamo",
+        howTitle: "Come Usarlo",
+        scriptureWhy: "La lettura quotidiana delle Scritture ci connette alla Parola di Dio e trasforma le nostre menti. Leggere insieme come comunità crea responsabilità e crescita spirituale condivisa. La Bibbia dice 'La fede viene dall'udire, e l'udire viene dalla parola di Dio.' (Romani 10:17)",
+        scriptureHow: "Guarda i capitoli video giornalieri, segui il testo e lascia che la Parola ti riempia. Completa tutti i 5 capitoli ogni giorno per rimanere al passo con la comunità. Puoi scaricare i capitoli per l'ascolto offline.",
+        meditationWhy: "La meditazione ci aiuta a interiorizzare le Scritture e ascoltare la voce di Dio. Non si tratta di svuotare le nostre menti, ma di riempirle di verità. 'Fermatevi e riconoscete che io sono Dio.' (Salmo 46:10)",
+        meditationHow: "Inserisci un argomento, richiesta di preghiera o passaggio biblico. La nostra IA genererà una meditazione personalizzata per te. Ascolta con le cuffie in un luogo tranquillo. Puoi anche creare meditazioni con la tua voce clonata."
+      },
       meditations: {
         title: "Le Mie Meditazioni",
         subtitle: "Preghiere e riflessioni personalizzate generate per te.",
@@ -475,7 +529,7 @@ const resources = {
         meditationToolsDesc: "Strumenti per amplificare la tua crescita spirituale",
         meditationGoal: "Obiettivo Meditazione",
         about: "Info su The Upper Room",
-        tagline: "Jack of All, Master of One",
+        tagline: "La Parola di Dio nel 21° Secolo",
         description: "Scritture quotidiane e meditazioni con IA per il tuo viaggio spirituale.",
         adminPanel: "Pannello Admin"
       },
@@ -562,7 +616,7 @@ const resources = {
         success: "Successo!",
         ready: "Pronto",
         appName: "The Upper Room",
-        appTagline: "Jack of All, Master of One",
+        appTagline: "The Word of God in the 21st Century",
         appMotto: "Imparare a vivere una vita significativa padroneggiando una cosa"
       }
     }

@@ -136,6 +136,52 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   onBack: () => void;
   onSelectChapter: (chapter: number) => void;
 }) {
+  const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
+  
+  const chapterGroups: { start: number; end: number }[] = [];
+  for (let i = 0; i < totalChapters; i += 5) {
+    chapterGroups.push({
+      start: i + 1,
+      end: Math.min(i + 5, totalChapters)
+    });
+  }
+
+  if (selectedGroup !== null) {
+    const group = chapterGroups[selectedGroup];
+    return (
+      <div className="space-y-6 max-w-4xl mx-auto">
+        <button
+          onClick={() => setSelectedGroup(null)}
+          className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
+          data-testid="button-back-to-groups"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Back to Chapter Groups
+        </button>
+
+        <header>
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
+          <p className="text-muted-foreground mt-2">Chapters {group.start}-{group.end}</p>
+        </header>
+
+        <div className="grid grid-cols-5 gap-3">
+          {Array.from({ length: group.end - group.start + 1 }, (_, i) => group.start + i).map((chapter) => (
+            <Button
+              key={chapter}
+              variant="outline"
+              size="lg"
+              onClick={() => onSelectChapter(chapter)}
+              className="h-16 text-lg"
+              data-testid={`button-chapter-${chapter}`}
+            >
+              {chapter}
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
       <button
@@ -149,19 +195,23 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{book}</h1>
-        <p className="text-muted-foreground mt-2">{totalChapters} chapters</p>
+        <p className="text-muted-foreground mt-2">{totalChapters} chapters • Select a group of 5</p>
       </header>
 
-      <div className="grid grid-cols-4 sm:grid-cols-6 md:grid-cols-8 gap-3">
-        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+        {chapterGroups.map((group, index) => (
           <Button
-            key={chapter}
+            key={index}
             variant="outline"
             size="lg"
-            onClick={() => onSelectChapter(chapter)}
-            data-testid={`button-chapter-${chapter}`}
+            onClick={() => setSelectedGroup(index)}
+            className="h-16"
+            data-testid={`button-group-${group.start}-${group.end}`}
           >
-            {chapter}
+            <div className="flex items-center gap-2">
+              <Play className="w-4 h-4" />
+              <span>{group.start}-{group.end}</span>
+            </div>
           </Button>
         ))}
       </div>
@@ -169,10 +219,13 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   );
 }
 
+type Testament = "Old Testament" | "New Testament";
+
 export default function Library() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
 
   const filteredBooks = (testament: string) => {
     const books = BIBLE_BOOKS[testament as keyof typeof BIBLE_BOOKS];
@@ -204,11 +257,11 @@ export default function Library() {
   }
 
   return (
-    <div className="space-y-8 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-4xl mx-auto">
       <header className="flex items-center justify-between gap-4 flex-wrap">
         <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">Library</h1>
-          <p className="text-muted-foreground mt-1">Explore the entire Bible</p>
+          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">5 Chapter Library</h1>
+          <p className="text-muted-foreground mt-1">Listen to scripture with audio</p>
         </div>
         <Link href="/" data-testid="link-back-home">
           <Button variant="outline" size="sm">
@@ -217,6 +270,28 @@ export default function Library() {
           </Button>
         </Link>
       </header>
+
+      {/* Testament Toggle */}
+      <div className="flex gap-2">
+        <Button
+          variant={activeTestament === "Old Testament" ? "default" : "outline"}
+          onClick={() => setActiveTestament("Old Testament")}
+          className="flex-1"
+          data-testid="button-old-testament"
+        >
+          <Book className="w-4 h-4 mr-2" />
+          Old Testament
+        </Button>
+        <Button
+          variant={activeTestament === "New Testament" ? "default" : "outline"}
+          onClick={() => setActiveTestament("New Testament")}
+          className="flex-1"
+          data-testid="button-new-testament"
+        >
+          <Book className="w-4 h-4 mr-2" />
+          New Testament
+        </Button>
+      </div>
 
       {/* Search */}
       <div className="relative">
@@ -231,39 +306,14 @@ export default function Library() {
         />
       </div>
 
-      {/* Old Testament */}
+      {/* Books Grid */}
       <section>
-        <h2 className="text-xl font-display font-bold text-foreground mb-4 flex items-center gap-2">
+        <h2 className="text-lg font-display font-bold text-foreground mb-4 flex items-center gap-2">
           <Book className="w-5 h-5 text-primary" />
-          Old Testament
+          {activeTestament} ({filteredBooks(activeTestament).length} books)
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          {filteredBooks("Old Testament").map((book) => (
-            <button
-              key={book.name}
-              onClick={() => setSelectedBook(book)}
-              className="text-left"
-              data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
-            >
-              <Card className="bg-card border-border hover-elevate h-full">
-                <CardContent className="p-4">
-                  <h3 className="font-medium text-foreground truncate">{book.name}</h3>
-                  <p className="text-xs text-muted-foreground">{book.chapters} chapters</p>
-                </CardContent>
-              </Card>
-            </button>
-          ))}
-        </div>
-      </section>
-
-      {/* New Testament */}
-      <section>
-        <h2 className="text-xl font-display font-bold text-foreground mb-4 flex items-center gap-2">
-          <Book className="w-5 h-5 text-primary" />
-          New Testament
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          {filteredBooks("New Testament").map((book) => (
+          {filteredBooks(activeTestament).map((book) => (
             <button
               key={book.name}
               onClick={() => setSelectedBook(book)}

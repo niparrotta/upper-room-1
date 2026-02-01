@@ -1,6 +1,6 @@
 import { useMeditations, useCreateMeditation } from "@/hooks/use-meditations";
 import { useLogProgress } from "@/hooks/use-progress";
-import { Plus, Sparkles, Mic, Loader2, Play, Download, CheckCircle } from "lucide-react";
+import { Plus, Sparkles, Mic, Loader2, Play, Download, CheckCircle, Info, ChevronDown, ChevronUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,6 +16,9 @@ import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useOffline } from "@/hooks/use-offline";
 import { MeditationPlayer } from "@/components/MeditationPlayer";
+import { useTranslation } from "react-i18next";
+import { Card, CardContent } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 
 interface SelectedMeditation {
   id: number;
@@ -30,9 +33,11 @@ export default function Meditations() {
   const logProgress = useLogProgress();
   const { toast } = useToast();
   const { isMediaCached } = useOffline();
+  const { t } = useTranslation();
   const [isOpen, setIsOpen] = useState(false);
   const [topic, setTopic] = useState("");
   const [selectedMeditation, setSelectedMeditation] = useState<SelectedMeditation | null>(null);
+  const [showInfo, setShowInfo] = useState(false);
 
   const handlePlay = (meditation: { id: number; topic: string; script: string; audioUrl?: string | null }) => {
     setSelectedMeditation({
@@ -73,8 +78,8 @@ export default function Meditations() {
     <div className="space-y-8">
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">My Meditations</h1>
-          <p className="text-muted-foreground font-serif text-lg">Personalized prayers and reflections generated for you.</p>
+          <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">{t('meditations.title')}</h1>
+          <p className="text-muted-foreground font-serif text-lg">{t('meditations.subtitle')}</p>
         </div>
 
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
@@ -122,6 +127,41 @@ export default function Meditations() {
           </DialogContent>
         </Dialog>
       </div>
+
+      {/* Info Section */}
+      <Collapsible open={showInfo} onOpenChange={setShowInfo}>
+        <Card className="bg-card border-border">
+          <CollapsibleTrigger asChild>
+            <button className="w-full" data-testid="button-meditation-info">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Info className="w-5 h-5 text-primary" />
+                  </div>
+                  <span className="font-display font-bold text-foreground">{t('info.whyTitle')} & {t('info.howTitle')}</span>
+                </div>
+                {showInfo ? (
+                  <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                )}
+              </CardContent>
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-4 pb-4 space-y-4">
+              <div className="bg-muted/50 rounded-xl p-4">
+                <h4 className="font-display font-bold text-primary mb-2">{t('info.whyTitle')}</h4>
+                <p className="text-foreground text-sm leading-relaxed">{t('info.meditationWhy')}</p>
+              </div>
+              <div className="bg-muted/50 rounded-xl p-4">
+                <h4 className="font-display font-bold text-primary mb-2">{t('info.howTitle')}</h4>
+                <p className="text-foreground text-sm leading-relaxed">{t('info.meditationHow')}</p>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
 
       {isLoading ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">

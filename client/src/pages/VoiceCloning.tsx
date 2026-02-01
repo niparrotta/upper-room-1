@@ -28,6 +28,7 @@ export default function VoiceCloning() {
   const { toast } = useToast();
   const { user } = useAuth();
   const [isRecording, setIsRecording] = useState(false);
+  const [recordingTime, setRecordingTime] = useState(0);
   const [audioFile, setAudioFile] = useState<File | null>(null);
   const [audioPreview, setAudioPreview] = useState<string | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -35,6 +36,32 @@ export default function VoiceCloning() {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
   const chunksRef = useRef<Blob[]>([]);
+  const recordingTimerRef = useRef<NodeJS.Timeout | null>(null);
+
+  useEffect(() => {
+    if (isRecording) {
+      setRecordingTime(0);
+      recordingTimerRef.current = setInterval(() => {
+        setRecordingTime(t => t + 1);
+      }, 1000);
+    } else {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+        recordingTimerRef.current = null;
+      }
+    }
+    return () => {
+      if (recordingTimerRef.current) {
+        clearInterval(recordingTimerRef.current);
+      }
+    };
+  }, [isRecording]);
+
+  const formatRecordingTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   const isDev = import.meta.env.DEV;
   const [, setLocation] = useLocation();
@@ -269,15 +296,23 @@ export default function VoiceCloning() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex gap-4">
-              <Button
-                variant={isRecording ? "destructive" : "outline"}
-                className="flex-1"
-                onClick={isRecording ? stopRecording : startRecording}
-                data-testid="button-record-voice"
-              >
-                <Mic className={`w-5 h-5 mr-2 ${isRecording ? 'animate-pulse' : ''}`} />
-                {isRecording ? t('voiceCloning.stopRecording') : t('voiceCloning.recordVoice')}
-              </Button>
+              <div className="flex-1 flex flex-col gap-2">
+                <Button
+                  variant={isRecording ? "destructive" : "outline"}
+                  className="w-full"
+                  onClick={isRecording ? stopRecording : startRecording}
+                  data-testid="button-record-voice"
+                >
+                  <Mic className={`w-5 h-5 mr-2 ${isRecording ? 'animate-pulse' : ''}`} />
+                  {isRecording ? t('voiceCloning.stopRecording') : t('voiceCloning.recordVoice')}
+                </Button>
+                {isRecording && (
+                  <div className="flex items-center justify-center gap-2 py-2 px-4 bg-destructive/10 rounded-lg border border-destructive/20" data-testid="recording-timer">
+                    <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
+                    <span className="text-lg font-mono font-bold text-destructive">{formatRecordingTime(recordingTime)}</span>
+                  </div>
+                )}
+              </div>
               
               <label className="flex-1">
                 <Button variant="outline" className="w-full" asChild>

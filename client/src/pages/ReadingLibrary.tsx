@@ -140,6 +140,50 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   onBack: () => void;
   onSelectChapter: (chapter: number) => void;
 }) {
+  const [selectedGroup, setSelectedGroup] = useState<number | null>(null);
+  
+  const chapterGroups: { start: number; end: number }[] = [];
+  for (let i = 0; i < totalChapters; i += 5) {
+    chapterGroups.push({
+      start: i + 1,
+      end: Math.min(i + 5, totalChapters)
+    });
+  }
+
+  if (selectedGroup !== null) {
+    const group = chapterGroups[selectedGroup];
+    return (
+      <div className="max-w-2xl mx-auto space-y-6">
+        <Button
+          variant="ghost"
+          onClick={() => setSelectedGroup(null)}
+          className="mb-4"
+          data-testid="button-back-to-groups"
+        >
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Chapter Groups
+        </Button>
+
+        <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
+        <p className="text-muted-foreground">Chapters {group.start}-{group.end}</p>
+
+        <div className="grid grid-cols-5 gap-3">
+          {Array.from({ length: group.end - group.start + 1 }, (_, i) => group.start + i).map((chapter) => (
+            <Button
+              key={chapter}
+              variant="outline"
+              className="h-14 text-lg font-medium"
+              onClick={() => onSelectChapter(chapter)}
+              data-testid={`button-chapter-${chapter}`}
+            >
+              {chapter}
+            </Button>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <Button
@@ -152,19 +196,22 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
         Back to Books
       </Button>
 
-      <h1 className="text-2xl font-display font-bold text-foreground mb-4">{book}</h1>
-      <p className="text-muted-foreground mb-6">Select a chapter to read</p>
+      <h1 className="text-2xl font-display font-bold text-foreground">{book}</h1>
+      <p className="text-muted-foreground">{totalChapters} chapters - Select a group of 5</p>
 
-      <div className="grid grid-cols-5 sm:grid-cols-8 gap-2">
-        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
+      <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+        {chapterGroups.map((group, index) => (
           <Button
-            key={chapter}
+            key={index}
             variant="outline"
-            className="h-12 text-lg font-medium"
-            onClick={() => onSelectChapter(chapter)}
-            data-testid={`button-chapter-${chapter}`}
+            className="h-14"
+            onClick={() => setSelectedGroup(index)}
+            data-testid={`button-group-${group.start}-${group.end}`}
           >
-            {chapter}
+            <div className="flex items-center gap-2">
+              <BookOpen className="w-4 h-4" />
+              <span>{group.start}-{group.end}</span>
+            </div>
           </Button>
         ))}
       </div>
@@ -172,10 +219,13 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
   );
 }
 
+type Testament = "Old Testament" | "New Testament";
+
 export default function ReadingLibrary() {
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; chapters: number } | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
 
   const filterBooks = (books: { name: string; chapters: number }[]) => {
     if (!searchQuery) return books;
@@ -205,6 +255,9 @@ export default function ReadingLibrary() {
     );
   }
 
+  const activeBooks = BIBLE_BOOKS[activeTestament];
+  const filteredBooks = filterBooks(activeBooks);
+
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center gap-4 mb-6">
@@ -214,9 +267,31 @@ export default function ReadingLibrary() {
           </Button>
         </Link>
         <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">1 Chapter Library</h1>
-          <p className="text-muted-foreground text-sm">Read individual chapters as text</p>
+          <h1 className="text-2xl font-display font-bold text-foreground">Digital Bible</h1>
+          <p className="text-muted-foreground text-sm">Read scripture as text</p>
         </div>
+      </div>
+
+      {/* Testament Toggle */}
+      <div className="flex gap-2">
+        <Button
+          variant={activeTestament === "Old Testament" ? "default" : "outline"}
+          onClick={() => setActiveTestament("Old Testament")}
+          className="flex-1"
+          data-testid="button-old-testament"
+        >
+          <Book className="w-4 h-4 mr-2" />
+          Old Testament
+        </Button>
+        <Button
+          variant={activeTestament === "New Testament" ? "default" : "outline"}
+          onClick={() => setActiveTestament("New Testament")}
+          className="flex-1"
+          data-testid="button-new-testament"
+        >
+          <Book className="w-4 h-4 mr-2" />
+          New Testament
+        </Button>
       </div>
 
       <div className="relative">
@@ -230,38 +305,33 @@ export default function ReadingLibrary() {
         />
       </div>
 
-      {Object.entries(BIBLE_BOOKS).map(([testament, books]) => {
-        const filteredBooks = filterBooks(books);
-        if (filteredBooks.length === 0) return null;
-
-        return (
-          <div key={testament}>
-            <h2 className="text-lg font-display font-bold text-primary mb-3">{testament}</h2>
-            <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
-              {filteredBooks.map((book) => (
-                <button
-                  key={book.name}
-                  onClick={() => setSelectedBook(book)}
-                  className="w-full text-left"
-                  data-testid={`button-book-${book.name.replace(/\s+/g, '-').toLowerCase()}`}
-                >
-                  <Card className="bg-card border-border hover-elevate cursor-pointer">
-                    <CardContent className="p-4 flex items-center gap-3">
-                      <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                        <Book className="w-5 h-5 text-primary" />
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground truncate">{book.name}</p>
-                        <p className="text-xs text-muted-foreground">{book.chapters} chapters</p>
-                      </div>
-                    </CardContent>
-                  </Card>
-                </button>
-              ))}
-            </div>
-          </div>
-        );
-      })}
+      <div>
+        <h2 className="text-lg font-display font-bold text-primary mb-3">
+          {activeTestament} ({filteredBooks.length} books)
+        </h2>
+        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+          {filteredBooks.map((book) => (
+            <button
+              key={book.name}
+              onClick={() => setSelectedBook(book)}
+              className="w-full text-left"
+              data-testid={`button-book-${book.name.replace(/\s+/g, '-').toLowerCase()}`}
+            >
+              <Card className="bg-card border-border hover-elevate cursor-pointer">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <Book className="w-5 h-5 text-primary" />
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-foreground truncate">{book.name}</p>
+                    <p className="text-xs text-muted-foreground">{book.chapters} chapters</p>
+                  </div>
+                </CardContent>
+              </Card>
+            </button>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }

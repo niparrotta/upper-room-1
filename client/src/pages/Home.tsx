@@ -3,7 +3,7 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -302,6 +302,7 @@ export default function Home() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadedCount, setDownloadedCount] = useState(0);
+  const [showInfo, setShowInfo] = useState(false);
 
   const isLoading = legacyLoading || planLoading;
 
@@ -410,6 +411,41 @@ export default function Home() {
         </div>
       </div>
 
+      {/* Info Section */}
+      <Collapsible open={showInfo} onOpenChange={setShowInfo}>
+        <Card className="bg-card border-border">
+          <CollapsibleTrigger asChild>
+            <button className="w-full" data-testid="button-scripture-info">
+              <CardContent className="p-4 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                    <Info className="w-5 h-5 text-primary" />
+                  </div>
+                  <span className="font-display font-bold text-foreground">{t('info.whyTitle')} & {t('info.howTitle')}</span>
+                </div>
+                {showInfo ? (
+                  <ChevronUp className="w-5 h-5 text-muted-foreground" />
+                ) : (
+                  <ChevronDown className="w-5 h-5 text-muted-foreground" />
+                )}
+              </CardContent>
+            </button>
+          </CollapsibleTrigger>
+          <CollapsibleContent>
+            <div className="px-4 pb-4 space-y-4">
+              <div className="bg-muted/50 rounded-xl p-4">
+                <h4 className="font-display font-bold text-primary mb-2">{t('info.whyTitle')}</h4>
+                <p className="text-foreground text-sm leading-relaxed">{t('info.scriptureWhy')}</p>
+              </div>
+              <div className="bg-muted/50 rounded-xl p-4">
+                <h4 className="font-display font-bold text-primary mb-2">{t('info.howTitle')}</h4>
+                <p className="text-foreground text-sm leading-relaxed">{t('info.scriptureHow')}</p>
+              </div>
+            </div>
+          </CollapsibleContent>
+        </Card>
+      </Collapsible>
+
       {/* Today's Reading Preview */}
       <Card className="bg-card border-border">
         <CardContent className="p-6">
@@ -471,38 +507,6 @@ export default function Home() {
           </Card>
         </button>
 
-        {/* 5 Chapter Library */}
-        <Link href="/library" data-testid="link-5-chapter-library">
-          <Card className="bg-card border-border hover-elevate cursor-pointer">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Library className="w-7 h-7 text-primary" />
-              </div>
-              <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold text-foreground mb-1">{t('home.chapterLibrary5')}</h3>
-                <p className="text-sm text-muted-foreground">{t('home.chapterLibrary5Desc')}</p>
-              </div>
-              <ChevronRight className="w-6 h-6 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        </Link>
-
-        {/* Digital Bible (1 Chapter Library) */}
-        <Link href="/reading-library" data-testid="link-1-chapter-library">
-          <Card className="bg-card border-border hover-elevate cursor-pointer">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <BookMarked className="w-7 h-7 text-primary" />
-              </div>
-              <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold text-foreground mb-1">{t('home.digitalBible')}</h3>
-                <p className="text-sm text-muted-foreground">{t('home.digitalBibleDesc')}</p>
-              </div>
-              <ChevronRight className="w-6 h-6 text-muted-foreground" />
-            </CardContent>
-          </Card>
-        </Link>
-
         {/* Download for Offline */}
         {hasReadingPlan && downloadableUrls.length > 0 && (
           <button
@@ -543,38 +547,6 @@ export default function Home() {
           </button>
         )}
       </div>
-
-      {/* Time Dedicated to God - Progress Section */}
-      <Card className="bg-card border-border">
-        <CardContent className="p-6 space-y-4">
-          <div className="flex items-center gap-2 mb-2">
-            <Clock className="w-5 h-5 text-primary" />
-            <h3 className="font-display font-bold text-foreground">{t('home.timeDedicatedToGod')}</h3>
-          </div>
-          
-          {/* Scripture Progress - Chapters based */}
-          <div className="space-y-2">
-            <div className="flex justify-between text-sm">
-              <span className="text-muted-foreground">{t('home.todaysChapters')}</span>
-              <span className="text-foreground font-medium">{progress?.todayBooksCount || 0} / 5 {t('home.completed')}</span>
-            </div>
-            <Progress value={Math.min(((progress?.todayBooksCount || 0) / 5) * 100, 100)} className="h-3" />
-          </div>
-
-          <div className="grid grid-cols-2 gap-4 pt-2">
-            <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-              <BookOpen className="w-6 h-6 text-primary mx-auto mb-1" />
-              <p className="text-lg font-bold text-foreground">{progress?.todayBooksCount || 0}/5</p>
-              <p className="text-xs text-muted-foreground">{t('home.chaptersToday2')}</p>
-            </div>
-            <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-              <Sparkles className="w-6 h-6 text-primary mx-auto mb-1" />
-              <p className="text-lg font-bold text-foreground">{formatTime(progress?.todayMeditationTime || 0)}</p>
-              <p className="text-xs text-muted-foreground">{t('home.amplificationTools')}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
     </div>
   );
 }

@@ -127,6 +127,8 @@ export const userSettings = pgTable("user_settings", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().unique(),
   language: text("language").default("en").notNull(),
+  gender: text("gender").default("male"), // 'male', 'female', or null for not set
+  onboardingComplete: boolean("onboarding_complete").default(false),
   notificationsEnabled: boolean("notifications_enabled").default(false),
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
   meditationReminderEnabled: boolean("meditation_reminder_enabled").default(true),
