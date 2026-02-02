@@ -561,11 +561,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   // YouTube oEmbed endpoint to fetch video info
-  app.get('/api/youtube-info', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
-
+  app.get('/api/youtube-info', requireAdmin, async (req, res) => {
     const { url } = req.query;
     if (!url || typeof url !== 'string') {
       return res.status(400).json({ message: "URL required" });
@@ -948,11 +944,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   // Get all chapter videos (Admin)
-  app.get('/api/chapter-videos', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
-    
+  app.get('/api/chapter-videos', requireAdmin, async (req, res) => {
     try {
       const videos = await storage.getAllChapterVideos();
       res.json(videos);
@@ -963,11 +955,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   // Create chapter video (Admin)
-  app.post('/api/chapter-videos', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
-    
+  app.post('/api/chapter-videos', requireAdmin, async (req, res) => {
     try {
       const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language, textContent } = req.body;
       
@@ -1002,11 +990,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   // Update chapter video (Admin)
-  app.patch('/api/chapter-videos/:id', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
-    
+  app.patch('/api/chapter-videos/:id', requireAdmin, async (req, res) => {
     try {
       const chapterId = parseInt(req.params.id);
       const chapter = await storage.updateChapterVideo(chapterId, req.body);
@@ -1018,11 +1002,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   // Delete chapter video (Admin)
-  app.delete('/api/chapter-videos/:id', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
-    
+  app.delete('/api/chapter-videos/:id', requireAdmin, async (req, res) => {
     try {
       const chapterId = parseInt(req.params.id);
       await storage.deleteChapterVideo(chapterId);
