@@ -454,6 +454,121 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     }
   });
 
+  // Quick Add: Simple meditation creation - just title + English script, auto-generates all 6 variants
+  app.post('/api/admin/meditations/quick-add', requireAdmin, async (req, res) => {
+    try {
+      const inputSchema = z.object({
+        title: z.string().min(1),
+        script: z.string().min(1),
+        category: z.string().optional(),
+        publishAll: z.boolean().optional().default(false),
+      });
+      
+      const { title, script, category, publishAll } = inputSchema.parse(req.body);
+      
+      const languages = ['en', 'es', 'it'] as const;
+      const genders = ['male', 'female'] as const;
+      const languageNames: Record<string, string> = { en: 'English', es: 'Spanish', it: 'Italian' };
+      
+      console.log('[QuickAdd] Creating meditation:', title);
+      
+      // Step 1: Translate to Spanish and Italian in parallel (only script + title for each)
+      console.log('[QuickAdd] Translating to Spanish and Italian in parallel...');
+      
+      const translatePromise = async (lang: string) => {
+        const scriptPrompt = `Translate this meditation script to ${languageNames[lang]}. 
+Translate EXACTLY and LITERALLY - do not change, adapt, or modify the meaning, pronouns, or tone in any way.
+Keep the exact same sentence structure and wording, just in ${languageNames[lang]}.
+
+Original script:
+"${script}"
+
+Provide ONLY the translated text, nothing else. Do not add quotes around the text.`;
+
+        const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${title}". Provide ONLY the translated title, nothing else. Do not add quotes.`;
+
+        const [scriptResult, titleResult] = await Promise.all([
+          openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: scriptPrompt }],
+          }),
+          openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: titlePrompt }],
+          })
+        ]);
+
+        return {
+          lang,
+          script: (scriptResult.choices[0].message.content || script).replace(/^["']|["']$/g, ''),
+          title: (titleResult.choices[0].message.content || title).replace(/^["']|["']$/g, '')
+        };
+      };
+
+      // Translate Spanish and Italian in parallel
+      const [spanishResult, italianResult] = await Promise.all([
+        translatePromise('es'),
+        translatePromise('it')
+      ]);
+
+      const translations: Record<string, { title: string; script: string }> = {
+        en: { title, script },
+        es: { title: spanishResult.title, script: spanishResult.script },
+        it: { title: italianResult.title, script: italianResult.script }
+      };
+
+      console.log('[QuickAdd] Translations complete, creating database entries...');
+
+      // Step 2: Create all 6 variants in the database
+      const createdMeditations: any[] = [];
+      let originalId: number | null = null;
+      
+      for (const lang of languages) {
+        for (const gender of genders) {
+          const isFirstOne = lang === 'en' && gender === 'male';
+          const meditation = await storage.createAdminMeditation({
+            title: translations[lang].title,
+            description: `${languageNames[lang]} - ${gender === 'male' ? 'Male' : 'Female'} version`,
+            script: translations[lang].script,
+            category: category || 'general',
+            gender: gender,
+            language: lang,
+            parentId: isFirstOne ? null : originalId,
+            isOriginal: isFirstOne,
+            isPublished: publishAll,
+          });
+          
+          if (isFirstOne) {
+            originalId = meditation.id;
+          }
+          
+          createdMeditations.push(meditation);
+          console.log(`[QuickAdd] Created variant: ${lang}/${gender} - ID: ${meditation.id}`);
+        }
+      }
+      
+      // Step 3: Update all variants to point to original
+      if (originalId) {
+        await Promise.all(
+          createdMeditations
+            .filter(m => m.id !== originalId)
+            .map(m => storage.updateAdminMeditation(m.id, { parentId: originalId }))
+        );
+      }
+      
+      console.log(`[QuickAdd] Successfully created ${createdMeditations.length} meditation variants`);
+      
+      res.status(201).json({ 
+        message: `Created ${createdMeditations.length} meditation variants (3 languages × 2 genders)`,
+        meditations: createdMeditations,
+        originalId
+      });
+    } catch (err) {
+      console.error('[QuickAdd] Error:', err);
+      res.status(500).json({ message: "Failed to create meditation variants" });
+    }
+  });
+
   // Generate audio for a meditation script using ElevenLabs TTS
   app.post('/api/admin/meditations/:id/generate-audio', requireAdmin, async (req, res) => {
     try {

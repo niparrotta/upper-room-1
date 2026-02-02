@@ -13,6 +13,7 @@ import {
   useAdminVoiceProfiles,
   useDeleteVoiceProfile,
   useResetVoiceAttempts,
+  useQuickAddMeditation,
 } from "@/hooks/use-admin";
 import { Redirect } from "wouter";
 import { 
@@ -324,10 +325,18 @@ function MeditationsTab() {
   const deleteMeditation = useDeleteAdminMeditation();
   const generateAudio = useGenerateMeditationAudio();
   const uploadAudio = useUploadMeditationAudio();
+  const quickAddMeditation = useQuickAddMeditation();
   const { toast } = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [isQuickAddOpen, setIsQuickAddOpen] = useState(false);
   const [generatingAudioId, setGeneratingAudioId] = useState<number | null>(null);
   const [uploadingAudioId, setUploadingAudioId] = useState<number | null>(null);
+  const [quickAddData, setQuickAddData] = useState({
+    title: "",
+    script: "",
+    category: "peace",
+    publishAll: true,
+  });
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -347,6 +356,20 @@ function MeditationsTab() {
       setFormData({ title: "", description: "", script: "", category: "", gender: "neutral", language: "en", isPublished: false });
     } catch {
       toast({ title: "Failed to create meditation", variant: "destructive" });
+    }
+  };
+
+  const handleQuickAdd = async () => {
+    try {
+      const result = await quickAddMeditation.mutateAsync(quickAddData);
+      toast({ 
+        title: "Success!", 
+        description: result.message || "Created 6 meditation variants (3 languages × 2 genders)"
+      });
+      setIsQuickAddOpen(false);
+      setQuickAddData({ title: "", script: "", category: "peace", publishAll: true });
+    } catch {
+      toast({ title: "Failed to create meditations", variant: "destructive" });
     }
   };
 
@@ -410,15 +433,98 @@ function MeditationsTab() {
 
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between flex-wrap gap-2">
         <h2 className="text-xl font-display font-bold">Meditation Scripts ({meditations?.length || 0})</h2>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-meditation">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Meditation
-            </Button>
-          </DialogTrigger>
+        <div className="flex gap-2">
+          <Dialog open={isQuickAddOpen} onOpenChange={setIsQuickAddOpen}>
+            <DialogTrigger asChild>
+              <Button data-testid="button-quick-add-meditation">
+                <Sparkles className="w-4 h-4 mr-2" />
+                Quick Add (Auto-Translate)
+              </Button>
+            </DialogTrigger>
+            <DialogContent className="max-w-2xl">
+              <DialogHeader>
+                <DialogTitle>Quick Add Meditation</DialogTitle>
+              </DialogHeader>
+              <p className="text-sm text-muted-foreground mb-4">
+                Just enter the title and English script. The system will automatically create 6 versions: 
+                English, Spanish, and Italian for both male and female users.
+              </p>
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="quick-title">Title (English)</Label>
+                  <Input
+                    id="quick-title"
+                    value={quickAddData.title}
+                    onChange={(e) => setQuickAddData({ ...quickAddData, title: e.target.value })}
+                    placeholder="e.g., Finding Peace in Anxiety"
+                    data-testid="input-quick-meditation-title"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="quick-category">Category</Label>
+                  <Select value={quickAddData.category} onValueChange={(v) => setQuickAddData({ ...quickAddData, category: v })}>
+                    <SelectTrigger data-testid="select-quick-meditation-category">
+                      <SelectValue placeholder="Select category" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="peace">Peace</SelectItem>
+                      <SelectItem value="anxiety">Anxiety</SelectItem>
+                      <SelectItem value="gratitude">Gratitude</SelectItem>
+                      <SelectItem value="faith">Faith</SelectItem>
+                      <SelectItem value="healing">Healing</SelectItem>
+                      <SelectItem value="other">Other</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label htmlFor="quick-script">Meditation Script (English)</Label>
+                  <Textarea
+                    id="quick-script"
+                    value={quickAddData.script}
+                    onChange={(e) => setQuickAddData({ ...quickAddData, script: e.target.value })}
+                    placeholder="Enter the full meditation script in English..."
+                    rows={10}
+                    data-testid="input-quick-meditation-script"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <Label htmlFor="quick-publish">Publish all versions immediately</Label>
+                  <Switch
+                    id="quick-publish"
+                    checked={quickAddData.publishAll}
+                    onCheckedChange={(v) => setQuickAddData({ ...quickAddData, publishAll: v })}
+                    data-testid="switch-quick-meditation-publish"
+                  />
+                </div>
+              </div>
+              <DialogFooter>
+                <Button variant="outline" onClick={() => setIsQuickAddOpen(false)}>Cancel</Button>
+                <Button 
+                  onClick={handleQuickAdd} 
+                  disabled={quickAddMeditation.isPending || !quickAddData.title || !quickAddData.script}
+                  data-testid="button-save-quick-meditation"
+                >
+                  {quickAddMeditation.isPending ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      Creating 6 versions...
+                    </>
+                  ) : (
+                    "Create All Versions"
+                  )}
+                </Button>
+              </DialogFooter>
+            </DialogContent>
+          </Dialog>
+          <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
+            <DialogTrigger asChild>
+              <Button variant="outline" data-testid="button-add-meditation">
+                <Plus className="w-4 h-4 mr-2" />
+                Manual Add
+              </Button>
+            </DialogTrigger>
           <DialogContent className="max-w-2xl">
             <DialogHeader>
               <DialogTitle>Create New Meditation Script</DialogTitle>
@@ -521,6 +627,7 @@ function MeditationsTab() {
             </DialogFooter>
           </DialogContent>
         </Dialog>
+        </div>
       </div>
 
       <div className="grid gap-4">

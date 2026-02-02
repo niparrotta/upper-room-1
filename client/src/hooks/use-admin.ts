@@ -74,6 +74,18 @@ export function useGenerateMeditationVariants() {
   });
 }
 
+export function useQuickAddMeditation() {
+  return useMutation({
+    mutationFn: async (data: { title: string; script: string; category?: string; publishAll?: boolean }) => {
+      const response = await apiRequest("POST", "/api/admin/meditations/quick-add", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/meditations"] });
+    },
+  });
+}
+
 export function useGenerateMeditationAudio() {
   return useMutation({
     mutationFn: async ({ id, voiceId }: { id: number; voiceId?: string }) => {
