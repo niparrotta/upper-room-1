@@ -139,6 +139,15 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.meditations')}</span>
           </Link>
 
+          {/* Settings */}
+          <Link href="/settings" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/settings" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-settings">
+            <Settings className="w-5 h-5" />
+            <span className="text-[9px] font-medium">{t('settings.title')}</span>
+          </Link>
+
           {/* Profile - show if not admin */}
           {!user?.isAdmin && (
             <Link href="/profile" className={cn(

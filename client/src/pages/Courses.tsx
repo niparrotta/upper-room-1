@@ -1,5 +1,5 @@
 import { useCourses } from "@/hooks/use-courses";
-import { Lock, PlayCircle, Loader2 } from "lucide-react";
+import { PlayCircle, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export default function Courses() {
@@ -30,13 +30,6 @@ export default function Courses() {
                 alt={course.title}
                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-110"
               />
-              {course.isLocked && (
-                <div className="absolute inset-0 bg-black/40 backdrop-blur-[2px] flex items-center justify-center">
-                  <div className="w-12 h-12 rounded-full bg-white/20 backdrop-blur-md flex items-center justify-center border border-white/30">
-                    <Lock className="w-6 h-6 text-white" />
-                  </div>
-                </div>
-              )}
             </div>
 
             {/* Content Area */}
@@ -47,16 +40,10 @@ export default function Courses() {
               </p>
               
               <div className="flex items-center justify-between mt-auto">
-                {course.isLocked ? (
-                  <Button className="w-full bg-primary hover:bg-primary/90 text-white shadow-lg shadow-primary/20">
-                    Unlock for ${(course.price / 100).toFixed(2)}
-                  </Button>
-                ) : (
-                  <Button variant="outline" className="w-full border-primary/20 text-primary hover:bg-primary/5 group/btn">
-                    <PlayCircle className="w-4 h-4 mr-2 group-hover/btn:scale-110 transition-transform" />
-                    Resume Course
-                  </Button>
-                )}
+                <Button variant="outline" className="w-full border-primary/20 text-primary hover:bg-primary/5 group/btn">
+                  <PlayCircle className="w-4 h-4 mr-2 group-hover/btn:scale-110 transition-transform" />
+                  Start Course
+                </Button>
               </div>
             </div>
           </div>
