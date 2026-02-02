@@ -288,9 +288,26 @@ interface DailyReadingPlayerProps {
   dayNumber: number;
   planTitle: string;
   onBack: () => void;
+  onPreviousDay?: () => void;
+  onNextDay?: () => void;
+  canGoPreviousDay?: boolean;
+  canGoNextDay?: boolean;
+  isViewingToday?: boolean;
+  onGoToToday?: () => void;
 }
 
-function DailyReadingPlayer({ reading, dayNumber, planTitle, onBack }: DailyReadingPlayerProps) {
+function DailyReadingPlayer({ 
+  reading, 
+  dayNumber, 
+  planTitle, 
+  onBack,
+  onPreviousDay,
+  onNextDay,
+  canGoPreviousDay = false,
+  canGoNextDay = false,
+  isViewingToday = true,
+  onGoToToday
+}: DailyReadingPlayerProps) {
   const { t } = useTranslation();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
@@ -372,8 +389,51 @@ function DailyReadingPlayer({ reading, dayNumber, planTitle, onBack }: DailyRead
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
           <span className="text-sm tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
-          <Badge variant="secondary" className="ml-2">{t('home.dayNumber', { day: dayNumber })}</Badge>
         </div>
+        
+        <div className="flex items-center justify-between gap-4 mb-4">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!canGoPreviousDay}
+            onClick={onPreviousDay}
+            className="flex items-center gap-1"
+            data-testid="button-prev-day-player"
+          >
+            <ChevronLeft className="w-4 h-4" />
+            <span className="hidden sm:inline">{t('home.previousDay', 'Previous')}</span>
+          </Button>
+          
+          <div className="flex flex-col items-center">
+            <Badge variant="secondary" className="text-sm">
+              {t('home.dayNumber', { day: dayNumber })}
+            </Badge>
+            {!isViewingToday && onGoToToday && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={onGoToToday}
+                className="text-xs text-primary h-auto px-2 py-1 mt-1"
+                data-testid="button-go-to-today-player"
+              >
+                {t('home.goToToday', 'Go to Today')}
+              </Button>
+            )}
+          </div>
+          
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={!canGoNextDay}
+            onClick={onNextDay}
+            className="flex items-center gap-1"
+            data-testid="button-next-day-player"
+          >
+            <span className="hidden sm:inline">{t('home.nextDay', 'Next')}</span>
+            <ChevronRight className="w-4 h-4" />
+          </Button>
+        </div>
+        
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
           {readingRef}
         </h1>
@@ -593,9 +653,15 @@ export default function Home() {
     return (
       <DailyReadingPlayer 
         reading={staticReading}
-        dayNumber={dayNumber}
-        planTitle={planTitle}
+        dayNumber={displayDay}
+        planTitle={staticReadingTitle}
         onBack={() => setShowPlayer(false)}
+        onPreviousDay={() => setViewingDay(prev => Math.max(1, (prev ?? currentDay) - 1))}
+        onNextDay={() => setViewingDay(prev => Math.min(READING_PLAN.length, (prev ?? currentDay) + 1))}
+        canGoPreviousDay={canGoPrevious}
+        canGoNextDay={canGoNext}
+        isViewingToday={isViewingToday}
+        onGoToToday={() => setViewingDay(null)}
       />
     );
   }
