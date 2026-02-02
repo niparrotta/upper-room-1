@@ -314,7 +314,8 @@ export default function Home() {
   const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
 
   const hasUploadedChapters = todayPlan?.plan && todayPlan.chapters.length > 0;
-  const dayNumber = hasUploadedChapters ? (todayPlan?.dayNumber || staticReadingDay) : staticReadingDay;
+  // Always use client-side day calculation to respect user's local timezone
+  const dayNumber = staticReadingDay;
   const planTitle = todayPlan?.plan?.title || t('home.communityReading');
   const chapters = todayPlan?.chapters || [];
 

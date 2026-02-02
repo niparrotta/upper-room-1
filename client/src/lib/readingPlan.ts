@@ -253,8 +253,14 @@ export const READING_PLAN: DayReading[] = [
 ];
 
 export function getCurrentReadingDay(): number {
+  // Normalize both dates to local midnight to avoid timezone issues
   const today = new Date();
-  const startDate = READING_PLAN_START_DATE;
+  today.setHours(0, 0, 0, 0);
+  
+  // Create start date in local timezone (Dec 16, 2025 local midnight)
+  const startDate = new Date(2025, 11, 16); // Month is 0-indexed, so 11 = December
+  startDate.setHours(0, 0, 0, 0);
+  
   const diffTime = today.getTime() - startDate.getTime();
   const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
   return Math.max(1, Math.min(diffDays, READING_PLAN.length));
