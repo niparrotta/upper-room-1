@@ -3,7 +3,7 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, ExternalLink, Volume2 } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -27,51 +27,6 @@ function formatTime(seconds: number): string {
   return `${minutes}m`;
 }
 
-function extractYouTubeId(url: string): string | null {
-  if (!url) return null;
-  const match = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-  return match ? match[1] : null;
-}
-
-function YouTubeEmbed({ 
-  videoId, 
-  title, 
-  onEnded,
-  autoPlay = false 
-}: { 
-  videoId: string; 
-  title: string;
-  onEnded?: () => void;
-  autoPlay?: boolean;
-}) {
-  const { t } = useTranslation();
-  
-  return (
-    <div className="space-y-2">
-      <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg">
-        <iframe
-          width="100%"
-          height="100%"
-          src={`https://www.youtube-nocookie.com/embed/${videoId}?autoplay=${autoPlay ? 1 : 0}&enablejsapi=1&rel=0`}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
-          allowFullScreen
-          className="border-0"
-        />
-      </div>
-      <a
-        href={`https://www.youtube.com/watch?v=${videoId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 text-sm text-primary hover:underline py-2"
-        data-testid="link-watch-on-youtube"
-      >
-        <ExternalLink className="w-4 h-4" />
-        {t('home.watchOnYoutube', 'Watch on YouTube')}
-      </a>
-    </div>
-  );
-}
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
   const [isOpen, setIsOpen] = useState(false);

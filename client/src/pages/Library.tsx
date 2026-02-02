@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ExternalLink, ChevronUp, ChevronDown, Volume2, SkipBack, SkipForward } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, SkipBack, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,57 +17,6 @@ function useLibraryVideos() {
   });
 }
 
-function extractYouTubeId(url: string): string | null {
-  const patterns = [
-    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
-    /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
-  ];
-  for (const pattern of patterns) {
-    const match = url.match(pattern);
-    if (match) return match[1];
-  }
-  return null;
-}
-
-function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
-  const { t } = useTranslation();
-  
-  if (!videoId) {
-    return (
-      <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg bg-muted flex items-center justify-center">
-        <p className="text-muted-foreground">Video not available</p>
-      </div>
-    );
-  }
-  
-  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
-  
-  return (
-    <div className="space-y-2">
-      <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg">
-        <iframe
-          width="100%"
-          height="100%"
-          src={embedUrl}
-          title={title}
-          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-          allowFullScreen
-          className="border-0"
-        />
-      </div>
-      <a
-        href={`https://www.youtube.com/watch?v=${videoId}`}
-        target="_blank"
-        rel="noopener noreferrer"
-        className="flex items-center justify-center gap-2 text-sm text-primary hover:underline py-2"
-        data-testid="link-watch-on-youtube"
-      >
-        <ExternalLink className="w-4 h-4" />
-        {t('home.watchOnYoutube', 'Watch on YouTube')}
-      </a>
-    </div>
-  );
-}
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -117,13 +66,23 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
   );
 }
 
+interface ChapterData {
+  audioUrl: string | null;
+  textContent: string;
+  verses: { v: string; t: string }[];
+  bookId: string;
+  bookName: string;
+  chapter: number;
+}
+
 function AudioBiblePlayer({ 
   bookName, 
   chapter, 
   onChapterComplete,
   onPreviousChapter,
   hasNextChapter,
-  hasPreviousChapter
+  hasPreviousChapter,
+  onTextLoaded
 }: { 
   bookName: string; 
   chapter: number;
@@ -131,6 +90,7 @@ function AudioBiblePlayer({
   onPreviousChapter?: () => void;
   hasNextChapter?: boolean;
   hasPreviousChapter?: boolean;
+  onTextLoaded?: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -139,11 +99,18 @@ function AudioBiblePlayer({
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   
-  const { data: audioData, isLoading: isFetching, error } = useQuery<{ audioUrl: string }>({
-    queryKey: [`/api/bible/audio/${encodeURIComponent(bookName)}/${chapter}`],
+  const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
+    queryKey: [`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}`],
     staleTime: 1000 * 60 * 60,
     retry: false,
   });
+
+  // Notify parent when text is loaded
+  useEffect(() => {
+    if (chapterData?.textContent && onTextLoaded) {
+      onTextLoaded(chapterData.textContent);
+    }
+  }, [chapterData?.textContent, onTextLoaded]);
 
   useEffect(() => {
     // Reset player when chapter changes
@@ -163,7 +130,7 @@ function AudioBiblePlayer({
   };
 
   const togglePlay = async () => {
-    if (!audioRef.current || !audioData?.audioUrl) return;
+    if (!audioRef.current || !chapterData?.audioUrl) return;
     
     if (isPlaying) {
       audioRef.current.pause();
@@ -224,7 +191,7 @@ function AudioBiblePlayer({
     );
   }
 
-  if (error || !audioData?.audioUrl) {
+  if (error || !chapterData?.audioUrl) {
     return (
       <Card className="bg-muted/30 border-border">
         <CardContent className="p-6 text-center">
@@ -242,7 +209,7 @@ function AudioBiblePlayer({
       <CardContent className="p-6">
         <audio
           ref={audioRef}
-          src={audioData.audioUrl}
+          src={chapterData.audioUrl}
           onTimeUpdate={handleTimeUpdate}
           onLoadedMetadata={handleLoadedMetadata}
           onEnded={handleEnded}
@@ -265,11 +232,10 @@ function AudioBiblePlayer({
             )}
             
             <Button 
-              size="lg" 
+              size="icon" 
               variant="default"
               onClick={togglePlay}
               disabled={isLoading}
-              className="rounded-full aspect-square px-3"
               data-testid="button-play-audio"
             >
               {isLoading ? (
@@ -322,7 +288,6 @@ function ChapterGroupPlayer({
   book, 
   startChapter, 
   endChapter, 
-  videos,
   allGroups,
   onBack,
   onSelectGroup
@@ -330,29 +295,13 @@ function ChapterGroupPlayer({
   book: string; 
   startChapter: number; 
   endChapter: number; 
-  videos: ChapterVideo[];
   allGroups: ChapterGroup[];
   onBack: () => void;
   onSelectGroup: (start: number, end: number) => void;
 }) {
   const { t } = useTranslation();
   const translatedBook = t(`bibleBooks.${book}`, book);
-  
-  // Get all videos for this book (flexible matching)
-  const bookVideos = videos.filter(v => v.bookName === book);
-  
-  // Find video for this chapter range - flexible matching
-  // First try exact match, then find any video whose chapter falls in range
-  let matchingVideo = bookVideos.find(v => v.chapterNumber === startChapter);
-  
-  // If no exact match, find a video whose chapter number falls within this range
-  if (!matchingVideo) {
-    matchingVideo = bookVideos.find(v => 
-      v.chapterNumber >= startChapter && v.chapterNumber <= endChapter
-    );
-  }
-  
-  const videoId = matchingVideo?.videoUrl ? extractYouTubeId(matchingVideo.videoUrl) : null;
+  const [currentTextContent, setCurrentTextContent] = useState<string>('');
 
   // Find current group index for navigation
   // Try exact match first, then find closest group
@@ -441,27 +390,21 @@ function ChapterGroupPlayer({
         </div>
       </div>
 
-      {videoId ? (
-        <Card className="bg-card border-border overflow-hidden">
-          <CardContent className="p-0">
-            <YouTubeEmbed videoId={videoId} title={matchingVideo?.title || `${book} ${startChapter}-${endChapter}`} />
-          </CardContent>
-        </Card>
-      ) : (
-        <AudioBiblePlayer
-          bookName={book}
-          chapter={startChapter}
-          onChapterComplete={hasNextGroup ? goToNextGroup : undefined}
-          onPreviousChapter={hasPrevGroup ? goToPrevGroup : undefined}
-          hasNextChapter={hasNextGroup}
-          hasPreviousChapter={hasPrevGroup}
-        />
-      )}
+      {/* Audio Bible Player - IQ Bible API */}
+      <AudioBiblePlayer
+        bookName={book}
+        chapter={startChapter}
+        onChapterComplete={hasNextGroup ? goToNextGroup : undefined}
+        onPreviousChapter={hasPrevGroup ? goToPrevGroup : undefined}
+        hasNextChapter={hasNextGroup}
+        hasPreviousChapter={hasPrevGroup}
+        onTextLoaded={setCurrentTextContent}
+      />
 
-      {/* Read Along - Inline collapsible text if available, otherwise link to Digital Bible */}
-      {matchingVideo?.textContent ? (
+      {/* Read Along - KJV text from IQ Bible API */}
+      {currentTextContent ? (
         <ReadAlongText 
-          textContent={matchingVideo.textContent} 
+          textContent={currentTextContent} 
           title={`${translatedBook} ${startChapter}${startChapter !== endChapter ? `-${endChapter}` : ''}`} 
         />
       ) : (
@@ -636,7 +579,6 @@ export default function Library() {
         book={selectedBook.name} 
         startChapter={selectedGroup.start}
         endChapter={selectedGroup.end}
-        videos={libraryVideos}
         allGroups={bookGroups}
         onBack={() => setSelectedGroup(null)}
         onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
