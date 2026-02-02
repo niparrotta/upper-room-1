@@ -531,8 +531,10 @@ function ReadingVideosTab() {
       toast({ title: "Video added!" });
       setIsOpen(false);
       setFormData({ dayNumber: 0, language: "en", videoUrl: "", title: "", thumbnailUrl: "", textContent: "" });
-    } catch {
-      toast({ title: "Failed to add video", variant: "destructive" });
+    } catch (err: any) {
+      console.error('Video upload error:', err);
+      const errorMessage = err?.message || "Failed to add video";
+      toast({ title: errorMessage, variant: "destructive" });
     }
   };
 

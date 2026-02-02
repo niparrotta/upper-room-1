@@ -18,6 +18,8 @@ interface MeditationPlayerProps {
   hasPrevious?: boolean;
   onNext?: () => void;
   onPrevious?: () => void;
+  isLoopingPlaylist?: boolean;
+  onToggleLoopPlaylist?: () => void;
 }
 
 export function MeditationPlayer({ 
@@ -32,7 +34,9 @@ export function MeditationPlayer({
   hasNext = false,
   hasPrevious = false,
   onNext,
-  onPrevious
+  onPrevious,
+  isLoopingPlaylist = false,
+  onToggleLoopPlaylist
 }: MeditationPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const startTimeRef = useRef<number>(Date.now());
@@ -87,6 +91,9 @@ export function MeditationPlayer({
       }
       if (isPlaylist && hasNext && onNext) {
         onNext();
+      } else if (isPlaylist && isLoopingPlaylist && onNext) {
+        // Loop back to the first meditation
+        onNext();
       } else {
         setIsPlaying(false);
       }
@@ -101,7 +108,7 @@ export function MeditationPlayer({
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [isLooping, isPlaylist, hasNext, onNext]);
+  }, [isLooping, isPlaylist, hasNext, onNext, isLoopingPlaylist]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -223,10 +230,22 @@ export function MeditationPlayer({
                   size="icon"
                   onClick={() => setIsLooping(!isLooping)}
                   data-testid="button-toggle-loop"
-                  title="Loop meditation"
+                  title="Loop current meditation"
                 >
                   <Repeat className="w-5 h-5" />
                 </Button>
+
+                {isPlaylist && onToggleLoopPlaylist && (
+                  <Button
+                    variant={isLoopingPlaylist ? "default" : "ghost"}
+                    size="icon"
+                    onClick={onToggleLoopPlaylist}
+                    data-testid="button-toggle-loop-all"
+                    title="Loop all meditations"
+                  >
+                    <ListMusic className="w-5 h-5" />
+                  </Button>
+                )}
               </div>
 
               <div className="flex justify-center">
@@ -266,6 +285,12 @@ export function MeditationPlayer({
         {isLooping && (
           <div className="text-center text-sm text-primary mt-4 animate-pulse">
             Loop enabled - meditation will repeat continuously
+          </div>
+        )}
+
+        {isLoopingPlaylist && !isLooping && (
+          <div className="text-center text-sm text-primary mt-4 animate-pulse">
+            Loop All enabled - playlist will repeat from the beginning
           </div>
         )}
       </CardContent>

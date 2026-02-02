@@ -28,6 +28,7 @@ export default function Meditations() {
   const [showInfo, setShowInfo] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaylist, setIsPlaylist] = useState(false);
+  const [isLoopingPlaylist, setIsLoopingPlaylist] = useState(true); // Default to loop all
 
   const handlePlay = (meditation: { id: number; title: string; script: string; audioUrl?: string | null }, index?: number) => {
     setCurrentIndex(index ?? 0);
@@ -54,17 +55,27 @@ export default function Meditations() {
   };
   
   const handleNext = () => {
-    if (meditations && currentIndex < meditations.length - 1) {
-      const nextIndex = currentIndex + 1;
-      const next = meditations[nextIndex];
-      setCurrentIndex(nextIndex);
-      setSelectedMeditation({
-        id: next.id,
-        title: next.title,
-        script: next.script,
-        audioUrl: next.audioUrl || undefined
-      });
+    if (!meditations) return;
+    
+    let nextIndex = currentIndex + 1;
+    
+    // If we're at the end and looping is enabled, wrap to the beginning
+    if (nextIndex >= meditations.length) {
+      if (isLoopingPlaylist) {
+        nextIndex = 0;
+      } else {
+        return; // Stop at the end
+      }
     }
+    
+    const next = meditations[nextIndex];
+    setCurrentIndex(nextIndex);
+    setSelectedMeditation({
+      id: next.id,
+      title: next.title,
+      script: next.script,
+      audioUrl: next.audioUrl || undefined
+    });
   };
   
   const handlePrevious = () => {
@@ -212,10 +223,12 @@ export default function Meditations() {
           isPlaylist={isPlaylist}
           currentIndex={currentIndex}
           totalItems={meditations?.length || 0}
-          hasNext={meditations ? currentIndex < meditations.length - 1 : false}
+          hasNext={meditations ? (isLoopingPlaylist || currentIndex < meditations.length - 1) : false}
           hasPrevious={currentIndex > 0}
           onNext={handleNext}
           onPrevious={handlePrevious}
+          isLoopingPlaylist={isLoopingPlaylist}
+          onToggleLoopPlaylist={() => setIsLoopingPlaylist(!isLoopingPlaylist)}
         />
       )}
     </div>

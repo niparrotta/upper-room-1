@@ -970,13 +970,34 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     
     try {
       const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language, textContent } = req.body;
+      
+      // Validate required fields
+      if (!bookName || !chapterNumber || !title) {
+        return res.status(400).json({ 
+          message: "Missing required fields: bookName, chapterNumber, and title are required" 
+        });
+      }
+      
       const chapter = await storage.createChapterVideo({
-        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language, textContent
+        planId: planId || null,
+        dayNumber: dayNumber || null,
+        chapterOrder: chapterOrder || null,
+        bookName,
+        chapterNumber,
+        title,
+        videoUrl: videoUrl || null,
+        thumbnailUrl: thumbnailUrl || null,
+        durationSeconds: durationSeconds || null,
+        language: language || 'en',
+        textContent: textContent || null
       });
       res.json(chapter);
-    } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Failed to create chapter" });
+    } catch (err: any) {
+      console.error('Error creating chapter video:', err);
+      res.status(500).json({ 
+        message: "Failed to create chapter video",
+        error: err?.message || 'Unknown error'
+      });
     }
   });
 
