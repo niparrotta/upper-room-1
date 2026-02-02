@@ -2,7 +2,7 @@ import { useMeditationScripts, useGenerateVoiceMeditation, useVoiceMeditations }
 import { useLogProgress } from "@/hooks/use-progress";
 import { useVoiceProfile, useUploadVoiceSample, useDeleteVoiceProfile } from "@/hooks/use-voice-profile";
 import { useCurrentUser } from "@/hooks/use-user";
-import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic, Upload, Trash2, MicVocal } from "lucide-react";
+import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic, Upload, Trash2, MicVocal, AlertCircle, XCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useRef } from "react";
 import { formatDistanceToNow } from "date-fns";
@@ -269,6 +269,8 @@ export default function Meditations() {
                       ? t('meditations.voiceReady', 'Your voice is ready! Meditations will use your personal voice.')
                       : voiceProfile?.status === 'processing'
                       ? t('meditations.voiceProcessing', 'Processing your voice sample...')
+                      : voiceProfile?.status === 'failed'
+                      ? t('meditations.voiceFailed', 'Voice cloning failed. Please try again with a clearer recording.')
                       : t('meditations.voicePrompt', 'Upload or record your voice for personalized meditations')}
                   </p>
                 </div>
@@ -301,6 +303,60 @@ export default function Meditations() {
                     <Loader2 className="w-5 h-5 animate-spin" />
                     <span className="text-sm">{t('meditations.processing', 'Processing...')}</span>
                   </div>
+                ) : voiceProfile?.status === 'failed' ? (
+                  <>
+                    <div className="flex items-center gap-2 text-destructive bg-destructive/10 px-3 py-1.5 rounded-full">
+                      <XCircle className="w-4 h-4" />
+                      <span className="text-sm font-medium">{t('meditations.voiceError', 'Failed')}</span>
+                    </div>
+                    {(voiceProfile?.cloneAttempts ?? 0) < 2 ? (
+                      <>
+                        <input
+                          ref={fileInputRef}
+                          type="file"
+                          accept="audio/*"
+                          onChange={handleFileUpload}
+                          className="hidden"
+                          data-testid="input-voice-file-retry"
+                        />
+                        <Button 
+                          variant="outline"
+                          onClick={() => fileInputRef.current?.click()}
+                          disabled={uploadVoice.isPending}
+                          data-testid="button-retry-upload"
+                        >
+                          <Upload className="w-4 h-4 mr-2" />
+                          {t('meditations.retryUpload', 'Try Again')}
+                        </Button>
+                        <span className="text-xs text-muted-foreground">
+                          ({2 - (voiceProfile?.cloneAttempts ?? 0)} {t('meditations.attemptsRemaining', 'attempts remaining')})
+                        </span>
+                      </>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">
+                        {t('meditations.noAttemptsRemaining', 'No attempts remaining. Contact support for help.')}
+                      </span>
+                    )}
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={handleDeleteVoice}
+                      disabled={deleteVoice.isPending}
+                      className="text-muted-foreground"
+                      data-testid="button-delete-failed-voice"
+                    >
+                      {deleteVoice.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </>
+                ) : (voiceProfile?.cloneAttempts ?? 0) >= 2 ? (
+                  <div className="flex items-center gap-2 text-muted-foreground">
+                    <AlertCircle className="w-4 h-4" />
+                    <span className="text-sm">{t('meditations.noAttemptsRemaining', 'No attempts remaining. Contact support for help.')}</span>
+                  </div>
                 ) : (
                   <>
                     <input
@@ -331,6 +387,9 @@ export default function Meditations() {
                         ? t('meditations.stopRecording', 'Stop Recording')
                         : t('meditations.recordVoice', 'Record Voice')}
                     </Button>
+                    <span className="text-xs text-muted-foreground">
+                      ({2 - (voiceProfile?.cloneAttempts ?? 0)} {t('meditations.attemptsRemaining', 'attempts remaining')})
+                    </span>
                   </>
                 )}
               </div>

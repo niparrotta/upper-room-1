@@ -591,6 +591,8 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     const user = req.user as any;
     const userId = user.claims.sub;
 
+    const MAX_CLONE_ATTEMPTS = 2;
+
     try {
       if (!req.file) {
         return res.status(400).json({ message: "No audio file uploaded" });
@@ -602,9 +604,19 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         profile = await storage.createVoiceProfile(userId);
       }
 
-      // Update status to processing
+      // Check if user has exceeded maximum clone attempts
+      if ((profile.cloneAttempts ?? 0) >= MAX_CLONE_ATTEMPTS) {
+        return res.status(403).json({ 
+          message: "Maximum voice cloning attempts reached. Please contact support for help.",
+          attemptsRemaining: 0
+        });
+      }
+
+      // Increment clone attempts and update status to processing
+      const newAttemptCount = (profile.cloneAttempts ?? 0) + 1;
       await storage.updateVoiceProfile(userId, { 
-        status: 'processing'
+        status: 'processing',
+        cloneAttempts: newAttemptCount
       });
 
       // Check if ElevenLabs is configured
@@ -614,7 +626,11 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
           status: 'ready',
           elevenLabsVoiceId: 'placeholder_voice_id' 
         });
-        return res.json({ success: true, message: "Voice sample uploaded (demo mode)." });
+        return res.json({ 
+          success: true, 
+          message: "Voice sample uploaded (demo mode).",
+          attemptsRemaining: MAX_CLONE_ATTEMPTS - newAttemptCount
+        });
       }
 
       // Clone voice using ElevenLabs API
@@ -632,7 +648,11 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         elevenLabsVoiceId: result.voiceId 
       });
 
-      res.json({ success: true, message: "Voice cloned successfully!" });
+      res.json({ 
+        success: true, 
+        message: "Voice cloned successfully!",
+        attemptsRemaining: MAX_CLONE_ATTEMPTS - newAttemptCount
+      });
     } catch (err) {
       console.error('Voice cloning error:', err);
       await storage.updateVoiceProfile(userId, { status: 'failed' });
@@ -640,7 +660,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     }
   });
 
-  // Delete voice profile to re-record
+  // Delete voice profile to re-record (preserves clone attempts count)
   app.delete('/api/voice-profile', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
@@ -658,11 +678,30 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         });
       }
       
-      await storage.deleteVoiceProfile(userId);
-      res.json({ success: true, message: "Voice profile deleted" });
+      // Reset voice profile but preserve clone attempts count
+      const profile = await storage.getVoiceProfile(userId);
+      if (profile) {
+        // Also delete from ElevenLabs if voice was cloned there
+        if (profile.elevenLabsVoiceId && profile.elevenLabsVoiceId !== 'placeholder_voice_id') {
+          try {
+            const elevenlabs = await import('./elevenlabs');
+            await elevenlabs.deleteVoice(profile.elevenLabsVoiceId);
+          } catch (e) {
+            console.error('Failed to delete voice from ElevenLabs:', e);
+          }
+        }
+        
+        // Reset to pending status while preserving clone attempts
+        await storage.updateVoiceProfile(userId, {
+          status: 'pending',
+          elevenLabsVoiceId: null
+        });
+      }
+      
+      res.json({ success: true, message: "Voice profile reset" });
     } catch (err) {
       console.error(err);
-      res.status(500).json({ message: "Failed to delete voice profile" });
+      res.status(500).json({ message: "Failed to reset voice profile" });
     }
   });
 

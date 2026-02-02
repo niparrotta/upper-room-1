@@ -101,11 +101,13 @@ Authentication is handled through Replit's OpenID Connect provider:
 - SSE streaming for real-time audio responses
 
 ### Voice Cloning Feature (FREE)
-- **ElevenLabs Integration**: Infrastructure ready for voice cloning API (API key needed)
-- **User Voice Profiles**: Users can upload voice samples for cloning
+- **ElevenLabs Integration**: Uses ElevenLabs API for voice cloning (`ELEVENLABS_API_KEY` env var)
+- **User Voice Profiles**: Users can upload/record voice samples for cloning
+- **Clone Attempt Limit**: Maximum 2 attempts per user to manage API costs
 - **Pre-written Meditation Scripts**: Admin-managed scripts for voice synthesis
 - **Voice Meditations**: Generated audio in user's cloned voice
 - **Infinite Loop Playback**: Background-capable audio player for meditations
+- **Error Handling**: Shows "failed" status with retry option if voice cloning fails
 - **All features are free** - No payment required for any app functionality
 
 ### Meditation Auto-Generation

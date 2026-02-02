@@ -121,7 +121,8 @@ export const voiceProfiles = pgTable("voice_profiles", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull().unique(),
   elevenLabsVoiceId: text("elevenlabs_voice_id"),
-  status: text("status").default("pending").notNull(), // pending, processing, ready, error
+  status: text("status").default("pending").notNull(), // pending, processing, ready, failed
+  cloneAttempts: integer("clone_attempts").default(0).notNull(), // Track voice cloning attempts (max 2)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

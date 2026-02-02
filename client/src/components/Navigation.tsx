@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked, Shield } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -78,6 +78,17 @@ export function Navigation() {
             <Settings className="w-5 h-5" />
             <span className="text-sm">{t('settings.title')}</span>
           </Link>
+          {user?.isAdmin && (
+            <Link href="/admin" className={cn(
+              "flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-200",
+              location === "/admin" || location.startsWith("/admin/")
+                ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
+                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+            )} data-testid="nav-link-admin">
+              <Shield className="w-5 h-5" />
+              <span className="text-sm">{t('nav.admin', 'Admin')}</span>
+            </Link>
+          )}
           <button 
             onClick={() => logout()}
             className="w-full flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
@@ -128,14 +139,27 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.meditations')}</span>
           </Link>
 
-          {/* Profile */}
-          <Link href="/profile" className={cn(
-            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/profile" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-profile">
-            <User className="w-5 h-5" />
-            <span className="text-[9px] font-medium">{t('profile.title')}</span>
-          </Link>
+          {/* Profile - show if not admin */}
+          {!user?.isAdmin && (
+            <Link href="/profile" className={cn(
+              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+              location === "/profile" ? "text-primary" : "text-muted-foreground"
+            )} data-testid="nav-mobile-profile">
+              <User className="w-5 h-5" />
+              <span className="text-[9px] font-medium">{t('profile.title')}</span>
+            </Link>
+          )}
+
+          {/* Admin - show only for admins */}
+          {user?.isAdmin && (
+            <Link href="/admin" className={cn(
+              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+              location === "/admin" || location.startsWith("/admin/") ? "text-primary" : "text-muted-foreground"
+            )} data-testid="nav-mobile-admin">
+              <Shield className={cn("w-5 h-5", (location === "/admin" || location.startsWith("/admin/")) && "fill-current")} />
+              <span className="text-[9px] font-medium">{t('nav.admin', 'Admin')}</span>
+            </Link>
+          )}
         </div>
       </nav>
     </>

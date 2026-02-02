@@ -32,6 +32,8 @@ export async function cloneVoice(
   }
   formData.append('remove_background_noise', 'true');
 
+  console.log('[ElevenLabs] Attempting to clone voice:', name, 'from file:', audioFilePath);
+  
   const response = await fetch(`${ELEVENLABS_BASE_URL}/voices/add`, {
     method: 'POST',
     headers: {
@@ -43,8 +45,11 @@ export async function cloneVoice(
 
   if (!response.ok) {
     const error = await response.text();
-    throw new Error(`ElevenLabs voice cloning failed: ${error}`);
+    console.error('[ElevenLabs] Voice cloning failed:', response.status, error);
+    throw new Error(`ElevenLabs voice cloning failed (${response.status}): ${error}`);
   }
+  
+  console.log('[ElevenLabs] Voice cloning successful');
 
   const data = await response.json() as { voice_id: string; name: string };
   return {
