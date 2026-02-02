@@ -80,6 +80,7 @@ const meditationAudioUpload = multer({
 // Zod schemas for validation
 const userSettingsUpdateSchema = z.object({
   language: z.string().optional(),
+  gender: z.string().optional(),
   bibleVersionId: z.string().optional(),
   notificationsEnabled: z.boolean().optional(),
   scriptureReminderEnabled: z.boolean().optional(),
@@ -1107,32 +1108,55 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     const userSettings = await storage.getUserSettings(userId);
     const userLanguage = userSettings?.language || 'en';
     const userGender = userSettings?.gender || 'male';
+    
+    console.log('[MeditationScripts] User preferences:', { userId, userLanguage, userGender });
 
     // Get published meditations from admin_meditations
     const allMeditations = await storage.getPublishedMeditations();
+    console.log('[MeditationScripts] Total published meditations:', allMeditations.length);
     
-    // Filter by user's preferences
-    // Priority: exact match (language + gender) > language + neutral > fallback to all
-    let filtered = allMeditations.filter(m => 
-      m.language === userLanguage && m.gender === userGender
-    );
+    // Filter by user's language, then pick best gender match per original meditation
+    // First, group by parent (or self if no parent)
+    const byOriginal = new Map<number, typeof allMeditations>();
+    allMeditations.forEach(m => {
+      const key = m.parentId || m.id;
+      if (!byOriginal.has(key)) {
+        byOriginal.set(key, []);
+      }
+      byOriginal.get(key)!.push(m);
+    });
     
-    // If no exact match, try language + neutral gender
-    if (filtered.length === 0) {
-      filtered = allMeditations.filter(m => 
-        m.language === userLanguage && m.gender === 'neutral'
-      );
-    }
+    // For each original, pick the best variant for user's preferences
+    const filtered: typeof allMeditations = [];
+    byOriginal.forEach((variants, key) => {
+      // Filter to user's language first
+      let langMatches = variants.filter(m => m.language === userLanguage);
+      
+      // If no language match, try english as fallback
+      if (langMatches.length === 0) {
+        langMatches = variants.filter(m => m.language === 'en');
+      }
+      
+      // If still no match, use all variants
+      if (langMatches.length === 0) {
+        langMatches = variants;
+      }
+      
+      // Now pick best gender match from language matches
+      let bestMatch = langMatches.find(m => m.gender === userGender);
+      if (!bestMatch) {
+        bestMatch = langMatches.find(m => m.gender === 'neutral');
+      }
+      if (!bestMatch) {
+        bestMatch = langMatches[0]; // Just take the first one
+      }
+      
+      if (bestMatch) {
+        filtered.push(bestMatch);
+      }
+    });
     
-    // If still nothing, just get by language
-    if (filtered.length === 0) {
-      filtered = allMeditations.filter(m => m.language === userLanguage);
-    }
-    
-    // Final fallback: show all published
-    if (filtered.length === 0) {
-      filtered = allMeditations;
-    }
+    console.log('[MeditationScripts] Filtered meditations:', filtered.length);
 
     // Sort by displayOrder
     filtered.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));

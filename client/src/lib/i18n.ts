@@ -183,7 +183,11 @@ const resources = {
         bibleVersion: "Bible Version",
         bibleVersionDesc: "Select your preferred Bible translation",
         selectBibleVersion: "Select Bible Version",
-        noBibleVersions: "No Bible versions available for this language"
+        noBibleVersions: "No Bible versions available for this language",
+        voicePreference: "Voice Preference",
+        voicePreferenceDesc: "Choose your preferred voice for meditation audio",
+        voiceMale: "Male Voice",
+        voiceFemale: "Female Voice"
       },
       notifications: {
         scriptureTitle: "Time for Scripture",
@@ -488,7 +492,11 @@ const resources = {
         bibleVersion: "Versión de la Biblia",
         bibleVersionDesc: "Selecciona tu traducción preferida de la Biblia",
         selectBibleVersion: "Seleccionar Versión de la Biblia",
-        noBibleVersions: "No hay versiones de la Biblia disponibles para este idioma"
+        noBibleVersions: "No hay versiones de la Biblia disponibles para este idioma",
+        voicePreference: "Preferencia de Voz",
+        voicePreferenceDesc: "Elige tu voz preferida para el audio de meditación",
+        voiceMale: "Voz Masculina",
+        voiceFemale: "Voz Femenina"
       },
       notifications: {
         scriptureTitle: "Tiempo para las Escrituras",
@@ -793,7 +801,11 @@ const resources = {
         bibleVersion: "Versione della Bibbia",
         bibleVersionDesc: "Seleziona la tua traduzione preferita della Bibbia",
         selectBibleVersion: "Seleziona Versione della Bibbia",
-        noBibleVersions: "Nessuna versione della Bibbia disponibile per questa lingua"
+        noBibleVersions: "Nessuna versione della Bibbia disponibile per questa lingua",
+        voicePreference: "Preferenza Vocale",
+        voicePreferenceDesc: "Scegli la tua voce preferita per l'audio delle meditazioni",
+        voiceMale: "Voce Maschile",
+        voiceFemale: "Voce Femminile"
       },
       notifications: {
         scriptureTitle: "Tempo per le Scritture",
