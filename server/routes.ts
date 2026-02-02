@@ -389,38 +389,45 @@ export async function registerRoutes(
             continue;
           }
 
-          const prompt = `You are a translator and spiritual content adapter. Take this meditation script and:
-1. Translate it to ${languageNames[lang]} (if not already in that language)
-2. Adapt the language and tone for a ${genderNames[gender]} listener
-3. Adjust any gendered pronouns, references, or phrases appropriately
-4. Keep the spiritual message and meaning intact
-5. Maintain the same approximate length
+          let finalScript: string;
+          let finalTitle: string;
+          
+          // For same language, use exact original text (no AI changes)
+          if (lang === original.language) {
+            finalScript = original.script;
+            finalTitle = original.title;
+          } else {
+            // For different languages, only translate literally - no adaptation
+            const prompt = `Translate this meditation script to ${languageNames[lang]}. 
+Translate EXACTLY and LITERALLY - do not change, adapt, or modify the meaning, pronouns, or tone in any way.
+Keep the exact same sentence structure and wording, just in ${languageNames[lang]}.
 
-Original script (${languageNames[original.language || 'en']}, ${genderNames[original.gender || 'neutral']} tone):
+Original script:
 "${original.script}"
 
-Provide ONLY the translated/adapted meditation script text, nothing else.`;
+Provide ONLY the translated text, nothing else. Do not add quotes around the text.`;
 
-          const completion = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [{ role: "user", content: prompt }],
-          });
+            const completion = await openai.chat.completions.create({
+              model: "gpt-4o",
+              messages: [{ role: "user", content: prompt }],
+            });
 
-          const adaptedScript = completion.choices[0].message.content || original.script;
+            finalScript = (completion.choices[0].message.content || original.script).replace(/^["']|["']$/g, '');
 
-          // Translate title too
-          const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else.`;
-          const titleCompletion = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [{ role: "user", content: titlePrompt }],
-          });
-          const translatedTitle = titleCompletion.choices[0].message.content || original.title;
+            // Translate title too
+            const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else. Do not add quotes.`;
+            const titleCompletion = await openai.chat.completions.create({
+              model: "gpt-4o",
+              messages: [{ role: "user", content: titlePrompt }],
+            });
+            finalTitle = (titleCompletion.choices[0].message.content || original.title).replace(/^["']|["']$/g, '');
+          }
 
           // Create the variant
           const variant = await storage.createAdminMeditation({
-            title: translatedTitle.replace(/^["']|["']$/g, ''), // Remove quotes if present
+            title: finalTitle,
             description: original.description,
-            script: adaptedScript,
+            script: finalScript,
             category: original.category,
             gender: gender,
             language: lang,
@@ -634,39 +641,46 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         try {
           console.log(`[AutoGen] Generating variant: ${lang}/${gender}`);
           
-          // Translate script using OpenAI
-          const prompt = `You are a translator and spiritual content adapter. Take this meditation script and:
-1. Translate it to ${languageNames[lang]} (if not already in that language)
-2. Adapt the language and tone for a ${genderNames[gender]} listener
-3. Adjust any gendered pronouns, references, or phrases appropriately
-4. Keep the spiritual message and meaning intact
-5. Maintain the same approximate length
+          let finalScript: string;
+          let finalTitle: string;
+          
+          // For same language, use exact original text (no AI changes)
+          if (lang === original.language) {
+            finalScript = original.script;
+            finalTitle = original.title;
+            console.log(`[AutoGen] Using exact original text for ${lang}/${gender}`);
+          } else {
+            // For different languages, only translate literally - no adaptation
+            const prompt = `Translate this meditation script to ${languageNames[lang]}. 
+Translate EXACTLY and LITERALLY - do not change, adapt, or modify the meaning, pronouns, or tone in any way.
+Keep the exact same sentence structure and wording, just in ${languageNames[lang]}.
 
-Original script (${languageNames[original.language || 'en']}, ${genderNames[original.gender || 'neutral']} tone):
+Original script:
 "${original.script}"
 
-Provide ONLY the translated/adapted meditation script text, nothing else.`;
+Provide ONLY the translated text, nothing else. Do not add quotes around the text.`;
 
-          const completion = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [{ role: "user", content: prompt }],
-          });
+            const completion = await openai.chat.completions.create({
+              model: "gpt-4o",
+              messages: [{ role: "user", content: prompt }],
+            });
 
-          const adaptedScript = completion.choices[0].message.content || original.script;
+            finalScript = (completion.choices[0].message.content || original.script).replace(/^["']|["']$/g, '');
 
-          // Translate title too
-          const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else.`;
-          const titleCompletion = await openai.chat.completions.create({
-            model: "gpt-4o",
-            messages: [{ role: "user", content: titlePrompt }],
-          });
-          const translatedTitle = titleCompletion.choices[0].message.content || original.title;
+            // Translate title too
+            const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else. Do not add quotes.`;
+            const titleCompletion = await openai.chat.completions.create({
+              model: "gpt-4o",
+              messages: [{ role: "user", content: titlePrompt }],
+            });
+            finalTitle = (titleCompletion.choices[0].message.content || original.title).replace(/^["']|["']$/g, '');
+          }
 
           // Create the variant (inherit publish status from original)
           const variant = await storage.createAdminMeditation({
-            title: translatedTitle.replace(/^["']|["']$/g, ''),
+            title: finalTitle,
             description: original.description,
-            script: adaptedScript,
+            script: finalScript,
             category: original.category,
             gender: gender,
             language: lang,
@@ -685,7 +699,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
                 console.log(`[AutoGen] Generating audio for variant ${variant.id} with voice: ${voice.name}`);
                 
                 const result = await elevenlabs.textToSpeech(
-                  adaptedScript,
+                  finalScript,
                   voice.voice_id
                 );
 
