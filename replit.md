@@ -192,31 +192,34 @@ The app provides three distinct ways to access scripture (accessible via navigat
 
 **Key Difference**: Today's Reading groups 5 chapters for sequential auto-play, while Audio Bible shows individual chapters like a real Bible.
 
-### Bible API Strategy (Hybrid Approach)
+### Bible API Strategy (Unified Approach)
 
-The app uses two APIs for Bible content, synchronized by language preference:
+The app uses unified APIs per language to ensure consistent text and audio sourcing:
 
-#### YouVersion API (Text) - `server/youversion-api.ts`
-- **Purpose**: Scripture text for Digital Bible reading
-- **Endpoint**: GET `/api/bible/chapters/:chapterId?language=XX`
-- **Versions by Language**:
-  - English (en): ASV (American Standard Version) - ID: 12
-  - Spanish (es): RVES (Reina-Valera Antigua) - ID: 147
-  - Italian (it): DB1885 (Diodati Bible 1885) - ID: 54
-- **Environment**: `YOUVERSION_API_KEY`
-- **All versions are public domain**
-
-#### IQ Bible API (Audio) - `server/iq-bible-api.ts`
-- **Purpose**: Professional audio narration for Audio Bible and Today's Reading
+#### IQ Bible API (English & Spanish) - `server/iq-bible-api.ts`
+- **Purpose**: Unified text AND audio source for English and Spanish
 - **Endpoint**: GET `/api/bible/chapter/:bookName/:chapter?language=XX`
 - **Versions by Language**:
-  - English: KJV (King James Version)
-  - Spanish: RV1909 (Reina-Valera 1909)
-  - Italian: Falls back to English KJV
+  - English (en): KJV (King James Version) - text + audio
+  - Spanish (es): RV1909 (Reina-Valera 1909) - text + audio
 - **Environment**: `RAPIDAPI_KEY`
-- **Audio Players**:
-  - `SingleChapterPlayer` in Library.tsx for individual chapters
-  - `HomeAudioBiblePlayer` in Home.tsx for Today's Reading with auto-advance
+- **Note**: Audio loading may take 5-10 seconds due to API latency
+
+#### Bolls.life API (Italian) - `server/bolls-bible-api.ts`
+- **Purpose**: Italian scripture text (audio pending Bible Brain API key)
+- **Endpoint**: GET `/api/bible/chapter/:bookName/:chapter?language=it`
+- **Version**: NR06 (Nuova Riveduta 2006)
+- **No API key required** (public CDN)
+- **Audio Status**: Returns `audioComingSoon: true` - Italian audio is intentionally null until Bible Brain API key is obtained
+
+#### Audio Players
+- `SingleChapterPlayer` in Library.tsx for individual chapters
+- `HomeAudioBiblePlayer` in Home.tsx for Today's Reading with auto-advance
+
+#### Audio Coming Soon (Italian)
+When Italian is selected, the UI displays translated messages:
+- "Audio Coming Soon" / "Audio in Arrivo"
+- "Read the scripture text below" / "Leggi il testo delle Scritture qui sotto"
 
 ### Read-Along Feature
 - **Collapsible Text Panel**: Users can expand/collapse scripture text while video plays
