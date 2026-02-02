@@ -10,19 +10,12 @@ import {
   useGenerateMeditationAudio,
   useUploadMeditationAudio,
   useSendAdminMessage,
-  useReadingPlans,
-  useCreateReadingPlan,
-  useUpdateReadingPlan,
-  useChapterVideos,
-  useCreateChapterVideo,
-  useUpdateChapterVideo,
-  useDeleteChapterVideo,
 } from "@/hooks/use-admin";
 import { Redirect } from "wouter";
 import { 
-  Users, Sparkles, Video, MessageSquare, Loader2, 
+  Users, Sparkles, MessageSquare, Loader2, 
   Plus, Trash2, Edit, Mail, Phone, Shield, ShieldCheck,
-  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Volume2, Upload
+  Eye, EyeOff, ArrowLeft, Volume2, Upload
 } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";
@@ -50,9 +43,8 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
-import { READING_PLAN, formatReadingReference } from "@/lib/readingPlan";
 
-type Tab = "users" | "meditations" | "reading";
+type Tab = "users" | "meditations";
 
 function UsersTab() {
   const { data: users, isLoading } = useAdminUsers();
@@ -531,263 +523,6 @@ function MeditationsTab() {
   );
 }
 
-const LANGUAGES = [
-  { value: "en", label: "English" },
-  { value: "es", label: "Spanish" },
-  { value: "it", label: "Italian" },
-];
-
-function ReadingVideosTab() {
-  const { data: allVideos, isLoading } = useChapterVideos();
-  const createVideo = useCreateChapterVideo();
-  const deleteVideo = useDeleteChapterVideo();
-  const { toast } = useToast();
-  
-  const [isOpen, setIsOpen] = useState(false);
-  const [isFetchingYouTube, setIsFetchingYouTube] = useState(false);
-  const [formData, setFormData] = useState({
-    dayNumber: 0,
-    language: "en",
-    videoUrl: "",
-    title: "",
-    thumbnailUrl: "",
-    textContent: "",
-  });
-
-  const fetchYouTubeInfo = async (url: string) => {
-    if (!url.includes('youtube.com') && !url.includes('youtu.be')) return;
-    
-    setIsFetchingYouTube(true);
-    try {
-      const response = await fetch(`/api/youtube-info?url=${encodeURIComponent(url)}`, {
-        credentials: 'include'
-      });
-      if (response.ok) {
-        const data = await response.json();
-        setFormData(prev => ({
-          ...prev,
-          title: data.title || prev.title,
-          thumbnailUrl: data.thumbnailUrl || prev.thumbnailUrl,
-        }));
-        toast({ title: "YouTube info loaded!" });
-      }
-    } catch {
-      // Silent fail - user can still enter manually
-    } finally {
-      setIsFetchingYouTube(false);
-    }
-  };
-
-  const handleVideoUrlChange = (url: string) => {
-    setFormData(prev => ({ ...prev, videoUrl: url }));
-    if (url.length > 10) {
-      fetchYouTubeInfo(url);
-    }
-  };
-
-  const handleSubmit = async () => {
-    if (!formData.dayNumber || !formData.videoUrl) {
-      toast({ title: "Please select a reading day and enter a video URL", variant: "destructive" });
-      return;
-    }
-    
-    const selectedDay = READING_PLAN.find(d => d.day === formData.dayNumber);
-    if (!selectedDay) return;
-    
-    const firstReading = selectedDay.readings[0];
-    const dayLabel = formatReadingReference(selectedDay);
-    
-    try {
-      await createVideo.mutateAsync({
-        dayNumber: formData.dayNumber,
-        bookName: firstReading.book,
-        chapterNumber: firstReading.startChapter,
-        title: formData.title || `Day ${formData.dayNumber}: ${dayLabel}`,
-        videoUrl: formData.videoUrl,
-        language: formData.language,
-        thumbnailUrl: formData.thumbnailUrl || undefined,
-        textContent: formData.textContent || undefined,
-      });
-      toast({ title: "Video added!" });
-      setIsOpen(false);
-      setFormData({ dayNumber: 0, language: "en", videoUrl: "", title: "", thumbnailUrl: "", textContent: "" });
-    } catch (err: any) {
-      console.error('Video upload error:', err);
-      const errorMessage = err?.message || "Failed to add video";
-      toast({ title: errorMessage, variant: "destructive" });
-    }
-  };
-
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteVideo.mutateAsync(id);
-      toast({ title: "Video deleted" });
-    } catch {
-      toast({ title: "Failed to delete video", variant: "destructive" });
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="flex items-center justify-between flex-wrap gap-2">
-        <div>
-          <h2 className="text-xl font-display font-bold">Reading Plan Videos ({allVideos?.length || 0})</h2>
-          <p className="text-sm text-muted-foreground">Add videos for each reading day (e.g., Day 1: Genesis 1-5)</p>
-        </div>
-        <Dialog open={isOpen} onOpenChange={setIsOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-video">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Video
-            </Button>
-          </DialogTrigger>
-          <DialogContent className="max-w-lg">
-            <DialogHeader>
-              <DialogTitle>Add Reading Video</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4 py-4">
-              <div className="grid grid-cols-2 gap-4">
-                <div className="space-y-2">
-                  <Label>Reading Day</Label>
-                  <Select 
-                    value={formData.dayNumber.toString()} 
-                    onValueChange={(v) => setFormData({...formData, dayNumber: parseInt(v)})}
-                  >
-                    <SelectTrigger data-testid="select-day">
-                      <SelectValue placeholder="Select a day..." />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-[300px]">
-                      {READING_PLAN.map((day) => (
-                        <SelectItem key={day.day} value={day.day.toString()}>
-                          Day {day.day}: {formatReadingReference(day)}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div className="space-y-2">
-                  <Label>Language</Label>
-                  <Select 
-                    value={formData.language} 
-                    onValueChange={(v) => setFormData({...formData, language: v})}
-                  >
-                    <SelectTrigger data-testid="select-video-language">
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {LANGUAGES.map((lang) => (
-                        <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-              </div>
-
-              <div className="space-y-2">
-                <Label>Video URL</Label>
-                <div className="relative">
-                  <Input
-                    placeholder="https://youtube.com/watch?v=..."
-                    value={formData.videoUrl}
-                    onChange={(e) => handleVideoUrlChange(e.target.value)}
-                    data-testid="input-video-url"
-                  />
-                  {isFetchingYouTube && (
-                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
-                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                    </div>
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">Paste a YouTube URL to auto-fill the title</p>
-              </div>
-
-              {formData.title && (
-                <div className="space-y-2">
-                  <Label>Title</Label>
-                  <Input
-                    value={formData.title}
-                    onChange={(e) => setFormData({...formData, title: e.target.value})}
-                    data-testid="input-video-title"
-                  />
-                </div>
-              )}
-
-              <div className="space-y-2">
-                <Label>Read-Along Text (optional)</Label>
-                <Textarea
-                  placeholder="Paste the scripture text here for read-along..."
-                  value={formData.textContent}
-                  onChange={(e) => setFormData({...formData, textContent: e.target.value})}
-                  rows={4}
-                  data-testid="input-text-content"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button onClick={handleSubmit} disabled={createVideo.isPending} data-testid="button-save-video">
-                {createVideo.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Video"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      {allVideos?.length === 0 ? (
-        <Card className="bg-card border-border">
-          <CardContent className="p-8 text-center">
-            <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">No reading videos yet. Add videos for your reading plan days!</p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="grid gap-3">
-          {allVideos?.sort((a, b) => (a.dayNumber || 0) - (b.dayNumber || 0)).map((video) => {
-            const day = READING_PLAN.find(d => d.day === video.dayNumber);
-            return (
-              <Card key={video.id} className="bg-card border-border">
-                <CardContent className="p-4">
-                  <div className="flex items-center justify-between gap-4">
-                    <div className="flex items-center gap-3 flex-1 min-w-0">
-                      <Badge variant="default" className="flex-shrink-0">Day {video.dayNumber}</Badge>
-                      <Badge variant="secondary" className="flex-shrink-0">
-                        {LANGUAGES.find(l => l.value === video.language)?.label || video.language}
-                      </Badge>
-                      <div className="flex-1 min-w-0">
-                        <p className="font-medium text-foreground truncate">
-                          {day ? formatReadingReference(day) : `Day ${video.dayNumber}`}
-                        </p>
-                        <p className="text-xs text-muted-foreground truncate">
-                          {video.title || video.videoUrl}
-                        </p>
-                      </div>
-                    </div>
-                    <Button 
-                      size="icon" 
-                      variant="ghost" 
-                      onClick={() => handleDelete(video.id)}
-                      data-testid={`button-delete-video-${video.id}`}
-                    >
-                      <Trash2 className="w-4 h-4 text-destructive" />
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Admin() {
   const { data: user, isLoading } = useCurrentUser();
   const [activeTab, setActiveTab] = useState<Tab>("users");
@@ -807,7 +542,6 @@ export default function Admin() {
   const tabs = [
     { id: "users" as Tab, label: "Users", icon: Users },
     { id: "meditations" as Tab, label: "Meditations", icon: Sparkles },
-    { id: "reading" as Tab, label: "Reading Videos", icon: Video },
   ];
 
   return (
@@ -842,7 +576,6 @@ export default function Admin() {
       <div className="py-4">
         {activeTab === "users" && <UsersTab />}
         {activeTab === "meditations" && <MeditationsTab />}
-        {activeTab === "reading" && <ReadingVideosTab />}
       </div>
     </div>
   );
