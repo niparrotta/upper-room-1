@@ -113,13 +113,21 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Scripture Audio**: Daily reading and Audio Bible use global player for persistent playback
 - **Controls**: Play/pause, stop, seek functionality with progress tracking
 
+### Meditations Page (Simplified)
+- **Clean Card Layout**: Simple grid of meditation cards with play buttons
+- **14 Default Meditations**: Each user sees ~14 meditations filtered by their language and gender preferences
+- **Voice Replacement**: If user has uploaded a voice, their personalized audio replaces default audio
+- **Fallback to Defaults**: When user deletes their voice profile, meditations revert to default audio
+- **No Voice Cloning UI**: The meditation page focuses only on playing meditations - voice cloning is managed in Settings
+- **Loop Playlist**: "Play All" plays each meditation 3 times before advancing to next
+
 ### Voice Cloning Feature (FREE)
 - **ElevenLabs Integration**: Uses ElevenLabs API for voice cloning (`ELEVENLABS_API_KEY` env var)
-- **User Voice Profiles**: Users can upload/record voice samples for cloning
+- **User Voice Profiles**: Users can upload/record voice samples for cloning (managed in Settings)
 - **Clone Attempt Limit**: Maximum 2 attempts per user to manage API costs
 - **Pre-written Meditation Scripts**: Admin-managed scripts for voice synthesis
 - **Voice Meditations**: Generated audio in user's cloned voice
-- **Infinite Loop Playback**: Background-capable audio player for meditations
+- **Automatic Replacement**: When user has voice profile, meditations automatically use personalized audio
 - **Error Handling**: Shows "failed" status with retry option if voice cloning fails
 - **All features are free** - No payment required for any app functionality
 

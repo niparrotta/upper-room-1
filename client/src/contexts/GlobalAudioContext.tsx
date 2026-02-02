@@ -189,17 +189,17 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       {children}
       <audio
         ref={audioRef}
-        src={audioSrc}
+        src={audioSrc || undefined}
         preload="auto"
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onEnded={handleEnded}
-        onError={handleError}
+        onError={audioSrc ? handleError : undefined}
         onWaiting={handleWaiting}
         onCanPlay={handleCanPlay}
         onPlay={handlePlay}
         onPause={handlePause}
-        onLoadStart={handleLoadStart}
+        onLoadStart={audioSrc ? handleLoadStart : undefined}
         style={{ display: 'none' }}
       />
     </GlobalAudioContext.Provider>
