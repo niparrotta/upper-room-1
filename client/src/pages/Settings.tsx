@@ -8,7 +8,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, User } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
@@ -49,7 +49,6 @@ export default function Settings() {
   });
 
   const [language, setLanguage] = useState('en');
-  const [gender, setGender] = useState('male');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [scriptureEnabled, setScriptureEnabled] = useState(true);
@@ -86,7 +85,6 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       setLanguage(settings.language || i18n.language || 'en');
-      setGender(settings.gender || 'male');
       setNotificationsEnabled(settings.notificationsEnabled);
       setScriptureEnabled(settings.scriptureReminderEnabled);
       setScriptureTime(settings.scriptureReminderTime);
@@ -138,16 +136,6 @@ export default function Settings() {
     queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
   };
 
-  const handleGenderChange = async (newGender: string) => {
-    setGender(newGender);
-    // Invalidate meditation scripts so they refetch with new gender preference
-    queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
-    try {
-      await updateSettingsMutation.mutateAsync({ gender: newGender });
-    } catch (error) {
-      console.error('Failed to save voice preference:', error);
-    }
-  };
 
   const handleNotificationToggle = async (enabled: boolean) => {
     if (enabled) {
@@ -233,27 +221,6 @@ export default function Settings() {
               <SelectItem value="en" data-testid="option-language-en">{t('settings.languageEnglish')}</SelectItem>
               <SelectItem value="es" data-testid="option-language-es">{t('settings.languageSpanish')}</SelectItem>
               <SelectItem value="it" data-testid="option-language-it">{t('settings.languageItalian')}</SelectItem>
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
-
-      <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <User className="w-5 h-5 text-primary" />
-            {t('settings.voicePreference', 'Voice Preference')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground mb-3">{t('settings.voicePreferenceDesc', 'Choose your preferred voice for meditation audio')}</p>
-          <Select value={gender} onValueChange={handleGenderChange}>
-            <SelectTrigger className="w-full" data-testid="select-gender">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="male" data-testid="option-gender-male">{t('settings.voiceMale', 'Male Voice')}</SelectItem>
-              <SelectItem value="female" data-testid="option-gender-female">{t('settings.voiceFemale', 'Female Voice')}</SelectItem>
             </SelectContent>
           </Select>
         </CardContent>

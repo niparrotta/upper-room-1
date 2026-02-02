@@ -231,8 +231,16 @@ export default function Meditations() {
     }
   };
 
+  // Check if user needs to set up voice (new user without voice profile)
+  const needsVoiceSetup = user && !voiceProfile && !uploadVoice.isPending && !voiceLoading;
+  const hasActiveVoice = voiceProfile?.status === 'ready';
+  const isProcessingVoice = voiceProfile?.status === 'processing' || uploadVoice.isPending;
+  const voiceFailed = voiceProfile?.status === 'failed';
+  const noAttemptsLeft = (voiceProfile?.cloneAttempts ?? 0) >= 2;
+
   return (
     <div className="space-y-8">
+      {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl md:text-4xl font-display font-bold mb-2">{t('meditations.title')}</h1>
@@ -252,184 +260,155 @@ export default function Meditations() {
         )}
       </div>
 
-      {/* Why Meditate Info Card - Visible at top */}
-      <Card className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border-amber-200 dark:border-amber-800">
-        <CardContent className="p-5">
-          <div className="flex items-start gap-4">
-            <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/50 rounded-full flex items-center justify-center shrink-0">
-              <Info className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+      {/* Voice Status Indicator - Only shown when voice is active */}
+      {hasActiveVoice && (
+        <div className="flex items-center justify-between bg-green-50 dark:bg-green-950/30 border border-green-200 dark:border-green-800 rounded-lg px-4 py-3">
+          <div className="flex items-center gap-3">
+            <CheckCircle className="w-5 h-5 text-green-600" />
+            <span className="text-green-800 dark:text-green-200 font-medium">
+              {t('meditations.voiceActiveStatus', 'Your voice is active - meditations will play in your voice')}
+            </span>
+          </div>
+          <Button 
+            variant="ghost" 
+            size="sm"
+            onClick={handleDeleteVoice}
+            disabled={deleteVoice.isPending}
+            className="text-muted-foreground"
+            data-testid="button-delete-voice"
+          >
+            {deleteVoice.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Trash2 className="w-4 h-4" />}
+          </Button>
+        </div>
+      )}
+
+      {/* Processing Voice Indicator */}
+      {isProcessingVoice && (
+        <div className="flex items-center gap-3 bg-primary/10 border border-primary/20 rounded-lg px-4 py-3">
+          <Loader2 className="w-5 h-5 text-primary animate-spin" />
+          <span className="text-foreground font-medium">
+            {t('meditations.processingVoice', 'Processing your voice sample... This may take a minute.')}
+          </span>
+        </div>
+      )}
+
+      {/* Voice Failed - Retry Option */}
+      {voiceFailed && !noAttemptsLeft && (
+        <Card className="border-destructive/30 bg-destructive/5">
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <XCircle className="w-6 h-6 text-destructive" />
+                <div>
+                  <h3 className="font-medium text-foreground">{t('meditations.voiceFailedTitle', 'Voice Processing Failed')}</h3>
+                  <p className="text-sm text-muted-foreground">{t('meditations.voiceFailedDesc', 'Please try again with a clearer 10-30 second recording.')}</p>
+                </div>
+              </div>
+              <div className="flex items-center gap-2">
+                <input ref={fileInputRef} type="file" accept="audio/*" onChange={handleFileUpload} className="hidden" data-testid="input-voice-file-retry" />
+                <Button variant="outline" onClick={() => fileInputRef.current?.click()} disabled={uploadVoice.isPending} data-testid="button-retry-upload">
+                  <Upload className="w-4 h-4 mr-2" />
+                  {t('meditations.tryAgain', 'Try Again')}
+                </Button>
+                <span className="text-xs text-muted-foreground">({2 - (voiceProfile?.cloneAttempts ?? 0)} {t('meditations.attemptsLeft', 'left')})</span>
+              </div>
             </div>
-            <div className="space-y-2">
-              <h4 className="font-display font-bold text-amber-900 dark:text-amber-100">{t('info.whyTitle')}</h4>
-              <p className="text-amber-800 dark:text-amber-200 text-sm leading-relaxed">{t('info.meditationWhy')}</p>
-              <Collapsible open={showInfo} onOpenChange={setShowInfo}>
-                <CollapsibleTrigger asChild>
-                  <Button variant="ghost" size="sm" className="text-amber-700 dark:text-amber-300 hover:text-amber-900 p-0 h-auto" data-testid="button-show-how">
-                    {showInfo ? t('meditations.hideHow', 'Hide how to meditate') : t('meditations.showHow', 'How to meditate')}
-                    {showInfo ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* No Attempts Left */}
+      {noAttemptsLeft && !hasActiveVoice && (
+        <div className="flex items-center gap-3 bg-muted rounded-lg px-4 py-3">
+          <AlertCircle className="w-5 h-5 text-muted-foreground" />
+          <span className="text-muted-foreground">{t('meditations.noAttemptsRemaining', 'No attempts remaining. Contact support for help.')}</span>
+        </div>
+      )}
+
+      {/* NEW USER ONBOARDING - Voice Upload Invitation */}
+      {needsVoiceSetup && !noAttemptsLeft && (
+        <Card className="bg-gradient-to-br from-primary/5 via-primary/10 to-primary/5 border-primary/20 overflow-hidden">
+          <CardContent className="p-0">
+            <div className="p-6 md:p-8">
+              {/* Main CTA Section */}
+              <div className="text-center mb-8">
+                <div className="w-20 h-20 bg-primary/20 rounded-full flex items-center justify-center mx-auto mb-6">
+                  <MicVocal className="w-10 h-10 text-primary" />
+                </div>
+                <h2 className="text-2xl md:text-3xl font-display font-bold text-foreground mb-3">
+                  {t('meditations.voiceOnboardingTitle', 'Hear Scripture in Your Own Voice')}
+                </h2>
+                <p className="text-muted-foreground text-lg max-w-lg mx-auto mb-6">
+                  {t('meditations.voiceOnboardingDesc', 'Upload a short voice recording and we\'ll create personalized meditations that speak to you in your own voice.')}
+                </p>
+                
+                {/* Action Buttons */}
+                <div className="flex flex-col sm:flex-row gap-3 justify-center mb-6">
+                  <input ref={fileInputRef} type="file" accept="audio/*" onChange={handleFileUpload} className="hidden" data-testid="input-voice-file" />
+                  <Button 
+                    size="lg"
+                    onClick={() => fileInputRef.current?.click()}
+                    disabled={uploadVoice.isPending}
+                    className="bg-primary hover:bg-primary/90 shadow-lg shadow-primary/25"
+                    data-testid="button-upload-voice"
+                  >
+                    <Upload className="w-5 h-5 mr-2" />
+                    {t('meditations.uploadVoiceFile', 'Upload Audio File')}
                   </Button>
-                </CollapsibleTrigger>
-                <CollapsibleContent className="pt-3">
-                  <div className="border-t border-amber-200 dark:border-amber-700 pt-3">
-                    <h4 className="font-medium text-amber-900 dark:text-amber-100 text-sm mb-1">{t('info.howTitle')}</h4>
-                    <p className="text-amber-800 dark:text-amber-200 text-sm leading-relaxed">{t('info.meditationHow')}</p>
+                  <Button 
+                    size="lg"
+                    variant={isRecording ? "destructive" : "outline"}
+                    onClick={isRecording ? stopRecording : startRecording}
+                    disabled={uploadVoice.isPending}
+                    data-testid="button-record-voice"
+                  >
+                    <Mic className={`w-5 h-5 mr-2 ${isRecording ? 'animate-pulse' : ''}`} />
+                    {isRecording ? t('meditations.stopRecording', 'Stop Recording') : t('meditations.recordNow', 'Record Now')}
+                  </Button>
+                </div>
+                
+                <p className="text-sm text-muted-foreground">
+                  {t('meditations.recordingTip', 'Record 10-30 seconds of yourself speaking naturally.')}
+                </p>
+              </div>
+
+              {/* Why This Works - Collapsible */}
+              <Collapsible open={showInfo} onOpenChange={setShowInfo}>
+                <div className="border-t border-primary/10 pt-4">
+                  <CollapsibleTrigger asChild>
+                    <Button 
+                      variant="ghost" 
+                      className="w-full flex items-center justify-center gap-2 text-sm text-muted-foreground" 
+                      data-testid="button-why-voice"
+                    >
+                      <Info className="w-4 h-4" />
+                      {showInfo ? t('meditations.hideWhyVoice', 'Hide details') : t('meditations.showWhyVoice', 'Why does this work?')}
+                      {showInfo ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+                    </Button>
+                  </CollapsibleTrigger>
+                </div>
+                <CollapsibleContent className="pt-4">
+                  <div className="bg-background/50 rounded-lg p-6 space-y-4">
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-foreground">{t('info.meditationPoint1Title')}</h4>
+                      <p className="text-sm text-muted-foreground">{t('info.meditationPoint1')}</p>
+                    </div>
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-foreground">{t('info.meditationPoint2Title')}</h4>
+                      <p className="text-sm text-muted-foreground">{t('info.meditationPoint2')}</p>
+                    </div>
+                    <div className="space-y-3">
+                      <h4 className="font-medium text-foreground">{t('info.meditationPoint3Title')}</h4>
+                      <p className="text-sm text-muted-foreground">{t('info.meditationPoint3')}</p>
+                    </div>
+                    <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                      <p className="text-foreground text-sm italic">"{t('info.meditationQuote1')}"</p>
+                      <p className="text-muted-foreground text-xs mt-1">— {t('info.meditationQuote1Ref')}</p>
+                    </div>
                   </div>
                 </CollapsibleContent>
               </Collapsible>
             </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Voice Profile Section */}
-      {user && (
-        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
-          <CardContent className="p-6">
-            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
-              <div className="flex items-center gap-4">
-                <div className="w-14 h-14 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
-                  <MicVocal className="w-7 h-7 text-primary" />
-                </div>
-                <div>
-                  <h3 className="text-lg font-display font-bold text-foreground">
-                    {t('meditations.yourVoice', 'Your Voice Profile')}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {voiceProfile?.status === 'ready' 
-                      ? t('meditations.voiceReady', 'Your voice is ready! Meditations will use your personal voice.')
-                      : voiceProfile?.status === 'processing'
-                      ? t('meditations.voiceProcessing', 'Processing your voice sample...')
-                      : voiceProfile?.status === 'failed'
-                      ? t('meditations.voiceFailed', 'Voice cloning failed. Please try again with a clearer recording.')
-                      : t('meditations.voicePrompt', 'Upload or record your voice for personalized meditations')}
-                  </p>
-                </div>
-              </div>
-              
-              <div className="flex items-center gap-2 flex-wrap">
-                {voiceProfile?.status === 'ready' ? (
-                  <>
-                    <div className="flex items-center gap-2 text-green-600 bg-green-50 dark:bg-green-950/30 px-3 py-1.5 rounded-full">
-                      <CheckCircle className="w-4 h-4" />
-                      <span className="text-sm font-medium">{t('meditations.voiceActive', 'Voice Active')}</span>
-                    </div>
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={handleDeleteVoice}
-                      disabled={deleteVoice.isPending}
-                      className="text-muted-foreground"
-                      data-testid="button-delete-voice"
-                    >
-                      {deleteVoice.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </>
-                ) : voiceProfile?.status === 'processing' || uploadVoice.isPending ? (
-                  <div className="flex items-center gap-2 text-primary">
-                    <Loader2 className="w-5 h-5 animate-spin" />
-                    <span className="text-sm">{t('meditations.processing', 'Processing...')}</span>
-                  </div>
-                ) : voiceProfile?.status === 'failed' ? (
-                  <>
-                    <div className="flex items-center gap-2 text-destructive bg-destructive/10 px-3 py-1.5 rounded-full">
-                      <XCircle className="w-4 h-4" />
-                      <span className="text-sm font-medium">{t('meditations.voiceError', 'Failed')}</span>
-                    </div>
-                    {(voiceProfile?.cloneAttempts ?? 0) < 2 ? (
-                      <>
-                        <input
-                          ref={fileInputRef}
-                          type="file"
-                          accept="audio/*"
-                          onChange={handleFileUpload}
-                          className="hidden"
-                          data-testid="input-voice-file-retry"
-                        />
-                        <Button 
-                          variant="outline"
-                          onClick={() => fileInputRef.current?.click()}
-                          disabled={uploadVoice.isPending}
-                          data-testid="button-retry-upload"
-                        >
-                          <Upload className="w-4 h-4 mr-2" />
-                          {t('meditations.retryUpload', 'Try Again')}
-                        </Button>
-                        <span className="text-xs text-muted-foreground">
-                          ({2 - (voiceProfile?.cloneAttempts ?? 0)} {t('meditations.attemptsRemaining', 'attempts remaining')})
-                        </span>
-                      </>
-                    ) : (
-                      <span className="text-xs text-muted-foreground">
-                        {t('meditations.noAttemptsRemaining', 'No attempts remaining. Contact support for help.')}
-                      </span>
-                    )}
-                    <Button 
-                      variant="ghost" 
-                      size="sm"
-                      onClick={handleDeleteVoice}
-                      disabled={deleteVoice.isPending}
-                      className="text-muted-foreground"
-                      data-testid="button-delete-failed-voice"
-                    >
-                      {deleteVoice.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <Trash2 className="w-4 h-4" />
-                      )}
-                    </Button>
-                  </>
-                ) : (voiceProfile?.cloneAttempts ?? 0) >= 2 ? (
-                  <div className="flex items-center gap-2 text-muted-foreground">
-                    <AlertCircle className="w-4 h-4" />
-                    <span className="text-sm">{t('meditations.noAttemptsRemaining', 'No attempts remaining. Contact support for help.')}</span>
-                  </div>
-                ) : (
-                  <>
-                    <input
-                      ref={fileInputRef}
-                      type="file"
-                      accept="audio/*"
-                      onChange={handleFileUpload}
-                      className="hidden"
-                      data-testid="input-voice-file"
-                    />
-                    <Button 
-                      variant="outline"
-                      onClick={() => fileInputRef.current?.click()}
-                      disabled={uploadVoice.isPending}
-                      data-testid="button-upload-voice"
-                    >
-                      <Upload className="w-4 h-4 mr-2" />
-                      {t('meditations.uploadVoice', 'Upload Audio')}
-                    </Button>
-                    <Button 
-                      variant={isRecording ? "destructive" : "default"}
-                      onClick={isRecording ? stopRecording : startRecording}
-                      disabled={uploadVoice.isPending}
-                      data-testid="button-record-voice"
-                    >
-                      <Mic className={`w-4 h-4 mr-2 ${isRecording ? 'animate-pulse' : ''}`} />
-                      {isRecording 
-                        ? t('meditations.stopRecording', 'Stop Recording')
-                        : t('meditations.recordVoice', 'Record Voice')}
-                    </Button>
-                    <span className="text-xs text-muted-foreground">
-                      ({2 - (voiceProfile?.cloneAttempts ?? 0)} {t('meditations.attemptsRemaining', 'attempts remaining')})
-                    </span>
-                  </>
-                )}
-              </div>
-            </div>
-            
-            {!voiceProfile && !uploadVoice.isPending && (
-              <p className="text-xs text-muted-foreground mt-4 border-t border-primary/10 pt-4">
-                {t('meditations.voiceTip', 'Tip: Record 10-30 seconds of yourself speaking naturally for best results. Read aloud any text or describe your day.')}
-              </p>
-            )}
           </CardContent>
         </Card>
       )}
