@@ -787,6 +787,21 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     }
   });
 
+  // Get all chapter videos (Admin)
+  app.get('/api/chapter-videos', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+    
+    try {
+      const videos = await storage.getAllChapterVideos();
+      res.json(videos);
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to get chapter videos" });
+    }
+  });
+
   // Create chapter video (Admin)
   app.post('/api/chapter-videos', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
@@ -794,9 +809,9 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
     
     try {
-      const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds } = req.body;
+      const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language } = req.body;
       const chapter = await storage.createChapterVideo({
-        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds
+        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language
       });
       res.json(chapter);
     } catch (err) {

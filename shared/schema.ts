@@ -187,9 +187,9 @@ export const readingPlan = pgTable("reading_plan", {
 // Chapter Videos - individual chapter videos linked to the reading plan
 export const chapterVideos = pgTable("chapter_videos", {
   id: serial("id").primaryKey(),
-  planId: integer("plan_id").notNull(), // Links to readingPlan
-  dayNumber: integer("day_number").notNull(), // Day 1, Day 2, etc.
-  chapterOrder: integer("chapter_order").notNull(), // 1-5 for the 5 chapters per day
+  planId: integer("plan_id"), // Optional - links to readingPlan (null = standalone video)
+  dayNumber: integer("day_number"), // Optional - Day 1, Day 2, etc.
+  chapterOrder: integer("chapter_order"), // Optional - 1-5 for the 5 chapters per day
   bookName: text("book_name").notNull(), // e.g., "Genesis"
   chapterNumber: integer("chapter_number").notNull(), // e.g., 1, 2, 3
   title: text("title").notNull(), // Display title e.g., "Genesis 1"
@@ -197,6 +197,7 @@ export const chapterVideos = pgTable("chapter_videos", {
   thumbnailUrl: text("thumbnail_url"),
   durationSeconds: integer("duration_seconds"),
   textContent: text("text_content"), // Scripture text for reading along
+  language: text("language").default("en").notNull(), // en, es, it
   createdAt: timestamp("created_at").defaultNow(),
 });
 

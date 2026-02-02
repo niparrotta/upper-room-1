@@ -682,116 +682,80 @@ function VideosTab() {
   );
 }
 
-function ReadingPlanTab() {
-  const { data: plans, isLoading: plansLoading } = useReadingPlans();
-  const createPlan = useCreateReadingPlan();
-  const updatePlan = useUpdateReadingPlan();
+const BIBLE_BOOKS = [
+  "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy",
+  "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel", 
+  "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles",
+  "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs",
+  "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations",
+  "Ezekiel", "Daniel", "Hosea", "Joel", "Amos", "Obadiah", "Jonah",
+  "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi",
+  "Matthew", "Mark", "Luke", "John", "Acts",
+  "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians",
+  "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians",
+  "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews",
+  "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
+];
+
+const LANGUAGES = [
+  { value: "en", label: "English" },
+  { value: "es", label: "Spanish" },
+  { value: "it", label: "Italian" },
+];
+
+function ChapterVideosTab() {
+  const { data: allVideos, isLoading } = useChapterVideos();
+  const createChapter = useCreateChapterVideo();
+  const deleteChapter = useDeleteChapterVideo();
   const { toast } = useToast();
   
-  const [selectedPlanId, setSelectedPlanId] = useState<number | null>(null);
-  const [createOpen, setCreateOpen] = useState(false);
-  const [newPlanTitle, setNewPlanTitle] = useState("");
-  const [newPlanStartDate, setNewPlanStartDate] = useState("");
-  
-  const { data: chapters, isLoading: chaptersLoading } = useChapterVideos(selectedPlanId);
-  const createChapter = useCreateChapterVideo();
-  const updateChapter = useUpdateChapterVideo();
-  const deleteChapter = useDeleteChapterVideo();
-  
-  const [chapterOpen, setChapterOpen] = useState(false);
-  const [editingChapter, setEditingChapter] = useState<any>(null);
-  const [chapterForm, setChapterForm] = useState({
-    dayNumber: 1,
-    chapterOrder: 1,
+  const [isOpen, setIsOpen] = useState(false);
+  const [formData, setFormData] = useState({
     bookName: "",
     chapterNumber: 1,
-    title: "",
+    language: "en",
     videoUrl: "",
   });
 
-  const handleCreatePlan = async () => {
-    if (!newPlanTitle || !newPlanStartDate) return;
+  const handleSubmit = async () => {
+    if (!formData.bookName || !formData.videoUrl) {
+      toast({ title: "Please fill in all fields", variant: "destructive" });
+      return;
+    }
+    
     try {
-      const plan = await createPlan.mutateAsync({
-        title: newPlanTitle,
-        startDate: newPlanStartDate,
-        isActive: true,
+      await createChapter.mutateAsync({
+        bookName: formData.bookName,
+        chapterNumber: formData.chapterNumber,
+        title: `${formData.bookName} ${formData.chapterNumber}`,
+        videoUrl: formData.videoUrl,
+        language: formData.language,
       });
-      toast({ title: "Reading plan created!" });
-      setCreateOpen(false);
-      setNewPlanTitle("");
-      setNewPlanStartDate("");
-      setSelectedPlanId(plan.id);
+      toast({ title: "Video added!" });
+      setIsOpen(false);
+      setFormData({ bookName: "", chapterNumber: 1, language: "en", videoUrl: "" });
     } catch {
-      toast({ title: "Failed to create plan", variant: "destructive" });
+      toast({ title: "Failed to add video", variant: "destructive" });
     }
   };
 
-  const toggleActive = async (planId: number, currentStatus: boolean) => {
+  const handleDelete = async (id: number) => {
     try {
-      await updatePlan.mutateAsync({ id: planId, data: { isActive: !currentStatus } });
-      toast({ title: currentStatus ? "Plan deactivated" : "Plan activated" });
+      await deleteChapter.mutateAsync(id);
+      toast({ title: "Video deleted" });
     } catch {
-      toast({ title: "Failed to update plan", variant: "destructive" });
+      toast({ title: "Failed to delete video", variant: "destructive" });
     }
   };
 
-  const handleSaveChapter = async () => {
-    if (!selectedPlanId || !chapterForm.bookName || !chapterForm.title) return;
-    try {
-      if (editingChapter) {
-        await updateChapter.mutateAsync({
-          id: editingChapter.id,
-          planId: selectedPlanId,
-          data: chapterForm,
-        });
-        toast({ title: "Chapter updated!" });
-      } else {
-        await createChapter.mutateAsync({
-          ...chapterForm,
-          planId: selectedPlanId,
-        });
-        toast({ title: "Chapter added!" });
-      }
-      setChapterOpen(false);
-      setEditingChapter(null);
-      setChapterForm({
-        dayNumber: 1,
-        chapterOrder: 1,
-        bookName: "",
-        chapterNumber: 1,
-        title: "",
-        videoUrl: "",
-      });
-    } catch {
-      toast({ title: "Failed to save chapter", variant: "destructive" });
-    }
-  };
+  const groupedByBook = allVideos?.reduce((acc, video) => {
+    const key = video.bookName;
+    if (!acc[key]) acc[key] = [];
+    acc[key].push(video);
+    return acc;
+  }, {} as Record<string, typeof allVideos>);
 
-  const handleDeleteChapter = async (chapterId: number) => {
-    if (!selectedPlanId) return;
-    try {
-      await deleteChapter.mutateAsync({ id: chapterId, planId: selectedPlanId });
-      toast({ title: "Chapter deleted" });
-    } catch {
-      toast({ title: "Failed to delete chapter", variant: "destructive" });
-    }
-  };
-
-  const openEditChapter = (chapter: any) => {
-    setEditingChapter(chapter);
-    setChapterForm({
-      dayNumber: chapter.dayNumber,
-      chapterOrder: chapter.chapterOrder,
-      bookName: chapter.bookName,
-      chapterNumber: chapter.chapterNumber,
-      title: chapter.title,
-      videoUrl: chapter.videoUrl || "",
-    });
-    setChapterOpen(true);
-  };
-
-  if (plansLoading) {
+  if (isLoading) {
     return (
       <div className="flex justify-center py-12">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
@@ -799,242 +763,132 @@ function ReadingPlanTab() {
     );
   }
 
-  const selectedPlan = plans?.find(p => p.id === selectedPlanId);
-  const groupedChapters = chapters?.reduce((acc, ch) => {
-    if (!acc[ch.dayNumber]) acc[ch.dayNumber] = [];
-    acc[ch.dayNumber].push(ch);
-    return acc;
-  }, {} as Record<number, typeof chapters>);
-
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
-        <h2 className="text-xl font-display font-bold">Reading Plans ({plans?.length || 0})</h2>
-        <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <div>
+          <h2 className="text-xl font-display font-bold">Chapter Videos ({allVideos?.length || 0})</h2>
+          <p className="text-sm text-muted-foreground">Add videos for each Bible chapter by book, chapter, and language</p>
+        </div>
+        <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button data-testid="button-create-plan">
+            <Button data-testid="button-add-chapter-video">
               <Plus className="w-4 h-4 mr-2" />
-              New Plan
+              Add Video
             </Button>
           </DialogTrigger>
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Create Reading Plan</DialogTitle>
+              <DialogTitle>Add Chapter Video</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
               <div className="space-y-2">
-                <Label>Plan Title</Label>
-                <Input
-                  placeholder="Bible in a Year 2026"
-                  value={newPlanTitle}
-                  onChange={(e) => setNewPlanTitle(e.target.value)}
-                  data-testid="input-plan-title"
-                />
+                <Label>Book</Label>
+                <Select value={formData.bookName} onValueChange={(v) => setFormData({...formData, bookName: v})}>
+                  <SelectTrigger data-testid="select-book">
+                    <SelectValue placeholder="Select a book..." />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {BIBLE_BOOKS.map((book) => (
+                      <SelectItem key={book} value={book}>{book}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
+              
+              <div className="grid grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label>Chapter</Label>
+                  <Input
+                    type="number"
+                    min={1}
+                    value={formData.chapterNumber}
+                    onChange={(e) => setFormData({...formData, chapterNumber: parseInt(e.target.value) || 1})}
+                    data-testid="input-chapter-number"
+                  />
+                </div>
+                <div className="space-y-2">
+                  <Label>Language</Label>
+                  <Select value={formData.language} onValueChange={(v) => setFormData({...formData, language: v})}>
+                    <SelectTrigger data-testid="select-language">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LANGUAGES.map((lang) => (
+                        <SelectItem key={lang.value} value={lang.value}>{lang.label}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
+
               <div className="space-y-2">
-                <Label>Start Date (Day 1)</Label>
+                <Label>Video URL</Label>
                 <Input
-                  type="date"
-                  value={newPlanStartDate}
-                  onChange={(e) => setNewPlanStartDate(e.target.value)}
-                  data-testid="input-plan-start-date"
+                  placeholder="https://youtube.com/watch?v=... or video file URL"
+                  value={formData.videoUrl}
+                  onChange={(e) => setFormData({...formData, videoUrl: e.target.value})}
+                  data-testid="input-video-url"
                 />
               </div>
             </div>
             <DialogFooter>
-              <Button onClick={handleCreatePlan} disabled={createPlan.isPending} data-testid="button-save-plan">
-                {createPlan.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Plan"}
+              <Button onClick={handleSubmit} disabled={createChapter.isPending} data-testid="button-save-video">
+                {createChapter.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Video"}
               </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        {plans?.map((plan) => (
-          <Card 
-            key={plan.id} 
-            className={`bg-card border-border cursor-pointer transition-colors ${selectedPlanId === plan.id ? 'ring-2 ring-primary' : ''}`}
-            onClick={() => setSelectedPlanId(plan.id)}
-          >
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h3 className="font-bold text-foreground">{plan.title}</h3>
-                  <p className="text-sm text-muted-foreground flex items-center gap-1">
-                    <Calendar className="w-3 h-3" />
-                    Starts: {format(new Date(plan.startDate), "MMM d, yyyy")}
-                  </p>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Badge variant={plan.isActive ? "default" : "secondary"}>
-                    {plan.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  <Switch
-                    checked={plan.isActive}
-                    onCheckedChange={() => toggleActive(plan.id, plan.isActive)}
-                  />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      {selectedPlan && (
-        <Card className="bg-card border-border">
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between flex-wrap gap-2">
-              <span>Chapters for: {selectedPlan.title}</span>
-              <Dialog open={chapterOpen} onOpenChange={setChapterOpen}>
-                <DialogTrigger asChild>
-                  <Button 
-                    size="sm"
-                    onClick={() => {
-                      setEditingChapter(null);
-                      setChapterForm({
-                        dayNumber: 1,
-                        chapterOrder: 1,
-                        bookName: "",
-                        chapterNumber: 1,
-                        title: "",
-                        videoUrl: "",
-                      });
-                    }}
-                    data-testid="button-add-chapter"
-                  >
-                    <Plus className="w-4 h-4 mr-2" />
-                    Add Chapter
-                  </Button>
-                </DialogTrigger>
-                <DialogContent>
-                  <DialogHeader>
-                    <DialogTitle>{editingChapter ? "Edit Chapter" : "Add Chapter"}</DialogTitle>
-                  </DialogHeader>
-                  <div className="space-y-4 py-4">
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Day Number</Label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={chapterForm.dayNumber}
-                          onChange={(e) => setChapterForm({...chapterForm, dayNumber: parseInt(e.target.value) || 1})}
-                          data-testid="input-day-number"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Order (1-5)</Label>
-                        <Input
-                          type="number"
-                          min={1}
-                          max={5}
-                          value={chapterForm.chapterOrder}
-                          onChange={(e) => setChapterForm({...chapterForm, chapterOrder: parseInt(e.target.value) || 1})}
-                          data-testid="input-chapter-order"
-                        />
-                      </div>
-                    </div>
-                    <div className="grid grid-cols-2 gap-4">
-                      <div className="space-y-2">
-                        <Label>Book Name</Label>
-                        <Input
-                          placeholder="Genesis"
-                          value={chapterForm.bookName}
-                          onChange={(e) => setChapterForm({...chapterForm, bookName: e.target.value})}
-                          data-testid="input-book-name"
-                        />
-                      </div>
-                      <div className="space-y-2">
-                        <Label>Chapter #</Label>
-                        <Input
-                          type="number"
-                          min={1}
-                          value={chapterForm.chapterNumber}
-                          onChange={(e) => setChapterForm({...chapterForm, chapterNumber: parseInt(e.target.value) || 1})}
-                          data-testid="input-chapter-number"
-                        />
-                      </div>
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Display Title</Label>
-                      <Input
-                        placeholder="Genesis 1"
-                        value={chapterForm.title}
-                        onChange={(e) => setChapterForm({...chapterForm, title: e.target.value})}
-                        data-testid="input-chapter-title"
-                      />
-                    </div>
-                    <div className="space-y-2">
-                      <Label>Video URL (YouTube or hosted)</Label>
-                      <Input
-                        placeholder="https://youtube.com/watch?v=..."
-                        value={chapterForm.videoUrl}
-                        onChange={(e) => setChapterForm({...chapterForm, videoUrl: e.target.value})}
-                        data-testid="input-video-url"
-                      />
-                    </div>
-                  </div>
-                  <DialogFooter>
-                    <Button onClick={handleSaveChapter} disabled={createChapter.isPending || updateChapter.isPending} data-testid="button-save-chapter">
-                      {(createChapter.isPending || updateChapter.isPending) ? <Loader2 className="w-4 h-4 animate-spin" /> : "Save Chapter"}
-                    </Button>
-                  </DialogFooter>
-                </DialogContent>
-              </Dialog>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {chaptersLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-6 h-6 animate-spin text-primary" />
-              </div>
-            ) : chapters?.length === 0 ? (
-              <p className="text-muted-foreground text-center py-8">No chapters added yet. Click "Add Chapter" to start building your reading plan.</p>
-            ) : (
-              <div className="space-y-6">
-                {Object.entries(groupedChapters || {}).sort(([a], [b]) => Number(a) - Number(b)).map(([day, dayChapters]) => (
-                  <div key={day} className="space-y-2">
-                    <h4 className="font-bold text-primary flex items-center gap-2">
-                      <Calendar className="w-4 h-4" />
-                      Day {day}
-                    </h4>
-                    <div className="grid gap-2">
-                      {dayChapters?.sort((a, b) => a.chapterOrder - b.chapterOrder).map((chapter) => (
-                        <div key={chapter.id} className="flex items-center justify-between p-3 bg-sidebar-accent/50 rounded-lg">
-                          <div className="flex items-center gap-3">
-                            <Badge variant="outline">{chapter.chapterOrder}</Badge>
-                            <div>
-                              <p className="font-medium">{chapter.title}</p>
-                              <p className="text-xs text-muted-foreground">{chapter.videoUrl ? "Video linked" : "No video"}</p>
-                            </div>
-                          </div>
-                          <div className="flex gap-1">
-                            <Button size="icon" variant="ghost" onClick={() => openEditChapter(chapter)} data-testid={`button-edit-chapter-${chapter.id}`}>
-                              <Edit className="w-4 h-4" />
-                            </Button>
-                            <Button size="icon" variant="ghost" onClick={() => handleDeleteChapter(chapter.id)} data-testid={`button-delete-chapter-${chapter.id}`}>
-                              <Trash2 className="w-4 h-4 text-destructive" />
-                            </Button>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {plans?.length === 0 && (
+      {allVideos?.length === 0 ? (
         <Card className="bg-card border-border">
           <CardContent className="p-8 text-center">
-            <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">No reading plans yet. Create your first one!</p>
+            <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-muted-foreground">No chapter videos yet. Click "Add Video" to link videos to Bible chapters.</p>
           </CardContent>
         </Card>
+      ) : (
+        <div className="space-y-4">
+          {Object.entries(groupedByBook || {}).sort(([a], [b]) => 
+            BIBLE_BOOKS.indexOf(a) - BIBLE_BOOKS.indexOf(b)
+          ).map(([book, videos]) => (
+            <Card key={book} className="bg-card border-border">
+              <CardHeader className="py-3">
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <BookOpen className="w-4 h-4 text-primary" />
+                  {book}
+                  <Badge variant="secondary" className="ml-2">{videos?.length} videos</Badge>
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="pt-0">
+                <div className="grid gap-2">
+                  {videos?.sort((a, b) => a.chapterNumber - b.chapterNumber).map((video) => (
+                    <div key={video.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                      <div className="flex items-center gap-3">
+                        <Badge variant="outline">Ch. {video.chapterNumber}</Badge>
+                        <Badge variant="secondary">
+                          {LANGUAGES.find(l => l.value === video.language)?.label || video.language}
+                        </Badge>
+                        <span className="text-sm text-muted-foreground truncate max-w-[200px]">
+                          {video.videoUrl}
+                        </span>
+                      </div>
+                      <Button 
+                        size="icon" 
+                        variant="ghost" 
+                        onClick={() => handleDelete(video.id)}
+                        data-testid={`button-delete-video-${video.id}`}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
+                      </Button>
+                    </div>
+                  ))}
+                </div>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
       )}
     </div>
   );
@@ -1058,7 +912,7 @@ export default function Admin() {
 
   const tabs = [
     { id: "users" as Tab, label: "Users", icon: Users },
-    { id: "reading" as Tab, label: "Reading Plan", icon: BookOpen },
+    { id: "reading" as Tab, label: "Chapter Videos", icon: BookOpen },
     { id: "meditations" as Tab, label: "Meditations", icon: Sparkles },
     { id: "videos" as Tab, label: "Videos", icon: Video },
   ];
@@ -1094,7 +948,7 @@ export default function Admin() {
 
       <div className="py-4">
         {activeTab === "users" && <UsersTab />}
-        {activeTab === "reading" && <ReadingPlanTab />}
+        {activeTab === "reading" && <ChapterVideosTab />}
         {activeTab === "meditations" && <MeditationsTab />}
         {activeTab === "videos" && <VideosTab />}
       </div>

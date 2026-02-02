@@ -92,7 +92,8 @@ export interface IStorage {
 
   // Chapter Videos
   getChaptersForDay(planId: number, dayNumber: number): Promise<ChapterVideo[]>;
-  getAllChapterVideos(planId: number): Promise<ChapterVideo[]>;
+  getAllChapterVideos(): Promise<ChapterVideo[]>;
+  getChapterVideosForPlan(planId: number): Promise<ChapterVideo[]>;
   createChapterVideo(data: typeof chapterVideos.$inferInsert): Promise<ChapterVideo>;
   updateChapterVideo(id: number, data: Partial<ChapterVideo>): Promise<ChapterVideo>;
   deleteChapterVideo(id: number): Promise<void>;
@@ -466,7 +467,12 @@ export class DatabaseStorage implements IStorage {
       .orderBy(asc(chapterVideos.chapterOrder));
   }
 
-  async getAllChapterVideos(planId: number): Promise<ChapterVideo[]> {
+  async getAllChapterVideos(): Promise<ChapterVideo[]> {
+    return await db.select().from(chapterVideos)
+      .orderBy(asc(chapterVideos.bookName), asc(chapterVideos.chapterNumber));
+  }
+
+  async getChapterVideosForPlan(planId: number): Promise<ChapterVideo[]> {
     return await db.select().from(chapterVideos)
       .where(eq(chapterVideos.planId, planId))
       .orderBy(asc(chapterVideos.dayNumber), asc(chapterVideos.chapterOrder));

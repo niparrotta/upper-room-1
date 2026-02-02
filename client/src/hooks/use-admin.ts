@@ -157,60 +157,55 @@ export function useUpdateReadingPlan() {
 }
 
 // Chapter Video Hooks
-export function useChapterVideos(planId: number | null) {
+export function useChapterVideos() {
   return useQuery<ChapterVideo[]>({
-    queryKey: ["/api/reading-plan", planId, "chapters"],
-    queryFn: async () => {
-      if (!planId) return [];
-      const response = await fetch(`/api/reading-plan/${planId}/chapters`);
-      return response.json();
-    },
-    enabled: !!planId,
+    queryKey: ["/api/chapter-videos"],
   });
 }
 
 export function useCreateChapterVideo() {
   return useMutation({
     mutationFn: async (data: {
-      planId: number;
-      dayNumber: number;
-      chapterOrder: number;
+      planId?: number | null;
+      dayNumber?: number;
+      chapterOrder?: number;
       bookName: string;
       chapterNumber: number;
       title: string;
       videoUrl?: string;
       thumbnailUrl?: string;
       durationSeconds?: number;
+      language?: string;
     }) => {
       const response = await apiRequest("POST", "/api/chapter-videos", data);
       return response.json();
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapter-videos"] });
     },
   });
 }
 
 export function useUpdateChapterVideo() {
   return useMutation({
-    mutationFn: async ({ id, data, planId }: { id: number; data: Partial<ChapterVideo>; planId: number }) => {
+    mutationFn: async ({ id, data }: { id: number; data: Partial<ChapterVideo> }) => {
       const response = await apiRequest("PATCH", `/api/chapter-videos/${id}`, data);
       return response.json();
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapter-videos"] });
     },
   });
 }
 
 export function useDeleteChapterVideo() {
   return useMutation({
-    mutationFn: async ({ id, planId }: { id: number; planId: number }) => {
+    mutationFn: async (id: number) => {
       const response = await apiRequest("DELETE", `/api/chapter-videos/${id}`);
       return response.json();
     },
-    onSuccess: (_, variables) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/reading-plan", variables.planId, "chapters"] });
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/chapter-videos"] });
     },
   });
 }
