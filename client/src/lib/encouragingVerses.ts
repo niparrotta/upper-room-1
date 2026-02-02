@@ -259,6 +259,52 @@ export const ENCOURAGING_VERSES: Record<string, EncouragingVerse[]> = {
     { book: "Ruth", chapter: 3, verse: "11", reference: "Ruth 3:11", text: "Fear not; I will do to thee all that thou requirest: for all the city of my people doth know that thou art a virtuous woman." },
     { book: "Ruth", chapter: 4, verse: "14", reference: "Ruth 4:14", text: "Blessed be the LORD, which hath not left thee this day without a kinsman." }
   ],
+  "1 Samuel": [
+    { book: "1 Samuel", chapter: 1, verse: "27", reference: "1 Samuel 1:27", text: "For this child I prayed; and the LORD hath given me my petition which I asked of him." },
+    { book: "1 Samuel", chapter: 2, verse: "2", reference: "1 Samuel 2:2", text: "There is none holy as the LORD: for there is none beside thee: neither is there any rock like our God." },
+    { book: "1 Samuel", chapter: 3, verse: "9", reference: "1 Samuel 3:9", text: "Speak, LORD; for thy servant heareth." },
+    { book: "1 Samuel", chapter: 7, verse: "12", reference: "1 Samuel 7:12", text: "Then Samuel took a stone... and called the name of it Ebenezer, saying, Hitherto hath the LORD helped us." },
+    { book: "1 Samuel", chapter: 12, verse: "24", reference: "1 Samuel 12:24", text: "Only fear the LORD, and serve him in truth with all your heart." },
+    { book: "1 Samuel", chapter: 15, verse: "22", reference: "1 Samuel 15:22", text: "To obey is better than sacrifice, and to hearken than the fat of rams." },
+    { book: "1 Samuel", chapter: 16, verse: "7", reference: "1 Samuel 16:7", text: "The LORD seeth not as man seeth; for man looketh on the outward appearance, but the LORD looketh on the heart." },
+    { book: "1 Samuel", chapter: 17, verse: "47", reference: "1 Samuel 17:47", text: "The battle is the LORD's, and he will give you into our hands." }
+  ],
+  "2 Samuel": [
+    { book: "2 Samuel", chapter: 7, verse: "22", reference: "2 Samuel 7:22", text: "Wherefore thou art great, O LORD God: for there is none like thee." },
+    { book: "2 Samuel", chapter: 22, verse: "2", reference: "2 Samuel 22:2-3", text: "The LORD is my rock, and my fortress, and my deliverer." }
+  ],
+  "1 Kings": [
+    { book: "1 Kings", chapter: 3, verse: "9", reference: "1 Kings 3:9", text: "Give therefore thy servant an understanding heart to judge thy people." },
+    { book: "1 Kings", chapter: 8, verse: "56", reference: "1 Kings 8:56", text: "There hath not failed one word of all his good promise." },
+    { book: "1 Kings", chapter: 18, verse: "21", reference: "1 Kings 18:21", text: "How long halt ye between two opinions? if the LORD be God, follow him." },
+    { book: "1 Kings", chapter: 19, verse: "12", reference: "1 Kings 19:12", text: "And after the fire a still small voice." }
+  ],
+  "2 Kings": [
+    { book: "2 Kings", chapter: 6, verse: "16", reference: "2 Kings 6:16", text: "Fear not: for they that be with us are more than they that be with them." },
+    { book: "2 Kings", chapter: 20, verse: "5", reference: "2 Kings 20:5", text: "I have heard thy prayer, I have seen thy tears: behold, I will heal thee." }
+  ],
+  "1 Chronicles": [
+    { book: "1 Chronicles", chapter: 16, verse: "11", reference: "1 Chronicles 16:11", text: "Seek the LORD and his strength, seek his face continually." },
+    { book: "1 Chronicles", chapter: 29, verse: "11", reference: "1 Chronicles 29:11", text: "Thine, O LORD, is the greatness, and the power, and the glory, and the victory, and the majesty." }
+  ],
+  "2 Chronicles": [
+    { book: "2 Chronicles", chapter: 7, verse: "14", reference: "2 Chronicles 7:14", text: "If my people, which are called by my name, shall humble themselves, and pray, and seek my face, and turn from their wicked ways; then will I hear from heaven, and will forgive their sin, and will heal their land." },
+    { book: "2 Chronicles", chapter: 20, verse: "15", reference: "2 Chronicles 20:15", text: "Be not afraid nor dismayed by reason of this great multitude; for the battle is not yours, but God's." }
+  ],
+  "Ezra": [
+    { book: "Ezra", chapter: 8, verse: "22", reference: "Ezra 8:22", text: "The hand of our God is upon all them for good that seek him." }
+  ],
+  "Nehemiah": [
+    { book: "Nehemiah", chapter: 8, verse: "10", reference: "Nehemiah 8:10", text: "The joy of the LORD is your strength." }
+  ],
+  "Esther": [
+    { book: "Esther", chapter: 4, verse: "14", reference: "Esther 4:14", text: "Who knoweth whether thou art come to the kingdom for such a time as this?" }
+  ],
+  "Job": [
+    { book: "Job", chapter: 19, verse: "25", reference: "Job 19:25", text: "For I know that my redeemer liveth, and that he shall stand at the latter day upon the earth." },
+    { book: "Job", chapter: 23, verse: "10", reference: "Job 23:10", text: "But he knoweth the way that I take: when he hath tried me, I shall come forth as gold." },
+    { book: "Job", chapter: 42, verse: "2", reference: "Job 42:2", text: "I know that thou canst do every thing, and that no thought can be withholden from thee." }
+  ],
   "Psalms": [
     { book: "Psalms", chapter: 1, verse: "1", reference: "Psalm 1:1", text: "Blessed is the man that walketh not in the counsel of the ungodly." },
     { book: "Psalms", chapter: 23, verse: "1", reference: "Psalm 23:1", text: "The LORD is my shepherd; I shall not want." },
