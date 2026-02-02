@@ -38,7 +38,6 @@ export default function Meditations() {
   const [showInfo, setShowInfo] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaylist, setIsPlaylist] = useState(false);
-  const [isLoopingPlaylist, setIsLoopingPlaylist] = useState(true); // Default to loop all
   const [isRecording, setIsRecording] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const mediaRecorderRef = useRef<MediaRecorder | null>(null);
@@ -165,7 +164,6 @@ export default function Meditations() {
   const handlePlayAll = () => {
     if (meditations && meditations.length > 0) {
       setIsPlaylist(true);
-      setIsLoopingPlaylist(true); // Always enable loop all when starting playlist
       setCurrentIndex(0);
       const first = meditations[0];
       const userVoiceMeditation = getUserVoiceMeditation(first.id);
@@ -184,13 +182,9 @@ export default function Meditations() {
     
     let nextIndex = currentIndex + 1;
     
-    // If we're at the end and looping is enabled, wrap to the beginning
+    // Always loop back to the beginning after the last meditation
     if (nextIndex >= meditations.length) {
-      if (isLoopingPlaylist) {
-        nextIndex = 0;
-      } else {
-        return; // Stop at the end
-      }
+      nextIndex = 0;
     }
     
     const next = meditations[nextIndex];
@@ -558,12 +552,10 @@ export default function Meditations() {
           isPlaylist={isPlaylist}
           currentIndex={currentIndex}
           totalItems={meditations?.length || 0}
-          hasNext={meditations ? (isLoopingPlaylist || currentIndex < meditations.length - 1) : false}
+          hasNext={meditations ? true : false}
           hasPrevious={currentIndex > 0}
           onNext={handleNext}
           onPrevious={handlePrevious}
-          isLoopingPlaylist={isLoopingPlaylist}
-          onToggleLoopPlaylist={() => setIsLoopingPlaylist(!isLoopingPlaylist)}
         />
       )}
     </div>

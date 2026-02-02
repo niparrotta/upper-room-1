@@ -3,7 +3,7 @@ import { useOffline, useMediaDownload } from "@/hooks/use-offline";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, ListMusic, MicVocal, User } from "lucide-react";
+import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, MicVocal, User } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface MeditationPlayerProps {
@@ -20,8 +20,6 @@ interface MeditationPlayerProps {
   hasPrevious?: boolean;
   onNext?: () => void;
   onPrevious?: () => void;
-  isLoopingPlaylist?: boolean;
-  onToggleLoopPlaylist?: () => void;
 }
 
 export function MeditationPlayer({ 
@@ -37,22 +35,22 @@ export function MeditationPlayer({
   hasNext = false,
   hasPrevious = false,
   onNext,
-  onPrevious,
-  isLoopingPlaylist = false,
-  onToggleLoopPlaylist
+  onPrevious
 }: MeditationPlayerProps) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const [isPlaying, setIsPlaying] = useState(false);
-  const [isLooping, setIsLooping] = useState(false);
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [usePersonalizedVoice, setUsePersonalizedVoice] = useState(!!personalizedAudioUrl);
+  const [playCount, setPlayCount] = useState(0); // Track how many times current meditation has played (0, 1, 2)
   const prevActiveAudioUrlRef = useRef<string | undefined>(undefined);
   const wasPlayingRef = useRef<boolean>(false);
   const { isOnline } = useOffline();
+  
+  const PLAYS_PER_MEDITATION = 3;
   
   const activeAudioUrl = usePersonalizedVoice && personalizedAudioUrl ? personalizedAudioUrl : audioUrl;
   const { status: downloadStatus, isCached, download } = useMediaDownload(activeAudioUrl);
@@ -62,10 +60,11 @@ export function MeditationPlayer({
     wasPlayingRef.current = isPlaying;
   }, [isPlaying]);
 
-  // Reset voice preference when meditation changes (default to personalized if available)
+  // Reset voice preference and play count when meditation changes
   useEffect(() => {
     setUsePersonalizedVoice(!!personalizedAudioUrl);
-  }, [personalizedAudioUrl, audioUrl]);
+    setPlayCount(0); // Reset play count when meditation changes
+  }, [personalizedAudioUrl, audioUrl, currentIndex]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
@@ -113,16 +112,23 @@ export function MeditationPlayer({
     const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
     const handleLoadedMetadata = () => setDuration(audio.duration);
     const handleEnded = () => {
-      if (isLooping) {
-        return;
-      }
-      if (isPlaylist && hasNext && onNext) {
-        onNext();
-      } else if (isPlaylist && isLoopingPlaylist && onNext) {
-        // Loop back to the first meditation
-        onNext();
+      // Each meditation plays 3 times before moving to next
+      const newPlayCount = playCount + 1;
+      
+      if (newPlayCount < PLAYS_PER_MEDITATION) {
+        // Replay the same meditation
+        setPlayCount(newPlayCount);
+        audio.currentTime = 0;
+        audio.play().catch(console.error);
       } else {
-        setIsPlaying(false);
+        // Finished 3 plays, move to next meditation
+        setPlayCount(0);
+        if (isPlaylist && onNext) {
+          // onNext handles looping back to first meditation after last one
+          onNext();
+        } else {
+          setIsPlaying(false);
+        }
       }
     };
 
@@ -135,13 +141,7 @@ export function MeditationPlayer({
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [isLooping, isPlaylist, hasNext, onNext, isLoopingPlaylist]);
-
-  useEffect(() => {
-    if (audioRef.current) {
-      audioRef.current.loop = isLooping;
-    }
-  }, [isLooping]);
+  }, [isPlaylist, onNext, playCount, PLAYS_PER_MEDITATION]);
 
   const togglePlay = useCallback(() => {
     if (audioRef.current) {
@@ -204,7 +204,6 @@ export function MeditationPlayer({
 
               {isPlaylist && (
                 <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-2">
-                  <ListMusic className="w-4 h-4" />
                   <span>Playing {currentIndex + 1} of {totalItems}</span>
                 </div>
               )}
@@ -252,27 +251,11 @@ export function MeditationPlayer({
                   </Button>
                 )}
 
-                <Button
-                  variant={isLooping ? "default" : "ghost"}
-                  size="icon"
-                  onClick={() => setIsLooping(!isLooping)}
-                  data-testid="button-toggle-loop"
-                  title="Loop current meditation"
-                >
-                  <Repeat className="w-5 h-5" />
-                </Button>
-
-                {isPlaylist && onToggleLoopPlaylist && (
-                  <Button
-                    variant={isLoopingPlaylist ? "default" : "ghost"}
-                    size="icon"
-                    onClick={onToggleLoopPlaylist}
-                    data-testid="button-toggle-loop-all"
-                    title="Loop all meditations"
-                  >
-                    <ListMusic className="w-5 h-5" />
-                  </Button>
-                )}
+                {/* Play count indicator - shows which play of 3 we're on */}
+                <div className="flex items-center gap-1 px-2 py-1 bg-muted rounded-full text-sm" data-testid="play-count-indicator">
+                  <Repeat className="w-4 h-4" />
+                  <span>{playCount + 1}/{PLAYS_PER_MEDITATION}</span>
+                </div>
               </div>
 
               {/* Voice Toggle - only show if personalized voice is available */}
@@ -342,15 +325,9 @@ export function MeditationPlayer({
           </div>
         )}
 
-        {isLooping && (
-          <div className="text-center text-sm text-primary mt-4 animate-pulse">
-            Loop enabled - meditation will repeat continuously
-          </div>
-        )}
-
-        {isLoopingPlaylist && !isLooping && (
-          <div className="text-center text-sm text-primary mt-4 animate-pulse">
-            Loop All enabled - playlist will repeat from the beginning
+        {isPlaylist && (
+          <div className="text-center text-sm text-muted-foreground mt-4">
+            {t('meditations.playCountStatus', 'Each meditation plays {{plays}} times', { plays: PLAYS_PER_MEDITATION })}
           </div>
         )}
       </CardContent>
