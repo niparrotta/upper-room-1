@@ -1,5 +1,5 @@
-import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Search, Loader2, BookOpen, ExternalLink, ChevronUp, ChevronDown } from "lucide-react";
+import { useState, useEffect, useRef } from "react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ExternalLink, ChevronUp, ChevronDown, Volume2, SkipBack, SkipForward } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum, ChapterGroup } from "@/lib/bibleCurriculum";
 import type { ChapterVideo } from "@shared/schema";
+import { Slider } from "@/components/ui/slider";
 
 function useLibraryVideos() {
   return useQuery<ChapterVideo[]>({
@@ -113,6 +114,202 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
         </CollapsibleContent>
       </Card>
     </Collapsible>
+  );
+}
+
+function AudioBiblePlayer({ 
+  bookName, 
+  chapter, 
+  onChapterComplete,
+  onPreviousChapter,
+  hasNextChapter,
+  hasPreviousChapter
+}: { 
+  bookName: string; 
+  chapter: number;
+  onChapterComplete?: () => void;
+  onPreviousChapter?: () => void;
+  hasNextChapter?: boolean;
+  hasPreviousChapter?: boolean;
+}) {
+  const { t } = useTranslation();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isLoading, setIsLoading] = useState(false);
+  
+  const { data: audioData, isLoading: isFetching, error } = useQuery<{ audioUrl: string }>({
+    queryKey: [`/api/bible/audio/${encodeURIComponent(bookName)}/${chapter}`],
+    staleTime: 1000 * 60 * 60,
+    retry: false,
+  });
+
+  useEffect(() => {
+    // Reset player when chapter changes
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+  }, [bookName, chapter]);
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const togglePlay = async () => {
+    if (!audioRef.current || !audioData?.audioUrl) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      setIsLoading(true);
+      try {
+        await audioRef.current.play();
+        setIsPlaying(true);
+      } catch (err) {
+        console.error('Playback failed:', err);
+      }
+      setIsLoading(false);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (audioRef.current) {
+      setDuration(audioRef.current.duration);
+    }
+  };
+
+  const handleEnded = () => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    if (onChapterComplete) {
+      onChapterComplete();
+    }
+  };
+
+  const handleSeek = (value: number[]) => {
+    if (audioRef.current && duration > 0) {
+      const newTime = (value[0] / 100) * duration;
+      audioRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  if (isFetching) {
+    return (
+      <Card className="bg-card border-border">
+        <CardContent className="p-6 flex items-center justify-center">
+          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <span className="ml-3 text-muted-foreground">{t('bible.loadingAudio', 'Loading audio...')}</span>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  if (error || !audioData?.audioUrl) {
+    return (
+      <Card className="bg-muted/30 border-border">
+        <CardContent className="p-6 text-center">
+          <Volume2 className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-50" />
+          <p className="text-muted-foreground text-sm">{t('bible.audioNotAvailable', 'Audio narration not available for this chapter')}</p>
+        </CardContent>
+      </Card>
+    );
+  }
+
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  return (
+    <Card className="bg-card border-border overflow-hidden">
+      <CardContent className="p-6">
+        <audio
+          ref={audioRef}
+          src={audioData.audioUrl}
+          onTimeUpdate={handleTimeUpdate}
+          onLoadedMetadata={handleLoadedMetadata}
+          onEnded={handleEnded}
+          onPlay={() => setIsPlaying(true)}
+          onPause={() => setIsPlaying(false)}
+          preload="metadata"
+        />
+        
+        <div className="flex items-center gap-4">
+          <div className="flex items-center gap-2">
+            {hasPreviousChapter && onPreviousChapter && (
+              <Button 
+                size="icon" 
+                variant="ghost"
+                onClick={onPreviousChapter}
+                data-testid="button-prev-chapter-audio"
+              >
+                <SkipBack className="w-5 h-5" />
+              </Button>
+            )}
+            
+            <Button 
+              size="lg" 
+              variant="default"
+              onClick={togglePlay}
+              disabled={isLoading}
+              className="rounded-full aspect-square px-3"
+              data-testid="button-play-audio"
+            >
+              {isLoading ? (
+                <Loader2 className="w-5 h-5 animate-spin" />
+              ) : isPlaying ? (
+                <Pause className="w-5 h-5" />
+              ) : (
+                <Play className="w-5 h-5 ml-0.5" />
+              )}
+            </Button>
+
+            {hasNextChapter && onChapterComplete && (
+              <Button 
+                size="icon" 
+                variant="ghost"
+                onClick={onChapterComplete}
+                data-testid="button-next-chapter-audio"
+              >
+                <SkipForward className="w-5 h-5" />
+              </Button>
+            )}
+          </div>
+
+          <div className="flex-1 space-y-2">
+            <Slider
+              value={[progress]}
+              onValueChange={handleSeek}
+              max={100}
+              step={0.1}
+              className="cursor-pointer"
+              data-testid="slider-audio-progress"
+            />
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </div>
+        </div>
+        
+        <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+          <Volume2 className="w-4 h-4" />
+          <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
+        </div>
+      </CardContent>
+    </Card>
   );
 }
 
@@ -239,27 +436,21 @@ function ChapterGroupPlayer({
         </div>
       </div>
 
-      <Card className="bg-card border-border overflow-hidden">
-        <CardContent className="p-0">
-          {videoId ? (
+      {videoId ? (
+        <Card className="bg-card border-border overflow-hidden">
+          <CardContent className="p-0">
             <YouTubeEmbed videoId={videoId} title={matchingVideo?.title || `${book} ${startChapter}-${endChapter}`} />
-          ) : (
-            <div className="aspect-video w-full bg-muted/30 flex items-center justify-center">
-              <div className="text-center p-6">
-                <Play className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
-                <p className="text-muted-foreground">{t('bible.noVideoAvailable', 'No video available for these chapters')}</p>
-              </div>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {!videoId && (
-        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
-          <p className="text-muted-foreground text-sm">
-            {t('bible.addYouTubeLinks')}
-          </p>
-        </div>
+          </CardContent>
+        </Card>
+      ) : (
+        <AudioBiblePlayer
+          bookName={book}
+          chapter={startChapter}
+          onChapterComplete={hasNextGroup ? goToNextGroup : undefined}
+          onPreviousChapter={hasPrevGroup ? goToPrevGroup : undefined}
+          hasNextChapter={hasNextGroup}
+          hasPreviousChapter={hasPrevGroup}
+        />
       )}
 
       {/* Read Along - Inline collapsible text if available, otherwise link to Digital Bible */}
