@@ -550,9 +550,25 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
       const audioUrl = `/uploads/admin-meditations/${req.file.filename}`;
       const updated = await storage.updateAdminMeditation(meditationId, { audioUrl });
 
+      // Auto-generate variants in background if this is an original meditation
+      // and has no existing variants
+      if (meditation.isOriginal !== false && !meditation.parentId) {
+        const allMeditations = await storage.getAdminMeditations();
+        const existingVariants = allMeditations.filter(m => m.parentId === meditationId);
+        
+        if (existingVariants.length === 0) {
+          // Use setImmediate to properly detach from request lifecycle
+          setImmediate(() => {
+            generateVariantsWithAudio(meditationId, { ...meditation, audioUrl }).catch(err => {
+              console.error('Background variant generation failed:', err);
+            });
+          });
+        }
+      }
+
       res.json({ 
         success: true, 
-        message: "Audio uploaded successfully",
+        message: "Audio uploaded successfully. Variants are being generated in the background.",
         audioUrl,
         meditation: updated
       });
@@ -561,6 +577,137 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
       res.status(500).json({ message: "Failed to upload audio" });
     }
   });
+
+  // Helper function to generate variants with audio
+  async function generateVariantsWithAudio(originalId: number, original: any) {
+    const languages = ['en', 'es', 'it'];
+    const genders = ['male', 'female'];
+    const languageNames: Record<string, string> = { en: 'English', es: 'Spanish', it: 'Italian' };
+    const genderNames: Record<string, string> = { male: 'male', female: 'female' };
+
+    console.log(`[AutoGen] Starting auto-generation of variants for meditation ${originalId}`);
+
+    // Mark original as parent
+    await storage.updateAdminMeditation(originalId, { 
+      isOriginal: true,
+      parentId: null
+    });
+
+    // Get available voices for audio generation
+    let voices: Array<{ voice_id: string; name: string }> = [];
+    if (elevenlabs.isConfigured()) {
+      try {
+        voices = await elevenlabs.getDefaultVoices();
+      } catch (err) {
+        console.error('[AutoGen] Failed to get ElevenLabs voices:', err);
+      }
+    }
+
+    // Helper to find voice by gender preference
+    const getVoiceForGender = (gender: string) => {
+      if (voices.length === 0) return null;
+      // Common male voice names in ElevenLabs
+      const maleNames = ['adam', 'antoni', 'arnold', 'josh', 'sam', 'michael', 'clyde', 'dave', 'fin', 'daniel'];
+      // Common female voice names in ElevenLabs
+      const femaleNames = ['rachel', 'domi', 'bella', 'elli', 'nicole', 'sarah', 'charlotte', 'jessica', 'lily', 'alice'];
+      
+      const targetNames = gender === 'female' ? femaleNames : maleNames;
+      const voice = voices.find(v => targetNames.some(n => v.name.toLowerCase().includes(n)));
+      return voice || voices[0];
+    };
+
+    for (const lang of languages) {
+      for (const gender of genders) {
+        // Skip if this is the same as original
+        if (lang === original.language && gender === original.gender) {
+          console.log(`[AutoGen] Skipping original combination: ${lang}/${gender}`);
+          continue;
+        }
+
+        try {
+          console.log(`[AutoGen] Generating variant: ${lang}/${gender}`);
+          
+          // Translate script using OpenAI
+          const prompt = `You are a translator and spiritual content adapter. Take this meditation script and:
+1. Translate it to ${languageNames[lang]} (if not already in that language)
+2. Adapt the language and tone for a ${genderNames[gender]} listener
+3. Adjust any gendered pronouns, references, or phrases appropriately
+4. Keep the spiritual message and meaning intact
+5. Maintain the same approximate length
+
+Original script (${languageNames[original.language || 'en']}, ${genderNames[original.gender || 'neutral']} tone):
+"${original.script}"
+
+Provide ONLY the translated/adapted meditation script text, nothing else.`;
+
+          const completion = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: prompt }],
+          });
+
+          const adaptedScript = completion.choices[0].message.content || original.script;
+
+          // Translate title too
+          const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else.`;
+          const titleCompletion = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: titlePrompt }],
+          });
+          const translatedTitle = titleCompletion.choices[0].message.content || original.title;
+
+          // Create the variant (inherit publish status from original)
+          const variant = await storage.createAdminMeditation({
+            title: translatedTitle.replace(/^["']|["']$/g, ''),
+            description: original.description,
+            script: adaptedScript,
+            category: original.category,
+            gender: gender,
+            language: lang,
+            parentId: originalId,
+            isOriginal: false,
+            isPublished: original.isPublished ?? true, // Inherit from original
+          });
+
+          console.log(`[AutoGen] Created variant ${variant.id}: ${lang}/${gender}`);
+
+          // Generate audio for the variant using ElevenLabs
+          if (elevenlabs.isConfigured() && voices.length > 0) {
+            try {
+              const voice = getVoiceForGender(gender);
+              if (voice) {
+                console.log(`[AutoGen] Generating audio for variant ${variant.id} with voice: ${voice.name}`);
+                
+                const result = await elevenlabs.textToSpeech(
+                  adaptedScript,
+                  voice.voice_id
+                );
+
+                // Save audio file
+                const audioDir = path.join(process.cwd(), 'uploads', 'admin-meditations');
+                if (!fs.existsSync(audioDir)) {
+                  fs.mkdirSync(audioDir, { recursive: true });
+                }
+                const audioFileName = `meditation-${variant.id}-${Date.now()}.mp3`;
+                const audioFilePath = path.join(audioDir, audioFileName);
+                fs.writeFileSync(audioFilePath, result.audioBuffer);
+
+                // Update variant with audioUrl
+                const variantAudioUrl = `/uploads/admin-meditations/${audioFileName}`;
+                await storage.updateAdminMeditation(variant.id, { audioUrl: variantAudioUrl });
+                console.log(`[AutoGen] Audio generated for variant ${variant.id}`);
+              }
+            } catch (audioErr) {
+              console.error(`[AutoGen] Failed to generate audio for variant ${variant.id}:`, audioErr);
+            }
+          }
+        } catch (err) {
+          console.error(`[AutoGen] Failed to generate variant ${lang}/${gender}:`, err);
+        }
+      }
+    }
+
+    console.log(`[AutoGen] Completed auto-generation for meditation ${originalId}`);
+  }
 
   // Admin Videos Routes
   app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
