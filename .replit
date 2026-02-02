@@ -47,3 +47,4 @@ integrations = ["javascript_log_in_with_replit:2.0.0", "javascript_openai_ai_int
 BIBLE_APP_API_KEY = "ncInOPp7JIGVhYdRPtU7q"
 ELEVENLABS_API_KEY = "sk_f9dec40dc963b5c155f4e30bb441a6c6299b1766c64017dd"
 RAPIDAPI_KEY = "8abdde9188msh860b9e40ea74e9ap15ea2fjsn7292153fb4f4"
+YOUVERSION_API_KEY = "akJqsiAObhzkL7DgG3Zm40kSZh6CYftFmmWu0FAonpc0UfnU"
