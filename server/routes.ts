@@ -781,6 +781,74 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     }
   });
 
+  // Admin Voice Profile Management
+  app.get('/api/admin/voice-profiles', requireAdmin, async (req, res) => {
+    try {
+      const profiles = await storage.getAllVoiceProfiles();
+      res.json(profiles);
+    } catch (err) {
+      console.error('Error getting voice profiles:', err);
+      res.status(500).json({ message: "Failed to get voice profiles" });
+    }
+  });
+
+  app.delete('/api/admin/voice-profiles/:userId', requireAdmin, async (req, res) => {
+    const { userId } = req.params;
+    try {
+      const profile = await storage.getVoiceProfile(userId);
+      if (!profile) {
+        return res.status(404).json({ message: "Voice profile not found" });
+      }
+
+      // Delete from ElevenLabs if cloned
+      if (profile.elevenLabsVoiceId && profile.elevenLabsVoiceId !== 'placeholder_voice_id') {
+        try {
+          await elevenlabs.deleteVoice(profile.elevenLabsVoiceId);
+        } catch (e) {
+          console.error('Failed to delete voice from ElevenLabs:', e);
+        }
+      }
+
+      // Delete voice sample files from disk
+      const uploadDir = path.join(process.cwd(), 'uploads', 'voice-samples');
+      if (fs.existsSync(uploadDir)) {
+        const files = fs.readdirSync(uploadDir);
+        for (const file of files) {
+          if (file.startsWith(userId)) {
+            fs.unlinkSync(path.join(uploadDir, file));
+          }
+        }
+      }
+
+      // Delete the voice profile from database (also resets attempts since profile is deleted)
+      await storage.deleteVoiceProfile(userId);
+
+      res.json({ message: "Voice profile deleted successfully" });
+    } catch (err) {
+      console.error('Error deleting voice profile:', err);
+      res.status(500).json({ message: "Failed to delete voice profile" });
+    }
+  });
+
+  app.post('/api/admin/voice-profiles/:userId/reset-attempts', requireAdmin, async (req, res) => {
+    const { userId } = req.params;
+    try {
+      const profile = await storage.getVoiceProfile(userId);
+      if (!profile) {
+        // No profile exists - nothing to reset, but allow admin to "pre-create" a fresh profile
+        // This lets admins give users fresh attempts even if they never tried before
+        return res.json({ message: "User has no voice profile yet. They can start fresh when they upload." });
+      }
+
+      // Reset the clone attempts to 0 only
+      await storage.updateVoiceProfile(userId, { cloneAttempts: 0 });
+      res.json({ message: "Voice clone attempts reset successfully" });
+    } catch (err) {
+      console.error('Error resetting voice attempts:', err);
+      res.status(500).json({ message: "Failed to reset voice attempts" });
+    }
+  });
+
   // Public Library Routes (published content)
   app.get(api.publicMeditations.list.path, async (req, res) => {
     const meditations = await storage.getPublishedMeditations();
