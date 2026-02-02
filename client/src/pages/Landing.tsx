@@ -23,11 +23,11 @@ export default function Landing() {
           </h1>
 
           <p className="text-lg text-primary font-medium mb-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-            The Word of God in the 21st Century
+            Bringing the Word
           </p>
           
           <p className="text-muted-foreground max-w-md mx-auto mb-12 leading-relaxed font-serif animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-            Daily scriptures and meditations for your spiritual journey.
+            Daily scriptures and meditations to deepen your walk with God.
           </p>
           
           {/* Two Main Options */}
