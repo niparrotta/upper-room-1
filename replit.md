@@ -193,6 +193,19 @@ The app provides three distinct ways to access scripture (accessible via navigat
 
 Note: Bible API integration (api.scripture.api.bible) is prepared in `server/bible-api.ts` but currently disabled pending a valid API key. The Digital Bible page uses static chapter counts and fetches chapter text content from local `scriptureChapters` table.
 
+### IQ Bible Audio Integration
+- **API Service**: `server/iq-bible-api.ts` wraps IQ Bible (RapidAPI) for professional audio narration
+- **Endpoint**: GET `/api/bible/audio/:bookName/:chapter` returns audio URL for a chapter
+- **Book ID Mapping**: Converts book names (e.g., "Genesis", "Matthew") to IQ Bible numeric IDs (01-66)
+- **Audio Player**: `AudioBiblePlayer` component in Library.tsx provides playback with:
+  - Play/pause controls
+  - Progress slider
+  - Chapter navigation
+  - Time display
+- **Fallback**: When no YouTube video is available for a chapter group, audio player is shown instead
+- **Version**: KJV (King James Version) is the default audio narration
+- **Environment**: Requires `RAPIDAPI_KEY` environment variable
+
 ### Read-Along Feature
 - **Collapsible Text Panel**: Users can expand/collapse scripture text while video plays
 - **Text Content Storage**: `chapterVideos.textContent` field stores optional scripture text
