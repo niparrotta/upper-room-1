@@ -255,19 +255,18 @@ function HomeAudioBiblePlayer({
 
       <div className="flex items-center justify-center mb-4">
         <Button 
-          size="lg" 
+          size="icon" 
           variant="default"
           onClick={togglePlay}
           disabled={isLoadingAudio}
-          className="rounded-full aspect-square px-3"
           data-testid="button-home-play-audio"
         >
           {isLoadingAudio ? (
-            <Loader2 className="w-6 h-6 animate-spin" />
+            <Loader2 className="w-5 h-5 animate-spin" />
           ) : isPlaying ? (
-            <Pause className="w-6 h-6" />
+            <Pause className="w-5 h-5" />
           ) : (
-            <Play className="w-6 h-6 ml-0.5" />
+            <Play className="w-5 h-5 ml-0.5" />
           )}
         </Button>
       </div>
@@ -383,8 +382,10 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
             (() => {
               // Parse chapter title to get book name and chapter number
               // Title format is usually "BookName ChapterNum-ChapterNum" or "BookName ChapterNum"
+              // Use bookName from chapter data if available, otherwise parse from title
               const titleMatch = currentChapter.title.match(/^(.+?)\s+(\d+)/);
-              const bookName = titleMatch ? titleMatch[1] : currentChapter.bookName || 'Genesis';
+              const bookName = currentChapter.bookName || (titleMatch ? titleMatch[1] : 'Genesis');
+              // Extract first chapter number from range (e.g., "1-5" -> 1)
               const chapterNum = titleMatch ? parseInt(titleMatch[2]) : 1;
               
               return (
@@ -434,11 +435,10 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         </Button>
         <Button
           size="icon"
-          className="w-14 h-14"
           onClick={() => setIsPlaying(!isPlaying)}
           data-testid="button-play-pause"
         >
-          {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6" />}
+          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
         </Button>
         <Button
           variant="outline"
