@@ -1,6 +1,5 @@
 import fs from 'fs';
 import path from 'path';
-import FormData from 'form-data';
 
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io/v1';
@@ -24,23 +23,41 @@ export async function cloneVoice(
     throw new Error('ELEVENLABS_API_KEY is not configured');
   }
 
+  console.log('[ElevenLabs] Attempting to clone voice:', name, 'from file:', audioFilePath);
+  
+  // Read the file as a buffer and use native FormData (works with Node.js fetch)
+  const fileBuffer = fs.readFileSync(audioFilePath);
+  const fileName = path.basename(audioFilePath);
+  
+  // Determine the correct MIME type based on file extension
+  const ext = path.extname(audioFilePath).toLowerCase();
+  const mimeTypes: Record<string, string> = {
+    '.mp3': 'audio/mpeg',
+    '.wav': 'audio/wav',
+    '.webm': 'audio/webm',
+    '.ogg': 'audio/ogg',
+    '.m4a': 'audio/mp4',
+    '.aac': 'audio/aac',
+  };
+  const mimeType = mimeTypes[ext] || 'audio/mpeg';
+  
+  // Use native FormData (available in Node 18+)
   const formData = new FormData();
   formData.append('name', name);
-  formData.append('files', fs.createReadStream(audioFilePath));
+  formData.append('files', new Blob([fileBuffer], { type: mimeType }), fileName);
   if (description) {
     formData.append('description', description);
   }
   formData.append('remove_background_noise', 'true');
 
-  console.log('[ElevenLabs] Attempting to clone voice:', name, 'from file:', audioFilePath);
+  console.log('[ElevenLabs] Sending voice clone request with file:', fileName, 'mimeType:', mimeType);
   
   const response = await fetch(`${ELEVENLABS_BASE_URL}/voices/add`, {
     method: 'POST',
     headers: {
       'xi-api-key': ELEVENLABS_API_KEY,
-      ...formData.getHeaders(),
     },
-    body: formData as any,
+    body: formData,
   });
 
   if (!response.ok) {

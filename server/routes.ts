@@ -32,7 +32,7 @@ const voiceUploadStorage = multer.diskStorage({
 
 const voiceUpload = multer({
   storage: voiceUploadStorage,
-  limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
+  limits: { fileSize: 25 * 1024 * 1024 }, // 25MB limit for voice samples
   fileFilter: (req, file, cb) => {
     const allowedTypes = [
       'audio/mpeg', 'audio/wav', 'audio/webm', 'audio/mp3', 'audio/ogg',
