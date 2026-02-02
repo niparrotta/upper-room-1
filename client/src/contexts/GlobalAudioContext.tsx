@@ -16,6 +16,7 @@ interface GlobalAudioContextType {
   duration: number;
   isLoading: boolean;
   hasEnded: boolean;
+  error: string | null;
   play: (track: AudioTrack) => void;
   pause: () => void;
   resume: () => void;
@@ -35,125 +36,132 @@ export function useGlobalAudio() {
 }
 
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
-  const audioRef = useRef<HTMLAudioElement>(new Audio());
+  const audioRef = useRef<HTMLAudioElement>(null);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [audioSrc, setAudioSrc] = useState<string>('');
 
-  useEffect(() => {
-    const audio = audioRef.current;
-    audio.preload = "auto";
-    
-    const handleTimeUpdate = () => {
-      setCurrentTime(audio.currentTime || 0);
-    };
-    
-    const handleLoadedMetadata = () => {
-      setDuration(audio.duration || 0);
+  const handleTimeUpdate = useCallback(() => {
+    if (audioRef.current) {
+      setCurrentTime(audioRef.current.currentTime || 0);
+    }
+  }, []);
+
+  const handleLoadedMetadata = useCallback(() => {
+    if (audioRef.current) {
+      setDuration(audioRef.current.duration || 0);
       setIsLoading(false);
-    };
-    
-    const handleEnded = () => {
-      setIsPlaying(false);
-      setHasEnded(true);
-    };
-    
-    const handleError = (e: Event) => {
-      console.error('Audio playback error:', e);
-      setIsLoading(false);
-      setIsPlaying(false);
-    };
+      setError(null);
+    }
+  }, []);
 
-    const handleWaiting = () => {
-      setIsLoading(true);
-    };
+  const handleEnded = useCallback(() => {
+    setIsPlaying(false);
+    setHasEnded(true);
+  }, []);
 
-    const handleCanPlay = () => {
-      setIsLoading(false);
-    };
+  const handleError = useCallback(() => {
+    console.error('Audio playback error');
+    setIsLoading(false);
+    setIsPlaying(false);
+    setError('Unable to play audio. Please try again.');
+  }, []);
 
-    const handlePlay = () => {
-      setIsPlaying(true);
-      setHasEnded(false);
-    };
+  const handleWaiting = useCallback(() => {
+    setIsLoading(true);
+  }, []);
 
-    const handlePause = () => {
-      setIsPlaying(false);
-    };
+  const handleCanPlay = useCallback(() => {
+    setIsLoading(false);
+    setError(null);
+  }, []);
 
-    audio.addEventListener('timeupdate', handleTimeUpdate);
-    audio.addEventListener('loadedmetadata', handleLoadedMetadata);
-    audio.addEventListener('ended', handleEnded);
-    audio.addEventListener('error', handleError);
-    audio.addEventListener('waiting', handleWaiting);
-    audio.addEventListener('canplay', handleCanPlay);
-    audio.addEventListener('play', handlePlay);
-    audio.addEventListener('pause', handlePause);
+  const handlePlay = useCallback(() => {
+    setIsPlaying(true);
+    setHasEnded(false);
+    setError(null);
+  }, []);
 
-    return () => {
-      audio.removeEventListener('timeupdate', handleTimeUpdate);
-      audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
-      audio.removeEventListener('ended', handleEnded);
-      audio.removeEventListener('error', handleError);
-      audio.removeEventListener('waiting', handleWaiting);
-      audio.removeEventListener('canplay', handleCanPlay);
-      audio.removeEventListener('play', handlePlay);
-      audio.removeEventListener('pause', handlePause);
-      audio.pause();
-      audio.src = '';
-    };
+  const handlePause = useCallback(() => {
+    setIsPlaying(false);
+  }, []);
+
+  const handleLoadStart = useCallback(() => {
+    setIsLoading(true);
+    setError(null);
   }, []);
 
   const play = useCallback(async (track: AudioTrack) => {
-    const audio = audioRef.current;
-    
     setIsLoading(true);
     setCurrentTrack(track);
     setCurrentTime(0);
     setDuration(0);
     setHasEnded(false);
-    
-    audio.src = track.audioUrl;
-    audio.load();
-    
-    try {
-      await audio.play();
-    } catch (err) {
-      console.error('Playback failed:', err);
-      setIsLoading(false);
+    setError(null);
+    setAudioSrc(track.audioUrl);
+  }, []);
+
+  useEffect(() => {
+    if (audioSrc && audioRef.current) {
+      const audio = audioRef.current;
+      audio.load();
+      
+      const playPromise = audio.play();
+      if (playPromise !== undefined) {
+        playPromise.catch((err) => {
+          console.error('Playback failed:', err);
+          setIsLoading(false);
+          if (err.name === 'NotAllowedError') {
+            setError('Tap to play audio');
+          } else {
+            setError('Unable to play audio');
+          }
+        });
+      }
+    }
+  }, [audioSrc]);
+
+  const pause = useCallback(() => {
+    if (audioRef.current) {
+      audioRef.current.pause();
     }
   }, []);
 
-  const pause = useCallback(() => {
-    audioRef.current.pause();
-  }, []);
-
   const resume = useCallback(async () => {
-    try {
-      await audioRef.current.play();
-    } catch (err) {
-      console.error('Resume failed:', err);
+    if (audioRef.current) {
+      try {
+        await audioRef.current.play();
+      } catch (err) {
+        console.error('Resume failed:', err);
+        setError('Unable to resume audio');
+      }
     }
   }, []);
 
   const stop = useCallback(() => {
-    const audio = audioRef.current;
-    audio.pause();
-    audio.currentTime = 0;
-    audio.src = '';
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+    setAudioSrc('');
     setCurrentTrack(null);
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
     setHasEnded(false);
+    setError(null);
   }, []);
 
   const seek = useCallback((time: number) => {
-    audioRef.current.currentTime = time;
-    setCurrentTime(time);
+    if (audioRef.current) {
+      audioRef.current.currentTime = time;
+      setCurrentTime(time);
+    }
   }, []);
 
   const clearEnded = useCallback(() => {
@@ -169,6 +177,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         duration,
         isLoading,
         hasEnded,
+        error,
         play,
         pause,
         resume,
@@ -178,6 +187,21 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }}
     >
       {children}
+      <audio
+        ref={audioRef}
+        src={audioSrc}
+        preload="auto"
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleLoadedMetadata}
+        onEnded={handleEnded}
+        onError={handleError}
+        onWaiting={handleWaiting}
+        onCanPlay={handleCanPlay}
+        onPlay={handlePlay}
+        onPause={handlePause}
+        onLoadStart={handleLoadStart}
+        style={{ display: 'none' }}
+      />
     </GlobalAudioContext.Provider>
   );
 }

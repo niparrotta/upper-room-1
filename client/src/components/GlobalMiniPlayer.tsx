@@ -1,5 +1,5 @@
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { Play, Pause, X, Loader2, Book, Sparkles } from "lucide-react";
+import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 
@@ -10,6 +10,7 @@ export function GlobalMiniPlayer() {
     currentTime,
     duration,
     isLoading,
+    error,
     pause,
     resume,
     stop,
@@ -43,7 +44,12 @@ export function GlobalMiniPlayer() {
           <p className="font-medium text-sm text-foreground truncate" data-testid="text-mini-player-title">
             {currentTrack.title}
           </p>
-          {currentTrack.subtitle && (
+          {error ? (
+            <p className="text-xs text-destructive flex items-center gap-1 truncate">
+              <AlertCircle className="w-3 h-3 flex-shrink-0" />
+              {error}
+            </p>
+          ) : currentTrack.subtitle && (
             <p className="text-xs text-muted-foreground truncate">
               {currentTrack.subtitle}
             </p>
