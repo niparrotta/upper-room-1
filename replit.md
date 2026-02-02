@@ -106,6 +106,13 @@ Authentication is handled through Replit's OpenID Connect provider:
 - MediaRecorder API for voice recording (WebM/Opus format)
 - SSE streaming for real-time audio responses
 
+### Global Audio Player
+- **Persistent Playback**: Audio continues playing when navigating between pages
+- **GlobalAudioContext**: React context at app root manages audio state (`client/src/contexts/GlobalAudioContext.tsx`)
+- **GlobalMiniPlayer**: Floating mini player bar shown when audio is playing (`client/src/components/GlobalMiniPlayer.tsx`)
+- **Scripture Audio**: Daily reading and Audio Bible use global player for persistent playback
+- **Controls**: Play/pause, stop, seek functionality with progress tracking
+
 ### Voice Cloning Feature (FREE)
 - **ElevenLabs Integration**: Uses ElevenLabs API for voice cloning (`ELEVENLABS_API_KEY` env var)
 - **User Voice Profiles**: Users can upload/record voice samples for cloning

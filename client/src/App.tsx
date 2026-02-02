@@ -16,6 +16,8 @@ import VoiceCloning from "@/pages/VoiceCloning";
 import Meditations from "@/pages/Meditations";
 import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
+import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
+import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2 } from "lucide-react";
 import i18n from "@/lib/i18n";
@@ -122,10 +124,13 @@ function Router() {
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <TooltipProvider>
-        <Toaster />
-        <Router />
-      </TooltipProvider>
+      <GlobalAudioProvider>
+        <TooltipProvider>
+          <Toaster />
+          <Router />
+          <GlobalMiniPlayer />
+        </TooltipProvider>
+      </GlobalAudioProvider>
     </QueryClientProvider>
   );
 }

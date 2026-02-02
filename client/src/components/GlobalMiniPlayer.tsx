@@ -1,0 +1,86 @@
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { Play, Pause, X, Loader2, Book, Sparkles } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
+
+export function GlobalMiniPlayer() {
+  const {
+    currentTrack,
+    isPlaying,
+    currentTime,
+    duration,
+    isLoading,
+    pause,
+    resume,
+    stop,
+  } = useGlobalAudio();
+
+  if (!currentTrack) return null;
+
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const Icon = currentTrack.type === 'scripture' ? Book : Sparkles;
+
+  return (
+    <div 
+      className="fixed bottom-16 md:bottom-0 left-0 right-0 md:left-64 bg-card border-t border-border shadow-lg z-50"
+      data-testid="global-mini-player"
+    >
+      <Progress value={progress} className="h-1 rounded-none" />
+      
+      <div className="flex items-center gap-3 p-3">
+        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <Icon className="w-5 h-5 text-primary" />
+        </div>
+        
+        <div className="flex-1 min-w-0">
+          <p className="font-medium text-sm text-foreground truncate" data-testid="text-mini-player-title">
+            {currentTrack.title}
+          </p>
+          {currentTrack.subtitle && (
+            <p className="text-xs text-muted-foreground truncate">
+              {currentTrack.subtitle}
+            </p>
+          )}
+        </div>
+
+        <div className="flex items-center gap-1">
+          <span className="text-xs text-muted-foreground hidden sm:block">
+            {formatTime(currentTime)} / {formatTime(duration)}
+          </span>
+          
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={isPlaying ? pause : resume}
+            disabled={isLoading}
+            data-testid="button-mini-player-play-pause"
+          >
+            {isLoading ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : isPlaying ? (
+              <Pause className="w-5 h-5" />
+            ) : (
+              <Play className="w-5 h-5" />
+            )}
+          </Button>
+          
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={stop}
+            data-testid="button-mini-player-stop"
+          >
+            <X className="w-4 h-4" />
+          </Button>
+        </div>
+      </div>
+    </div>
+  );
+}

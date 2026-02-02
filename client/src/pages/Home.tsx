@@ -2,6 +2,7 @@ import { useState, useEffect, useRef, useCallback } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, Volume2, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -102,11 +103,7 @@ function HomeAudioBiblePlayer({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+  const globalAudio = useGlobalAudio();
   
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -119,6 +116,16 @@ function HomeAudioBiblePlayer({
     retry: false,
   });
 
+  // Check if this chapter is currently playing in global audio
+  const isThisChapterPlaying = globalAudio.currentTrack?.type === 'scripture' && 
+    globalAudio.currentTrack?.bookName === bookName && 
+    globalAudio.currentTrack?.chapter === chapter;
+  
+  const isPlaying = isThisChapterPlaying && globalAudio.isPlaying;
+  const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
+  const duration = isThisChapterPlaying ? globalAudio.duration : 0;
+  const isLoadingAudio = isThisChapterPlaying && globalAudio.isLoading;
+
   // Notify parent when text is loaded
   useEffect(() => {
     if (chapterData?.textContent && onTextLoaded) {
@@ -126,15 +133,15 @@ function HomeAudioBiblePlayer({
     }
   }, [chapterData?.textContent, onTextLoaded]);
 
+  // Handle track ended - advance to next chapter
   useEffect(() => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
+    if (isThisChapterPlaying && globalAudio.hasEnded) {
+      globalAudio.clearEnded();
+      if (onEnded) {
+        onEnded();
+      }
     }
-  }, [bookName, chapter]);
+  }, [isThisChapterPlaying, globalAudio.hasEnded, globalAudio.clearEnded, onEnded]);
 
   const formatTimeDisplay = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -143,48 +150,28 @@ function HomeAudioBiblePlayer({
   };
 
   const togglePlay = async () => {
-    if (!audioRef.current || !chapterData?.audioUrl) return;
+    if (!chapterData?.audioUrl) return;
     
     if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
+      globalAudio.pause();
+    } else if (isThisChapterPlaying) {
+      globalAudio.resume();
     } else {
-      setIsLoadingAudio(true);
-      try {
-        await audioRef.current.play();
-        setIsPlaying(true);
-      } catch (err) {
-        console.error('Playback failed:', err);
-      }
-      setIsLoadingAudio(false);
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (audioRef.current) {
-      setDuration(audioRef.current.duration);
-    }
-  };
-
-  const handleEnded = () => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-    if (onEnded) {
-      onEnded();
+      globalAudio.play({
+        type: 'scripture',
+        audioUrl: chapterData.audioUrl,
+        title: title,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: bookName,
+        chapter: chapter,
+      });
     }
   };
 
   const handleSeek = (value: number[]) => {
-    if (audioRef.current && duration > 0) {
+    if (isThisChapterPlaying && duration > 0) {
       const newTime = (value[0] / 100) * duration;
-      audioRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
+      globalAudio.seek(newTime);
     }
   };
 
@@ -224,17 +211,6 @@ function HomeAudioBiblePlayer({
 
   return (
     <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-6">
-      <audio
-        ref={audioRef}
-        src={chapterData.audioUrl}
-        onTimeUpdate={handleTimeUpdate}
-        onLoadedMetadata={handleLoadedMetadata}
-        onEnded={handleEnded}
-        onPlay={() => setIsPlaying(true)}
-        onPause={() => setIsPlaying(false)}
-        preload="metadata"
-      />
-      
       <div className="text-center mb-6">
         <Volume2 className="w-12 h-12 text-primary mx-auto mb-3" />
         <h3 className="font-display font-bold text-lg text-foreground">{title}</h3>

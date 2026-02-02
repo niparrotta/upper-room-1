@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect } from "react";
 import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -8,6 +8,7 @@ import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { Slider } from "@/components/ui/slider";
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
@@ -89,11 +90,7 @@ function SingleChapterPlayer({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [isLoading, setIsLoading] = useState(false);
+  const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
 
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
@@ -107,6 +104,16 @@ function SingleChapterPlayer({
     retry: false,
   });
 
+  // Check if this chapter is currently playing in global audio
+  const isThisChapterPlaying = globalAudio.currentTrack?.type === 'scripture' && 
+    globalAudio.currentTrack?.bookName === bookName && 
+    globalAudio.currentTrack?.chapter === chapter;
+  
+  const isPlaying = isThisChapterPlaying && globalAudio.isPlaying;
+  const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
+  const duration = isThisChapterPlaying ? globalAudio.duration : 0;
+  const isLoading = isThisChapterPlaying && globalAudio.isLoading;
+
   useEffect(() => {
     if (chapterData?.textContent) {
       setCurrentTextContent(chapterData.textContent);
@@ -114,51 +121,32 @@ function SingleChapterPlayer({
   }, [chapterData?.textContent]);
 
   useEffect(() => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-    setDuration(0);
     setCurrentTextContent('');
-    if (audioRef.current) {
-      audioRef.current.pause();
-      audioRef.current.currentTime = 0;
-    }
   }, [bookName, chapter]);
 
   const togglePlay = async () => {
-    if (!audioRef.current || !chapterData?.audioUrl) return;
+    if (!chapterData?.audioUrl) return;
     
     if (isPlaying) {
-      audioRef.current.pause();
-      setIsPlaying(false);
+      globalAudio.pause();
+    } else if (isThisChapterPlaying) {
+      globalAudio.resume();
     } else {
-      setIsLoading(true);
-      try {
-        await audioRef.current.play();
-        setIsPlaying(true);
-      } catch (err) {
-        console.error('Playback failed:', err);
-      }
-      setIsLoading(false);
-    }
-  };
-
-  const handleTimeUpdate = () => {
-    if (audioRef.current) {
-      setCurrentTime(audioRef.current.currentTime);
-    }
-  };
-
-  const handleLoadedMetadata = () => {
-    if (audioRef.current) {
-      setDuration(audioRef.current.duration);
+      globalAudio.play({
+        type: 'scripture',
+        audioUrl: chapterData.audioUrl,
+        title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: bookName,
+        chapter: chapter,
+      });
     }
   };
 
   const handleSeek = (value: number[]) => {
-    if (audioRef.current && duration > 0) {
+    if (isThisChapterPlaying && duration > 0) {
       const newTime = (value[0] / 100) * duration;
-      audioRef.current.currentTime = newTime;
-      setCurrentTime(newTime);
+      globalAudio.seek(newTime);
     }
   };
 
@@ -207,16 +195,6 @@ function SingleChapterPlayer({
       ) : (
         <Card className="bg-card border-border overflow-hidden">
           <CardContent className="p-6">
-            <audio
-              ref={audioRef}
-              src={chapterData.audioUrl}
-              onTimeUpdate={handleTimeUpdate}
-              onLoadedMetadata={handleLoadedMetadata}
-              onPlay={() => setIsPlaying(true)}
-              onPause={() => setIsPlaying(false)}
-              preload="metadata"
-            />
-            
             <div className="flex items-center gap-4">
               <Button 
                 size="icon" 
