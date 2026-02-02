@@ -12,6 +12,7 @@ import path from "path";
 import fs from "fs";
 import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, fetchBibleVersions, getDefaultBibleIdForLanguage } from "./bible-api";
 import * as elevenlabs from "./elevenlabs";
+import * as iqBible from "./iq-bible-api";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -1745,6 +1746,41 @@ export function registerBibleApiRoutes(app: Express) {
       res.json(results);
     } catch (error: any) {
       console.error('Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Get audio narration for a Bible chapter (IQ Bible API)
+  app.get('/api/bible/audio/:bookName/:chapter', async (req, res) => {
+    try {
+      const { bookName, chapter } = req.params;
+      const chapterNum = parseInt(chapter, 10);
+      
+      if (isNaN(chapterNum)) {
+        return res.status(400).json({ error: 'Invalid chapter number' });
+      }
+
+      // Convert book name to IQ Bible book ID
+      const bookId = iqBible.getBookId(bookName);
+      if (!bookId) {
+        return res.status(400).json({ error: `Unknown book: ${bookName}` });
+      }
+
+      // Check if IQ Bible API is configured
+      if (!iqBible.isConfigured()) {
+        return res.status(503).json({ error: 'Audio Bible API not configured' });
+      }
+
+      // Get audio URL from IQ Bible
+      const audioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
+      
+      if (!audioUrl) {
+        return res.status(404).json({ error: 'Audio not available for this chapter' });
+      }
+
+      res.json({ audioUrl, bookId, chapter: chapterNum });
+    } catch (error: any) {
+      console.error('IQ Bible API error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });
