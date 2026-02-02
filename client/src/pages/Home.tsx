@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
-import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay } from "@/lib/readingPlan";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading } from "@/lib/readingPlan";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -262,26 +262,58 @@ function HomeAudioBiblePlayer({
   );
 }
 
-interface AutoPlayChapterPlayerProps {
-  chapters: ChapterVideo[];
+interface ChapterInfo {
+  bookName: string;
+  chapter: number;
+  title: string;
+}
+
+interface DailyReadingPlayerProps {
+  reading: DayReading;
   dayNumber: number;
   planTitle: string;
   onBack: () => void;
 }
 
-function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoPlayChapterPlayerProps) {
-  const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
-  const [isPlaying, setIsPlaying] = useState(true);
-  const [currentTextContent, setCurrentTextContent] = useState<string>('');
+function DailyReadingPlayer({ reading, dayNumber, planTitle, onBack }: DailyReadingPlayerProps) {
+  const { t } = useTranslation();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
-  const { t } = useTranslation();
+  const [currentTextContent, setCurrentTextContent] = useState<string>('');
   
+  // Guard for empty readings
+  if (!reading.readings || reading.readings.length === 0) {
+    return (
+      <div className="flex flex-col items-center justify-center h-full min-h-[50vh] text-center p-6">
+        <BookOpen className="w-16 h-16 text-muted-foreground mb-4" />
+        <h2 className="text-2xl font-display font-bold text-foreground mb-2">{t('home.noChaptersAvailable', 'No Chapters Available')}</h2>
+        <p className="text-muted-foreground">{t('home.noReadingToday', 'No reading available for today.')}</p>
+        <Button onClick={onBack} className="mt-4" data-testid="button-back-no-reading">
+          {t('home.goBack', 'Go Back')}
+        </Button>
+      </div>
+    );
+  }
+  
+  // Build list of individual chapters from the reading plan
+  const chapters: ChapterInfo[] = reading.readings.flatMap(r => {
+    const result: ChapterInfo[] = [];
+    for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
+      result.push({
+        bookName: r.book,
+        chapter: ch,
+        title: `${r.book} ${ch}`
+      });
+    }
+    return result;
+  });
+  
+  const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
   const currentChapter = chapters[currentChapterIndex];
 
   useEffect(() => {
     startTimeRef.current = Date.now();
-    setCurrentTextContent(''); // Clear text when chapter changes
+    setCurrentTextContent('');
     
     return () => {
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
@@ -307,18 +339,8 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
     }
   }, [currentChapterIndex]);
 
-  if (!currentChapter) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full min-h-[50vh] text-center p-6">
-        <BookOpen className="w-16 h-16 text-muted-foreground mb-4" />
-        <h2 className="text-2xl font-display font-bold text-foreground mb-2">{t('home.noChaptersAvailable')}</h2>
-        <p className="text-muted-foreground">{t('home.noChaptersUploaded')}</p>
-        <Button onClick={onBack} className="mt-4" data-testid="button-back-no-chapters">
-          {t('home.goBack')}
-        </Button>
-      </div>
-    );
-  }
+  const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
+  const readingRef = formatReadingReference(reading, translateBook);
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -328,50 +350,40 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         data-testid="button-back-to-home"
       >
         <ArrowLeft className="w-4 h-4" />
-        {t('home.backToOptions')}
+        {t('home.backToOptions', 'Back')}
       </button>
 
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
           <span className="text-sm tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
-          <Badge variant="secondary" className="ml-2">{t('home.day', { day: dayNumber })}</Badge>
+          <Badge variant="secondary" className="ml-2">{t('home.dayNumber', { day: dayNumber })}</Badge>
         </div>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
-          {planTitle}
+          {readingRef}
         </h1>
-        <p className="text-lg text-muted-foreground">{t('home.todays5Chapters')}</p>
+        <p className="text-lg text-muted-foreground">{t('home.todays5Chapters', "Today's 5 Chapters")}</p>
       </header>
 
       {/* Audio Bible Player - IQ Bible API */}
       <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
-          {(() => {
-            // Parse chapter title to get book name and chapter number
-            // Title format is usually "BookName ChapterNum-ChapterNum" or "BookName ChapterNum"
-            // Use bookName from chapter data if available, otherwise parse from title
-            const titleMatch = currentChapter.title.match(/^(.+?)\s+(\d+)/);
-            const bookName = currentChapter.bookName || (titleMatch ? titleMatch[1] : 'Genesis');
-            // Extract first chapter number from range (e.g., "1-5" -> 1)
-            const chapterNum = titleMatch ? parseInt(titleMatch[2]) : 1;
-            
-            return (
-              <HomeAudioBiblePlayer
-                bookName={bookName}
-                chapter={chapterNum}
-                title={currentChapter.title}
-                onEnded={goToNext}
-                onTextLoaded={setCurrentTextContent}
-              />
-            );
-          })()}
+          <HomeAudioBiblePlayer
+            bookName={currentChapter.bookName}
+            chapter={currentChapter.chapter}
+            title={currentChapter.title}
+            onEnded={goToNext}
+            onTextLoaded={setCurrentTextContent}
+          />
         </CardContent>
       </Card>
 
       {/* Current Chapter Info */}
       <div className="text-center py-4">
-        <p className="text-sm text-muted-foreground mb-1">{t('home.nowPlaying')}</p>
-        <h2 className="text-2xl font-display font-bold text-primary">{currentChapter.title}</h2>
+        <p className="text-sm text-muted-foreground mb-1">{t('home.nowPlaying', 'Now Playing')}</p>
+        <h2 className="text-2xl font-display font-bold text-primary">
+          {translateBook(currentChapter.bookName)} {currentChapter.chapter}
+        </h2>
         <p className="text-sm text-muted-foreground mt-2">
           {t('home.chapterOf', { current: currentChapterIndex + 1, total: chapters.length })}
         </p>
@@ -384,10 +396,18 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
           className="h-2"
         />
         <div className="flex justify-between text-xs text-muted-foreground mt-1">
-          <span>{t('home.progress')}</span>
-          <span>{t('home.chaptersProgress', { current: currentChapterIndex + 1, total: chapters.length })}</span>
+          <span>{t('home.progress', 'Progress')}</span>
+          <span>{currentChapterIndex + 1} / {chapters.length}</span>
         </div>
       </div>
+
+      {/* Read Along Text */}
+      {currentTextContent && (
+        <ReadAlongText 
+          textContent={currentTextContent} 
+          title={`${translateBook(currentChapter.bookName)} ${currentChapter.chapter}`} 
+        />
+      )}
 
       {/* Playback Controls */}
       <div className="flex items-center justify-center gap-4">
@@ -401,13 +421,6 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
           <SkipBack className="w-5 h-5" />
         </Button>
         <Button
-          size="icon"
-          onClick={() => setIsPlaying(!isPlaying)}
-          data-testid="button-play-pause"
-        >
-          {isPlaying ? <Pause className="w-5 h-5" /> : <Play className="w-5 h-5" />}
-        </Button>
-        <Button
           variant="outline"
           size="icon"
           disabled={currentChapterIndex === chapters.length - 1}
@@ -418,26 +431,21 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         </Button>
       </div>
 
-      {/* Read-Along Text - KJV from IQ Bible API */}
-      {currentTextContent && (
-        <ReadAlongText textContent={currentTextContent} title={currentChapter.title} />
-      )}
-
       {/* Chapter List */}
       <div className="space-y-2">
-        <h3 className="font-display font-bold text-foreground text-center">{t('home.allChapters')}</h3>
+        <h3 className="font-display font-bold text-foreground text-center">{t('home.allChapters', 'All Chapters')}</h3>
         <div className="flex flex-wrap justify-center gap-2">
           {chapters.map((chapter, i) => (
             <Button
-              key={chapter.id}
+              key={`${chapter.bookName}-${chapter.chapter}`}
               variant={i === currentChapterIndex ? "default" : "outline"}
               size="sm"
               onClick={() => setCurrentChapterIndex(i)}
               className="min-w-[100px]"
               data-testid={`button-chapter-${i}`}
             >
-              {i < currentChapterIndex && <span className="mr-1">✓</span>}
-              {chapter.title}
+              {i < currentChapterIndex && <span className="mr-1 text-green-500">✓</span>}
+              {translateBook(chapter.bookName)} {chapter.chapter}
             </Button>
           ))}
         </div>
@@ -445,7 +453,7 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
 
       {/* Community Message */}
       <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center mt-8">
-        <h3 className="text-xl font-display font-bold text-primary mb-2">{t('home.communityJourney')}</h3>
+        <h3 className="text-xl font-display font-bold text-primary mb-2">{t('home.communityJourney', 'We are on this journey together')}</h3>
         <p className="text-muted-foreground italic">
           "{t('home.communityJourneyMsg', { day: dayNumber })}"
         </p>
@@ -558,10 +566,10 @@ export default function Home() {
     );
   }
 
-  if (showPlayer && hasUploadedChapters) {
+  if (showPlayer && staticReading) {
     return (
-      <AutoPlayChapterPlayer 
-        chapters={chapters}
+      <DailyReadingPlayer 
+        reading={staticReading}
         dayNumber={dayNumber}
         planTitle={planTitle}
         onBack={() => setShowPlayer(false)}
@@ -608,14 +616,8 @@ export default function Home() {
         {/* Today's Reading with Everyone */}
         <button
           onClick={() => {
-            if (hasUploadedChapters) {
+            if (staticReading) {
               setShowPlayer(true);
-            } else if (staticReading) {
-              const firstReading = staticReading.readings[0];
-              const bookName = encodeURIComponent(firstReading.book);
-              const start = firstReading.startChapter;
-              const end = firstReading.endChapter;
-              navigate(`/library?book=${bookName}&start=${start}&end=${end}`);
             } else {
               navigate("/library");
             }

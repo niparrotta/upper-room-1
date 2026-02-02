@@ -177,32 +177,31 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
 - **Admin Interface**: Reading Plan tab to manage plans and chapter videos
 
-### Bible Curriculum (Shared Chapter Groupings)
+### Bible Curriculum (Book Data)
 - **Source File**: `client/src/lib/bibleCurriculum.ts`
-- **Purpose**: Extracts chapter groupings from the reading plan to ensure Audio Bible library matches the curriculum
-- **Synced Data**: Audio Bible library uses the same chapter divisions as the reading plan
-- **Example**: Ecclesiastes shows 1-6 and 7-12 (matching reading plan), not auto-calculated 1-5, 6-10, 11-12
-- **Usage**: Library.tsx imports BIBLE_CURRICULUM to display consistent chapter groupings
+- **Purpose**: Provides Bible book metadata (names, total chapters) for the Audio Bible library
+- **Data**: Organized by Old Testament and New Testament
+- **Usage**: Library.tsx imports BIBLE_CURRICULUM to display books with their total chapter counts
 
 ### Three Reading Modes (Navigation Order)
 The app provides three distinct ways to access scripture (accessible via navigation):
-1. **Today's Reading** - Community reading plan with auto-play video chapters and read-along text (`/`)
-2. **Audio Bible** - Browse all Bible books with audio/video content at `/library`
+1. **Today's Reading** - Community reading plan with auto-play for 5 chapters (`/`) using `DailyReadingPlayer` component
+2. **Audio Bible** - Browse all Bible books with individual chapters at `/library` using `SingleChapterPlayer` component
 3. **Digital Bible** - Text-only scripture reading at `/reading-library` with static book/chapter data
 4. **Meditations** - Pre-written meditation scripts from admin panel at `/meditations`
+
+**Key Difference**: Today's Reading groups 5 chapters for sequential auto-play, while Audio Bible shows individual chapters like a real Bible.
 
 Note: Bible API integration (api.scripture.api.bible) is prepared in `server/bible-api.ts` but currently disabled pending a valid API key. The Digital Bible page uses static chapter counts and fetches chapter text content from local `scriptureChapters` table.
 
 ### IQ Bible Audio Integration
 - **API Service**: `server/iq-bible-api.ts` wraps IQ Bible (RapidAPI) for professional audio narration
-- **Endpoint**: GET `/api/bible/audio/:bookName/:chapter` returns audio URL for a chapter
+- **Endpoint**: GET `/api/bible/chapter/:bookName/:chapter` returns audio URL and scripture text for a chapter
 - **Book ID Mapping**: Converts book names (e.g., "Genesis", "Matthew") to IQ Bible numeric IDs (01-66)
-- **Audio Player**: `AudioBiblePlayer` component in Library.tsx provides playback with:
-  - Play/pause controls
-  - Progress slider
-  - Chapter navigation
-  - Time display
-- **Fallback**: When no YouTube video is available for a chapter group, audio player is shown instead
+- **Audio Players**:
+  - `SingleChapterPlayer` in Library.tsx for individual chapters with play/pause, progress, seek
+  - `HomeAudioBiblePlayer` in Home.tsx for Today's Reading with auto-advance
+- **Primary Audio Source**: IQ Bible is the exclusive audio source (no YouTube videos)
 - **Version**: KJV (King James Version) is the default audio narration
 - **Environment**: Requires `RAPIDAPI_KEY` environment variable
 
