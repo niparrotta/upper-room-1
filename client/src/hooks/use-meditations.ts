@@ -53,3 +53,40 @@ export function useCreateMeditation() {
     },
   });
 }
+
+// Generate a meditation using the user's cloned voice
+export function useGenerateVoiceMeditation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async (scriptId: number) => {
+      const res = await fetch('/api/voice-meditations/generate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ scriptId }),
+        credentials: 'include',
+      });
+      
+      if (!res.ok) {
+        const error = await res.json();
+        throw new Error(error.message || 'Failed to generate voice meditation');
+      }
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/voice-meditations'] });
+    },
+  });
+}
+
+// Get user's voice meditations
+export function useVoiceMeditations() {
+  return useQuery({
+    queryKey: ['/api/voice-meditations'],
+    queryFn: async () => {
+      const res = await fetch('/api/voice-meditations', { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch voice meditations');
+      return res.json();
+    },
+  });
+}

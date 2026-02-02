@@ -1,8 +1,10 @@
-import { useMeditationScripts } from "@/hooks/use-meditations";
+import { useMeditationScripts, useGenerateVoiceMeditation, useVoiceMeditations } from "@/hooks/use-meditations";
 import { useLogProgress } from "@/hooks/use-progress";
-import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic } from "lucide-react";
+import { useVoiceProfile, useUploadVoiceSample, useDeleteVoiceProfile } from "@/hooks/use-voice-profile";
+import { useCurrentUser } from "@/hooks/use-user";
+import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic, Upload, Trash2, MicVocal } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { useToast } from "@/hooks/use-toast";
 import { useOffline } from "@/hooks/use-offline";
@@ -20,7 +22,14 @@ interface SelectedMeditation {
 
 export default function Meditations() {
   const { data: meditations, isLoading } = useMeditationScripts();
+  const { data: voiceProfile, isLoading: voiceLoading } = useVoiceProfile();
+  const { data: voiceMeditations } = useVoiceMeditations();
+  const { data: user } = useCurrentUser();
+  const uploadVoice = useUploadVoiceSample();
+  const deleteVoice = useDeleteVoiceProfile();
+  const generateVoiceMeditation = useGenerateVoiceMeditation();
   const logProgress = useLogProgress();
+  const [generatingScriptId, setGeneratingScriptId] = useState<number | null>(null);
   const { toast } = useToast();
   const { isMediaCached } = useOffline();
   const { t } = useTranslation();
@@ -29,6 +38,115 @@ export default function Meditations() {
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaylist, setIsPlaylist] = useState(false);
   const [isLoopingPlaylist, setIsLoopingPlaylist] = useState(true); // Default to loop all
+  const [isRecording, setIsRecording] = useState(false);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
+  const audioChunksRef = useRef<Blob[]>([]);
+  
+  const handleFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    try {
+      await uploadVoice.mutateAsync(file);
+      toast({ title: t('meditations.voiceUploadSuccess', 'Voice sample uploaded successfully!') });
+    } catch (error: any) {
+      toast({ title: t('meditations.voiceUploadError', 'Failed to upload voice'), variant: "destructive" });
+    }
+  };
+  
+  const startRecording = async () => {
+    // Guard against multiple recordings or if already processing
+    if (isRecording || uploadVoice.isPending || voiceProfile?.status === 'processing') {
+      return;
+    }
+    
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const mediaRecorder = new MediaRecorder(stream);
+      mediaRecorderRef.current = mediaRecorder;
+      audioChunksRef.current = [];
+      
+      mediaRecorder.ondataavailable = (event) => {
+        if (event.data.size > 0) {
+          audioChunksRef.current.push(event.data);
+        }
+      };
+      
+      mediaRecorder.onstop = async () => {
+        // Always stop stream tracks first
+        stream.getTracks().forEach(track => track.stop());
+        setIsRecording(false);
+        
+        const audioBlob = new Blob(audioChunksRef.current, { type: 'audio/webm' });
+        const file = new File([audioBlob], 'voice-sample.webm', { type: 'audio/webm' });
+        
+        try {
+          await uploadVoice.mutateAsync(file);
+          toast({ title: t('meditations.voiceUploadSuccess', 'Voice recorded and uploaded!') });
+        } catch (error: any) {
+          toast({ title: t('meditations.voiceUploadError', 'Failed to upload voice'), variant: "destructive" });
+        }
+      };
+      
+      mediaRecorder.onerror = () => {
+        stream.getTracks().forEach(track => track.stop());
+        setIsRecording(false);
+        mediaRecorderRef.current = null;
+        toast({ title: t('meditations.recordingError', 'Recording error occurred'), variant: "destructive" });
+      };
+      
+      mediaRecorder.start();
+      setIsRecording(true);
+      toast({ title: t('meditations.recordingStarted', 'Recording... Speak for 10-30 seconds') });
+    } catch (error) {
+      toast({ title: t('meditations.microphoneError', 'Could not access microphone'), variant: "destructive" });
+    }
+  };
+  
+  const stopRecording = () => {
+    if (mediaRecorderRef.current) {
+      try {
+        if (mediaRecorderRef.current.state !== 'inactive') {
+          mediaRecorderRef.current.stop();
+        }
+      } catch (e) {
+        // MediaRecorder might already be stopped
+      }
+      mediaRecorderRef.current = null;
+    }
+    setIsRecording(false);
+  };
+  
+  const handleDeleteVoice = async () => {
+    try {
+      await deleteVoice.mutateAsync();
+      toast({ title: t('meditations.voiceDeleted', 'Voice profile deleted') });
+    } catch (error) {
+      toast({ title: t('meditations.voiceDeleteError', 'Failed to delete voice profile'), variant: "destructive" });
+    }
+  };
+  
+  const handleGenerateWithVoice = async (scriptId: number) => {
+    setGeneratingScriptId(scriptId);
+    try {
+      await generateVoiceMeditation.mutateAsync(scriptId);
+      toast({ title: t('meditations.voiceGenerated', 'Meditation generated with your voice!') });
+    } catch (error: any) {
+      toast({ 
+        title: t('meditations.voiceGenerateError', 'Failed to generate meditation'), 
+        description: error?.message,
+        variant: "destructive" 
+      });
+    } finally {
+      setGeneratingScriptId(null);
+    }
+  };
+  
+  // Check if user has a voice meditation for a given script
+  const getUserVoiceMeditation = (scriptId: number) => {
+    return voiceMeditations?.find((vm: any) => vm.scriptId === scriptId && vm.status === 'ready');
+  };
 
   const handlePlay = (meditation: { id: number; title: string; script: string; audioUrl?: string | null }, index?: number) => {
     setCurrentIndex(index ?? 0);
@@ -45,11 +163,13 @@ export default function Meditations() {
       setIsPlaylist(true);
       setCurrentIndex(0);
       const first = meditations[0];
+      // Check for personalized audio first
+      const userVoiceMeditation = getUserVoiceMeditation(first.id);
       setSelectedMeditation({
         id: first.id,
         title: first.title,
         script: first.script,
-        audioUrl: first.audioUrl || undefined
+        audioUrl: userVoiceMeditation?.audioUrl || first.audioUrl || undefined
       });
     }
   };
@@ -69,12 +189,13 @@ export default function Meditations() {
     }
     
     const next = meditations[nextIndex];
+    const userVoiceMeditation = getUserVoiceMeditation(next.id);
     setCurrentIndex(nextIndex);
     setSelectedMeditation({
       id: next.id,
       title: next.title,
       script: next.script,
-      audioUrl: next.audioUrl || undefined
+      audioUrl: userVoiceMeditation?.audioUrl || next.audioUrl || undefined
     });
   };
   
@@ -82,12 +203,13 @@ export default function Meditations() {
     if (meditations && currentIndex > 0) {
       const prevIndex = currentIndex - 1;
       const prev = meditations[prevIndex];
+      const userVoiceMeditation = getUserVoiceMeditation(prev.id);
       setCurrentIndex(prevIndex);
       setSelectedMeditation({
         id: prev.id,
         title: prev.title,
         script: prev.script,
-        audioUrl: prev.audioUrl || undefined
+        audioUrl: userVoiceMeditation?.audioUrl || prev.audioUrl || undefined
       });
     }
   };
@@ -129,6 +251,100 @@ export default function Meditations() {
         )}
       </div>
 
+      {/* Voice Profile Section */}
+      {user && (
+        <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
+          <CardContent className="p-6">
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+              <div className="flex items-center gap-4">
+                <div className="w-14 h-14 bg-primary/20 rounded-full flex items-center justify-center shrink-0">
+                  <MicVocal className="w-7 h-7 text-primary" />
+                </div>
+                <div>
+                  <h3 className="text-lg font-display font-bold text-foreground">
+                    {t('meditations.yourVoice', 'Your Voice Profile')}
+                  </h3>
+                  <p className="text-sm text-muted-foreground">
+                    {voiceProfile?.status === 'ready' 
+                      ? t('meditations.voiceReady', 'Your voice is ready! Meditations will use your personal voice.')
+                      : voiceProfile?.status === 'processing'
+                      ? t('meditations.voiceProcessing', 'Processing your voice sample...')
+                      : t('meditations.voicePrompt', 'Upload or record your voice for personalized meditations')}
+                  </p>
+                </div>
+              </div>
+              
+              <div className="flex items-center gap-2 flex-wrap">
+                {voiceProfile?.status === 'ready' ? (
+                  <>
+                    <div className="flex items-center gap-2 text-green-600 bg-green-50 dark:bg-green-950/30 px-3 py-1.5 rounded-full">
+                      <CheckCircle className="w-4 h-4" />
+                      <span className="text-sm font-medium">{t('meditations.voiceActive', 'Voice Active')}</span>
+                    </div>
+                    <Button 
+                      variant="ghost" 
+                      size="sm"
+                      onClick={handleDeleteVoice}
+                      disabled={deleteVoice.isPending}
+                      className="text-muted-foreground"
+                      data-testid="button-delete-voice"
+                    >
+                      {deleteVoice.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <Trash2 className="w-4 h-4" />
+                      )}
+                    </Button>
+                  </>
+                ) : voiceProfile?.status === 'processing' || uploadVoice.isPending ? (
+                  <div className="flex items-center gap-2 text-primary">
+                    <Loader2 className="w-5 h-5 animate-spin" />
+                    <span className="text-sm">{t('meditations.processing', 'Processing...')}</span>
+                  </div>
+                ) : (
+                  <>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="audio/*"
+                      onChange={handleFileUpload}
+                      className="hidden"
+                      data-testid="input-voice-file"
+                    />
+                    <Button 
+                      variant="outline"
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploadVoice.isPending}
+                      data-testid="button-upload-voice"
+                    >
+                      <Upload className="w-4 h-4 mr-2" />
+                      {t('meditations.uploadVoice', 'Upload Audio')}
+                    </Button>
+                    <Button 
+                      variant={isRecording ? "destructive" : "default"}
+                      onClick={isRecording ? stopRecording : startRecording}
+                      disabled={uploadVoice.isPending}
+                      data-testid="button-record-voice"
+                    >
+                      <Mic className={`w-4 h-4 mr-2 ${isRecording ? 'animate-pulse' : ''}`} />
+                      {isRecording 
+                        ? t('meditations.stopRecording', 'Stop Recording')
+                        : t('meditations.recordVoice', 'Record Voice')}
+                    </Button>
+                  </>
+                )}
+              </div>
+            </div>
+            
+            {!voiceProfile && !uploadVoice.isPending && (
+              <p className="text-xs text-muted-foreground mt-4 border-t border-primary/10 pt-4">
+                {t('meditations.voiceTip', 'Tip: Record 10-30 seconds of yourself speaking naturally for best results. Read aloud any text or describe your day.')}
+              </p>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
       {isLoading ? (
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
           {[1, 2, 3].map((i) => (
@@ -163,18 +379,53 @@ export default function Meditations() {
                 {meditation.description || meditation.script.slice(0, 120)}...
               </p>
 
-              <div className="flex gap-2">
+              <div className="flex gap-2 flex-wrap">
                 <Button 
                   variant="outline"
                   className="flex-1 border-primary/20 text-primary hover:bg-primary/5 group/btn"
-                  onClick={() => handlePlay(meditation, index)}
+                  onClick={() => {
+                    // If user has a personalized voice meditation, play that instead
+                    const userVoiceMeditation = getUserVoiceMeditation(meditation.id);
+                    if (userVoiceMeditation?.audioUrl) {
+                      handlePlay({ ...meditation, audioUrl: userVoiceMeditation.audioUrl }, index);
+                    } else {
+                      handlePlay(meditation, index);
+                    }
+                  }}
                   data-testid={`button-play-meditation-${meditation.id}`}
                 >
                   <Play className="w-4 h-4 mr-2 fill-current" />
                   Play
                 </Button>
+                
+                {/* Show generate with voice button if user has a ready voice profile */}
+                {voiceProfile?.status === 'ready' && !getUserVoiceMeditation(meditation.id) && (
+                  <Button 
+                    variant="ghost"
+                    size="icon"
+                    className="text-primary"
+                    onClick={() => handleGenerateWithVoice(meditation.id)}
+                    disabled={generatingScriptId === meditation.id}
+                    title={t('meditations.generateWithVoice', 'Generate with my voice')}
+                    data-testid={`button-generate-voice-${meditation.id}`}
+                  >
+                    {generatingScriptId === meditation.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <MicVocal className="w-4 h-4" />
+                    )}
+                  </Button>
+                )}
+                
+                {/* Show checkmark if personalized audio exists */}
+                {getUserVoiceMeditation(meditation.id) && (
+                  <div className="flex items-center justify-center w-10 text-primary" title={t('meditations.personalizedAudio', 'Personalized audio ready')}>
+                    <MicVocal className="w-4 h-4" />
+                  </div>
+                )}
+                
                 {meditation.audioUrl && isMediaCached(meditation.audioUrl) && (
-                  <div className="flex items-center justify-center w-10 text-green-500">
+                  <div className="flex items-center justify-center w-10 text-green-500" title={t('meditations.cachedOffline', 'Cached for offline')}>
                     <CheckCircle className="w-4 h-4" />
                   </div>
                 )}

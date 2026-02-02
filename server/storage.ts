@@ -473,8 +473,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getAllChapterVideos(): Promise<ChapterVideo[]> {
-    return await db.select().from(chapterVideos)
+    const videos = await db.select().from(chapterVideos)
       .orderBy(asc(chapterVideos.bookName), asc(chapterVideos.chapterNumber));
+    return videos;
   }
 
   async getChapterVideosForPlan(planId: number): Promise<ChapterVideo[]> {

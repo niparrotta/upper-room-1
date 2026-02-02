@@ -549,8 +549,14 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   });
 
   app.get(api.publicVideos.list.path, async (req, res) => {
-    const videos = await storage.getPublishedVideos();
-    res.json(videos);
+    try {
+      // Get chapter videos for the Audio Bible library
+      const chapterVideos = await storage.getAllChapterVideos();
+      res.json(chapterVideos);
+    } catch (err: any) {
+      console.error('[library/videos] Error:', err);
+      res.status(500).json({ message: "Failed to get library videos" });
+    }
   });
 
   // User Inbox Routes

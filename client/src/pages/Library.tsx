@@ -1,11 +1,31 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Search } from "lucide-react";
+import { ArrowLeft, Book, Play, Search, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
+import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum, ChapterGroup } from "@/lib/bibleCurriculum";
+import type { ChapterVideo } from "@shared/schema";
+
+function useLibraryVideos() {
+  return useQuery<ChapterVideo[]>({
+    queryKey: ["/api/library/videos"],
+  });
+}
+
+function extractYouTubeId(url: string): string | null {
+  const patterns = [
+    /(?:youtube\.com\/watch\?v=|youtu\.be\/|youtube\.com\/embed\/)([^&\n?#]+)/,
+    /youtube\.com\/watch\?.*v=([^&\n?#]+)/,
+  ];
+  for (const pattern of patterns) {
+    const match = url.match(pattern);
+    if (match) return match[1];
+  }
+  return null;
+}
 
 function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
   return (
@@ -27,18 +47,31 @@ function ChapterGroupPlayer({
   book, 
   startChapter, 
   endChapter, 
+  videos,
   onBack 
 }: { 
   book: string; 
   startChapter: number; 
   endChapter: number; 
+  videos: ChapterVideo[];
   onBack: () => void;
 }) {
   const { t } = useTranslation();
   const [currentChapter, setCurrentChapter] = useState(startChapter);
   const chapters = Array.from({ length: endChapter - startChapter + 1 }, (_, i) => startChapter + i);
-  const sampleVideoId = "dQw4w9WgXcQ";
   const translatedBook = t(`bibleBooks.${book}`, book);
+  
+  // Find video for this book and chapter range
+  // Look for a video where chapterNumber matches startChapter (indicating video covers this range)
+  // Or where the video title/book matches and chapter falls within the range
+  const matchingVideo = videos.find(v => {
+    if (v.bookName !== book) return false;
+    // Check if the video's chapter number matches the start of this group
+    // This assumes videos are uploaded with chapterNumber = first chapter of the group they cover
+    return v.chapterNumber === startChapter;
+  });
+  
+  const videoId = matchingVideo?.videoUrl ? extractYouTubeId(matchingVideo.videoUrl) : null;
 
   const goToNext = () => {
     if (currentChapter < endChapter) {
@@ -107,15 +140,26 @@ function ChapterGroupPlayer({
 
       <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
-          <YouTubeEmbed videoId={sampleVideoId} title={`${book} ${currentChapter}`} />
+          {videoId ? (
+            <YouTubeEmbed videoId={videoId} title={matchingVideo?.title || `${book} ${currentChapter}`} />
+          ) : (
+            <div className="aspect-video w-full bg-muted/30 flex items-center justify-center">
+              <div className="text-center p-6">
+                <Play className="w-12 h-12 text-muted-foreground mx-auto mb-4 opacity-50" />
+                <p className="text-muted-foreground">{t('bible.noVideoAvailable', 'No video available for these chapters')}</p>
+              </div>
+            </div>
+          )}
         </CardContent>
       </Card>
 
-      <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
-        <p className="text-muted-foreground text-sm">
-          {t('bible.addYouTubeLinks')}
-        </p>
-      </div>
+      {!videoId && (
+        <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center">
+          <p className="text-muted-foreground text-sm">
+            {t('bible.addYouTubeLinks')}
+          </p>
+        </div>
+      )}
     </div>
   );
 }
@@ -176,6 +220,7 @@ export default function Library() {
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedGroup, setSelectedGroup] = useState<{ start: number; end: number } | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
+  const { data: libraryVideos = [] } = useLibraryVideos();
 
   useEffect(() => {
     if (searchString) {
@@ -212,6 +257,7 @@ export default function Library() {
         book={selectedBook.name} 
         startChapter={selectedGroup.start}
         endChapter={selectedGroup.end}
+        videos={libraryVideos}
         onBack={() => setSelectedGroup(null)} 
       />
     );
