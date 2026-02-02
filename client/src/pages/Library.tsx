@@ -60,6 +60,7 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
 
 interface ChapterData {
   audioUrl: string | null;
+  audioComingSoon?: boolean;
   textContent: string;
   verses: { v: string; t: string }[];
   bookId: string;
@@ -193,7 +194,14 @@ function SingleChapterPlayer({
         <Card className="bg-card border-border">
           <CardContent className="p-8 flex flex-col items-center justify-center">
             <BookOpen className="w-12 h-12 text-muted-foreground mb-4" />
-            <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+            {chapterData?.audioComingSoon ? (
+              <>
+                <p className="text-foreground font-medium">{t('bible.audioComingSoon', 'Audio Coming Soon')}</p>
+                <p className="text-sm text-muted-foreground mt-1">{t('bible.readTextBelow', 'Read the scripture text below')}</p>
+              </>
+            ) : (
+              <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+            )}
           </CardContent>
         </Card>
       ) : (

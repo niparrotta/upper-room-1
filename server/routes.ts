@@ -14,6 +14,7 @@ import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, f
 import * as elevenlabs from "./elevenlabs";
 import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
+import * as bollsBible from "./bolls-bible-api";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -1721,7 +1722,8 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get chapter content - now uses YouVersion API for all 3 languages
+  // Get chapter content for Digital Bible reading
+  // Uses IQ Bible for English/Spanish, Bolls.life for Italian
   app.get('/api/bible/chapters/:chapterId', async (req, res) => {
     try {
       const { chapterId } = req.params;
@@ -1736,7 +1738,7 @@ export function registerBibleApiRoutes(app: Express) {
       const bookCode = parts[0];
       const chapterNum = parseInt(parts[1]);
       
-      // Map book codes to full names for YouVersion API
+      // Map book codes to full names
       const bookNameMap: { [key: string]: string } = {
         'GEN': 'Genesis', 'EXO': 'Exodus', 'LEV': 'Leviticus', 'NUM': 'Numbers',
         'DEU': 'Deuteronomy', 'JOS': 'Joshua', 'JDG': 'Judges', 'RUT': 'Ruth',
@@ -1762,24 +1764,48 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(400).json({ error: `Unknown book code: ${bookCode}` });
       }
       
-      // Get text from YouVersion API
-      const result = await youversion.getChapterText(bookName, chapterNum, language);
+      // Italian uses Bolls.life API (Nuova Riveduta 2006)
+      if (language === 'it') {
+        const result = await bollsBible.getChapterText(bookName, chapterNum);
+        if (!result) {
+          return res.status(404).json({ error: 'Chapter not found' });
+        }
+        
+        const versionInfo = bollsBible.getVersionInfo();
+        return res.json({
+          id: chapterId,
+          content: result.text,
+          reference: `${bookName} ${chapterNum}`,
+          copyright: versionInfo.copyright
+        });
+      }
       
-      if (!result) {
+      // English & Spanish use IQ Bible API (unified text+audio source)
+      const bookId = iqBible.getBookId(bookName);
+      if (!bookId) {
+        return res.status(400).json({ error: `Unknown book: ${bookName}` });
+      }
+      
+      const versionId = iqBible.getVersionIdForLanguage(language);
+      console.log(`[DigitalBible] Using IQ Bible ${versionId} for language ${language}`);
+      
+      const verses = await iqBible.getChapter(bookId, chapterNum, versionId);
+      
+      if (!verses || verses.length === 0) {
         return res.status(404).json({ error: 'Chapter not found' });
       }
       
-      // Get version info for display
-      const versionInfo = youversion.getVersionForLanguage(language);
+      const content = verses.map(v => `${v.v}. ${v.t}`).join('\n');
+      const versionName = versionId === 'rv1909' ? 'Reina-Valera 1909' : 'King James Version';
       
       res.json({
         id: chapterId,
-        content: result.text,
+        content,
         reference: `${bookName} ${chapterNum}`,
-        copyright: `${versionInfo.name} - Public Domain`
+        copyright: `${versionName} - Public Domain`
       });
     } catch (error: any) {
-      console.error('YouVersion API error:', error.message);
+      console.error('Bible API error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });
@@ -1835,7 +1861,8 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get audio AND text for a Bible chapter (IQ Bible API) - multi-language support
+  // Get audio AND text for a Bible chapter (Audio Bible)
+  // Uses IQ Bible for English/Spanish (audio+text), Bolls.life for Italian (text only, audio coming soon)
   app.get('/api/bible/chapter/:bookName/:chapter', async (req, res) => {
     try {
       const { bookName, chapter } = req.params;
@@ -1846,30 +1873,53 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(400).json({ error: 'Invalid chapter number' });
       }
 
-      // Convert book name to IQ Bible book ID
+      // Italian uses Bolls.life API (text only - no audio available yet)
+      if (language === 'it') {
+        const result = await bollsBible.getChapterText(bookName, chapterNum);
+        
+        if (!result) {
+          return res.status(404).json({ error: 'Chapter not found' });
+        }
+        
+        const versionInfo = bollsBible.getVersionInfo();
+        return res.json({
+          audioUrl: null,
+          audioComingSoon: true,
+          textContent: result.text,
+          verses: result.verses.map(v => ({
+            id: `it-${chapterNum}-${v.verse}`,
+            b: String(bollsBible.getBookNumber(bookName)),
+            c: String(chapterNum),
+            v: String(v.verse),
+            t: v.text
+          })),
+          bookId: String(bollsBible.getBookNumber(bookName)),
+          bookName,
+          chapter: chapterNum,
+          language: 'it',
+          versionId: 'NR06',
+          copyright: versionInfo.copyright
+        });
+      }
+
+      // English & Spanish use IQ Bible API
       const bookId = iqBible.getBookId(bookName);
       if (!bookId) {
         return res.status(400).json({ error: `Unknown book: ${bookName}` });
       }
 
-      // Check if IQ Bible API is configured
       if (!iqBible.isConfigured()) {
         return res.status(503).json({ error: 'Bible API not configured' });
       }
 
-      // Map language to IQ Bible version ID
-      // IQ Bible supports: kjv (English), rv1909 (Spanish Reina-Valera)
-      // Italian not supported - falls back to English
       const versionId = iqBible.getVersionIdForLanguage(language);
-      console.log(`[IQBible] Using version ${versionId} for language ${language}`);
+      console.log(`[AudioBible] Using IQ Bible ${versionId} for language ${language}`);
 
-      // Fetch both audio and text in parallel
       const [audioUrl, verses] = await Promise.all([
         iqBible.getAudioNarration(bookId, chapterNum, versionId),
         iqBible.getChapter(bookId, chapterNum, versionId)
       ]);
       
-      // Format verses into readable text
       let textContent = '';
       if (verses && verses.length > 0) {
         textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
@@ -1886,7 +1936,7 @@ export function registerBibleApiRoutes(app: Express) {
         versionId
       });
     } catch (error: any) {
-      console.error('IQ Bible API error:', error.message);
+      console.error('Bible API error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });

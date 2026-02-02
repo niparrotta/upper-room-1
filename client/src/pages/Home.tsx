@@ -78,6 +78,7 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
 
 interface ChapterData {
   audioUrl: string | null;
+  audioComingSoon?: boolean;
   textContent: string;
   verses: { v: string; t: string }[];
   bookId: string;
@@ -205,7 +206,14 @@ function HomeAudioBiblePlayer({
       <div className="aspect-video w-full bg-muted flex items-center justify-center rounded-xl">
         <div className="text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-          <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+          {chapterData?.audioComingSoon ? (
+            <>
+              <p className="text-foreground font-medium">{t('bible.audioComingSoon', 'Audio Coming Soon')}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('bible.readTextBelow', 'Read the scripture text below')}</p>
+            </>
+          ) : (
+            <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+          )}
         </div>
       </div>
     );
