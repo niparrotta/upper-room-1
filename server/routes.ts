@@ -747,17 +747,75 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
 
   // === Reading Plan Routes ===
   
-  // Get active reading plan with today's day number
+  // Static reading plan configuration (matching client/src/lib/readingPlan.ts)
+  const READING_PLAN_START_DATE = new Date('2025-12-16');
+  const READING_PLAN = [
+    { day: 1, readings: [{ book: "Genesis", startChapter: 1, endChapter: 5 }] },
+    { day: 2, readings: [{ book: "Genesis", startChapter: 6, endChapter: 10 }] },
+    { day: 3, readings: [{ book: "Genesis", startChapter: 11, endChapter: 15 }] },
+    { day: 4, readings: [{ book: "Genesis", startChapter: 16, endChapter: 20 }] },
+    { day: 5, readings: [{ book: "Genesis", startChapter: 21, endChapter: 25 }] },
+    { day: 6, readings: [{ book: "Genesis", startChapter: 26, endChapter: 30 }] },
+    { day: 7, readings: [{ book: "Genesis", startChapter: 31, endChapter: 35 }] },
+    { day: 8, readings: [{ book: "Genesis", startChapter: 36, endChapter: 40 }] },
+    { day: 9, readings: [{ book: "Genesis", startChapter: 41, endChapter: 45 }] },
+    { day: 10, readings: [{ book: "Genesis", startChapter: 46, endChapter: 50 }] },
+    { day: 11, readings: [{ book: "Exodus", startChapter: 1, endChapter: 5 }] },
+    { day: 12, readings: [{ book: "Exodus", startChapter: 6, endChapter: 10 }] },
+    { day: 13, readings: [{ book: "Exodus", startChapter: 11, endChapter: 15 }] },
+    { day: 14, readings: [{ book: "Exodus", startChapter: 16, endChapter: 20 }] },
+    { day: 15, readings: [{ book: "Exodus", startChapter: 21, endChapter: 25 }] },
+    { day: 16, readings: [{ book: "Exodus", startChapter: 26, endChapter: 30 }] },
+    { day: 17, readings: [{ book: "Exodus", startChapter: 31, endChapter: 35 }] },
+    { day: 18, readings: [{ book: "Exodus", startChapter: 36, endChapter: 40 }] },
+    { day: 19, readings: [{ book: "Leviticus", startChapter: 1, endChapter: 5 }] },
+    { day: 20, readings: [{ book: "Leviticus", startChapter: 6, endChapter: 10 }] },
+    { day: 21, readings: [{ book: "Leviticus", startChapter: 11, endChapter: 15 }] },
+    { day: 22, readings: [{ book: "Leviticus", startChapter: 16, endChapter: 20 }] },
+    { day: 23, readings: [{ book: "Leviticus", startChapter: 21, endChapter: 27 }] },
+    { day: 24, readings: [{ book: "Numbers", startChapter: 1, endChapter: 5 }] },
+    { day: 25, readings: [{ book: "Numbers", startChapter: 6, endChapter: 10 }] },
+    { day: 26, readings: [{ book: "Numbers", startChapter: 11, endChapter: 15 }] },
+    { day: 27, readings: [{ book: "Numbers", startChapter: 16, endChapter: 20 }] },
+    { day: 28, readings: [{ book: "Numbers", startChapter: 21, endChapter: 25 }] },
+    { day: 29, readings: [{ book: "Numbers", startChapter: 26, endChapter: 30 }] },
+    { day: 30, readings: [{ book: "Numbers", startChapter: 31, endChapter: 36 }] },
+    { day: 31, readings: [{ book: "Deuteronomy", startChapter: 1, endChapter: 5 }] },
+    { day: 32, readings: [{ book: "Deuteronomy", startChapter: 6, endChapter: 10 }] },
+    { day: 33, readings: [{ book: "Deuteronomy", startChapter: 11, endChapter: 15 }] },
+    { day: 34, readings: [{ book: "Deuteronomy", startChapter: 16, endChapter: 20 }] },
+    { day: 35, readings: [{ book: "Deuteronomy", startChapter: 21, endChapter: 25 }] },
+    { day: 36, readings: [{ book: "Deuteronomy", startChapter: 26, endChapter: 30 }] },
+    { day: 37, readings: [{ book: "Deuteronomy", startChapter: 31, endChapter: 34 }] },
+    { day: 38, readings: [{ book: "Joshua", startChapter: 1, endChapter: 5 }] },
+    { day: 39, readings: [{ book: "Joshua", startChapter: 6, endChapter: 10 }] },
+    { day: 40, readings: [{ book: "Joshua", startChapter: 11, endChapter: 15 }] },
+    { day: 41, readings: [{ book: "Joshua", startChapter: 16, endChapter: 20 }] },
+    { day: 42, readings: [{ book: "Joshua", startChapter: 21, endChapter: 24 }] },
+    { day: 43, readings: [{ book: "Judges", startChapter: 1, endChapter: 5 }] },
+    { day: 44, readings: [{ book: "Judges", startChapter: 6, endChapter: 10 }] },
+    { day: 45, readings: [{ book: "Judges", startChapter: 11, endChapter: 15 }] },
+    { day: 46, readings: [{ book: "Judges", startChapter: 16, endChapter: 21 }] },
+    { day: 47, readings: [{ book: "Ruth", startChapter: 1, endChapter: 4 }] },
+    { day: 48, readings: [{ book: "1 Samuel", startChapter: 1, endChapter: 5 }] },
+    { day: 49, readings: [{ book: "1 Samuel", startChapter: 6, endChapter: 10 }] },
+    { day: 50, readings: [{ book: "1 Samuel", startChapter: 11, endChapter: 15 }] },
+  ];
+  
+  function formatReadingReference(reading: { readings: { book: string; startChapter: number; endChapter: number }[] }): string {
+    return reading.readings.map(r => {
+      if (r.startChapter === r.endChapter) {
+        return `${r.book} ${r.startChapter}`;
+      }
+      return `${r.book} ${r.startChapter}-${r.endChapter}`;
+    }).join(' + ');
+  }
+  
+  // Get today's reading from static plan
   app.get('/api/reading-plan/today', async (req, res) => {
     try {
-      const plan = await storage.getActiveReadingPlan();
-      if (!plan) {
-        return res.json({ plan: null, dayNumber: 0, chapters: [] });
-      }
-      
-      // Calculate the current day number based on start date
-      const startDate = new Date(plan.startDate);
       const today = new Date();
+      const startDate = new Date(READING_PLAN_START_DATE);
       today.setHours(0, 0, 0, 0);
       startDate.setHours(0, 0, 0, 0);
       
@@ -765,11 +823,31 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
       const dayNumber = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
       
       if (dayNumber < 1) {
-        return res.json({ plan, dayNumber: 0, chapters: [], message: "Plan hasn't started yet" });
+        return res.json({ plan: null, dayNumber: 0, chapters: [], message: "Plan hasn't started yet" });
       }
       
-      const chapters = await storage.getChaptersForDay(plan.id, dayNumber);
-      res.json({ plan, dayNumber, chapters });
+      const todaysReading = READING_PLAN.find(r => r.day === dayNumber);
+      if (!todaysReading) {
+        return res.json({ plan: null, dayNumber, chapters: [], message: "Day not found in reading plan" });
+      }
+      
+      const chapters = todaysReading.readings.flatMap(r => {
+        const result = [];
+        for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
+          result.push(`${r.book} ${ch}`);
+        }
+        return result;
+      });
+      
+      res.json({ 
+        plan: { 
+          title: "The Upper Room Reading Plan",
+          startDate: READING_PLAN_START_DATE.toISOString(),
+        }, 
+        dayNumber, 
+        chapters,
+        reference: formatReadingReference(todaysReading)
+      });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to get reading plan" });
@@ -860,7 +938,8 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
   app.get('/api/reading-plan/:planId/chapters', async (req, res) => {
     try {
       const planId = parseInt(req.params.planId);
-      const chapters = await storage.getAllChapterVideos(planId);
+      const allChapters = await storage.getAllChapterVideos();
+      const chapters = allChapters.filter(ch => ch.planId === planId);
       res.json(chapters);
     } catch (err) {
       console.error(err);
