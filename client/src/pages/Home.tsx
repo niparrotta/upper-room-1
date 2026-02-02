@@ -475,7 +475,13 @@ export default function Home() {
   const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
   const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
 
-  const hasUploadedChapters = todayPlan?.plan && todayPlan.chapters.length > 0;
+  // Check if chapters are actual uploaded ChapterVideo objects (with title property)
+  // vs strings from the static reading plan
+  const hasUploadedChapters = todayPlan?.plan && 
+    todayPlan.chapters.length > 0 && 
+    typeof todayPlan.chapters[0] === 'object' &&
+    todayPlan.chapters[0] !== null &&
+    'title' in todayPlan.chapters[0];
   // Always use client-side day calculation to respect user's local timezone
   const dayNumber = staticReadingDay;
   const planTitle = todayPlan?.plan?.title || t('home.communityReading');
