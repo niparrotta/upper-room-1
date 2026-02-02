@@ -171,30 +171,34 @@ export function MeditationPlayer({
 
   return (
     <Card className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
-      <CardContent className="flex-1 flex flex-col p-6 max-w-2xl mx-auto w-full">
-        <div className="flex justify-between items-center mb-6">
-          <h2 className="text-2xl font-display font-bold text-primary">{title}</h2>
+      <CardContent className="flex flex-col p-4 sm:p-6 max-w-2xl mx-auto w-full h-full">
+        {/* Header - fixed at top */}
+        <div className="flex justify-between items-center mb-4 flex-shrink-0">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-primary line-clamp-2">{title}</h2>
           <Button
             variant="ghost"
             size="icon"
             onClick={onClose}
             data-testid="button-close-player"
+            className="flex-shrink-0"
           >
             <X className="w-6 h-6" />
           </Button>
         </div>
 
-        <div className="flex-1 overflow-auto mb-6">
-          <div className="prose prose-lg dark:prose-invert max-w-none">
+        {/* Script text - scrollable area with max height */}
+        <div className="flex-1 overflow-auto mb-4 min-h-0 max-h-[40vh] sm:max-h-[50vh]">
+          <div className="prose prose-sm sm:prose-lg dark:prose-invert max-w-none">
             <p className="text-foreground/80 leading-relaxed whitespace-pre-wrap">{script}</p>
           </div>
         </div>
 
+        {/* Controls section - always visible at bottom */}
         {activeAudioUrl && (
           <>
             <audio ref={audioRef} src={activeAudioUrl} preload="metadata" />
             
-            <div className="space-y-4">
+            <div className="space-y-3 flex-shrink-0 pb-safe">
               <Progress value={progressPercent} className="h-2" />
               
               <div className="flex justify-between text-xs text-muted-foreground">

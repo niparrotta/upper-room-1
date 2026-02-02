@@ -1,7 +1,7 @@
 {
   "name": "The Upper Room",
   "short_name": "Upper Room",
-  "description": "Daily scripture and meditation for your spiritual journey",
+  "description": "Jack of All, Master of One - Discovering the Word of God in the 21st century",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#0f172a",
@@ -9,15 +9,15 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon-192.png",
+      "src": "/icon-192.jpg",
       "sizes": "192x192",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     },
     {
-      "src": "/icon-512.png",
+      "src": "/icon-512.jpg",
       "sizes": "512x512",
-      "type": "image/png",
+      "type": "image/jpeg",
       "purpose": "any maskable"
     }
   ],
