@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, SkipBack, SkipForward } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -7,16 +7,8 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { BIBLE_CURRICULUM, BookCurriculum, ChapterGroup } from "@/lib/bibleCurriculum";
-import type { ChapterVideo } from "@shared/schema";
+import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { Slider } from "@/components/ui/slider";
-
-function useLibraryVideos() {
-  return useQuery<ChapterVideo[]>({
-    queryKey: ["/api/library/videos"],
-  });
-}
-
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -75,22 +67,24 @@ interface ChapterData {
   chapter: number;
 }
 
-function AudioBiblePlayer({ 
+function formatTime(seconds: number): string {
+  const mins = Math.floor(seconds / 60);
+  const secs = Math.floor(seconds % 60);
+  return `${mins}:${secs.toString().padStart(2, '0')}`;
+}
+
+function SingleChapterPlayer({ 
   bookName, 
-  chapter, 
-  onChapterComplete,
-  onPreviousChapter,
-  hasNextChapter,
-  hasPreviousChapter,
-  onTextLoaded
+  chapter,
+  totalChapters,
+  onSelectChapter,
+  onBack
 }: { 
   bookName: string; 
   chapter: number;
-  onChapterComplete?: () => void;
-  onPreviousChapter?: () => void;
-  hasNextChapter?: boolean;
-  hasPreviousChapter?: boolean;
-  onTextLoaded?: (text: string) => void;
+  totalChapters: number;
+  onSelectChapter: (chapter: number) => void;
+  onBack: () => void;
 }) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -98,36 +92,30 @@ function AudioBiblePlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
-  
+  const [currentTextContent, setCurrentTextContent] = useState<string>('');
+
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: [`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}`],
     staleTime: 1000 * 60 * 60,
     retry: false,
   });
 
-  // Notify parent when text is loaded
   useEffect(() => {
-    if (chapterData?.textContent && onTextLoaded) {
-      onTextLoaded(chapterData.textContent);
+    if (chapterData?.textContent) {
+      setCurrentTextContent(chapterData.textContent);
     }
-  }, [chapterData?.textContent, onTextLoaded]);
+  }, [chapterData?.textContent]);
 
   useEffect(() => {
-    // Reset player when chapter changes
     setIsPlaying(false);
     setCurrentTime(0);
     setDuration(0);
+    setCurrentTextContent('');
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current.currentTime = 0;
     }
   }, [bookName, chapter]);
-
-  const formatTime = (seconds: number) => {
-    const mins = Math.floor(seconds / 60);
-    const secs = Math.floor(seconds % 60);
-    return `${mins}:${secs.toString().padStart(2, '0')}`;
-  };
 
   const togglePlay = async () => {
     if (!audioRef.current || !chapterData?.audioUrl) return;
@@ -159,14 +147,6 @@ function AudioBiblePlayer({
     }
   };
 
-  const handleEnded = () => {
-    setIsPlaying(false);
-    setCurrentTime(0);
-    if (onChapterComplete) {
-      onChapterComplete();
-    }
-  };
-
   const handleSeek = (value: number[]) => {
     if (audioRef.current && duration > 0) {
       const newTime = (value[0] / 100) * duration;
@@ -175,165 +155,8 @@ function AudioBiblePlayer({
     }
   };
 
-  if (isFetching) {
-    return (
-      <Card className="bg-card border-border">
-        <CardContent className="p-6">
-          <div className="flex flex-col items-center justify-center py-4 gap-3">
-            <Loader2 className="w-10 h-10 animate-spin text-primary" />
-            <div className="text-center">
-              <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-    );
-  }
-
-  if (error || !chapterData?.audioUrl) {
-    return (
-      <Card className="bg-muted/30 border-border">
-        <CardContent className="p-6 text-center">
-          <Volume2 className="w-8 h-8 text-muted-foreground mx-auto mb-2 opacity-50" />
-          <p className="text-muted-foreground text-sm">{t('bible.audioNotAvailable', 'Audio narration not available for this chapter')}</p>
-        </CardContent>
-      </Card>
-    );
-  }
-
+  const translatedBook = t(`bibleBooks.${bookName}`, bookName);
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-
-  return (
-    <Card className="bg-card border-border overflow-hidden">
-      <CardContent className="p-6">
-        <audio
-          ref={audioRef}
-          src={chapterData.audioUrl}
-          onTimeUpdate={handleTimeUpdate}
-          onLoadedMetadata={handleLoadedMetadata}
-          onEnded={handleEnded}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          preload="metadata"
-        />
-        
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            {hasPreviousChapter && onPreviousChapter && (
-              <Button 
-                size="icon" 
-                variant="ghost"
-                onClick={onPreviousChapter}
-                data-testid="button-prev-chapter-audio"
-              >
-                <SkipBack className="w-5 h-5" />
-              </Button>
-            )}
-            
-            <Button 
-              size="icon" 
-              variant="default"
-              onClick={togglePlay}
-              disabled={isLoading}
-              data-testid="button-play-audio"
-            >
-              {isLoading ? (
-                <Loader2 className="w-5 h-5 animate-spin" />
-              ) : isPlaying ? (
-                <Pause className="w-5 h-5" />
-              ) : (
-                <Play className="w-5 h-5 ml-0.5" />
-              )}
-            </Button>
-
-            {hasNextChapter && onChapterComplete && (
-              <Button 
-                size="icon" 
-                variant="ghost"
-                onClick={onChapterComplete}
-                data-testid="button-next-chapter-audio"
-              >
-                <SkipForward className="w-5 h-5" />
-              </Button>
-            )}
-          </div>
-
-          <div className="flex-1 space-y-2">
-            <Slider
-              value={[progress]}
-              onValueChange={handleSeek}
-              max={100}
-              step={0.1}
-              className="cursor-pointer"
-              data-testid="slider-audio-progress"
-            />
-            <div className="flex justify-between text-xs text-muted-foreground">
-              <span>{formatTime(currentTime)}</span>
-              <span>{formatTime(duration)}</span>
-            </div>
-          </div>
-        </div>
-        
-        <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-          <Volume2 className="w-4 h-4" />
-          <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ChapterGroupPlayer({ 
-  book, 
-  startChapter, 
-  endChapter, 
-  allGroups,
-  onBack,
-  onSelectGroup
-}: { 
-  book: string; 
-  startChapter: number; 
-  endChapter: number; 
-  allGroups: ChapterGroup[];
-  onBack: () => void;
-  onSelectGroup: (start: number, end: number) => void;
-}) {
-  const { t } = useTranslation();
-  const translatedBook = t(`bibleBooks.${book}`, book);
-  const [currentTextContent, setCurrentTextContent] = useState<string>('');
-
-  // Find current group index for navigation
-  // Try exact match first, then find closest group
-  let currentGroupIndex = allGroups.findIndex(g => g.start === startChapter && g.end === endChapter);
-  
-  // If no exact match, find the group that contains the start chapter or is closest
-  if (currentGroupIndex < 0) {
-    currentGroupIndex = allGroups.findIndex(g => 
-      startChapter >= g.start && startChapter <= g.end
-    );
-    // Still no match? Use the first group as fallback
-    if (currentGroupIndex < 0 && allGroups.length > 0) {
-      currentGroupIndex = 0;
-    }
-  }
-  
-  const hasPrevGroup = currentGroupIndex > 0;
-  const hasNextGroup = currentGroupIndex >= 0 && currentGroupIndex < allGroups.length - 1;
-
-  const goToNextGroup = () => {
-    if (hasNextGroup) {
-      const nextGroup = allGroups[currentGroupIndex + 1];
-      onSelectGroup(nextGroup.start, nextGroup.end);
-    }
-  };
-
-  const goToPrevGroup = () => {
-    if (hasPrevGroup) {
-      const prevGroup = allGroups[currentGroupIndex - 1];
-      onSelectGroup(prevGroup.start, prevGroup.end);
-    }
-  };
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -343,98 +166,122 @@ function ChapterGroupPlayer({
         data-testid="button-back-to-book"
       >
         <ArrowLeft className="w-4 h-4" />
-        {t('bible.backToChapterGroups')}
+        {t('bible.backToChapters', 'Back to Chapters')}
       </button>
 
-      <header>
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">
-          {translatedBook}
-        </h1>
-        <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: startChapter, end: endChapter })}</p>
+      <header className="text-center">
+        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{translatedBook}</h1>
+        <p className="text-xl text-primary mt-2">{t('bible.chapter', 'Chapter')} {chapter}</p>
       </header>
 
-      {/* Now Playing - Navigate between video segments */}
-      <div className="flex items-center justify-between bg-primary/10 rounded-xl p-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
-            <Play className="w-5 h-5 text-primary" />
-          </div>
-          <div>
-            <p className="font-medium text-foreground">{book} {startChapter}-{endChapter}</p>
-            <p className="text-sm text-muted-foreground">
-              {currentGroupIndex + 1} / {allGroups.length} {t('bible.segments', 'segments')}
-            </p>
-          </div>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button 
-            size="icon" 
-            variant="ghost" 
-            onClick={goToPrevGroup}
-            disabled={!hasPrevGroup}
-            data-testid="button-prev-segment"
-            title={hasPrevGroup ? `${book} ${allGroups[currentGroupIndex - 1].start}-${allGroups[currentGroupIndex - 1].end}` : ''}
-          >
-            <ArrowLeft className="w-5 h-5" />
-          </Button>
-          <Button 
-            size="icon" 
-            variant="ghost" 
-            onClick={goToNextGroup}
-            disabled={!hasNextGroup}
-            data-testid="button-next-segment"
-            title={hasNextGroup ? `${book} ${allGroups[currentGroupIndex + 1].start}-${allGroups[currentGroupIndex + 1].end}` : ''}
-          >
-            <ArrowLeft className="w-5 h-5 rotate-180" />
-          </Button>
-        </div>
-      </div>
+      {/* Audio Player */}
+      {isFetching ? (
+        <Card className="bg-card border-border">
+          <CardContent className="p-8 flex flex-col items-center justify-center">
+            <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
+            <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
+            <p className="text-sm text-muted-foreground">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
+          </CardContent>
+        </Card>
+      ) : error || !chapterData?.audioUrl ? (
+        <Card className="bg-card border-border">
+          <CardContent className="p-8 flex flex-col items-center justify-center">
+            <BookOpen className="w-12 h-12 text-muted-foreground mb-4" />
+            <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="bg-card border-border overflow-hidden">
+          <CardContent className="p-6">
+            <audio
+              ref={audioRef}
+              src={chapterData.audioUrl}
+              onTimeUpdate={handleTimeUpdate}
+              onLoadedMetadata={handleLoadedMetadata}
+              onPlay={() => setIsPlaying(true)}
+              onPause={() => setIsPlaying(false)}
+              preload="metadata"
+            />
+            
+            <div className="flex items-center gap-4">
+              <Button 
+                size="icon" 
+                variant="default"
+                onClick={togglePlay}
+                disabled={isLoading}
+                data-testid="button-play-audio"
+              >
+                {isLoading ? (
+                  <Loader2 className="w-5 h-5 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="w-5 h-5" />
+                ) : (
+                  <Play className="w-5 h-5 ml-0.5" />
+                )}
+              </Button>
 
-      {/* Audio Bible Player - IQ Bible API */}
-      <AudioBiblePlayer
-        bookName={book}
-        chapter={startChapter}
-        onChapterComplete={hasNextGroup ? goToNextGroup : undefined}
-        onPreviousChapter={hasPrevGroup ? goToPrevGroup : undefined}
-        hasNextChapter={hasNextGroup}
-        hasPreviousChapter={hasPrevGroup}
-        onTextLoaded={setCurrentTextContent}
-      />
+              <div className="flex-1 space-y-2">
+                <Slider
+                  value={[progress]}
+                  onValueChange={handleSeek}
+                  max={100}
+                  step={0.1}
+                  className="cursor-pointer"
+                  data-testid="slider-audio-progress"
+                />
+                <div className="flex justify-between text-xs text-muted-foreground">
+                  <span>{formatTime(currentTime)}</span>
+                  <span>{formatTime(duration)}</span>
+                </div>
+              </div>
+            </div>
+            
+            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
+              <Volume2 className="w-4 h-4" />
+              <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
-      {/* Read Along - KJV text from IQ Bible API */}
-      {currentTextContent ? (
+      {/* Read Along Text */}
+      {currentTextContent && (
         <ReadAlongText 
           textContent={currentTextContent} 
-          title={`${translatedBook} ${startChapter}${startChapter !== endChapter ? `-${endChapter}` : ''}`} 
+          title={`${translatedBook} ${chapter}`} 
         />
-      ) : (
-        <div className="flex justify-center">
-          <Link href={`/reading-library?book=${encodeURIComponent(book)}&chapter=${startChapter}`}>
-            <Button 
-              variant="outline" 
-              className="gap-2"
-              data-testid="button-read-along"
-            >
-              <BookOpen className="w-4 h-4" />
-              {t('bible.readAlong', 'Read Along (Text)')}
-            </Button>
-          </Link>
-        </div>
       )}
+
+      {/* Chapter Navigation */}
+      <Card className="bg-card border-border">
+        <CardContent className="p-4">
+          <h3 className="font-display font-bold text-foreground mb-3">{t('bible.selectChapter', 'Select Chapter')}</h3>
+          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+            {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => (
+              <Button
+                key={ch}
+                variant={ch === chapter ? "default" : "outline"}
+                size="sm"
+                onClick={() => onSelectChapter(ch)}
+                data-testid={`button-chapter-${ch}`}
+              >
+                {ch}
+              </Button>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
     </div>
   );
 }
 
-function BookView({ book, totalChapters, groups, onBack, onSelectGroup }: { 
+function BookView({ book, totalChapters, onBack, onSelectChapter }: { 
   book: string; 
   totalChapters: number; 
-  groups: ChapterGroup[];
   onBack: () => void;
-  onSelectGroup: (start: number, end: number) => void;
+  onSelectChapter: (chapter: number) => void;
 }) {
   const { t } = useTranslation();
-  
-  const chapterGroups = groups.length > 0 ? groups : [{ start: 1, end: totalChapters }];
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -449,22 +296,18 @@ function BookView({ book, totalChapters, groups, onBack, onSelectGroup }: {
 
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t(`bibleBooks.${book}`, book)}</h1>
-        <p className="text-muted-foreground mt-2">{totalChapters} {t('bible.chapters')} • {t('bible.selectChapterGroup')}</p>
+        <p className="text-muted-foreground mt-2">{totalChapters} {t('bible.chapters')} • {t('bible.selectChapter', 'Select a chapter')}</p>
       </header>
 
-      <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-        {chapterGroups.map((group, index) => (
+      <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
+        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
           <Button
-            key={index}
+            key={chapter}
             variant="outline"
-            size="lg"
-            onClick={() => onSelectGroup(group.start, group.end)}
-            data-testid={`button-group-${group.start}-${group.end}`}
+            onClick={() => onSelectChapter(chapter)}
+            data-testid={`button-chapter-${chapter}`}
           >
-            <div className="flex items-center gap-2">
-              <Play className="w-4 h-4" />
-              <span>{group.start}-{group.end}</span>
-            </div>
+            {chapter}
           </Button>
         ))}
       </div>
@@ -479,61 +322,15 @@ export default function Library() {
   const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
-  const [selectedGroup, setSelectedGroup] = useState<{ start: number; end: number } | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
-  const { data: libraryVideos = [] } = useLibraryVideos();
-
-  // Get chapter groups for the selected book - prioritize video-based groups, then curriculum, then auto-generate
-  const getBookGroups = (book: BookCurriculum): ChapterGroup[] => {
-    // First check if we have videos for this book - create groups based on actual videos
-    const bookVideos = libraryVideos.filter(v => v.bookName === book.name);
-    
-    if (bookVideos.length > 0) {
-      // Create groups from actual uploaded videos (ensures all videos are navigable)
-      const videoGroups: ChapterGroup[] = bookVideos
-        .sort((a, b) => a.chapterNumber - b.chapterNumber)
-        .map(v => {
-          // Parse chapter range from title or default to 5-chapter segments
-          const titleMatch = v.title?.match(/(\d+)[–-](\d+)/);
-          if (titleMatch) {
-            return { start: parseInt(titleMatch[1]), end: parseInt(titleMatch[2]) };
-          }
-          // Default: assume 5 chapters per video starting from chapterNumber
-          return { start: v.chapterNumber, end: Math.min(v.chapterNumber + 4, book.totalChapters) };
-        });
-      
-      // Merge with curriculum groups to ensure all chapters are covered
-      if (book.groups.length > 0) {
-        // Add any curriculum groups that don't have a video yet
-        const videoStarts = new Set(videoGroups.map(g => g.start));
-        const curriculumOnly = book.groups.filter(g => !videoStarts.has(g.start));
-        return [...videoGroups, ...curriculumOnly].sort((a, b) => a.start - b.start);
-      }
-      
-      return videoGroups;
-    }
-    
-    // Use curriculum groups if no videos
-    if (book.groups.length > 0) {
-      return book.groups;
-    }
-    
-    // Fallback: create default 5-chapter groups if no curriculum groups
-    const groups: ChapterGroup[] = [];
-    for (let i = 1; i <= book.totalChapters; i += 5) {
-      groups.push({ start: i, end: Math.min(i + 4, book.totalChapters) });
-    }
-    return groups;
-  };
 
   useEffect(() => {
-    if (searchString && libraryVideos.length >= 0) {
+    if (searchString) {
       const params = new URLSearchParams(searchString);
       const bookName = params.get('book');
-      // Support both 'chapter' (single chapter) and 'start'/'end' (range) params
       const chapterParam = params.get('chapter');
-      const start = params.get('start');
-      const end = params.get('end');
+      const startParam = params.get('start');
       
       if (bookName) {
         const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
@@ -541,28 +338,14 @@ export default function Library() {
         
         if (book) {
           setSelectedBook(book);
-          
-          // Determine which chapter to find a group for
-          const targetChapter = chapterParam ? parseInt(chapterParam) : (start ? parseInt(start) : null);
-          
-          if (targetChapter) {
-            // Find the group that contains this chapter
-            const bookGroups = getBookGroups(book);
-            const matchingGroup = bookGroups.find(g => 
-              targetChapter >= g.start && targetChapter <= g.end
-            ) || bookGroups[0];
-            
-            if (matchingGroup) {
-              setSelectedGroup(matchingGroup);
-            } else if (start && end) {
-              // Fallback to explicit range if provided
-              setSelectedGroup({ start: parseInt(start), end: Math.min(parseInt(end), book.totalChapters) });
-            }
+          const chapter = chapterParam ? parseInt(chapterParam) : (startParam ? parseInt(startParam) : null);
+          if (chapter && chapter >= 1 && chapter <= book.totalChapters) {
+            setSelectedChapter(chapter);
           }
         }
       }
     }
-  }, [searchString, libraryVideos]);
+  }, [searchString]);
 
   const filteredBooks = (testament: string) => {
     const books = BIBLE_CURRICULUM[testament as keyof typeof BIBLE_CURRICULUM];
@@ -572,29 +355,25 @@ export default function Library() {
     );
   };
 
-  if (selectedBook && selectedGroup) {
-    const bookGroups = getBookGroups(selectedBook);
+  if (selectedBook && selectedChapter) {
     return (
-      <ChapterGroupPlayer 
-        book={selectedBook.name} 
-        startChapter={selectedGroup.start}
-        endChapter={selectedGroup.end}
-        allGroups={bookGroups}
-        onBack={() => setSelectedGroup(null)}
-        onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
+      <SingleChapterPlayer 
+        bookName={selectedBook.name}
+        chapter={selectedChapter}
+        totalChapters={selectedBook.totalChapters}
+        onSelectChapter={setSelectedChapter}
+        onBack={() => setSelectedChapter(null)}
       />
     );
   }
 
   if (selectedBook) {
-    const bookGroups = getBookGroups(selectedBook);
     return (
       <BookView 
         book={selectedBook.name} 
         totalChapters={selectedBook.totalChapters}
-        groups={bookGroups}
         onBack={() => setSelectedBook(null)}
-        onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
+        onSelectChapter={setSelectedChapter}
       />
     );
   }
