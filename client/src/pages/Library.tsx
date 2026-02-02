@@ -48,40 +48,66 @@ function ChapterGroupPlayer({
   startChapter, 
   endChapter, 
   videos,
-  onBack 
+  allGroups,
+  onBack,
+  onSelectGroup
 }: { 
   book: string; 
   startChapter: number; 
   endChapter: number; 
   videos: ChapterVideo[];
+  allGroups: ChapterGroup[];
   onBack: () => void;
+  onSelectGroup: (start: number, end: number) => void;
 }) {
   const { t } = useTranslation();
-  const [currentChapter, setCurrentChapter] = useState(startChapter);
-  const chapters = Array.from({ length: endChapter - startChapter + 1 }, (_, i) => startChapter + i);
   const translatedBook = t(`bibleBooks.${book}`, book);
   
-  // Find video for this book and chapter range
-  // Look for a video where chapterNumber matches startChapter (indicating video covers this range)
-  // Or where the video title/book matches and chapter falls within the range
-  const matchingVideo = videos.find(v => {
-    if (v.bookName !== book) return false;
-    // Check if the video's chapter number matches the start of this group
-    // This assumes videos are uploaded with chapterNumber = first chapter of the group they cover
-    return v.chapterNumber === startChapter;
-  });
+  // Get all videos for this book (flexible matching)
+  const bookVideos = videos.filter(v => v.bookName === book);
+  
+  // Find video for this chapter range - flexible matching
+  // First try exact match, then find any video whose chapter falls in range
+  let matchingVideo = bookVideos.find(v => v.chapterNumber === startChapter);
+  
+  // If no exact match, find a video whose chapter number falls within this range
+  if (!matchingVideo) {
+    matchingVideo = bookVideos.find(v => 
+      v.chapterNumber >= startChapter && v.chapterNumber <= endChapter
+    );
+  }
   
   const videoId = matchingVideo?.videoUrl ? extractYouTubeId(matchingVideo.videoUrl) : null;
 
-  const goToNext = () => {
-    if (currentChapter < endChapter) {
-      setCurrentChapter(c => c + 1);
+  // Find current group index for navigation
+  // Try exact match first, then find closest group
+  let currentGroupIndex = allGroups.findIndex(g => g.start === startChapter && g.end === endChapter);
+  
+  // If no exact match, find the group that contains the start chapter or is closest
+  if (currentGroupIndex < 0) {
+    currentGroupIndex = allGroups.findIndex(g => 
+      startChapter >= g.start && startChapter <= g.end
+    );
+    // Still no match? Use the first group as fallback
+    if (currentGroupIndex < 0 && allGroups.length > 0) {
+      currentGroupIndex = 0;
+    }
+  }
+  
+  const hasPrevGroup = currentGroupIndex > 0;
+  const hasNextGroup = currentGroupIndex >= 0 && currentGroupIndex < allGroups.length - 1;
+
+  const goToNextGroup = () => {
+    if (hasNextGroup) {
+      const nextGroup = allGroups[currentGroupIndex + 1];
+      onSelectGroup(nextGroup.start, nextGroup.end);
     }
   };
 
-  const goToPrev = () => {
-    if (currentChapter > startChapter) {
-      setCurrentChapter(c => c - 1);
+  const goToPrevGroup = () => {
+    if (hasPrevGroup) {
+      const prevGroup = allGroups[currentGroupIndex - 1];
+      onSelectGroup(prevGroup.start, prevGroup.end);
     }
   };
 
@@ -103,16 +129,16 @@ function ChapterGroupPlayer({
         <p className="text-muted-foreground mt-2">{t('bible.chaptersRange', { start: startChapter, end: endChapter })}</p>
       </header>
 
-      {/* Now Playing */}
+      {/* Now Playing - Navigate between video segments */}
       <div className="flex items-center justify-between bg-primary/10 rounded-xl p-4">
         <div className="flex items-center gap-3">
           <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center">
             <Play className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <p className="font-medium text-foreground">{book} {currentChapter}</p>
+            <p className="font-medium text-foreground">{book} {startChapter}-{endChapter}</p>
             <p className="text-sm text-muted-foreground">
-              {currentChapter - startChapter + 1} / {chapters.length}
+              {currentGroupIndex + 1} / {allGroups.length} {t('bible.segments', 'segments')}
             </p>
           </div>
         </div>
@@ -120,18 +146,20 @@ function ChapterGroupPlayer({
           <Button 
             size="icon" 
             variant="ghost" 
-            onClick={goToPrev}
-            disabled={currentChapter === startChapter}
-            data-testid="button-prev-chapter"
+            onClick={goToPrevGroup}
+            disabled={!hasPrevGroup}
+            data-testid="button-prev-segment"
+            title={hasPrevGroup ? `${book} ${allGroups[currentGroupIndex - 1].start}-${allGroups[currentGroupIndex - 1].end}` : ''}
           >
             <ArrowLeft className="w-5 h-5" />
           </Button>
           <Button 
             size="icon" 
             variant="ghost" 
-            onClick={goToNext}
-            disabled={currentChapter === endChapter}
-            data-testid="button-next-chapter"
+            onClick={goToNextGroup}
+            disabled={!hasNextGroup}
+            data-testid="button-next-segment"
+            title={hasNextGroup ? `${book} ${allGroups[currentGroupIndex + 1].start}-${allGroups[currentGroupIndex + 1].end}` : ''}
           >
             <ArrowLeft className="w-5 h-5 rotate-180" />
           </Button>
@@ -141,7 +169,7 @@ function ChapterGroupPlayer({
       <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
           {videoId ? (
-            <YouTubeEmbed videoId={videoId} title={matchingVideo?.title || `${book} ${currentChapter}`} />
+            <YouTubeEmbed videoId={videoId} title={matchingVideo?.title || `${book} ${startChapter}-${endChapter}`} />
           ) : (
             <div className="aspect-video w-full bg-muted/30 flex items-center justify-center">
               <div className="text-center p-6">
@@ -251,24 +279,71 @@ export default function Library() {
     );
   };
 
+  // Get chapter groups for the selected book - prioritize video-based groups, then curriculum, then auto-generate
+  const getBookGroups = (book: BookCurriculum): ChapterGroup[] => {
+    // First check if we have videos for this book - create groups based on actual videos
+    const bookVideos = libraryVideos.filter(v => v.bookName === book.name);
+    
+    if (bookVideos.length > 0) {
+      // Create groups from actual uploaded videos (ensures all videos are navigable)
+      const videoGroups: ChapterGroup[] = bookVideos
+        .sort((a, b) => a.chapterNumber - b.chapterNumber)
+        .map(v => {
+          // Parse chapter range from title or default to 5-chapter segments
+          const titleMatch = v.title?.match(/(\d+)[–-](\d+)/);
+          if (titleMatch) {
+            return { start: parseInt(titleMatch[1]), end: parseInt(titleMatch[2]) };
+          }
+          // Default: assume 5 chapters per video starting from chapterNumber
+          return { start: v.chapterNumber, end: Math.min(v.chapterNumber + 4, book.totalChapters) };
+        });
+      
+      // Merge with curriculum groups to ensure all chapters are covered
+      if (book.groups.length > 0) {
+        // Add any curriculum groups that don't have a video yet
+        const videoStarts = new Set(videoGroups.map(g => g.start));
+        const curriculumOnly = book.groups.filter(g => !videoStarts.has(g.start));
+        return [...videoGroups, ...curriculumOnly].sort((a, b) => a.start - b.start);
+      }
+      
+      return videoGroups;
+    }
+    
+    // Use curriculum groups if no videos
+    if (book.groups.length > 0) {
+      return book.groups;
+    }
+    
+    // Fallback: create default 5-chapter groups if no curriculum groups
+    const groups: ChapterGroup[] = [];
+    for (let i = 1; i <= book.totalChapters; i += 5) {
+      groups.push({ start: i, end: Math.min(i + 4, book.totalChapters) });
+    }
+    return groups;
+  };
+
   if (selectedBook && selectedGroup) {
+    const bookGroups = getBookGroups(selectedBook);
     return (
       <ChapterGroupPlayer 
         book={selectedBook.name} 
         startChapter={selectedGroup.start}
         endChapter={selectedGroup.end}
         videos={libraryVideos}
-        onBack={() => setSelectedGroup(null)} 
+        allGroups={bookGroups}
+        onBack={() => setSelectedGroup(null)}
+        onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
       />
     );
   }
 
   if (selectedBook) {
+    const bookGroups = getBookGroups(selectedBook);
     return (
       <BookView 
         book={selectedBook.name} 
         totalChapters={selectedBook.totalChapters}
-        groups={selectedBook.groups}
+        groups={bookGroups}
         onBack={() => setSelectedBook(null)}
         onSelectGroup={(start, end) => setSelectedGroup({ start, end })}
       />

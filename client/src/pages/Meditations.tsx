@@ -251,6 +251,35 @@ export default function Meditations() {
         )}
       </div>
 
+      {/* Why Meditate Info Card - Visible at top */}
+      <Card className="bg-gradient-to-r from-amber-50 to-orange-50 dark:from-amber-950/20 dark:to-orange-950/20 border-amber-200 dark:border-amber-800">
+        <CardContent className="p-5">
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 bg-amber-100 dark:bg-amber-900/50 rounded-full flex items-center justify-center shrink-0">
+              <Info className="w-5 h-5 text-amber-600 dark:text-amber-400" />
+            </div>
+            <div className="space-y-2">
+              <h4 className="font-display font-bold text-amber-900 dark:text-amber-100">{t('info.whyTitle')}</h4>
+              <p className="text-amber-800 dark:text-amber-200 text-sm leading-relaxed">{t('info.meditationWhy')}</p>
+              <Collapsible open={showInfo} onOpenChange={setShowInfo}>
+                <CollapsibleTrigger asChild>
+                  <Button variant="ghost" size="sm" className="text-amber-700 dark:text-amber-300 hover:text-amber-900 p-0 h-auto" data-testid="button-show-how">
+                    {showInfo ? t('meditations.hideHow', 'Hide how to meditate') : t('meditations.showHow', 'How to meditate')}
+                    {showInfo ? <ChevronUp className="w-4 h-4 ml-1" /> : <ChevronDown className="w-4 h-4 ml-1" />}
+                  </Button>
+                </CollapsibleTrigger>
+                <CollapsibleContent className="pt-3">
+                  <div className="border-t border-amber-200 dark:border-amber-700 pt-3">
+                    <h4 className="font-medium text-amber-900 dark:text-amber-100 text-sm mb-1">{t('info.howTitle')}</h4>
+                    <p className="text-amber-800 dark:text-amber-200 text-sm leading-relaxed">{t('info.meditationHow')}</p>
+                  </div>
+                </CollapsibleContent>
+              </Collapsible>
+            </div>
+          </div>
+        </CardContent>
+      </Card>
+
       {/* Voice Profile Section */}
       {user && (
         <Card className="bg-gradient-to-br from-primary/5 to-primary/10 border-primary/20">
@@ -494,34 +523,6 @@ export default function Meditations() {
         </div>
       )}
 
-      {/* Info Button at Bottom */}
-      <Collapsible open={showInfo} onOpenChange={setShowInfo}>
-        <CollapsibleTrigger asChild>
-          <Button 
-            variant="ghost" 
-            className="w-full text-muted-foreground"
-            data-testid="button-meditation-info"
-          >
-            <Info className="w-4 h-4 mr-2" />
-            {showInfo ? t('home.goBack') : t('info.whyTitle')}
-            {showInfo ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}
-          </Button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <Card className="bg-muted/30 border-border mt-2">
-            <CardContent className="p-4 space-y-3">
-              <div>
-                <h4 className="font-medium text-primary text-sm mb-1">{t('info.whyTitle')}</h4>
-                <p className="text-muted-foreground text-xs leading-relaxed">{t('info.meditationWhy')}</p>
-              </div>
-              <div>
-                <h4 className="font-medium text-primary text-sm mb-1">{t('info.howTitle')}</h4>
-                <p className="text-muted-foreground text-xs leading-relaxed">{t('info.meditationHow')}</p>
-              </div>
-            </CardContent>
-          </Card>
-        </CollapsibleContent>
-      </Collapsible>
 
       {selectedMeditation && (
         <MeditationPlayer
