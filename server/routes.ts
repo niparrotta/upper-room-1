@@ -13,6 +13,7 @@ import fs from "fs";
 import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, fetchBibleVersions, getDefaultBibleIdForLanguage } from "./bible-api";
 import * as elevenlabs from "./elevenlabs";
 import * as iqBible from "./iq-bible-api";
+import * as youversion from "./youversion-api";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -1720,16 +1721,65 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get chapter content
+  // Get chapter content - now uses YouVersion API for all 3 languages
   app.get('/api/bible/chapters/:chapterId', async (req, res) => {
     try {
       const { chapterId } = req.params;
       const language = (req.query.language as string) || 'en';
-      const bibleVersionId = req.query.bibleVersionId as string | undefined;
-      const content = await fetchChapterContent(chapterId, language, bibleVersionId);
-      res.json(content);
+      
+      // Parse chapterId format "GEN.1" to get book name and chapter number
+      const parts = chapterId.split('.');
+      if (parts.length !== 2) {
+        return res.status(400).json({ error: 'Invalid chapter ID format. Expected: BOOK.CHAPTER (e.g., GEN.1)' });
+      }
+      
+      const bookCode = parts[0];
+      const chapterNum = parseInt(parts[1]);
+      
+      // Map book codes to full names for YouVersion API
+      const bookNameMap: { [key: string]: string } = {
+        'GEN': 'Genesis', 'EXO': 'Exodus', 'LEV': 'Leviticus', 'NUM': 'Numbers',
+        'DEU': 'Deuteronomy', 'JOS': 'Joshua', 'JDG': 'Judges', 'RUT': 'Ruth',
+        '1SA': '1 Samuel', '2SA': '2 Samuel', '1KI': '1 Kings', '2KI': '2 Kings',
+        '1CH': '1 Chronicles', '2CH': '2 Chronicles', 'EZR': 'Ezra', 'NEH': 'Nehemiah',
+        'EST': 'Esther', 'JOB': 'Job', 'PSA': 'Psalms', 'PRO': 'Proverbs',
+        'ECC': 'Ecclesiastes', 'SNG': 'Song of Solomon', 'ISA': 'Isaiah', 'JER': 'Jeremiah',
+        'LAM': 'Lamentations', 'EZK': 'Ezekiel', 'DAN': 'Daniel', 'HOS': 'Hosea',
+        'JOL': 'Joel', 'AMO': 'Amos', 'OBA': 'Obadiah', 'JON': 'Jonah',
+        'MIC': 'Micah', 'NAM': 'Nahum', 'HAB': 'Habakkuk', 'ZEP': 'Zephaniah',
+        'HAG': 'Haggai', 'ZEC': 'Zechariah', 'MAL': 'Malachi',
+        'MAT': 'Matthew', 'MRK': 'Mark', 'LUK': 'Luke', 'JHN': 'John',
+        'ACT': 'Acts', 'ROM': 'Romans', '1CO': '1 Corinthians', '2CO': '2 Corinthians',
+        'GAL': 'Galatians', 'EPH': 'Ephesians', 'PHP': 'Philippians', 'COL': 'Colossians',
+        '1TH': '1 Thessalonians', '2TH': '2 Thessalonians', '1TI': '1 Timothy', '2TI': '2 Timothy',
+        'TIT': 'Titus', 'PHM': 'Philemon', 'HEB': 'Hebrews', 'JAS': 'James',
+        '1PE': '1 Peter', '2PE': '2 Peter', '1JN': '1 John', '2JN': '2 John',
+        '3JN': '3 John', 'JUD': 'Jude', 'REV': 'Revelation'
+      };
+      
+      const bookName = bookNameMap[bookCode];
+      if (!bookName) {
+        return res.status(400).json({ error: `Unknown book code: ${bookCode}` });
+      }
+      
+      // Get text from YouVersion API
+      const result = await youversion.getChapterText(bookName, chapterNum, language);
+      
+      if (!result) {
+        return res.status(404).json({ error: 'Chapter not found' });
+      }
+      
+      // Get version info for display
+      const versionInfo = youversion.getVersionForLanguage(language);
+      
+      res.json({
+        id: chapterId,
+        content: result.text,
+        reference: `${bookName} ${chapterNum}`,
+        copyright: `${versionInfo.name} - Public Domain`
+      });
     } catch (error: any) {
-      console.error('Bible API error:', error.message);
+      console.error('YouVersion API error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });

@@ -192,18 +192,31 @@ The app provides three distinct ways to access scripture (accessible via navigat
 
 **Key Difference**: Today's Reading groups 5 chapters for sequential auto-play, while Audio Bible shows individual chapters like a real Bible.
 
-Note: Bible API integration (api.scripture.api.bible) is prepared in `server/bible-api.ts` but currently disabled pending a valid API key. The Digital Bible page uses static chapter counts and fetches chapter text content from local `scriptureChapters` table.
+### Bible API Strategy (Hybrid Approach)
 
-### IQ Bible Audio Integration
-- **API Service**: `server/iq-bible-api.ts` wraps IQ Bible (RapidAPI) for professional audio narration
-- **Endpoint**: GET `/api/bible/chapter/:bookName/:chapter` returns audio URL and scripture text for a chapter
-- **Book ID Mapping**: Converts book names (e.g., "Genesis", "Matthew") to IQ Bible numeric IDs (01-66)
+The app uses two APIs for Bible content, synchronized by language preference:
+
+#### YouVersion API (Text) - `server/youversion-api.ts`
+- **Purpose**: Scripture text for Digital Bible reading
+- **Endpoint**: GET `/api/bible/chapters/:chapterId?language=XX`
+- **Versions by Language**:
+  - English (en): ASV (American Standard Version) - ID: 12
+  - Spanish (es): RVES (Reina-Valera Antigua) - ID: 147
+  - Italian (it): DB1885 (Diodati Bible 1885) - ID: 54
+- **Environment**: `YOUVERSION_API_KEY`
+- **All versions are public domain**
+
+#### IQ Bible API (Audio) - `server/iq-bible-api.ts`
+- **Purpose**: Professional audio narration for Audio Bible and Today's Reading
+- **Endpoint**: GET `/api/bible/chapter/:bookName/:chapter?language=XX`
+- **Versions by Language**:
+  - English: KJV (King James Version)
+  - Spanish: RV1909 (Reina-Valera 1909)
+  - Italian: Falls back to English KJV
+- **Environment**: `RAPIDAPI_KEY`
 - **Audio Players**:
-  - `SingleChapterPlayer` in Library.tsx for individual chapters with play/pause, progress, seek
+  - `SingleChapterPlayer` in Library.tsx for individual chapters
   - `HomeAudioBiblePlayer` in Home.tsx for Today's Reading with auto-advance
-- **Primary Audio Source**: IQ Bible is the exclusive audio source (no YouTube videos)
-- **Version**: KJV (King James Version) is the default audio narration
-- **Environment**: Requires `RAPIDAPI_KEY` environment variable
 
 ### Read-Along Feature
 - **Collapsible Text Panel**: Users can expand/collapse scripture text while video plays

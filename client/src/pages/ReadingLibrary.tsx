@@ -100,10 +100,6 @@ interface ChapterContent {
   copyright: string;
 }
 
-interface UserSettings {
-  bibleVersionId?: string | null;
-}
-
 function ChapterReadingView({ 
   book, 
   chapter, 
@@ -126,19 +122,12 @@ function ChapterReadingView({
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
 
-  const { data: settings } = useQuery<UserSettings>({
-    queryKey: ['/api/settings'],
-  });
-
-  const bibleVersionId = settings?.bibleVersionId;
-
+  // YouVersion API automatically selects the right Bible version based on language:
+  // English: ASV, Spanish: RVES, Italian: DB1885
   const { data: bibleChapter, isLoading, error } = useQuery<ChapterContent>({
-    queryKey: ['/api/bible/chapters', chapterId, language, bibleVersionId],
+    queryKey: ['/api/bible/chapters', chapterId, language],
     queryFn: async () => {
-      let url = `/api/bible/chapters/${chapterId}?language=${language}`;
-      if (bibleVersionId) {
-        url += `&bibleVersionId=${bibleVersionId}`;
-      }
+      const url = `/api/bible/chapters/${chapterId}?language=${language}`;
       const res = await fetch(url);
       if (!res.ok) throw new Error("Failed to fetch chapter");
       return res.json();
