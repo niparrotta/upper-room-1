@@ -86,7 +86,8 @@ function SingleChapterPlayer({
   onSelectChapter: (chapter: number) => void;
   onBack: () => void;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const language = i18n.language || 'en';
   const audioRef = useRef<HTMLAudioElement>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -95,7 +96,12 @@ function SingleChapterPlayer({
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
 
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
-    queryKey: [`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}`],
+    queryKey: ['/api/bible/chapter', bookName, chapter, language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}?language=${language}`);
+      if (!res.ok) throw new Error('Failed to fetch chapter');
+      return res.json();
+    },
     staleTime: 1000 * 60 * 60,
     retry: false,
   });

@@ -206,3 +206,17 @@ export function mapVersionId(apiBibleVersion: string): string {
   }
   return 'kjv';
 }
+
+// Get IQ Bible version ID for a user's language preference
+export function getVersionIdForLanguage(language: string): string {
+  // IQ Bible supports: kjv (English), rv1909 (Spanish Reina-Valera), svd (Arabic)
+  // Italian not supported - falls back to English
+  const langLower = language.toLowerCase();
+  
+  if (langLower === 'es' || langLower === 'spanish' || langLower.startsWith('es-')) {
+    return 'rv1909'; // Spanish Reina-Valera 1909
+  }
+  
+  // Italian and other languages fall back to English KJV
+  return 'kjv';
+}

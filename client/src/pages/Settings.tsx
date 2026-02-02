@@ -122,16 +122,20 @@ export default function Settings() {
     setBibleVersionId('');
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
-    queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
-    // Invalidate meditation scripts so they refetch with new language preference
-    queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
-    queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+    
     try {
-      // Clear the bibleVersionId so it gets reset to the new language's default
+      // Save language preference to server first
       await updateSettingsMutation.mutateAsync({ language: lang });
     } catch (error) {
       console.error('Failed to save language preference:', error);
     }
+    
+    // Invalidate all queries AFTER language is saved so refetch uses new language
+    queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
+    queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
   };
 
   const handleGenderChange = async (newGender: string) => {
