@@ -890,9 +890,9 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
     
     try {
-      const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language } = req.body;
+      const { planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language, textContent } = req.body;
       const chapter = await storage.createChapterVideo({
-        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language
+        planId, dayNumber, chapterOrder, bookName, chapterNumber, title, videoUrl, thumbnailUrl, durationSeconds, language, textContent
       });
       res.json(chapter);
     } catch (err) {

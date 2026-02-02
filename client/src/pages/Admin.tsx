@@ -7,11 +7,6 @@ import {
   useCreateAdminMeditation,
   useUpdateAdminMeditation,
   useDeleteAdminMeditation,
-  useGenerateMeditationVariants,
-  useAdminVideos,
-  useCreateAdminVideo,
-  useUpdateAdminVideo,
-  useDeleteAdminVideo,
   useSendAdminMessage,
   useReadingPlans,
   useCreateReadingPlan,
@@ -25,7 +20,7 @@ import { Redirect } from "wouter";
 import { 
   Users, Sparkles, Video, MessageSquare, Loader2, 
   Plus, Trash2, Edit, Mail, Phone, Shield, ShieldCheck,
-  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Languages
+  Eye, EyeOff, ArrowLeft, BookOpen, Calendar
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -52,8 +47,9 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
+import { READING_PLAN, formatReadingReference } from "@/lib/readingPlan";
 
-type Tab = "users" | "meditations" | "videos" | "reading";
+type Tab = "users" | "meditations" | "reading";
 
 function UsersTab() {
   const { data: users, isLoading } = useAdminUsers();
@@ -227,7 +223,6 @@ function MeditationsTab() {
   const createMeditation = useCreateAdminMeditation();
   const updateMeditation = useUpdateAdminMeditation();
   const deleteMeditation = useDeleteAdminMeditation();
-  const generateVariants = useGenerateMeditationVariants();
   const { toast } = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -266,19 +261,6 @@ function MeditationsTab() {
       toast({ title: "Meditation deleted" });
     } catch {
       toast({ title: "Failed to delete meditation", variant: "destructive" });
-    }
-  };
-
-  const handleGenerateVariants = async (id: number) => {
-    try {
-      toast({ title: "Generating variants...", description: "This may take a minute." });
-      const result = await generateVariants.mutateAsync(id);
-      toast({ 
-        title: "Variants generated!", 
-        description: `Created ${result.variants?.length || 0} language/gender versions.` 
-      });
-    } catch {
-      toast({ title: "Failed to generate variants", variant: "destructive" });
     }
   };
 
@@ -434,24 +416,6 @@ function MeditationsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  {meditation.isOriginal !== false && !meditation.parentId && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleGenerateVariants(meditation.id)}
-                      disabled={generateVariants.isPending}
-                      data-testid={`button-generate-variants-${meditation.id}`}
-                    >
-                      {generateVariants.isPending ? (
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                      ) : (
-                        <>
-                          <Languages className="w-4 h-4 mr-1" />
-                          Generate All
-                        </>
-                      )}
-                    </Button>
-                  )}
                   <Button
                     variant="ghost"
                     size="icon"
@@ -487,237 +451,27 @@ function MeditationsTab() {
   );
 }
 
-function VideosTab() {
-  const { data: videos, isLoading } = useAdminVideos();
-  const createVideo = useCreateAdminVideo();
-  const updateVideo = useUpdateAdminVideo();
-  const deleteVideo = useDeleteAdminVideo();
-  const { toast } = useToast();
-  const [isCreateOpen, setIsCreateOpen] = useState(false);
-  const [formData, setFormData] = useState({
-    title: "",
-    description: "",
-    url: "",
-    category: "",
-    isPublished: false,
-  });
-
-  const handleCreate = async () => {
-    try {
-      await createVideo.mutateAsync(formData);
-      toast({ title: "Video added successfully!" });
-      setIsCreateOpen(false);
-      setFormData({ title: "", description: "", url: "", category: "", isPublished: false });
-    } catch {
-      toast({ title: "Failed to add video", variant: "destructive" });
-    }
-  };
-
-  const togglePublish = async (id: number, currentStatus: boolean) => {
-    try {
-      await updateVideo.mutateAsync({ id, data: { isPublished: !currentStatus } });
-      toast({ title: `Video ${!currentStatus ? "published" : "unpublished"}` });
-    } catch {
-      toast({ title: "Failed to update video", variant: "destructive" });
-    }
-  };
-
-  const handleDelete = async (id: number) => {
-    try {
-      await deleteVideo.mutateAsync(id);
-      toast({ title: "Video deleted" });
-    } catch {
-      toast({ title: "Failed to delete video", variant: "destructive" });
-    }
-  };
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-display font-bold">Videos ({videos?.length || 0})</h2>
-        <Dialog open={isCreateOpen} onOpenChange={setIsCreateOpen}>
-          <DialogTrigger asChild>
-            <Button data-testid="button-add-video">
-              <Plus className="w-4 h-4 mr-2" />
-              Add Video
-            </Button>
-          </DialogTrigger>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>Add New Video</DialogTitle>
-            </DialogHeader>
-            <div className="space-y-4">
-              <div>
-                <Label htmlFor="video-title">Title</Label>
-                <Input
-                  id="video-title"
-                  value={formData.title}
-                  onChange={(e) => setFormData({ ...formData, title: e.target.value })}
-                  placeholder="Video title"
-                  data-testid="input-video-title"
-                />
-              </div>
-              <div>
-                <Label htmlFor="video-url">Video URL (YouTube or hosted)</Label>
-                <Input
-                  id="video-url"
-                  value={formData.url}
-                  onChange={(e) => setFormData({ ...formData, url: e.target.value })}
-                  placeholder="https://youtube.com/watch?v=..."
-                  data-testid="input-video-url"
-                />
-              </div>
-              <div>
-                <Label htmlFor="video-description">Description</Label>
-                <Textarea
-                  id="video-description"
-                  value={formData.description}
-                  onChange={(e) => setFormData({ ...formData, description: e.target.value })}
-                  placeholder="A brief description..."
-                  data-testid="input-video-description"
-                />
-              </div>
-              <div>
-                <Label htmlFor="video-category">Category</Label>
-                <Select value={formData.category} onValueChange={(v) => setFormData({ ...formData, category: v })}>
-                  <SelectTrigger data-testid="select-video-category">
-                    <SelectValue placeholder="Select category" />
-                  </SelectTrigger>
-                  <SelectContent>
-                    <SelectItem value="teaching">Teaching</SelectItem>
-                    <SelectItem value="worship">Worship</SelectItem>
-                    <SelectItem value="testimony">Testimony</SelectItem>
-                    <SelectItem value="meditation">Meditation</SelectItem>
-                    <SelectItem value="other">Other</SelectItem>
-                  </SelectContent>
-                </Select>
-              </div>
-              <div className="flex items-center justify-between">
-                <Label htmlFor="video-published">Publish immediately</Label>
-                <Switch
-                  id="video-published"
-                  checked={formData.isPublished}
-                  onCheckedChange={(v) => setFormData({ ...formData, isPublished: v })}
-                  data-testid="switch-video-publish"
-                />
-              </div>
-            </div>
-            <DialogFooter>
-              <Button variant="outline" onClick={() => setIsCreateOpen(false)}>Cancel</Button>
-              <Button 
-                onClick={handleCreate} 
-                disabled={createVideo.isPending || !formData.title || !formData.url}
-                data-testid="button-save-video"
-              >
-                {createVideo.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Video"}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
-      </div>
-
-      <div className="grid gap-4">
-        {videos?.map((video) => (
-          <Card key={video.id} className="bg-card border-border">
-            <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-4">
-                <div className="flex gap-4 flex-1">
-                  <div className="w-24 h-16 bg-sidebar-accent rounded-lg flex items-center justify-center flex-shrink-0">
-                    <Video className="w-8 h-8 text-muted-foreground" />
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-medium text-foreground">{video.title}</h3>
-                      <Badge variant={video.isPublished ? "default" : "secondary"}>
-                        {video.isPublished ? "Published" : "Draft"}
-                      </Badge>
-                    </div>
-                    <p className="text-sm text-muted-foreground line-clamp-1">{video.description || video.url}</p>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Added {format(new Date(video.createdAt!), "MMM d, yyyy")}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => togglePublish(video.id, video.isPublished || false)}
-                    data-testid={`button-toggle-video-publish-${video.id}`}
-                  >
-                    {video.isPublished ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </Button>
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => handleDelete(video.id)}
-                    className="text-destructive hover:text-destructive"
-                    data-testid={`button-delete-video-${video.id}`}
-                  >
-                    <Trash2 className="w-4 h-4" />
-                  </Button>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        ))}
-        {videos?.length === 0 && (
-          <Card className="bg-card border-border">
-            <CardContent className="p-8 text-center">
-              <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-muted-foreground">No videos yet. Add your first one!</p>
-            </CardContent>
-          </Card>
-        )}
-      </div>
-    </div>
-  );
-}
-
-const BIBLE_BOOKS = [
-  "Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy",
-  "Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel", 
-  "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles",
-  "Ezra", "Nehemiah", "Esther", "Job", "Psalms", "Proverbs",
-  "Ecclesiastes", "Song of Solomon", "Isaiah", "Jeremiah", "Lamentations",
-  "Ezekiel", "Daniel", "Hosea", "Joel", "Amos", "Obadiah", "Jonah",
-  "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi",
-  "Matthew", "Mark", "Luke", "John", "Acts",
-  "Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians",
-  "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians",
-  "1 Timothy", "2 Timothy", "Titus", "Philemon", "Hebrews",
-  "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude", "Revelation"
-];
-
 const LANGUAGES = [
   { value: "en", label: "English" },
   { value: "es", label: "Spanish" },
   { value: "it", label: "Italian" },
 ];
 
-function ChapterVideosTab() {
+function ReadingVideosTab() {
   const { data: allVideos, isLoading } = useChapterVideos();
-  const createChapter = useCreateChapterVideo();
-  const deleteChapter = useDeleteChapterVideo();
+  const createVideo = useCreateChapterVideo();
+  const deleteVideo = useDeleteChapterVideo();
   const { toast } = useToast();
   
   const [isOpen, setIsOpen] = useState(false);
   const [isFetchingYouTube, setIsFetchingYouTube] = useState(false);
   const [formData, setFormData] = useState({
-    bookName: "",
-    chapterNumber: 1,
+    dayNumber: 0,
     language: "en",
     videoUrl: "",
     title: "",
     thumbnailUrl: "",
+    textContent: "",
   });
 
   const fetchYouTubeInfo = async (url: string) => {
@@ -752,23 +506,31 @@ function ChapterVideosTab() {
   };
 
   const handleSubmit = async () => {
-    if (!formData.bookName || !formData.videoUrl) {
-      toast({ title: "Please fill in all fields", variant: "destructive" });
+    if (!formData.dayNumber || !formData.videoUrl) {
+      toast({ title: "Please select a reading day and enter a video URL", variant: "destructive" });
       return;
     }
     
+    const selectedDay = READING_PLAN.find(d => d.day === formData.dayNumber);
+    if (!selectedDay) return;
+    
+    const firstReading = selectedDay.readings[0];
+    const dayLabel = formatReadingReference(selectedDay);
+    
     try {
-      await createChapter.mutateAsync({
-        bookName: formData.bookName,
-        chapterNumber: formData.chapterNumber,
-        title: formData.title || `${formData.bookName} ${formData.chapterNumber}`,
+      await createVideo.mutateAsync({
+        dayNumber: formData.dayNumber,
+        bookName: firstReading.book,
+        chapterNumber: firstReading.startChapter,
+        title: formData.title || `Day ${formData.dayNumber}: ${dayLabel}`,
         videoUrl: formData.videoUrl,
         language: formData.language,
         thumbnailUrl: formData.thumbnailUrl || undefined,
+        textContent: formData.textContent || undefined,
       });
       toast({ title: "Video added!" });
       setIsOpen(false);
-      setFormData({ bookName: "", chapterNumber: 1, language: "en", videoUrl: "", title: "", thumbnailUrl: "" });
+      setFormData({ dayNumber: 0, language: "en", videoUrl: "", title: "", thumbnailUrl: "", textContent: "" });
     } catch {
       toast({ title: "Failed to add video", variant: "destructive" });
     }
@@ -776,19 +538,12 @@ function ChapterVideosTab() {
 
   const handleDelete = async (id: number) => {
     try {
-      await deleteChapter.mutateAsync(id);
+      await deleteVideo.mutateAsync(id);
       toast({ title: "Video deleted" });
     } catch {
       toast({ title: "Failed to delete video", variant: "destructive" });
     }
   };
-
-  const groupedByBook = allVideos?.reduce((acc, video) => {
-    const key = video.bookName;
-    if (!acc[key]) acc[key] = [];
-    acc[key].push(video);
-    return acc;
-  }, {} as Record<string, typeof allVideos>);
 
   if (isLoading) {
     return (
@@ -802,50 +557,47 @@ function ChapterVideosTab() {
     <div className="space-y-6">
       <div className="flex items-center justify-between flex-wrap gap-2">
         <div>
-          <h2 className="text-xl font-display font-bold">Chapter Videos ({allVideos?.length || 0})</h2>
-          <p className="text-sm text-muted-foreground">Add videos for each Bible chapter by book, chapter, and language</p>
+          <h2 className="text-xl font-display font-bold">Reading Plan Videos ({allVideos?.length || 0})</h2>
+          <p className="text-sm text-muted-foreground">Add videos for each reading day (e.g., Day 1: Genesis 1-5)</p>
         </div>
         <Dialog open={isOpen} onOpenChange={setIsOpen}>
           <DialogTrigger asChild>
-            <Button data-testid="button-add-chapter-video">
+            <Button data-testid="button-add-video">
               <Plus className="w-4 h-4 mr-2" />
               Add Video
             </Button>
           </DialogTrigger>
-          <DialogContent>
+          <DialogContent className="max-w-lg">
             <DialogHeader>
-              <DialogTitle>Add Chapter Video</DialogTitle>
+              <DialogTitle>Add Reading Video</DialogTitle>
             </DialogHeader>
             <div className="space-y-4 py-4">
-              <div className="space-y-2">
-                <Label>Book</Label>
-                <Select value={formData.bookName} onValueChange={(v) => setFormData({...formData, bookName: v})}>
-                  <SelectTrigger data-testid="select-book">
-                    <SelectValue placeholder="Select a book..." />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {BIBLE_BOOKS.map((book) => (
-                      <SelectItem key={book} value={book}>{book}</SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              </div>
-              
               <div className="grid grid-cols-2 gap-4">
                 <div className="space-y-2">
-                  <Label>Chapter</Label>
-                  <Input
-                    type="number"
-                    min={1}
-                    value={formData.chapterNumber}
-                    onChange={(e) => setFormData({...formData, chapterNumber: parseInt(e.target.value) || 1})}
-                    data-testid="input-chapter-number"
-                  />
+                  <Label>Reading Day</Label>
+                  <Select 
+                    value={formData.dayNumber.toString()} 
+                    onValueChange={(v) => setFormData({...formData, dayNumber: parseInt(v)})}
+                  >
+                    <SelectTrigger data-testid="select-day">
+                      <SelectValue placeholder="Select a day..." />
+                    </SelectTrigger>
+                    <SelectContent className="max-h-[300px]">
+                      {READING_PLAN.map((day) => (
+                        <SelectItem key={day.day} value={day.day.toString()}>
+                          Day {day.day}: {formatReadingReference(day)}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
                 </div>
                 <div className="space-y-2">
                   <Label>Language</Label>
-                  <Select value={formData.language} onValueChange={(v) => setFormData({...formData, language: v})}>
-                    <SelectTrigger data-testid="select-language">
+                  <Select 
+                    value={formData.language} 
+                    onValueChange={(v) => setFormData({...formData, language: v})}
+                  >
+                    <SelectTrigger data-testid="select-video-language">
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
@@ -861,7 +613,7 @@ function ChapterVideosTab() {
                 <Label>Video URL</Label>
                 <div className="relative">
                   <Input
-                    placeholder="https://youtube.com/watch?v=... or video file URL"
+                    placeholder="https://youtube.com/watch?v=..."
                     value={formData.videoUrl}
                     onChange={(e) => handleVideoUrlChange(e.target.value)}
                     data-testid="input-video-url"
@@ -877,7 +629,7 @@ function ChapterVideosTab() {
 
               {formData.title && (
                 <div className="space-y-2">
-                  <Label>Title (from YouTube)</Label>
+                  <Label>Title</Label>
                   <Input
                     value={formData.title}
                     onChange={(e) => setFormData({...formData, title: e.target.value})}
@@ -885,10 +637,21 @@ function ChapterVideosTab() {
                   />
                 </div>
               )}
+
+              <div className="space-y-2">
+                <Label>Read-Along Text (optional)</Label>
+                <Textarea
+                  placeholder="Paste the scripture text here for read-along..."
+                  value={formData.textContent}
+                  onChange={(e) => setFormData({...formData, textContent: e.target.value})}
+                  rows={4}
+                  data-testid="input-text-content"
+                />
+              </div>
             </div>
             <DialogFooter>
-              <Button onClick={handleSubmit} disabled={createChapter.isPending} data-testid="button-save-video">
-                {createChapter.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Video"}
+              <Button onClick={handleSubmit} disabled={createVideo.isPending} data-testid="button-save-video">
+                {createVideo.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Add Video"}
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -899,49 +662,44 @@ function ChapterVideosTab() {
         <Card className="bg-card border-border">
           <CardContent className="p-8 text-center">
             <Video className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-muted-foreground">No chapter videos yet. Click "Add Video" to link videos to Bible chapters.</p>
+            <p className="text-muted-foreground">No reading videos yet. Add videos for your reading plan days!</p>
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-4">
-          {Object.entries(groupedByBook || {}).sort(([a], [b]) => 
-            BIBLE_BOOKS.indexOf(a) - BIBLE_BOOKS.indexOf(b)
-          ).map(([book, videos]) => (
-            <Card key={book} className="bg-card border-border">
-              <CardHeader className="py-3">
-                <CardTitle className="text-lg flex items-center gap-2">
-                  <BookOpen className="w-4 h-4 text-primary" />
-                  {book}
-                  <Badge variant="secondary" className="ml-2">{videos?.length} videos</Badge>
-                </CardTitle>
-              </CardHeader>
-              <CardContent className="pt-0">
-                <div className="grid gap-2">
-                  {videos?.sort((a, b) => a.chapterNumber - b.chapterNumber).map((video) => (
-                    <div key={video.id} className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-                      <div className="flex items-center gap-3">
-                        <Badge variant="outline">Ch. {video.chapterNumber}</Badge>
-                        <Badge variant="secondary">
-                          {LANGUAGES.find(l => l.value === video.language)?.label || video.language}
-                        </Badge>
-                        <span className="text-sm text-muted-foreground truncate max-w-[200px]">
-                          {video.videoUrl}
-                        </span>
+        <div className="grid gap-3">
+          {allVideos?.sort((a, b) => (a.dayNumber || 0) - (b.dayNumber || 0)).map((video) => {
+            const day = READING_PLAN.find(d => d.day === video.dayNumber);
+            return (
+              <Card key={video.id} className="bg-card border-border">
+                <CardContent className="p-4">
+                  <div className="flex items-center justify-between gap-4">
+                    <div className="flex items-center gap-3 flex-1 min-w-0">
+                      <Badge variant="default" className="flex-shrink-0">Day {video.dayNumber}</Badge>
+                      <Badge variant="secondary" className="flex-shrink-0">
+                        {LANGUAGES.find(l => l.value === video.language)?.label || video.language}
+                      </Badge>
+                      <div className="flex-1 min-w-0">
+                        <p className="font-medium text-foreground truncate">
+                          {day ? formatReadingReference(day) : `Day ${video.dayNumber}`}
+                        </p>
+                        <p className="text-xs text-muted-foreground truncate">
+                          {video.title || video.videoUrl}
+                        </p>
                       </div>
-                      <Button 
-                        size="icon" 
-                        variant="ghost" 
-                        onClick={() => handleDelete(video.id)}
-                        data-testid={`button-delete-video-${video.id}`}
-                      >
-                        <Trash2 className="w-4 h-4 text-destructive" />
-                      </Button>
                     </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ))}
+                    <Button 
+                      size="icon" 
+                      variant="ghost" 
+                      onClick={() => handleDelete(video.id)}
+                      data-testid={`button-delete-video-${video.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  </div>
+                </CardContent>
+              </Card>
+            );
+          })}
         </div>
       )}
     </div>
@@ -966,9 +724,8 @@ export default function Admin() {
 
   const tabs = [
     { id: "users" as Tab, label: "Users", icon: Users },
-    { id: "reading" as Tab, label: "Chapter Videos", icon: BookOpen },
     { id: "meditations" as Tab, label: "Meditations", icon: Sparkles },
-    { id: "videos" as Tab, label: "Videos", icon: Video },
+    { id: "reading" as Tab, label: "Reading Videos", icon: Video },
   ];
 
   return (
@@ -1002,9 +759,8 @@ export default function Admin() {
 
       <div className="py-4">
         {activeTab === "users" && <UsersTab />}
-        {activeTab === "reading" && <ChapterVideosTab />}
         {activeTab === "meditations" && <MeditationsTab />}
-        {activeTab === "videos" && <VideosTab />}
+        {activeTab === "reading" && <ReadingVideosTab />}
       </div>
     </div>
   );
