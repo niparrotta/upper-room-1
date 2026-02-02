@@ -468,23 +468,39 @@ export default function Meditations() {
               </p>
 
               <div className="flex gap-2 flex-wrap">
-                <Button 
-                  variant="outline"
-                  className="flex-1 border-primary/20 text-primary hover:bg-primary/5 group/btn"
-                  onClick={() => {
-                    // If user has a personalized voice meditation, play that instead
-                    const userVoiceMeditation = getUserVoiceMeditation(meditation.id);
-                    if (userVoiceMeditation?.audioUrl) {
-                      handlePlay({ ...meditation, audioUrl: userVoiceMeditation.audioUrl }, index);
-                    } else {
-                      handlePlay(meditation, index);
-                    }
-                  }}
-                  data-testid={`button-play-meditation-${meditation.id}`}
-                >
-                  <Play className="w-4 h-4 mr-2 fill-current" />
-                  Play
-                </Button>
+                {(() => {
+                  const userVoiceMeditation = getUserVoiceMeditation(meditation.id);
+                  const hasAudio = userVoiceMeditation?.audioUrl || meditation.audioUrl;
+                  
+                  return hasAudio ? (
+                    <Button 
+                      variant="outline"
+                      className="flex-1 border-primary/20 text-primary"
+                      onClick={() => {
+                        if (userVoiceMeditation?.audioUrl) {
+                          handlePlay({ ...meditation, audioUrl: userVoiceMeditation.audioUrl }, index);
+                        } else {
+                          handlePlay(meditation, index);
+                        }
+                      }}
+                      data-testid={`button-play-meditation-${meditation.id}`}
+                    >
+                      <Play className="w-4 h-4 mr-2 fill-current" />
+                      {t('meditations.play', 'Play')}
+                    </Button>
+                  ) : (
+                    <Button 
+                      variant="outline"
+                      className="flex-1 border-muted text-muted-foreground cursor-not-allowed"
+                      disabled
+                      data-testid={`button-no-audio-${meditation.id}`}
+                      title={t('meditations.noAudioAvailable', 'Audio coming soon')}
+                    >
+                      <AlertCircle className="w-4 h-4 mr-2" />
+                      {t('meditations.audioComingSoon', 'Audio Coming Soon')}
+                    </Button>
+                  );
+                })()}
                 
                 {/* Show generate with voice button if user has a ready voice profile */}
                 {voiceProfile?.status === 'ready' && !getUserVoiceMeditation(meditation.id) && (

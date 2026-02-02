@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Search, Loader2 } from "lucide-react";
+import { ArrowLeft, Book, Play, Search, Loader2, BookOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,16 +28,40 @@ function extractYouTubeId(url: string): string | null {
 }
 
 function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
+  // Use state to handle origin after mount to avoid SSR issues
+  const [origin, setOrigin] = useState('');
+  
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      setOrigin(window.location.origin);
+    }
+  }, []);
+  
+  // Build URL with parameters to improve embedding experience
+  // Note: These parameters help but cannot bypass age-restriction/region-lock requirements
+  const embedUrl = origin 
+    ? `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`
+    : `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`;
+  
+  if (!videoId) {
+    return (
+      <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg bg-muted flex items-center justify-center">
+        <p className="text-muted-foreground">Video not available</p>
+      </div>
+    );
+  }
+  
   return (
     <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg">
       <iframe
         width="100%"
         height="100%"
-        src={`https://www.youtube.com/embed/${videoId}`}
+        src={embedUrl}
         title={title}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
         allowFullScreen
         className="border-0"
+        referrerPolicy="strict-origin-when-cross-origin"
       />
     </div>
   );
@@ -188,6 +212,20 @@ function ChapterGroupPlayer({
           </p>
         </div>
       )}
+
+      {/* Read Along Link - Navigate to Digital Bible */}
+      <div className="flex justify-center">
+        <Link href={`/reading-library?book=${encodeURIComponent(book)}&chapter=${startChapter}`}>
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            data-testid="button-read-along"
+          >
+            <BookOpen className="w-4 h-4" />
+            {t('bible.readAlong', 'Read Along (Text)')}
+          </Button>
+        </Link>
+      </div>
     </div>
   );
 }
@@ -250,35 +288,6 @@ export default function Library() {
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const { data: libraryVideos = [] } = useLibraryVideos();
 
-  useEffect(() => {
-    if (searchString) {
-      const params = new URLSearchParams(searchString);
-      const bookName = params.get('book');
-      const start = params.get('start');
-      const end = params.get('end');
-      
-      if (bookName) {
-        const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
-        const book = allBooks.find(b => b.name === bookName);
-        
-        if (book) {
-          setSelectedBook(book);
-          if (start && end) {
-            setSelectedGroup({ start: parseInt(start), end: parseInt(end) });
-          }
-        }
-      }
-    }
-  }, [searchString]);
-
-  const filteredBooks = (testament: string) => {
-    const books = BIBLE_CURRICULUM[testament as keyof typeof BIBLE_CURRICULUM];
-    if (!searchQuery) return books;
-    return books.filter(book => 
-      book.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
-  };
-
   // Get chapter groups for the selected book - prioritize video-based groups, then curriculum, then auto-generate
   const getBookGroups = (book: BookCurriculum): ChapterGroup[] => {
     // First check if we have videos for this book - create groups based on actual videos
@@ -320,6 +329,52 @@ export default function Library() {
       groups.push({ start: i, end: Math.min(i + 4, book.totalChapters) });
     }
     return groups;
+  };
+
+  useEffect(() => {
+    if (searchString && libraryVideos.length >= 0) {
+      const params = new URLSearchParams(searchString);
+      const bookName = params.get('book');
+      // Support both 'chapter' (single chapter) and 'start'/'end' (range) params
+      const chapterParam = params.get('chapter');
+      const start = params.get('start');
+      const end = params.get('end');
+      
+      if (bookName) {
+        const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
+        const book = allBooks.find(b => b.name === bookName);
+        
+        if (book) {
+          setSelectedBook(book);
+          
+          // Determine which chapter to find a group for
+          const targetChapter = chapterParam ? parseInt(chapterParam) : (start ? parseInt(start) : null);
+          
+          if (targetChapter) {
+            // Find the group that contains this chapter
+            const bookGroups = getBookGroups(book);
+            const matchingGroup = bookGroups.find(g => 
+              targetChapter >= g.start && targetChapter <= g.end
+            ) || bookGroups[0];
+            
+            if (matchingGroup) {
+              setSelectedGroup(matchingGroup);
+            } else if (start && end) {
+              // Fallback to explicit range if provided
+              setSelectedGroup({ start: parseInt(start), end: Math.min(parseInt(end), book.totalChapters) });
+            }
+          }
+        }
+      }
+    }
+  }, [searchString, libraryVideos]);
+
+  const filteredBooks = (testament: string) => {
+    const books = BIBLE_CURRICULUM[testament as keyof typeof BIBLE_CURRICULUM];
+    if (!searchQuery) return books;
+    return books.filter(book => 
+      book.name.toLowerCase().includes(searchQuery.toLowerCase())
+    );
   };
 
   if (selectedBook && selectedGroup) {

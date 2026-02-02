@@ -1,9 +1,9 @@
-import { useState } from "react";
-import { ArrowLeft, ArrowRight, Book, Search, BookOpen, Loader2, ChevronLeft, ChevronRight } from "lucide-react";
+import { useState, useEffect } from "react";
+import { ArrowLeft, ArrowRight, Book, Search, BookOpen, Loader2, ChevronLeft, ChevronRight, Headphones } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Link } from "wouter";
+import { Link, useSearch } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useTranslation } from "react-i18next";
 
@@ -218,6 +218,20 @@ function ChapterReadingView({
         </CardContent>
       </Card>
 
+      {/* Listen to Audio Link - Library will auto-select the group containing this chapter */}
+      <div className="flex justify-center">
+        <Link href={`/library?book=${encodeURIComponent(book)}&chapter=${chapter}`}>
+          <Button 
+            variant="outline" 
+            className="gap-2"
+            data-testid="button-listen-audio"
+          >
+            <Headphones className="w-4 h-4" />
+            {t('bible.listenToAudio', 'Listen to Audio Bible')}
+          </Button>
+        </Link>
+      </div>
+
       {/* Bottom Navigation */}
       <div className="flex items-center justify-between pt-4">
         <Button
@@ -312,11 +326,53 @@ const OLD_TESTAMENT_BOOKS = [
 export default function ReadingLibrary() {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
+  const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; bookId: string; chapters: number } | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<{ chapter: number; chapterId: string } | null>(null);
   const [chaptersList, setChaptersList] = useState<BibleChapter[]>([]);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
+
+  // Handle deep linking from Audio Bible
+  useEffect(() => {
+    if (searchString) {
+      const params = new URLSearchParams(searchString);
+      const bookName = params.get('book');
+      const chapterParam = params.get('chapter');
+      
+      if (bookName) {
+        // Find the book in our static list
+        const allBooks = [...STATIC_BIBLE_BOOKS["Old Testament"], ...STATIC_BIBLE_BOOKS["New Testament"]];
+        const book = allBooks.find(b => b.name === bookName);
+        
+        if (book) {
+          // Set testament based on book
+          const isOldTestament = OLD_TESTAMENT_BOOKS.includes(book.id);
+          setActiveTestament(isOldTestament ? "Old Testament" : "New Testament");
+          
+          setSelectedBook({ name: book.name, bookId: book.id, chapters: book.chapters });
+          
+          // Build chapters list for navigation
+          const chapters: BibleChapter[] = Array.from({ length: book.chapters }, (_, i) => ({
+            id: `${book.id}.${i + 1}`,
+            number: String(i + 1),
+            reference: `${book.name} ${i + 1}`
+          }));
+          setChaptersList(chapters);
+          
+          if (chapterParam) {
+            const chapterNum = parseInt(chapterParam);
+            if (chapterNum >= 1 && chapterNum <= book.chapters) {
+              setSelectedChapter({ 
+                chapter: chapterNum, 
+                chapterId: `${book.id}.${chapterNum}` 
+              });
+            }
+          }
+        }
+      }
+    }
+  }, [searchString]);
 
   const getBooksByTestament = () => {
     const books = STATIC_BIBLE_BOOKS[activeTestament];
