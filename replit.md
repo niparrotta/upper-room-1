@@ -117,9 +117,11 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **All features are free** - No payment required for any app functionality
 
 ### Meditation Auto-Generation
-- **AI Variant Generation**: Admin uploads one script, AI creates 6 versions (3 languages x 2 genders)
-- **Languages**: English, Spanish, Italian
-- **Gender Adaptation**: Male and female versions with appropriate pronouns/language
+- **Quick Add Feature**: Admin enters just title + English script, system auto-creates 6 variants
+- **API Endpoint**: POST `/api/admin/meditations/quick-add` with title, script, category, publishAll
+- **Parallel Translation**: Spanish and Italian translations run in parallel using OpenAI GPT-4o
+- **Languages**: English, Spanish, Italian (literal translations, no adaptation)
+- **Gender Variants**: Male and female versions for each language (6 total variants)
 - **Variant Grouping**: admin_meditations table uses parentId to link variants to original
 - **Smart Filtering**: /api/meditation-scripts filters by user preferences (language + gender)
 - **Fallback Logic**: exact match → language + neutral → any language → all published
