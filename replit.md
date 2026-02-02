@@ -54,9 +54,15 @@ Key backend patterns:
 ### Admin Features
 The app includes a full admin panel accessible at `/admin` for users with `isAdmin = true`:
 - **User Management**: View all users, their contact info, toggle admin status, send messages
+- **Voice Management**: View voice status per user (Active/Processing/Failed/Pending/No Voice), delete voice profiles, reset clone attempts
 - **Meditation Management**: Create, edit, publish/unpublish, delete meditation scripts
 - **Video Management**: Add YouTube or hosted videos, manage publishing status
 - **User Messaging**: Send direct messages to users from the admin panel
+
+### Admin Voice Management API
+- `GET /api/admin/voice-profiles` - List all user voice profiles
+- `DELETE /api/admin/voice-profiles/:userId` - Delete user's voice (removes from ElevenLabs + local files + DB)
+- `POST /api/admin/voice-profiles/:userId/reset-attempts` - Reset clone attempts to 0 (only updates existing profiles)
 
 ### Progress Tracking
 Users can track their spiritual journey with:
