@@ -131,7 +131,18 @@ const resources = {
         recordNow: "Record Now",
         recordingTip: "Record 10-30 seconds of yourself speaking naturally.",
         hideWhyVoice: "Hide details",
-        showWhyVoice: "Why does this work?"
+        showWhyVoice: "Why does this work?",
+        loopGuideTitle: "How to Use Loop Meditations",
+        loopGuideSubtitle: "Let scripture transform your sleep",
+        loopGuideStep1Title: "1. Choose Your Meditation",
+        loopGuideStep1: "Select any meditation or tap 'Play All' to create a playlist. Each meditation plays 3 times before moving to the next.",
+        loopGuideStep2Title: "2. Prepare for Sleep",
+        loopGuideStep2: "Place your phone on your nightstand with the screen facing down. Connect to a speaker or use earbuds for comfort.",
+        loopGuideStep3Title: "3. Let It Play All Night",
+        loopGuideStep3: "The playlist loops continuously. Your subconscious absorbs the truth while you rest. No action needed until morning.",
+        loopGuideTip: "For best results, use this practice consistently. Science shows repeated exposure during sleep strengthens neural pathways for peace and stability.",
+        showLoopGuide: "How to use overnight",
+        hideLoopGuide: "Hide instructions"
       },
       bible: {
         digitalBible: "Digital Bible",
@@ -488,7 +499,18 @@ const resources = {
         recordNow: "Grabar Ahora",
         recordingTip: "Graba 10-30 segundos de ti mismo hablando naturalmente.",
         hideWhyVoice: "Ocultar detalles",
-        showWhyVoice: "¿Por qué funciona esto?"
+        showWhyVoice: "¿Por qué funciona esto?",
+        loopGuideTitle: "Cómo Usar las Meditaciones en Bucle",
+        loopGuideSubtitle: "Deja que las escrituras transformen tu sueño",
+        loopGuideStep1Title: "1. Elige Tu Meditación",
+        loopGuideStep1: "Selecciona cualquier meditación o toca 'Reproducir Todo' para crear una lista. Cada meditación se reproduce 3 veces antes de pasar a la siguiente.",
+        loopGuideStep2Title: "2. Prepárate para Dormir",
+        loopGuideStep2: "Coloca tu teléfono en tu mesita de noche con la pantalla hacia abajo. Conecta a un altavoz o usa auriculares para mayor comodidad.",
+        loopGuideStep3Title: "3. Déjalo Reproducir Toda la Noche",
+        loopGuideStep3: "La lista se repite continuamente. Tu subconsciente absorbe la verdad mientras descansas. No se necesita ninguna acción hasta la mañana.",
+        loopGuideTip: "Para mejores resultados, usa esta práctica consistentemente. La ciencia muestra que la exposición repetida durante el sueño fortalece las vías neuronales para la paz y estabilidad.",
+        showLoopGuide: "Cómo usar durante la noche",
+        hideLoopGuide: "Ocultar instrucciones"
       },
       bible: {
         digitalBible: "Biblia Digital",
@@ -845,7 +867,18 @@ const resources = {
         recordNow: "Registra Ora",
         recordingTip: "Registra 10-30 secondi di te stesso mentre parli naturalmente.",
         hideWhyVoice: "Nascondi dettagli",
-        showWhyVoice: "Perché funziona?"
+        showWhyVoice: "Perché funziona?",
+        loopGuideTitle: "Come Usare le Meditazioni in Loop",
+        loopGuideSubtitle: "Lascia che le scritture trasformino il tuo sonno",
+        loopGuideStep1Title: "1. Scegli la Tua Meditazione",
+        loopGuideStep1: "Seleziona qualsiasi meditazione o tocca 'Riproduci Tutto' per creare una playlist. Ogni meditazione viene riprodotta 3 volte prima di passare alla successiva.",
+        loopGuideStep2Title: "2. Preparati per Dormire",
+        loopGuideStep2: "Metti il telefono sul comodino con lo schermo rivolto verso il basso. Collegati a un altoparlante o usa auricolari per il comfort.",
+        loopGuideStep3Title: "3. Lascialo Riprodurre Tutta la Notte",
+        loopGuideStep3: "La playlist si ripete continuamente. Il tuo subconscio assorbe la verità mentre riposi. Nessuna azione necessaria fino al mattino.",
+        loopGuideTip: "Per i migliori risultati, usa questa pratica costantemente. La scienza mostra che l'esposizione ripetuta durante il sonno rafforza i percorsi neurali per la pace e la stabilità.",
+        showLoopGuide: "Come usare durante la notte",
+        hideLoopGuide: "Nascondi istruzioni"
       },
       bible: {
         digitalBible: "Bibbia Digitale",

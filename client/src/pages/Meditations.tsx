@@ -2,7 +2,7 @@ import { useMeditationScripts, useGenerateVoiceMeditation, useVoiceMeditations }
 import { useLogProgress } from "@/hooks/use-progress";
 import { useVoiceProfile, useUploadVoiceSample, useDeleteVoiceProfile } from "@/hooks/use-voice-profile";
 import { useCurrentUser } from "@/hooks/use-user";
-import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic, Upload, Trash2, MicVocal, AlertCircle, XCircle } from "lucide-react";
+import { Sparkles, Mic, Loader2, Play, CheckCircle, Info, ChevronDown, ChevronUp, ListMusic, Upload, Trash2, MicVocal, AlertCircle, XCircle, Moon } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useState, useRef } from "react";
 import { formatDistanceToNow } from "date-fns";
@@ -36,6 +36,7 @@ export default function Meditations() {
   const { t } = useTranslation();
   const [selectedMeditation, setSelectedMeditation] = useState<SelectedMeditation | null>(null);
   const [showInfo, setShowInfo] = useState(false);
+  const [showLoopGuide, setShowLoopGuide] = useState(false);
   const [currentIndex, setCurrentIndex] = useState(0);
   const [isPlaylist, setIsPlaylist] = useState(false);
   const [isRecording, setIsRecording] = useState(false);
@@ -259,6 +260,54 @@ export default function Meditations() {
           </Button>
         )}
       </div>
+
+      {/* Loop Meditation Guide - Collapsible */}
+      <Collapsible open={showLoopGuide} onOpenChange={setShowLoopGuide}>
+        <Card className="bg-gradient-to-br from-indigo-50 via-purple-50/50 to-indigo-50 dark:from-indigo-950/30 dark:via-purple-950/20 dark:to-indigo-950/30 border-indigo-200/50 dark:border-indigo-800/30">
+          <CardContent className="p-0">
+            <CollapsibleTrigger asChild>
+              <Button 
+                variant="ghost" 
+                className="w-full flex items-center justify-between p-4 hover:bg-transparent"
+                data-testid="button-loop-guide-toggle"
+              >
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-indigo-100 dark:bg-indigo-900/50 flex items-center justify-center">
+                    <Moon className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+                  </div>
+                  <div className="text-left">
+                    <h3 className="font-semibold text-foreground">{t('meditations.loopGuideTitle', 'How to Use Loop Meditations')}</h3>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideSubtitle', 'Let scripture transform your sleep')}</p>
+                  </div>
+                </div>
+                {showLoopGuide ? <ChevronUp className="w-5 h-5 text-muted-foreground" /> : <ChevronDown className="w-5 h-5 text-muted-foreground" />}
+              </Button>
+            </CollapsibleTrigger>
+            <CollapsibleContent>
+              <div className="px-4 pb-4 pt-2 space-y-4">
+                <div className="grid md:grid-cols-3 gap-4">
+                  <div className="bg-white/60 dark:bg-background/40 rounded-lg p-4">
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep1Title', '1. Choose Your Meditation')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep1', 'Select any meditation or tap "Play All" to create a playlist. Each meditation plays 3 times before moving to the next.')}</p>
+                  </div>
+                  <div className="bg-white/60 dark:bg-background/40 rounded-lg p-4">
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep2Title', '2. Prepare for Sleep')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep2', 'Place your phone on your nightstand with the screen facing down. Connect to a speaker or use earbuds for comfort.')}</p>
+                  </div>
+                  <div className="bg-white/60 dark:bg-background/40 rounded-lg p-4">
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep3Title', '3. Let It Play All Night')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep3', 'The playlist loops continuously. Your subconscious absorbs the truth while you rest. No action needed until morning.')}</p>
+                  </div>
+                </div>
+                <div className="bg-indigo-100/50 dark:bg-indigo-900/20 rounded-lg p-3 flex items-start gap-3">
+                  <Info className="w-4 h-4 text-indigo-600 dark:text-indigo-400 mt-0.5 flex-shrink-0" />
+                  <p className="text-sm text-indigo-800 dark:text-indigo-200">{t('meditations.loopGuideTip', 'For best results, use this practice consistently. Science shows repeated exposure during sleep strengthens neural pathways for peace and stability.')}</p>
+                </div>
+              </div>
+            </CollapsibleContent>
+          </CardContent>
+        </Card>
+      </Collapsible>
 
       {/* Voice Status Indicator - Only shown when voice is active */}
       {hasActiveVoice && (
