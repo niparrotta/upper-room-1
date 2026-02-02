@@ -921,54 +921,6 @@ export default function Home() {
                   </div>
                 </div>
 
-                {/* Divider */}
-                <div className="border-t border-border" />
-
-                {/* Meditation Section */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Sparkles className="w-5 h-5 text-primary" />
-                    <h3 className="font-display font-bold text-foreground">{t('info.meditationTitle')}</h3>
-                  </div>
-                  
-                  {/* Point 1 */}
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint1Title')}</h4>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {t('info.meditationPoint1')}
-                    </p>
-                  </div>
-                  
-                  {/* Point 2 */}
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint2Title')}</h4>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {t('info.meditationPoint2')}
-                    </p>
-                  </div>
-                  
-                  {/* Point 3 */}
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint3Title')}</h4>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {t('info.meditationPoint3')}
-                    </p>
-                  </div>
-                  
-                  {/* Meditation Quote */}
-                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
-                    <p className="text-foreground text-sm italic">"{t('info.meditationQuote1')}"</p>
-                    <p className="text-muted-foreground text-xs mt-1">— {t('info.meditationQuote1Ref')}</p>
-                  </div>
-                  
-                  {/* Point 4 */}
-                  <div className="space-y-2">
-                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint4Title')}</h4>
-                    <p className="text-muted-foreground text-sm leading-relaxed">
-                      {t('info.meditationPoint4')}
-                    </p>
-                  </div>
-                </div>
               </CardContent>
             </Card>
           </CollapsibleContent>
