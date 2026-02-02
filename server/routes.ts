@@ -1784,4 +1784,51 @@ export function registerBibleApiRoutes(app: Express) {
       res.status(500).json({ error: error.message });
     }
   });
+
+  // Get audio AND text for a Bible chapter (IQ Bible API) - synced KJV content
+  app.get('/api/bible/chapter/:bookName/:chapter', async (req, res) => {
+    try {
+      const { bookName, chapter } = req.params;
+      const chapterNum = parseInt(chapter, 10);
+      
+      if (isNaN(chapterNum)) {
+        return res.status(400).json({ error: 'Invalid chapter number' });
+      }
+
+      // Convert book name to IQ Bible book ID
+      const bookId = iqBible.getBookId(bookName);
+      if (!bookId) {
+        return res.status(400).json({ error: `Unknown book: ${bookName}` });
+      }
+
+      // Check if IQ Bible API is configured
+      if (!iqBible.isConfigured()) {
+        return res.status(503).json({ error: 'Bible API not configured' });
+      }
+
+      // Fetch both audio and text in parallel
+      const [audioUrl, verses] = await Promise.all([
+        iqBible.getAudioNarration(bookId, chapterNum),
+        iqBible.getChapter(bookId, chapterNum)
+      ]);
+      
+      // Format verses into readable text
+      let textContent = '';
+      if (verses && verses.length > 0) {
+        textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
+      }
+
+      res.json({ 
+        audioUrl, 
+        textContent,
+        verses: verses || [],
+        bookId, 
+        bookName,
+        chapter: chapterNum 
+      });
+    } catch (error: any) {
+      console.error('IQ Bible API error:', error.message);
+      res.status(500).json({ error: error.message });
+    }
+  });
 }

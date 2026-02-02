@@ -121,16 +121,27 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
   );
 }
 
+interface ChapterData {
+  audioUrl: string | null;
+  textContent: string;
+  verses: { v: string; t: string }[];
+  bookId: string;
+  bookName: string;
+  chapter: number;
+}
+
 function HomeAudioBiblePlayer({ 
   bookName, 
   chapter,
   title,
-  onEnded
+  onEnded,
+  onTextLoaded
 }: { 
   bookName: string; 
   chapter: number;
   title: string;
   onEnded?: () => void;
+  onTextLoaded?: (text: string) => void;
 }) {
   const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement>(null);
@@ -139,11 +150,18 @@ function HomeAudioBiblePlayer({
   const [duration, setDuration] = useState(0);
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   
-  const { data: audioData, isLoading: isFetching, error } = useQuery<{ audioUrl: string }>({
-    queryKey: [`/api/bible/audio/${encodeURIComponent(bookName)}/${chapter}`],
+  const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
+    queryKey: [`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}`],
     staleTime: 1000 * 60 * 60,
     retry: false,
   });
+
+  // Notify parent when text is loaded
+  useEffect(() => {
+    if (chapterData?.textContent && onTextLoaded) {
+      onTextLoaded(chapterData.textContent);
+    }
+  }, [chapterData?.textContent, onTextLoaded]);
 
   useEffect(() => {
     setIsPlaying(false);
@@ -162,7 +180,7 @@ function HomeAudioBiblePlayer({
   };
 
   const togglePlay = async () => {
-    if (!audioRef.current || !audioData?.audioUrl) return;
+    if (!audioRef.current || !chapterData?.audioUrl) return;
     
     if (isPlaying) {
       audioRef.current.pause();
@@ -221,12 +239,12 @@ function HomeAudioBiblePlayer({
     );
   }
 
-  if (error || !audioData?.audioUrl) {
+  if (error || !chapterData?.audioUrl) {
     return (
       <div className="aspect-video w-full bg-muted flex items-center justify-center rounded-xl">
         <div className="text-center">
           <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-          <p className="text-muted-foreground">{t('home.videoNotAvailable', { title })}</p>
+          <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
         </div>
       </div>
     );
@@ -238,7 +256,7 @@ function HomeAudioBiblePlayer({
     <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-6">
       <audio
         ref={audioRef}
-        src={audioData.audioUrl}
+        src={chapterData.audioUrl}
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onEnded={handleEnded}
@@ -299,15 +317,16 @@ interface AutoPlayChapterPlayerProps {
 function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoPlayChapterPlayerProps) {
   const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
+  const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
   const { t } = useTranslation();
   
   const currentChapter = chapters[currentChapterIndex];
-  const videoId = currentChapter?.videoUrl ? extractYouTubeId(currentChapter.videoUrl) : null;
 
   useEffect(() => {
     startTimeRef.current = Date.now();
+    setCurrentTextContent(''); // Clear text when chapter changes
     
     return () => {
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
@@ -369,35 +388,28 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         <p className="text-lg text-muted-foreground">{t('home.todays5Chapters')}</p>
       </header>
 
-      {/* Video Player */}
+      {/* Audio Bible Player - IQ Bible API */}
       <Card className="bg-card border-border overflow-hidden">
         <CardContent className="p-0">
-          {videoId ? (
-            <YouTubeEmbed 
-              videoId={videoId} 
-              title={currentChapter.title}
-              autoPlay={isPlaying}
-            />
-          ) : (
-            (() => {
-              // Parse chapter title to get book name and chapter number
-              // Title format is usually "BookName ChapterNum-ChapterNum" or "BookName ChapterNum"
-              // Use bookName from chapter data if available, otherwise parse from title
-              const titleMatch = currentChapter.title.match(/^(.+?)\s+(\d+)/);
-              const bookName = currentChapter.bookName || (titleMatch ? titleMatch[1] : 'Genesis');
-              // Extract first chapter number from range (e.g., "1-5" -> 1)
-              const chapterNum = titleMatch ? parseInt(titleMatch[2]) : 1;
-              
-              return (
-                <HomeAudioBiblePlayer
-                  bookName={bookName}
-                  chapter={chapterNum}
-                  title={currentChapter.title}
-                  onEnded={goToNext}
-                />
-              );
-            })()
-          )}
+          {(() => {
+            // Parse chapter title to get book name and chapter number
+            // Title format is usually "BookName ChapterNum-ChapterNum" or "BookName ChapterNum"
+            // Use bookName from chapter data if available, otherwise parse from title
+            const titleMatch = currentChapter.title.match(/^(.+?)\s+(\d+)/);
+            const bookName = currentChapter.bookName || (titleMatch ? titleMatch[1] : 'Genesis');
+            // Extract first chapter number from range (e.g., "1-5" -> 1)
+            const chapterNum = titleMatch ? parseInt(titleMatch[2]) : 1;
+            
+            return (
+              <HomeAudioBiblePlayer
+                bookName={bookName}
+                chapter={chapterNum}
+                title={currentChapter.title}
+                onEnded={goToNext}
+                onTextLoaded={setCurrentTextContent}
+              />
+            );
+          })()}
         </CardContent>
       </Card>
 
@@ -451,9 +463,9 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
         </Button>
       </div>
 
-      {/* Read-Along Text */}
-      {currentChapter.textContent && (
-        <ReadAlongText textContent={currentChapter.textContent} title={currentChapter.title} />
+      {/* Read-Along Text - KJV from IQ Bible API */}
+      {currentTextContent && (
+        <ReadAlongText textContent={currentTextContent} title={currentChapter.title} />
       )}
 
       {/* Chapter List */}
