@@ -79,10 +79,10 @@ const resources = {
         skip: "Skip for now"
       },
       info: {
-        whyTitle: "Why We Do This",
-        howTitle: "How to Use",
-        scriptureWhy: "Daily scripture reading connects us to God's Word and transforms our minds. Reading together as a community creates accountability and shared spiritual growth. The Bible says 'Faith comes by hearing, and hearing by the word of God.' (Romans 10:17)",
-        scriptureHow: "Watch the daily video chapters, follow along with the text, and let the Word wash over you. Complete all 5 chapters each day to stay on track with the community. You can download chapters for offline listening.",
+        whyTitle: "Why Five Chapters Per Day?",
+        howTitle: "The Basics of Building a Relationship with God",
+        scriptureWhy: "Relationships deepen through steady presence over time. This time is used to intentionally turn toward God and remain present with Him. The goal is not to understand or retain every detail of Scripture, but to build relationship through daily return.\n\n\"Turn ye unto me, and I will turn unto you\" — Malachi 3:7\n\"Draw near to God, and He will draw near to you\" — James 4:8\n\nWhat we consistently give our attention to begins to shape our inner life. Science shows that repeated exposure influences thought patterns, emotions, and behavior. Scripture describes this process as turning toward God. When attention is placed daily on God, who is love, peace, and order, the inner environment gradually aligns with those qualities.",
+        scriptureHow: "Listening engages the mind and nervous system differently than reading. Hearing Scripture allows it to be received calmly and continuously, rather than as a task to complete.\n\n\"So then faith cometh by hearing, and hearing by the word of God\" — Romans 10:17\n\nFive chapters create a sustainable rhythm. It is long enough to establish immersion and short enough to remain consistent. Research on habit formation shows that consistency matters more than intensity.\n\n\"This book of the law shall not depart out of thy mouth; but thou shalt meditate therein day and night\" — Joshua 1:8",
         meditationWhy: "Meditation helps us internalize Scripture and hear God's voice. It's not emptying our minds, but filling them with truth. 'Be still, and know that I am God.' (Psalm 46:10)",
         meditationHow: "Enter a topic, prayer request, or scripture passage. Our AI will generate a personalized meditation for you. Listen with headphones in a quiet place. You can also create meditations in your own cloned voice."
       },
@@ -397,10 +397,10 @@ const resources = {
         skip: "Omitir por ahora"
       },
       info: {
-        whyTitle: "Por Qué Lo Hacemos",
-        howTitle: "Cómo Usarlo",
-        scriptureWhy: "La lectura diaria de las Escrituras nos conecta con la Palabra de Dios y transforma nuestras mentes. Leer juntos como comunidad crea responsabilidad y crecimiento espiritual compartido. La Biblia dice 'La fe viene por el oír, y el oír por la palabra de Dios.' (Romanos 10:17)",
-        scriptureHow: "Mira los capítulos de video diarios, sigue el texto y deja que la Palabra te llene. Completa los 5 capítulos cada día para mantenerte al día con la comunidad. Puedes descargar capítulos para escuchar sin conexión.",
+        whyTitle: "¿Por Qué Cinco Capítulos al Día?",
+        howTitle: "Los Fundamentos para Construir una Relación con Dios",
+        scriptureWhy: "Las relaciones se profundizan a través de la presencia constante con el tiempo. Este tiempo se usa para volverse intencionalmente hacia Dios y permanecer presente con Él. El objetivo no es entender o retener cada detalle de las Escrituras, sino construir una relación a través del regreso diario.\n\n\"Volveos a mí, y yo me volveré a vosotros\" — Malaquías 3:7\n\"Acercaos a Dios, y él se acercará a vosotros\" — Santiago 4:8\n\nLo que consistentemente le damos nuestra atención comienza a dar forma a nuestra vida interior. La ciencia muestra que la exposición repetida influye en los patrones de pensamiento, las emociones y el comportamiento. Las Escrituras describen este proceso como volverse hacia Dios. Cuando la atención se coloca diariamente en Dios, quien es amor, paz y orden, el ambiente interior gradualmente se alinea con esas cualidades.",
+        scriptureHow: "Escuchar involucra la mente y el sistema nervioso de manera diferente a leer. Escuchar las Escrituras permite recibirlas con calma y continuidad, en lugar de como una tarea a completar.\n\n\"Así que la fe viene por el oír, y el oír por la palabra de Dios\" — Romanos 10:17\n\nCinco capítulos crean un ritmo sostenible. Es lo suficientemente largo para establecer inmersión y lo suficientemente corto para mantener la consistencia. La investigación sobre formación de hábitos muestra que la consistencia importa más que la intensidad.\n\n\"Nunca se apartará de tu boca este libro de la ley, sino que de día y de noche meditarás en él\" — Josué 1:8",
         meditationWhy: "La meditación nos ayuda a internalizar las Escrituras y escuchar la voz de Dios. No es vaciar nuestras mentes, sino llenarlas de verdad. 'Estad quietos, y conoced que yo soy Dios.' (Salmo 46:10)",
         meditationHow: "Ingresa un tema, petición de oración o pasaje bíblico. Nuestra IA generará una meditación personalizada para ti. Escucha con auriculares en un lugar tranquilo. También puedes crear meditaciones con tu propia voz clonada."
       },
@@ -715,10 +715,10 @@ const resources = {
         skip: "Salta per ora"
       },
       info: {
-        whyTitle: "Perché Lo Facciamo",
-        howTitle: "Come Usarlo",
-        scriptureWhy: "La lettura quotidiana delle Scritture ci connette alla Parola di Dio e trasforma le nostre menti. Leggere insieme come comunità crea responsabilità e crescita spirituale condivisa. La Bibbia dice 'La fede viene dall'udire, e l'udire viene dalla parola di Dio.' (Romani 10:17)",
-        scriptureHow: "Guarda i capitoli video giornalieri, segui il testo e lascia che la Parola ti riempia. Completa tutti i 5 capitoli ogni giorno per rimanere al passo con la comunità. Puoi scaricare i capitoli per l'ascolto offline.",
+        whyTitle: "Perché Cinque Capitoli al Giorno?",
+        howTitle: "Le Basi per Costruire un Rapporto con Dio",
+        scriptureWhy: "Le relazioni si approfondiscono attraverso una presenza costante nel tempo. Questo tempo viene usato per rivolgersi intenzionalmente a Dio e rimanere presenti con Lui. L'obiettivo non è capire o trattenere ogni dettaglio delle Scritture, ma costruire una relazione attraverso il ritorno quotidiano.\n\n\"Tornate a me, e io tornerò a voi\" — Malachia 3:7\n\"Avvicinatevi a Dio, ed egli si avvicinerà a voi\" — Giacomo 4:8\n\nCiò a cui diamo costantemente la nostra attenzione inizia a plasmare la nostra vita interiore. La scienza mostra che l'esposizione ripetuta influenza i modelli di pensiero, le emozioni e il comportamento. Le Scritture descrivono questo processo come rivolgersi a Dio. Quando l'attenzione viene posta quotidianamente su Dio, che è amore, pace e ordine, l'ambiente interiore si allinea gradualmente con quelle qualità.",
+        scriptureHow: "Ascoltare coinvolge la mente e il sistema nervoso in modo diverso dalla lettura. Udire le Scritture permette di riceverle con calma e continuità, piuttosto che come un compito da completare.\n\n\"Così la fede viene dall'udire, e l'udire viene dalla parola di Dio\" — Romani 10:17\n\nCinque capitoli creano un ritmo sostenibile. È abbastanza lungo per stabilire l'immersione e abbastanza breve per rimanere costanti. La ricerca sulla formazione delle abitudini mostra che la costanza conta più dell'intensità.\n\n\"Questo libro della legge non si diparta mai dalla tua bocca, ma meditalo giorno e notte\" — Giosuè 1:8",
         meditationWhy: "La meditazione ci aiuta a interiorizzare le Scritture e ascoltare la voce di Dio. Non si tratta di svuotare le nostre menti, ma di riempirle di verità. 'Fermatevi e riconoscete che io sono Dio.' (Salmo 46:10)",
         meditationHow: "Inserisci un argomento, richiesta di preghiera o passaggio biblico. La nostra IA genererà una meditazione personalizzata per te. Ascolta con le cuffie in un luogo tranquillo. Puoi anche creare meditazioni con la tua voce clonata."
       },
