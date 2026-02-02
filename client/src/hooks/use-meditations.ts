@@ -1,5 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
-import { api, type CreateMeditationRequest } from "@shared/routes";
+import { api } from "@shared/routes";
+import type { AdminMeditation } from "@shared/schema";
+import { z } from "zod";
 
 export function useMeditations() {
   return useQuery({
@@ -12,13 +14,24 @@ export function useMeditations() {
   });
 }
 
+// Hook for fetching personalized meditation scripts (admin-created, filtered by user preferences)
+export function useMeditationScripts() {
+  return useQuery<(AdminMeditation & { generationStatus?: string | null })[]>({
+    queryKey: ['/api/meditation-scripts'],
+    queryFn: async () => {
+      const res = await fetch('/api/meditation-scripts', { credentials: "include" });
+      if (!res.ok) throw new Error("Failed to fetch meditation scripts");
+      return res.json();
+    },
+  });
+}
+
+type CreateMeditationInput = z.infer<typeof api.meditations.create.input>;
+
 export function useCreateMeditation() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (data: CreateMeditationRequest) => {
-      // Validate input manually here if form lib doesn't catch it, though zod schema on backend is mostly source of truth
-      // But we can check api.meditations.create.input.parse(data);
-      
+    mutationFn: async (data: CreateMeditationInput) => {
       const res = await fetch(api.meditations.create.path, {
         method: api.meditations.create.method,
         headers: { "Content-Type": "application/json" },
@@ -28,7 +41,6 @@ export function useCreateMeditation() {
       
       if (!res.ok) {
         if (res.status === 400) {
-           // Try to parse validation error
            const error = await res.json();
            throw new Error(error.message || "Validation failed");
         }

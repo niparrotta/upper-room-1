@@ -3,7 +3,7 @@ import { useOffline, useMediaDownload } from "@/hooks/use-offline";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX } from "lucide-react";
+import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, ListMusic } from "lucide-react";
 
 interface MeditationPlayerProps {
   title: string;
@@ -11,9 +11,29 @@ interface MeditationPlayerProps {
   script: string;
   onClose: () => void;
   onTimeLogged?: (seconds: number) => void;
+  isPlaylist?: boolean;
+  currentIndex?: number;
+  totalItems?: number;
+  hasNext?: boolean;
+  hasPrevious?: boolean;
+  onNext?: () => void;
+  onPrevious?: () => void;
 }
 
-export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogged }: MeditationPlayerProps) {
+export function MeditationPlayer({ 
+  title, 
+  audioUrl, 
+  script, 
+  onClose, 
+  onTimeLogged,
+  isPlaylist = false,
+  currentIndex = 0,
+  totalItems = 0,
+  hasNext = false,
+  hasPrevious = false,
+  onNext,
+  onPrevious
+}: MeditationPlayerProps) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const [isPlaying, setIsPlaying] = useState(false);
@@ -42,7 +62,12 @@ export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogge
     const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
     const handleLoadedMetadata = () => setDuration(audio.duration);
     const handleEnded = () => {
-      if (!isLooping) {
+      if (isLooping) {
+        return;
+      }
+      if (isPlaylist && hasNext && onNext) {
+        onNext();
+      } else {
         setIsPlaying(false);
       }
     };
@@ -56,7 +81,7 @@ export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogge
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('ended', handleEnded);
     };
-  }, [isLooping]);
+  }, [isLooping, isPlaylist, hasNext, onNext]);
 
   useEffect(() => {
     if (audioRef.current) {
@@ -123,6 +148,13 @@ export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogge
                 <span>{formatTime(duration)}</span>
               </div>
 
+              {isPlaylist && (
+                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-2">
+                  <ListMusic className="w-4 h-4" />
+                  <span>Playing {currentIndex + 1} of {totalItems}</span>
+                </div>
+              )}
+
               <div className="flex items-center justify-center gap-4">
                 <Button
                   variant="ghost"
@@ -133,6 +165,18 @@ export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogge
                   {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
                 </Button>
 
+                {isPlaylist && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={onPrevious}
+                    disabled={!hasPrevious}
+                    data-testid="button-previous"
+                  >
+                    <SkipBack className="w-5 h-5" />
+                  </Button>
+                )}
+
                 <Button
                   size="icon"
                   className="w-14 h-14"
@@ -141,6 +185,18 @@ export function MeditationPlayer({ title, audioUrl, script, onClose, onTimeLogge
                 >
                   {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 fill-current" />}
                 </Button>
+
+                {isPlaylist && (
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={onNext}
+                    disabled={!hasNext}
+                    data-testid="button-next"
+                  >
+                    <SkipForward className="w-5 h-5" />
+                  </Button>
+                )}
 
                 <Button
                   variant={isLooping ? "default" : "ghost"}
