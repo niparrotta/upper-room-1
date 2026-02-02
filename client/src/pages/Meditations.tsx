@@ -151,6 +151,7 @@ export default function Meditations() {
 
   const handlePlay = (meditation: { id: number; title: string; script: string; audioUrl?: string | null }, index?: number) => {
     setCurrentIndex(index ?? 0);
+    setIsPlaylist(false); // Single meditation mode
     const userVoiceMeditation = getUserVoiceMeditation(meditation.id);
     setSelectedMeditation({
       id: meditation.id,
@@ -164,6 +165,7 @@ export default function Meditations() {
   const handlePlayAll = () => {
     if (meditations && meditations.length > 0) {
       setIsPlaylist(true);
+      setIsLoopingPlaylist(true); // Always enable loop all when starting playlist
       setCurrentIndex(0);
       const first = meditations[0];
       const userVoiceMeditation = getUserVoiceMeditation(first.id);

@@ -54,6 +54,8 @@ export function useDeleteVoiceProfile() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/voice-profile"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/voice-meditations"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/meditation-scripts"] });
     },
   });
 }
