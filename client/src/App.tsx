@@ -39,6 +39,8 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
     if (settings?.language && settings.language !== i18n.language) {
       i18n.changeLanguage(settings.language);
       localStorage.setItem('i18nextLng', settings.language);
+      // Update HTML lang attribute to match selected language
+      document.documentElement.lang = settings.language;
       queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     }
   }, [settings?.language]);

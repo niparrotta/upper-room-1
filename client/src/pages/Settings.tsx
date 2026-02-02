@@ -120,6 +120,8 @@ export default function Settings() {
     setBibleVersionId('');
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
+    // Update HTML lang attribute to prevent browser auto-translation
+    document.documentElement.lang = lang;
     
     try {
       // Save language preference to server first
