@@ -322,6 +322,91 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Generate all meditation variants (3 languages x 2 genders = 6 versions)
+  app.post('/api/admin/meditations/:id/generate-variants', requireAdmin, async (req, res) => {
+    try {
+      const meditationId = Number(req.params.id);
+      const meditations = await storage.getAdminMeditations();
+      const original = meditations.find(m => m.id === meditationId);
+      
+      if (!original) {
+        return res.status(404).json({ message: "Meditation not found" });
+      }
+
+      const languages = ['en', 'es', 'it'];
+      const genders = ['male', 'female'];
+      const languageNames: Record<string, string> = { en: 'English', es: 'Spanish', it: 'Italian' };
+      const genderNames: Record<string, string> = { male: 'male', female: 'female' };
+
+      const variants: any[] = [];
+
+      // Update original to mark as parent
+      await storage.updateAdminMeditation(meditationId, { 
+        isOriginal: true,
+        parentId: null
+      });
+
+      for (const lang of languages) {
+        for (const gender of genders) {
+          // Skip if this is the same as original
+          if (lang === original.language && gender === original.gender) {
+            continue;
+          }
+
+          const prompt = `You are a translator and spiritual content adapter. Take this meditation script and:
+1. Translate it to ${languageNames[lang]} (if not already in that language)
+2. Adapt the language and tone for a ${genderNames[gender]} listener
+3. Adjust any gendered pronouns, references, or phrases appropriately
+4. Keep the spiritual message and meaning intact
+5. Maintain the same approximate length
+
+Original script (${languageNames[original.language || 'en']}, ${genderNames[original.gender || 'neutral']} tone):
+"${original.script}"
+
+Provide ONLY the translated/adapted meditation script text, nothing else.`;
+
+          const completion = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: prompt }],
+          });
+
+          const adaptedScript = completion.choices[0].message.content || original.script;
+
+          // Translate title too
+          const titlePrompt = `Translate this meditation title to ${languageNames[lang]}: "${original.title}". Provide ONLY the translated title, nothing else.`;
+          const titleCompletion = await openai.chat.completions.create({
+            model: "gpt-4o",
+            messages: [{ role: "user", content: titlePrompt }],
+          });
+          const translatedTitle = titleCompletion.choices[0].message.content || original.title;
+
+          // Create the variant
+          const variant = await storage.createAdminMeditation({
+            title: translatedTitle.replace(/^["']|["']$/g, ''), // Remove quotes if present
+            description: original.description,
+            script: adaptedScript,
+            category: original.category,
+            gender: gender,
+            language: lang,
+            parentId: meditationId,
+            isOriginal: false,
+            isPublished: false,
+          });
+
+          variants.push(variant);
+        }
+      }
+
+      res.json({ 
+        message: `Generated ${variants.length} variants`,
+        variants 
+      });
+    } catch (err) {
+      console.error('Error generating variants:', err);
+      res.status(500).json({ message: "Failed to generate variants" });
+    }
+  });
+
   // Admin Videos Routes
   app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
     const videos = await storage.getVideos();
@@ -492,15 +577,46 @@ export async function registerRoutes(
     const user = req.user as any;
     const userId = user.claims.sub;
 
-    const scripts = await storage.getMeditationScripts();
+    // Get user's preferences
+    const userSettings = await storage.getUserSettings(userId);
+    const userLanguage = userSettings?.language || 'en';
+    const userGender = userSettings?.gender || 'male';
+
+    // Get published meditations from admin_meditations
+    const allMeditations = await storage.getPublishedMeditations();
+    
+    // Filter by user's preferences
+    // Priority: exact match (language + gender) > language + neutral > fallback to all
+    let filtered = allMeditations.filter(m => 
+      m.language === userLanguage && m.gender === userGender
+    );
+    
+    // If no exact match, try language + neutral gender
+    if (filtered.length === 0) {
+      filtered = allMeditations.filter(m => 
+        m.language === userLanguage && m.gender === 'neutral'
+      );
+    }
+    
+    // If still nothing, just get by language
+    if (filtered.length === 0) {
+      filtered = allMeditations.filter(m => m.language === userLanguage);
+    }
+    
+    // Final fallback: show all published
+    if (filtered.length === 0) {
+      filtered = allMeditations;
+    }
+
+    // Get user's voice meditations
     const voiceMeditations = await storage.getVoiceMeditations(userId);
     
-    // Merge scripts with user's generated audios
-    const result = scripts.map(script => {
+    // Merge with user's generated audios
+    const result = filtered.map(script => {
       const generated = voiceMeditations.find(vm => vm.scriptId === script.id);
       return {
         ...script,
-        audioUrl: generated?.audioUrl || null,
+        audioUrl: generated?.audioUrl || script.audioUrl || null,
         generationStatus: generated?.status || null
       };
     });

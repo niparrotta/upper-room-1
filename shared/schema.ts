@@ -79,6 +79,7 @@ export const scriptureProgress = pgTable("scripture_progress", {
 // Admin-uploaded Meditation Scripts
 export const adminMeditations = pgTable("admin_meditations", {
   id: serial("id").primaryKey(),
+  parentId: integer("parent_id"), // Groups variants together (null = original, set = variant)
   title: text("title").notNull(),
   description: text("description"),
   script: text("script").notNull(),
@@ -86,6 +87,7 @@ export const adminMeditations = pgTable("admin_meditations", {
   category: text("category"),
   gender: text("gender").default("neutral"), // male, female, neutral
   language: text("language").default("en"), // en, es, it
+  isOriginal: boolean("is_original").default(true), // true = original script, false = AI-generated variant
   isPublished: boolean("is_published").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

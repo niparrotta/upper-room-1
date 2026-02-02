@@ -62,6 +62,18 @@ export function useDeleteAdminMeditation() {
   });
 }
 
+export function useGenerateMeditationVariants() {
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("POST", `/api/admin/meditations/${id}/generate-variants`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/meditations"] });
+    },
+  });
+}
+
 export function useAdminVideos() {
   return useQuery<Video[]>({
     queryKey: ["/api/admin/videos"],

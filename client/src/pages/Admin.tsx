@@ -7,6 +7,7 @@ import {
   useCreateAdminMeditation,
   useUpdateAdminMeditation,
   useDeleteAdminMeditation,
+  useGenerateMeditationVariants,
   useAdminVideos,
   useCreateAdminVideo,
   useUpdateAdminVideo,
@@ -24,7 +25,7 @@ import { Redirect } from "wouter";
 import { 
   Users, Sparkles, Video, MessageSquare, Loader2, 
   Plus, Trash2, Edit, Mail, Phone, Shield, ShieldCheck,
-  Eye, EyeOff, ArrowLeft, BookOpen, Calendar
+  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Languages
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -226,6 +227,7 @@ function MeditationsTab() {
   const createMeditation = useCreateAdminMeditation();
   const updateMeditation = useUpdateAdminMeditation();
   const deleteMeditation = useDeleteAdminMeditation();
+  const generateVariants = useGenerateMeditationVariants();
   const { toast } = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [formData, setFormData] = useState({
@@ -264,6 +266,19 @@ function MeditationsTab() {
       toast({ title: "Meditation deleted" });
     } catch {
       toast({ title: "Failed to delete meditation", variant: "destructive" });
+    }
+  };
+
+  const handleGenerateVariants = async (id: number) => {
+    try {
+      toast({ title: "Generating variants...", description: "This may take a minute." });
+      const result = await generateVariants.mutateAsync(id);
+      toast({ 
+        title: "Variants generated!", 
+        description: `Created ${result.variants?.length || 0} language/gender versions.` 
+      });
+    } catch {
+      toast({ title: "Failed to generate variants", variant: "destructive" });
     }
   };
 
@@ -419,6 +434,24 @@ function MeditationsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  {meditation.isOriginal !== false && !meditation.parentId && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => handleGenerateVariants(meditation.id)}
+                      disabled={generateVariants.isPending}
+                      data-testid={`button-generate-variants-${meditation.id}`}
+                    >
+                      {generateVariants.isPending ? (
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                      ) : (
+                        <>
+                          <Languages className="w-4 h-4 mr-1" />
+                          Generate All
+                        </>
+                      )}
+                    </Button>
+                  )}
                   <Button
                     variant="ghost"
                     size="icon"
