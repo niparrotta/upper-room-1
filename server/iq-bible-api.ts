@@ -3,6 +3,11 @@ const IQ_BIBLE_BASE = 'https://iq-bible.p.rapidapi.com';
 const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || '';
 const RAPIDAPI_HOST = 'iq-bible.p.rapidapi.com';
 
+// In-memory cache for audio URLs (persists for server lifetime)
+// Key format: "bookId-chapterId-versionId", Value: { url: string, cachedAt: number }
+const audioCache = new Map<string, { url: string; cachedAt: number }>();
+const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
 interface AudioNarrationResponse {
   fileName: string;
 }
@@ -116,6 +121,14 @@ export async function getAudioNarration(
     return null;
   }
 
+  // Check cache first
+  const cacheKey = `${bookId}-${chapterId}-${versionId}`;
+  const cached = audioCache.get(cacheKey);
+  if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
+    console.log(`[IQBible] Cache hit for ${cacheKey}`);
+    return cached.url;
+  }
+
   try {
     const chapterStr = chapterId.toString().padStart(2, '0');
     const url = `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=${bookId}&chapterId=${chapterStr}&versionId=${versionId}`;
@@ -135,7 +148,15 @@ export async function getAudioNarration(
     }
 
     const data = await response.json() as AudioNarrationResponse;
-    return data.fileName || null;
+    const audioUrl = data.fileName || null;
+    
+    // Cache the result
+    if (audioUrl) {
+      audioCache.set(cacheKey, { url: audioUrl, cachedAt: Date.now() });
+      console.log(`[IQBible] Cached audio URL for ${cacheKey}`);
+    }
+    
+    return audioUrl;
   } catch (error) {
     console.error('[IQBible] Error fetching audio:', error);
     return null;

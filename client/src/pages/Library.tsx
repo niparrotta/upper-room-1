@@ -211,9 +211,14 @@ function AudioBiblePlayer({
   if (isFetching) {
     return (
       <Card className="bg-card border-border">
-        <CardContent className="p-6 flex items-center justify-center">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-          <span className="ml-3 text-muted-foreground">{t('bible.loadingAudio', 'Loading audio...')}</span>
+        <CardContent className="p-6">
+          <div className="flex flex-col items-center justify-center py-4 gap-3">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <div className="text-center">
+              <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
+              <p className="text-sm text-muted-foreground mt-1">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
+            </div>
+          </div>
         </CardContent>
       </Card>
     );

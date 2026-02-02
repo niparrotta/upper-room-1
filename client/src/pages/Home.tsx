@@ -3,11 +3,13 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, ExternalLink } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, ExternalLink, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
+import { Slider } from "@/components/ui/slider";
+import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -119,6 +121,175 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
   );
 }
 
+function HomeAudioBiblePlayer({ 
+  bookName, 
+  chapter,
+  title,
+  onEnded
+}: { 
+  bookName: string; 
+  chapter: number;
+  title: string;
+  onEnded?: () => void;
+}) {
+  const { t } = useTranslation();
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const [isPlaying, setIsPlaying] = useState(false);
+  const [currentTime, setCurrentTime] = useState(0);
+  const [duration, setDuration] = useState(0);
+  const [isLoadingAudio, setIsLoadingAudio] = useState(false);
+  
+  const { data: audioData, isLoading: isFetching, error } = useQuery<{ audioUrl: string }>({
+    queryKey: [`/api/bible/audio/${encodeURIComponent(bookName)}/${chapter}`],
+    staleTime: 1000 * 60 * 60,
+    retry: false,
+  });
+
+  useEffect(() => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    setDuration(0);
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.currentTime = 0;
+    }
+  }, [bookName, chapter]);
+
+  const formatTimeDisplay = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = Math.floor(seconds % 60);
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
+
+  const togglePlay = async () => {
+    if (!audioRef.current || !audioData?.audioUrl) return;
+    
+    if (isPlaying) {
+      audioRef.current.pause();
+      setIsPlaying(false);
+    } else {
+      setIsLoadingAudio(true);
+      try {
+        await audioRef.current.play();
+        setIsPlaying(true);
+      } catch (err) {
+        console.error('Playback failed:', err);
+      }
+      setIsLoadingAudio(false);
+    }
+  };
+
+  const handleTimeUpdate = () => {
+    if (audioRef.current) {
+      setCurrentTime(audioRef.current.currentTime);
+    }
+  };
+
+  const handleLoadedMetadata = () => {
+    if (audioRef.current) {
+      setDuration(audioRef.current.duration);
+    }
+  };
+
+  const handleEnded = () => {
+    setIsPlaying(false);
+    setCurrentTime(0);
+    if (onEnded) {
+      onEnded();
+    }
+  };
+
+  const handleSeek = (value: number[]) => {
+    if (audioRef.current && duration > 0) {
+      const newTime = (value[0] / 100) * duration;
+      audioRef.current.currentTime = newTime;
+      setCurrentTime(newTime);
+    }
+  };
+
+  if (isFetching) {
+    return (
+      <div className="aspect-video w-full bg-card flex items-center justify-center rounded-xl">
+        <div className="flex flex-col items-center gap-3">
+          <Loader2 className="w-10 h-10 animate-spin text-primary" />
+          <div className="text-center">
+            <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
+            <p className="text-sm text-muted-foreground">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (error || !audioData?.audioUrl) {
+    return (
+      <div className="aspect-video w-full bg-muted flex items-center justify-center rounded-xl">
+        <div className="text-center">
+          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
+          <p className="text-muted-foreground">{t('home.videoNotAvailable', { title })}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+
+  return (
+    <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-6">
+      <audio
+        ref={audioRef}
+        src={audioData.audioUrl}
+        onTimeUpdate={handleTimeUpdate}
+        onLoadedMetadata={handleLoadedMetadata}
+        onEnded={handleEnded}
+        onPlay={() => setIsPlaying(true)}
+        onPause={() => setIsPlaying(false)}
+        preload="metadata"
+      />
+      
+      <div className="text-center mb-6">
+        <Volume2 className="w-12 h-12 text-primary mx-auto mb-3" />
+        <h3 className="font-display font-bold text-lg text-foreground">{title}</h3>
+        <p className="text-sm text-muted-foreground">{t('bible.audioNarration', 'Audio Bible - KJV')}</p>
+      </div>
+
+      <div className="flex items-center justify-center mb-4">
+        <Button 
+          size="lg" 
+          variant="default"
+          onClick={togglePlay}
+          disabled={isLoadingAudio}
+          className="rounded-full aspect-square px-3"
+          data-testid="button-home-play-audio"
+        >
+          {isLoadingAudio ? (
+            <Loader2 className="w-6 h-6 animate-spin" />
+          ) : isPlaying ? (
+            <Pause className="w-6 h-6" />
+          ) : (
+            <Play className="w-6 h-6 ml-0.5" />
+          )}
+        </Button>
+      </div>
+
+      <div className="space-y-2">
+        <Slider
+          value={[progress]}
+          onValueChange={handleSeek}
+          max={100}
+          step={0.1}
+          className="cursor-pointer"
+          data-testid="slider-home-audio-progress"
+        />
+        <div className="flex justify-between text-xs text-muted-foreground">
+          <span>{formatTimeDisplay(currentTime)}</span>
+          <span>{formatTimeDisplay(duration)}</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 interface AutoPlayChapterPlayerProps {
   chapters: ChapterVideo[];
   dayNumber: number;
@@ -209,12 +380,22 @@ function AutoPlayChapterPlayer({ chapters, dayNumber, planTitle, onBack }: AutoP
               autoPlay={isPlaying}
             />
           ) : (
-            <div className="aspect-video w-full bg-muted flex items-center justify-center">
-              <div className="text-center">
-                <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-                <p className="text-muted-foreground">{t('home.videoNotAvailable', { title: currentChapter.title })}</p>
-              </div>
-            </div>
+            (() => {
+              // Parse chapter title to get book name and chapter number
+              // Title format is usually "BookName ChapterNum-ChapterNum" or "BookName ChapterNum"
+              const titleMatch = currentChapter.title.match(/^(.+?)\s+(\d+)/);
+              const bookName = titleMatch ? titleMatch[1] : currentChapter.bookName || 'Genesis';
+              const chapterNum = titleMatch ? parseInt(titleMatch[2]) : 1;
+              
+              return (
+                <HomeAudioBiblePlayer
+                  bookName={bookName}
+                  chapter={chapterNum}
+                  title={currentChapter.title}
+                  onEnded={goToNext}
+                />
+              );
+            })()
           )}
         </CardContent>
       </Card>
