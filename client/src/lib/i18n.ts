@@ -220,7 +220,10 @@ const resources = {
         noScriptsYet: "No meditation scripts available yet. Check back soon!",
         micDenied: "Microphone access denied",
         voiceUploaded: "Voice sample uploaded. Processing...",
-        meditationGenerated: "Meditation generated!"
+        meditationGenerated: "Meditation generated!",
+        deleteVoice: "Delete Voice",
+        deleteVoiceHint: "Delete your voice sample to record a new one",
+        voiceDeleted: "Voice profile deleted. You can now record a new sample."
       },
       common: {
         loading: "Loading...",
@@ -522,7 +525,10 @@ const resources = {
         noScriptsYet: "No hay scripts de meditación disponibles aún. ¡Vuelve pronto!",
         micDenied: "Acceso al micrófono denegado",
         voiceUploaded: "Muestra de voz subida. Procesando...",
-        meditationGenerated: "¡Meditación generada!"
+        meditationGenerated: "¡Meditación generada!",
+        deleteVoice: "Eliminar Voz",
+        deleteVoiceHint: "Elimina tu muestra de voz para grabar una nueva",
+        voiceDeleted: "Perfil de voz eliminado. Ahora puedes grabar una nueva muestra."
       },
       common: {
         loading: "Cargando...",
@@ -824,7 +830,10 @@ const resources = {
         noScriptsYet: "Nessuno script di meditazione disponibile ancora. Torna presto!",
         micDenied: "Accesso al microfono negato",
         voiceUploaded: "Campione vocale caricato. Elaborazione...",
-        meditationGenerated: "Meditazione generata!"
+        meditationGenerated: "Meditazione generata!",
+        deleteVoice: "Elimina Voce",
+        deleteVoiceHint: "Elimina il tuo campione vocale per registrarne uno nuovo",
+        voiceDeleted: "Profilo vocale eliminato. Ora puoi registrare un nuovo campione."
       },
       common: {
         loading: "Caricamento...",

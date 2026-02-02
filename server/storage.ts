@@ -69,6 +69,7 @@ export interface IStorage {
   getVoiceProfile(userId: string): Promise<VoiceProfile | undefined>;
   createVoiceProfile(userId: string): Promise<VoiceProfile>;
   updateVoiceProfile(userId: string, data: Partial<VoiceProfile>): Promise<VoiceProfile>;
+  deleteVoiceProfile(userId: string): Promise<void>;
 
   // User Settings
   getUserSettings(userId: string): Promise<UserSettings | undefined>;
@@ -394,6 +395,10 @@ export class DatabaseStorage implements IStorage {
       .where(eq(voiceProfiles.userId, userId))
       .returning();
     return updated;
+  }
+
+  async deleteVoiceProfile(userId: string): Promise<void> {
+    await db.delete(voiceProfiles).where(eq(voiceProfiles.userId, userId));
   }
 
   // User Settings

@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Mic, Upload, Play, Pause, Loader2, Check, Volume2, Repeat } from "lucide-react";
+import { Mic, Upload, Play, Pause, Loader2, Check, Volume2, Repeat, Trash2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { useMutation, useQuery } from "@tanstack/react-query";
@@ -98,6 +98,21 @@ export default function VoiceCloning() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/meditation-scripts'] });
       toast({ title: t('common.success'), description: t('voiceCloning.meditationGenerated') });
+    }
+  });
+
+  const deleteVoiceMutation = useMutation({
+    mutationFn: async () => {
+      return apiRequest('DELETE', '/api/voice-profile');
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/voice-profile'] });
+      setAudioFile(null);
+      setAudioPreview(null);
+      toast({ title: t('common.success'), description: t('voiceCloning.voiceDeleted') });
+    },
+    onError: () => {
+      toast({ title: t('common.error'), variant: "destructive" });
     }
   });
 
@@ -312,7 +327,7 @@ export default function VoiceCloning() {
         </Card>
       ) : (
         <Card className="bg-card border-border">
-          <CardContent className="p-6">
+          <CardContent className="p-6 space-y-4">
             <div className="flex items-center gap-4">
               <div className="w-12 h-12 bg-primary/20 rounded-full flex items-center justify-center">
                 <Volume2 className="w-6 h-6 text-primary" />
@@ -325,6 +340,24 @@ export default function VoiceCloning() {
                 <Check className="w-4 h-4" />
                 {t('common.ready')}
               </div>
+            </div>
+            <div className="pt-2 border-t border-border">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => deleteVoiceMutation.mutate()}
+                disabled={deleteVoiceMutation.isPending}
+                className="text-destructive hover:text-destructive"
+                data-testid="button-delete-voice"
+              >
+                {deleteVoiceMutation.isPending ? (
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                ) : (
+                  <Trash2 className="w-4 h-4 mr-2" />
+                )}
+                {t('voiceCloning.deleteVoice')}
+              </Button>
+              <p className="text-xs text-muted-foreground mt-2">{t('voiceCloning.deleteVoiceHint')}</p>
             </div>
           </CardContent>
         </Card>

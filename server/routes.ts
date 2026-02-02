@@ -534,6 +534,87 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     }
   });
 
+  // Delete voice profile to re-record
+  app.delete('/api/voice-profile', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      // Delete voice sample files from disk (files named userId-timestamp.ext)
+      const uploadDir = path.join(process.cwd(), 'uploads', 'voice-samples');
+      if (fs.existsSync(uploadDir)) {
+        const files = fs.readdirSync(uploadDir);
+        files.forEach(file => {
+          if (file.startsWith(`${userId}-`)) {
+            fs.unlinkSync(path.join(uploadDir, file));
+          }
+        });
+      }
+      
+      await storage.deleteVoiceProfile(userId);
+      res.json({ success: true, message: "Voice profile deleted" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to delete voice profile" });
+    }
+  });
+
+  // YouTube oEmbed endpoint to fetch video info
+  app.get('/api/youtube-info', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    if (!user.isAdmin) return res.status(403).json({ message: "Forbidden" });
+
+    const { url } = req.query;
+    if (!url || typeof url !== 'string') {
+      return res.status(400).json({ message: "URL required" });
+    }
+
+    // Strict URL validation to prevent SSRF - only allow actual YouTube video URLs
+    try {
+      const parsedUrl = new URL(url);
+      const validHosts = ['youtube.com', 'www.youtube.com', 'youtu.be', 'm.youtube.com'];
+      if (!validHosts.includes(parsedUrl.hostname) || !['http:', 'https:'].includes(parsedUrl.protocol)) {
+        return res.status(400).json({ message: "Only YouTube URLs are supported" });
+      }
+      
+      // Only allow actual video URLs (watch or youtu.be short links)
+      const isWatchUrl = parsedUrl.pathname === '/watch' && parsedUrl.searchParams.has('v');
+      const isShortUrl = parsedUrl.hostname === 'youtu.be' && parsedUrl.pathname.length > 1;
+      const isEmbedUrl = parsedUrl.pathname.startsWith('/embed/');
+      
+      if (!isWatchUrl && !isShortUrl && !isEmbedUrl) {
+        return res.status(400).json({ message: "Invalid YouTube video URL. Please use a video link." });
+      }
+    } catch {
+      return res.status(400).json({ message: "Invalid URL" });
+    }
+
+    try {
+      // Use YouTube oEmbed API (no API key required) with timeout
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const oembedUrl = `https://www.youtube.com/oembed?url=${encodeURIComponent(url)}&format=json`;
+      const response = await fetch(oembedUrl, { signal: controller.signal });
+      clearTimeout(timeout);
+      
+      if (!response.ok) {
+        return res.status(400).json({ message: "Could not fetch video info" });
+      }
+
+      const data = await response.json();
+      res.json({
+        title: data.title,
+        thumbnailUrl: data.thumbnail_url,
+        author: data.author_name
+      });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to fetch YouTube info" });
+    }
+  });
+
   // User Settings Routes
   app.get('/api/settings', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });

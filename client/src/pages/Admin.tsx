@@ -710,12 +710,46 @@ function ChapterVideosTab() {
   const { toast } = useToast();
   
   const [isOpen, setIsOpen] = useState(false);
+  const [isFetchingYouTube, setIsFetchingYouTube] = useState(false);
   const [formData, setFormData] = useState({
     bookName: "",
     chapterNumber: 1,
     language: "en",
     videoUrl: "",
+    title: "",
+    thumbnailUrl: "",
   });
+
+  const fetchYouTubeInfo = async (url: string) => {
+    if (!url.includes('youtube.com') && !url.includes('youtu.be')) return;
+    
+    setIsFetchingYouTube(true);
+    try {
+      const response = await fetch(`/api/youtube-info?url=${encodeURIComponent(url)}`, {
+        credentials: 'include'
+      });
+      if (response.ok) {
+        const data = await response.json();
+        setFormData(prev => ({
+          ...prev,
+          title: data.title || prev.title,
+          thumbnailUrl: data.thumbnailUrl || prev.thumbnailUrl,
+        }));
+        toast({ title: "YouTube info loaded!" });
+      }
+    } catch {
+      // Silent fail - user can still enter manually
+    } finally {
+      setIsFetchingYouTube(false);
+    }
+  };
+
+  const handleVideoUrlChange = (url: string) => {
+    setFormData(prev => ({ ...prev, videoUrl: url }));
+    if (url.length > 10) {
+      fetchYouTubeInfo(url);
+    }
+  };
 
   const handleSubmit = async () => {
     if (!formData.bookName || !formData.videoUrl) {
@@ -727,13 +761,14 @@ function ChapterVideosTab() {
       await createChapter.mutateAsync({
         bookName: formData.bookName,
         chapterNumber: formData.chapterNumber,
-        title: `${formData.bookName} ${formData.chapterNumber}`,
+        title: formData.title || `${formData.bookName} ${formData.chapterNumber}`,
         videoUrl: formData.videoUrl,
         language: formData.language,
+        thumbnailUrl: formData.thumbnailUrl || undefined,
       });
       toast({ title: "Video added!" });
       setIsOpen(false);
-      setFormData({ bookName: "", chapterNumber: 1, language: "en", videoUrl: "" });
+      setFormData({ bookName: "", chapterNumber: 1, language: "en", videoUrl: "", title: "", thumbnailUrl: "" });
     } catch {
       toast({ title: "Failed to add video", variant: "destructive" });
     }
@@ -824,13 +859,32 @@ function ChapterVideosTab() {
 
               <div className="space-y-2">
                 <Label>Video URL</Label>
-                <Input
-                  placeholder="https://youtube.com/watch?v=... or video file URL"
-                  value={formData.videoUrl}
-                  onChange={(e) => setFormData({...formData, videoUrl: e.target.value})}
-                  data-testid="input-video-url"
-                />
+                <div className="relative">
+                  <Input
+                    placeholder="https://youtube.com/watch?v=... or video file URL"
+                    value={formData.videoUrl}
+                    onChange={(e) => handleVideoUrlChange(e.target.value)}
+                    data-testid="input-video-url"
+                  />
+                  {isFetchingYouTube && (
+                    <div className="absolute right-3 top-1/2 -translate-y-1/2">
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                    </div>
+                  )}
+                </div>
+                <p className="text-xs text-muted-foreground">Paste a YouTube URL to auto-fill the title</p>
               </div>
+
+              {formData.title && (
+                <div className="space-y-2">
+                  <Label>Title (from YouTube)</Label>
+                  <Input
+                    value={formData.title}
+                    onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    data-testid="input-video-title"
+                  />
+                </div>
+              )}
             </div>
             <DialogFooter>
               <Button onClick={handleSubmit} disabled={createChapter.isPending} data-testid="button-save-video">
