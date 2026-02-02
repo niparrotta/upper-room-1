@@ -175,6 +175,13 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Auto-Play Queue**: Sequential playback of all chapters with progress tracking
 - **Admin Interface**: Reading Plan tab to manage plans and chapter videos
 
+### Bible Curriculum (Shared Chapter Groupings)
+- **Source File**: `client/src/lib/bibleCurriculum.ts`
+- **Purpose**: Extracts chapter groupings from the reading plan to ensure Audio Bible library matches the curriculum
+- **Synced Data**: Audio Bible library uses the same chapter divisions as the reading plan
+- **Example**: Ecclesiastes shows 1-6 and 7-12 (matching reading plan), not auto-calculated 1-5, 6-10, 11-12
+- **Usage**: Library.tsx imports BIBLE_CURRICULUM to display consistent chapter groupings
+
 ### Three Reading Modes (Navigation Order)
 The app provides three distinct ways to access scripture (accessible via navigation):
 1. **Today's Reading** - Community reading plan with auto-play video chapters and read-along text (`/`)
