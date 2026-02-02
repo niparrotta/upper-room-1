@@ -89,6 +89,7 @@ export const adminMeditations = pgTable("admin_meditations", {
   language: text("language").default("en"), // en, es, it
   isOriginal: boolean("is_original").default(true), // true = original script, false = AI-generated variant
   isPublished: boolean("is_published").default(false),
+  displayOrder: integer("display_order").default(0), // Order for displaying meditations (lower = first)
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

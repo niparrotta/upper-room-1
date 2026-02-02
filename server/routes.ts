@@ -1134,6 +1134,9 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
       filtered = allMeditations;
     }
 
+    // Sort by displayOrder
+    filtered.sort((a, b) => (a.displayOrder || 0) - (b.displayOrder || 0));
+
     // Get user's voice meditations
     const voiceMeditations = await storage.getVoiceMeditations(userId);
     
