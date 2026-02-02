@@ -983,7 +983,7 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         });
       }
       
-      // Reset voice profile but preserve clone attempts count
+      // Get profile to delete from ElevenLabs if needed
       const profile = await storage.getVoiceProfile(userId);
       if (profile) {
         // Also delete from ElevenLabs if voice was cloned there
@@ -996,14 +996,11 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
           }
         }
         
-        // Reset to pending status while preserving clone attempts
-        await storage.updateVoiceProfile(userId, {
-          status: 'pending',
-          elevenLabsVoiceId: null
-        });
+        // Actually delete the voice profile from database
+        await storage.deleteVoiceProfile(userId);
       }
       
-      res.json({ success: true, message: "Voice profile reset" });
+      res.json({ success: true, message: "Voice profile deleted" });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to reset voice profile" });
