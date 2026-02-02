@@ -861,14 +861,113 @@ export default function Home() {
           </CollapsibleTrigger>
           <CollapsibleContent>
             <Card className="bg-muted/30 border-border mt-2">
-              <CardContent className="p-4 space-y-3">
-                <div>
-                  <h4 className="font-medium text-foreground text-sm mb-1">{t('info.whyTitle')}</h4>
-                  <p className="text-muted-foreground text-xs leading-relaxed">{t('info.scriptureWhy')}</p>
+              <CardContent className="p-6 space-y-6">
+                {/* Scripture Section */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <BookOpen className="w-5 h-5 text-primary" />
+                    <h3 className="font-display font-bold text-foreground">{t('info.whyTitle')}</h3>
+                  </div>
+                  
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {t('info.scriptureWhy')}
+                  </p>
+                  
+                  {/* Quote Block 1 */}
+                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote1')}"</p>
+                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote1Ref')}</p>
+                  </div>
+                  
+                  {/* Quote Block 2 */}
+                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote2')}"</p>
+                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote2Ref')}</p>
+                  </div>
+                  
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {t('info.scriptureWhy2')}
+                  </p>
                 </div>
-                <div>
-                  <h4 className="font-medium text-foreground text-sm mb-1">{t('info.howTitle')}</h4>
-                  <p className="text-muted-foreground text-xs leading-relaxed">{t('info.scriptureHow')}</p>
+
+                {/* Divider */}
+                <div className="border-t border-border" />
+
+                {/* How Section */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Volume2 className="w-5 h-5 text-primary" />
+                    <h3 className="font-display font-bold text-foreground">{t('info.howTitle')}</h3>
+                  </div>
+                  
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {t('info.scriptureHow')}
+                  </p>
+                  
+                  {/* Quote Block 3 */}
+                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote3')}"</p>
+                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote3Ref')}</p>
+                  </div>
+                  
+                  <p className="text-muted-foreground text-sm leading-relaxed">
+                    {t('info.scriptureHow2')}
+                  </p>
+                  
+                  {/* Quote Block 4 */}
+                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote4')}"</p>
+                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote4Ref')}</p>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div className="border-t border-border" />
+
+                {/* Meditation Section */}
+                <div className="space-y-4">
+                  <div className="flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-primary" />
+                    <h3 className="font-display font-bold text-foreground">{t('info.meditationTitle')}</h3>
+                  </div>
+                  
+                  {/* Point 1 */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint1Title')}</h4>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {t('info.meditationPoint1')}
+                    </p>
+                  </div>
+                  
+                  {/* Point 2 */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint2Title')}</h4>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {t('info.meditationPoint2')}
+                    </p>
+                  </div>
+                  
+                  {/* Point 3 */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint3Title')}</h4>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {t('info.meditationPoint3')}
+                    </p>
+                  </div>
+                  
+                  {/* Meditation Quote */}
+                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
+                    <p className="text-foreground text-sm italic">"{t('info.meditationQuote1')}"</p>
+                    <p className="text-muted-foreground text-xs mt-1">— {t('info.meditationQuote1Ref')}</p>
+                  </div>
+                  
+                  {/* Point 4 */}
+                  <div className="space-y-2">
+                    <h4 className="font-medium text-foreground text-sm">{t('info.meditationPoint4Title')}</h4>
+                    <p className="text-muted-foreground text-sm leading-relaxed">
+                      {t('info.meditationPoint4')}
+                    </p>
+                  </div>
                 </div>
               </CardContent>
             </Card>
