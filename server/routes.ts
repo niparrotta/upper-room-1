@@ -15,6 +15,7 @@ import * as elevenlabs from "./elevenlabs";
 import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
+import { generateMissingMeditations } from "./generate-missing-meditations";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -566,6 +567,18 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     } catch (err) {
       console.error('[QuickAdd] Error:', err);
       res.status(500).json({ message: "Failed to create meditation variants" });
+    }
+  });
+
+  // Generate missing Spanish translations and audio for meditations
+  app.post('/api/admin/meditations/generate-missing', requireAdmin, async (req, res) => {
+    try {
+      console.log('[GenerateMissing] Starting generation of missing meditation translations and audio...');
+      const result = await generateMissingMeditations();
+      res.json(result);
+    } catch (err) {
+      console.error('[GenerateMissing] Error:', err);
+      res.status(500).json({ message: "Failed to generate missing meditations", error: String(err) });
     }
   });
 
