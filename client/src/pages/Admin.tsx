@@ -7,6 +7,7 @@ import {
   useCreateAdminMeditation,
   useUpdateAdminMeditation,
   useDeleteAdminMeditation,
+  useGenerateMeditationAudio,
   useSendAdminMessage,
   useReadingPlans,
   useCreateReadingPlan,
@@ -20,7 +21,7 @@ import { Redirect } from "wouter";
 import { 
   Users, Sparkles, Video, MessageSquare, Loader2, 
   Plus, Trash2, Edit, Mail, Phone, Shield, ShieldCheck,
-  Eye, EyeOff, ArrowLeft, BookOpen, Calendar
+  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Volume2
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -223,8 +224,10 @@ function MeditationsTab() {
   const createMeditation = useCreateAdminMeditation();
   const updateMeditation = useUpdateAdminMeditation();
   const deleteMeditation = useDeleteAdminMeditation();
+  const generateAudio = useGenerateMeditationAudio();
   const { toast } = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
+  const [generatingAudioId, setGeneratingAudioId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -261,6 +264,22 @@ function MeditationsTab() {
       toast({ title: "Meditation deleted" });
     } catch {
       toast({ title: "Failed to delete meditation", variant: "destructive" });
+    }
+  };
+
+  const handleGenerateAudio = async (id: number) => {
+    setGeneratingAudioId(id);
+    try {
+      await generateAudio.mutateAsync({ id });
+      toast({ title: "Audio generated successfully!" });
+    } catch (error: any) {
+      toast({ 
+        title: "Failed to generate audio", 
+        description: error?.message || "Please ensure ElevenLabs is configured",
+        variant: "destructive" 
+      });
+    } finally {
+      setGeneratingAudioId(null);
     }
   };
 
@@ -416,6 +435,20 @@ function MeditationsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => handleGenerateAudio(meditation.id)}
+                    disabled={generatingAudioId === meditation.id}
+                    title={meditation.audioUrl ? "Regenerate Audio" : "Generate Audio"}
+                    data-testid={`button-generate-audio-${meditation.id}`}
+                  >
+                    {generatingAudioId === meditation.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Volume2 className={`w-4 h-4 ${meditation.audioUrl ? "text-green-500" : ""}`} />
+                    )}
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"

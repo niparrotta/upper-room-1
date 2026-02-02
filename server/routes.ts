@@ -11,6 +11,7 @@ import multer from "multer";
 import path from "path";
 import fs from "fs";
 import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, fetchBibleVersions, getDefaultBibleIdForLanguage } from "./bible-api";
+import * as elevenlabs from "./elevenlabs";
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -407,6 +408,92 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     }
   });
 
+  // Generate audio for a meditation script using ElevenLabs TTS
+  app.post('/api/admin/meditations/:id/generate-audio', requireAdmin, async (req, res) => {
+    try {
+      const meditationId = Number(req.params.id);
+      
+      // Validate optional voiceId parameter
+      const inputSchema = z.object({
+        voiceId: z.string().optional(),
+      });
+      const { voiceId } = inputSchema.parse(req.body || {});
+
+      const meditations = await storage.getAdminMeditations();
+      const meditation = meditations.find(m => m.id === meditationId);
+      
+      if (!meditation) {
+        return res.status(404).json({ message: "Meditation not found" });
+      }
+
+      if (!meditation.script) {
+        return res.status(400).json({ message: "Meditation has no script text" });
+      }
+
+      // Check if ElevenLabs is configured
+      if (!elevenlabs.isConfigured()) {
+        return res.status(400).json({ message: "ElevenLabs is not configured. Please add ELEVENLABS_API_KEY." });
+      }
+
+      // If no voiceId provided, get default voices and use the first one
+      let selectedVoiceId = voiceId;
+      if (!selectedVoiceId) {
+        const voices = await elevenlabs.getDefaultVoices();
+        if (voices.length === 0) {
+          return res.status(400).json({ message: "No voices available in ElevenLabs account" });
+        }
+        // Try to match gender - look for voices with male/female in the name
+        const genderMatch = voices.find(v => 
+          v.name.toLowerCase().includes(meditation.gender || 'male')
+        );
+        selectedVoiceId = genderMatch?.voice_id || voices[0].voice_id;
+      }
+
+      // Generate audio using ElevenLabs TTS
+      const result = await elevenlabs.textToSpeech(
+        meditation.script,
+        selectedVoiceId
+      );
+
+      // Save audio file
+      const audioDir = path.join(process.cwd(), 'uploads', 'admin-meditations');
+      if (!fs.existsSync(audioDir)) {
+        fs.mkdirSync(audioDir, { recursive: true });
+      }
+      const audioFileName = `meditation-${meditationId}-${Date.now()}.mp3`;
+      const audioFilePath = path.join(audioDir, audioFileName);
+      fs.writeFileSync(audioFilePath, result.audioBuffer);
+
+      // Update meditation with audioUrl
+      const audioUrl = `/uploads/admin-meditations/${audioFileName}`;
+      const updated = await storage.updateAdminMeditation(meditationId, { audioUrl });
+
+      res.json({ 
+        success: true, 
+        message: "Audio generated successfully",
+        audioUrl,
+        meditation: updated
+      });
+    } catch (err) {
+      console.error('Error generating meditation audio:', err);
+      res.status(500).json({ message: "Failed to generate audio" });
+    }
+  });
+
+  // Get available ElevenLabs voices
+  app.get('/api/admin/elevenlabs/voices', requireAdmin, async (req, res) => {
+    try {
+      if (!elevenlabs.isConfigured()) {
+        return res.status(400).json({ message: "ElevenLabs is not configured" });
+      }
+      const voices = await elevenlabs.getDefaultVoices();
+      res.json(voices);
+    } catch (err) {
+      console.error('Error getting voices:', err);
+      res.status(500).json({ message: "Failed to get voices" });
+    }
+  });
+
   // Admin Videos Routes
   app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
     const videos = await storage.getVideos();
@@ -509,28 +596,41 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         profile = await storage.createVoiceProfile(userId);
       }
 
-      // Update status to processing (file path is stored on disk)
+      // Update status to processing
       await storage.updateVoiceProfile(userId, { 
         status: 'processing'
       });
 
-      // TODO: When ElevenLabs API is configured:
-      // 1. Upload audio to ElevenLabs voice cloning API
-      // 2. Get the voice_id back
-      // 3. Update profile with elevenLabsVoiceId and status: 'ready'
-      
-      // For now, simulate processing
-      setTimeout(async () => {
+      // Check if ElevenLabs is configured
+      if (!elevenlabs.isConfigured()) {
+        // Fallback to placeholder if not configured
         await storage.updateVoiceProfile(userId, { 
           status: 'ready',
           elevenLabsVoiceId: 'placeholder_voice_id' 
         });
-      }, 5000);
+        return res.json({ success: true, message: "Voice sample uploaded (demo mode)." });
+      }
 
-      res.json({ success: true, message: "Voice sample uploaded. Processing..." });
+      // Clone voice using ElevenLabs API
+      const userData = await storage.getUser(userId);
+      const voiceName = `${userData?.firstName || 'User'} ${userId.slice(0, 6)}`;
+      
+      const result = await elevenlabs.cloneVoice(
+        voiceName,
+        req.file.path,
+        `Cloned voice for The Upper Room user ${userId}`
+      );
+
+      await storage.updateVoiceProfile(userId, { 
+        status: 'ready',
+        elevenLabsVoiceId: result.voiceId 
+      });
+
+      res.json({ success: true, message: "Voice cloned successfully!" });
     } catch (err) {
-      console.error(err);
-      res.status(500).json({ message: "Failed to upload voice sample" });
+      console.error('Voice cloning error:', err);
+      await storage.updateVoiceProfile(userId, { status: 'failed' });
+      res.status(500).json({ message: "Failed to clone voice. Please try again." });
     }
   });
 
@@ -717,26 +817,51 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         return res.status(400).json({ message: "Voice profile not ready" });
       }
 
+      // Get the script text
+      const scripts = await storage.getAdminMeditations();
+      const script = scripts.find(s => s.id === scriptId);
+      if (!script) {
+        return res.status(404).json({ message: "Script not found" });
+      }
+
       // Create voice meditation entry
       const meditation = await storage.createVoiceMeditation(userId, scriptId);
 
-      // TODO: When ElevenLabs API is configured:
-      // 1. Get the script text
-      // 2. Call ElevenLabs TTS with user's cloned voice
-      // 3. Save audio file
-      // 4. Update meditation with audioUrl and status: 'ready'
-      
-      // For now, simulate generation
-      setTimeout(async () => {
+      // Check if ElevenLabs is configured and user has a real voice ID
+      if (!elevenlabs.isConfigured() || !voiceProfile.elevenLabsVoiceId || voiceProfile.elevenLabsVoiceId === 'placeholder_voice_id') {
+        // Fallback to placeholder
         await storage.updateVoiceMeditation(meditation.id, { 
           status: 'ready',
-          audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3' // Placeholder
+          audioUrl: 'https://www.soundhelix.com/examples/mp3/SoundHelix-Song-1.mp3'
         });
-      }, 3000);
+        return res.json({ success: true, meditation, message: "Generated (demo mode)" });
+      }
 
-      res.json({ success: true, meditation });
+      // Generate audio using ElevenLabs TTS
+      const result = await elevenlabs.textToSpeech(
+        script.script,
+        voiceProfile.elevenLabsVoiceId
+      );
+
+      // Save audio file
+      const audioDir = path.join(process.cwd(), 'uploads', 'meditations');
+      if (!fs.existsSync(audioDir)) {
+        fs.mkdirSync(audioDir, { recursive: true });
+      }
+      const audioFileName = `meditation-${meditation.id}-${Date.now()}.mp3`;
+      const audioFilePath = path.join(audioDir, audioFileName);
+      fs.writeFileSync(audioFilePath, result.audioBuffer);
+
+      // Update meditation with audioUrl
+      const audioUrl = `/uploads/meditations/${audioFileName}`;
+      await storage.updateVoiceMeditation(meditation.id, { 
+        status: 'ready',
+        audioUrl
+      });
+
+      res.json({ success: true, meditation: { ...meditation, audioUrl, status: 'ready' } });
     } catch (err) {
-      console.error(err);
+      console.error('Voice meditation generation error:', err);
       res.status(500).json({ message: "Failed to generate meditation" });
     }
   });

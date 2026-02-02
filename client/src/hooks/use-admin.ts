@@ -74,6 +74,24 @@ export function useGenerateMeditationVariants() {
   });
 }
 
+export function useGenerateMeditationAudio() {
+  return useMutation({
+    mutationFn: async ({ id, voiceId }: { id: number; voiceId?: string }) => {
+      const response = await apiRequest("POST", `/api/admin/meditations/${id}/generate-audio`, { voiceId });
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/meditations"] });
+    },
+  });
+}
+
+export function useElevenLabsVoices() {
+  return useQuery<Array<{ voice_id: string; name: string }>>({
+    queryKey: ["/api/admin/elevenlabs/voices"],
+  });
+}
+
 export function useAdminVideos() {
   return useQuery<Video[]>({
     queryKey: ["/api/admin/videos"],
