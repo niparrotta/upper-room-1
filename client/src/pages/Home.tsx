@@ -598,8 +598,14 @@ export default function Home() {
         <img 
           src={logoImage} 
           alt={t('common.appName')} 
-          className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-6 object-cover"
+          className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-4 object-cover"
         />
+        <h2 className="text-lg font-display font-semibold text-foreground mb-1">
+          Jack of All Master of One
+        </h2>
+        <p className="text-sm text-muted-foreground mb-6">
+          discovering the word of God in the 21st century
+        </p>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
           {t('home.todaysReading')}
         </h1>
