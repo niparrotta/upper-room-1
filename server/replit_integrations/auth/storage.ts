@@ -2,6 +2,9 @@ import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
 import { eq } from "drizzle-orm";
 
+// Admin emails that should automatically get admin access
+const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "niparrotta@gmail.com").split(",").map(e => e.trim().toLowerCase());
+
 // Interface for auth storage operations
 // (IMPORTANT) These user operations are mandatory for Replit Auth.
 export interface IAuthStorage {
@@ -16,13 +19,20 @@ class AuthStorage implements IAuthStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
+    // Check if this email should be auto-granted admin access
+    const isAdminEmail = userData.email && ADMIN_EMAILS.includes(userData.email.toLowerCase());
+    
     const [user] = await db
       .insert(users)
-      .values(userData)
+      .values({
+        ...userData,
+        isAdmin: isAdminEmail || userData.isAdmin,
+      })
       .onConflictDoUpdate({
         target: users.id,
         set: {
           ...userData,
+          isAdmin: isAdminEmail || undefined, // Only set if admin email, otherwise keep existing
           updatedAt: new Date(),
         },
       })

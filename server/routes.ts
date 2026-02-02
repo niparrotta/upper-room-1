@@ -89,7 +89,8 @@ const userSettingsUpdateSchema = z.object({
   scriptureReminderEnabled: z.boolean().optional(),
   scriptureReminderTime: z.string().optional(),
   meditationReminderEnabled: z.boolean().optional(),
-  meditationReminderTime: z.string().optional()
+  meditationReminderTime: z.string().optional(),
+  onboardingComplete: z.boolean().optional()
 });
 
 const generateVoiceMeditationSchema = z.object({
@@ -1170,8 +1171,8 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     }
   });
 
-  // User Settings Routes
-  app.get('/api/settings', async (req, res) => {
+  // User Settings Routes (both /api/settings and /api/user/settings for compatibility)
+  const getSettings = async (req: any, res: any) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
@@ -1181,9 +1182,12 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
       settings = await storage.createUserSettings(userId);
     }
     res.json(settings);
-  });
+  };
+  
+  app.get('/api/settings', getSettings);
+  app.get('/api/user/settings', getSettings);
 
-  app.patch('/api/settings', async (req, res) => {
+  const patchSettings = async (req: any, res: any) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
@@ -1205,7 +1209,10 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
       }
       res.status(400).json({ message: "Invalid request" });
     }
-  });
+  };
+  
+  app.patch('/api/settings', patchSettings);
+  app.patch('/api/user/settings', patchSettings);
 
   // Meditation Scripts Routes
   app.get('/api/meditation-scripts', async (req, res) => {
