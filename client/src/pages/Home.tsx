@@ -691,15 +691,26 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Today's Reading Preview */}
-      <Card className="bg-card border-border">
+      {/* Today's Reading Preview - Clickable to open Community Reading */}
+      <Card 
+        className="bg-card border-border cursor-pointer hover-elevate transition-all"
+        onClick={() => {
+          if (staticReading) {
+            setShowPlayer(true);
+          }
+        }}
+        data-testid="card-todays-reading"
+      >
         <CardContent className="p-6">
           {/* Day Navigation */}
           <div className="flex items-center justify-between gap-4 mb-4">
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setViewingDay(displayDay - 1)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setViewingDay(displayDay - 1);
+              }}
               disabled={!canGoPrevious}
               data-testid="button-previous-day"
             >
@@ -713,7 +724,10 @@ export default function Home() {
                   variant="ghost"
                   size="sm"
                   className="text-xs h-auto py-1 px-2"
-                  onClick={() => setViewingDay(null)}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setViewingDay(null);
+                  }}
                   data-testid="button-go-to-today"
                 >
                   {t('home.goToToday', 'Go to Today')}
@@ -723,7 +737,10 @@ export default function Home() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setViewingDay(displayDay + 1)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setViewingDay(displayDay + 1);
+              }}
               disabled={!canGoNext}
               data-testid="button-next-day"
             >
