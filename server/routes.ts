@@ -43,6 +43,34 @@ const voiceUpload = multer({
   }
 });
 
+// Configure multer for admin meditation audio uploads
+const meditationAudioStorage = multer.diskStorage({
+  destination: (req, file, cb) => {
+    const uploadDir = path.join(process.cwd(), 'uploads', 'admin-meditations');
+    if (!fs.existsSync(uploadDir)) {
+      fs.mkdirSync(uploadDir, { recursive: true });
+    }
+    cb(null, uploadDir);
+  },
+  filename: (req, file, cb) => {
+    const ext = path.extname(file.originalname);
+    cb(null, `meditation-${Date.now()}${ext}`);
+  }
+});
+
+const meditationAudioUpload = multer({
+  storage: meditationAudioStorage,
+  limits: { fileSize: 50 * 1024 * 1024 }, // 50MB limit for audio files
+  fileFilter: (req, file, cb) => {
+    const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/mp3', 'audio/ogg', 'audio/mp4', 'audio/x-m4a'];
+    if (allowedTypes.includes(file.mimetype)) {
+      cb(null, true);
+    } else {
+      cb(new Error('Invalid audio file type. Supported: mp3, wav, ogg, m4a'));
+    }
+  }
+});
+
 // Zod schemas for validation
 const userSettingsUpdateSchema = z.object({
   language: z.string().optional(),
@@ -494,6 +522,46 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
     }
   });
 
+  // Upload default audio file for a meditation
+  app.post('/api/admin/meditations/:id/upload-audio', requireAdmin, meditationAudioUpload.single('audio'), async (req, res) => {
+    try {
+      const meditationId = Number(req.params.id);
+      
+      if (!req.file) {
+        return res.status(400).json({ message: "No audio file uploaded" });
+      }
+
+      const meditations = await storage.getAdminMeditations();
+      const meditation = meditations.find(m => m.id === meditationId);
+      
+      if (!meditation) {
+        return res.status(404).json({ message: "Meditation not found" });
+      }
+
+      // Delete old audio file if exists
+      if (meditation.audioUrl && meditation.audioUrl.startsWith('/uploads/')) {
+        const oldPath = path.join(process.cwd(), meditation.audioUrl);
+        if (fs.existsSync(oldPath)) {
+          fs.unlinkSync(oldPath);
+        }
+      }
+
+      // Update meditation with new audioUrl
+      const audioUrl = `/uploads/admin-meditations/${req.file.filename}`;
+      const updated = await storage.updateAdminMeditation(meditationId, { audioUrl });
+
+      res.json({ 
+        success: true, 
+        message: "Audio uploaded successfully",
+        audioUrl,
+        meditation: updated
+      });
+    } catch (err) {
+      console.error('Error uploading meditation audio:', err);
+      res.status(500).json({ message: "Failed to upload audio" });
+    }
+  });
+
   // Admin Videos Routes
   app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
     const videos = await storage.getVideos();
@@ -646,6 +714,89 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
       await storage.updateVoiceProfile(userId, { 
         status: 'ready',
         elevenLabsVoiceId: result.voiceId 
+      });
+
+      // After successful voice cloning, generate personalized audio for all meditation scripts
+      // This runs in the background after we send the response
+      setImmediate(async () => {
+        try {
+          console.log(`[VoiceCloning] Starting auto-generation for user ${userId}`);
+          
+          // Get user's preferences to filter meditations
+          const userSettings = await storage.getUserSettings(userId);
+          const userLanguage = userSettings?.language || 'en';
+          const userGender = userSettings?.gender || 'male';
+          
+          // Get published meditations matching user's preferences
+          const allMeditations = await storage.getPublishedMeditations();
+          let filtered = allMeditations.filter(m => 
+            m.language === userLanguage && (m.gender === userGender || m.gender === 'neutral')
+          );
+          
+          // Fallback to just language match if no exact match
+          if (filtered.length === 0) {
+            filtered = allMeditations.filter(m => m.language === userLanguage);
+          }
+          
+          // Final fallback: all published
+          if (filtered.length === 0) {
+            filtered = allMeditations;
+          }
+          
+          console.log(`[VoiceCloning] Found ${filtered.length} meditations to generate for user ${userId}`);
+          
+          // Get existing voice meditations to avoid regenerating
+          const existingVoiceMeditations = await storage.getVoiceMeditations(userId);
+          // Only skip if the voice meditation exists AND is ready with an audioUrl
+          const completedScriptIds = new Set(
+            existingVoiceMeditations
+              .filter(vm => vm.status === 'ready' && vm.audioUrl)
+              .map(vm => vm.scriptId)
+          );
+          
+          for (const script of filtered) {
+            // Skip if already successfully generated
+            if (completedScriptIds.has(script.id)) {
+              console.log(`[VoiceCloning] Skipping script ${script.id} - already generated`);
+              continue;
+            }
+            
+            try {
+              // Create voice meditation entry
+              const meditation = await storage.createVoiceMeditation(userId, script.id);
+              
+              // Generate audio using ElevenLabs TTS
+              const ttsResult = await elevenlabs.textToSpeech(
+                script.script,
+                result.voiceId
+              );
+              
+              // Save audio file
+              const audioDir = path.join(process.cwd(), 'uploads', 'meditations');
+              if (!fs.existsSync(audioDir)) {
+                fs.mkdirSync(audioDir, { recursive: true });
+              }
+              const audioFileName = `meditation-${meditation.id}-${Date.now()}.mp3`;
+              const audioFilePath = path.join(audioDir, audioFileName);
+              fs.writeFileSync(audioFilePath, ttsResult.audioBuffer);
+              
+              // Update meditation with audioUrl
+              const audioUrl = `/uploads/meditations/${audioFileName}`;
+              await storage.updateVoiceMeditation(meditation.id, { 
+                status: 'ready',
+                audioUrl
+              });
+              
+              console.log(`[VoiceCloning] Generated personalized audio for script ${script.id} -> ${audioUrl}`);
+            } catch (genErr) {
+              console.error(`[VoiceCloning] Failed to generate audio for script ${script.id}:`, genErr);
+            }
+          }
+          
+          console.log(`[VoiceCloning] Completed auto-generation for user ${userId}`);
+        } catch (bgErr) {
+          console.error(`[VoiceCloning] Background generation error for user ${userId}:`, bgErr);
+        }
       });
 
       res.json({ 

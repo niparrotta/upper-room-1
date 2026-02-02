@@ -8,6 +8,7 @@ import {
   useUpdateAdminMeditation,
   useDeleteAdminMeditation,
   useGenerateMeditationAudio,
+  useUploadMeditationAudio,
   useSendAdminMessage,
   useReadingPlans,
   useCreateReadingPlan,
@@ -21,8 +22,9 @@ import { Redirect } from "wouter";
 import { 
   Users, Sparkles, Video, MessageSquare, Loader2, 
   Plus, Trash2, Edit, Mail, Phone, Shield, ShieldCheck,
-  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Volume2
+  Eye, EyeOff, ArrowLeft, BookOpen, Calendar, Volume2, Upload
 } from "lucide-react";
+import { useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -225,9 +227,11 @@ function MeditationsTab() {
   const updateMeditation = useUpdateAdminMeditation();
   const deleteMeditation = useDeleteAdminMeditation();
   const generateAudio = useGenerateMeditationAudio();
+  const uploadAudio = useUploadMeditationAudio();
   const { toast } = useToast();
   const [isCreateOpen, setIsCreateOpen] = useState(false);
   const [generatingAudioId, setGeneratingAudioId] = useState<number | null>(null);
+  const [uploadingAudioId, setUploadingAudioId] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -237,6 +241,7 @@ function MeditationsTab() {
     language: "en",
     isPublished: false,
   });
+  const audioInputRefs = useRef<{ [key: number]: HTMLInputElement | null }>({});
 
   const handleCreate = async () => {
     try {
@@ -280,6 +285,22 @@ function MeditationsTab() {
       });
     } finally {
       setGeneratingAudioId(null);
+    }
+  };
+
+  const handleUploadAudio = async (id: number, file: File) => {
+    setUploadingAudioId(id);
+    try {
+      await uploadAudio.mutateAsync({ id, file });
+      toast({ title: "Audio uploaded successfully!" });
+    } catch (error: any) {
+      toast({ 
+        title: "Failed to upload audio", 
+        description: error?.message,
+        variant: "destructive" 
+      });
+    } finally {
+      setUploadingAudioId(null);
     }
   };
 
@@ -435,12 +456,38 @@ function MeditationsTab() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
+                  <input
+                    type="file"
+                    accept="audio/*"
+                    className="hidden"
+                    ref={(el) => { audioInputRefs.current[meditation.id] = el; }}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) handleUploadAudio(meditation.id, file);
+                      e.target.value = '';
+                    }}
+                    data-testid={`input-upload-audio-${meditation.id}`}
+                  />
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => audioInputRefs.current[meditation.id]?.click()}
+                    disabled={uploadingAudioId === meditation.id}
+                    title="Upload default audio file"
+                    data-testid={`button-upload-audio-${meditation.id}`}
+                  >
+                    {uploadingAudioId === meditation.id ? (
+                      <Loader2 className="w-4 h-4 animate-spin" />
+                    ) : (
+                      <Upload className={`w-4 h-4 ${meditation.audioUrl ? "text-green-500" : ""}`} />
+                    )}
+                  </Button>
                   <Button
                     variant="ghost"
                     size="icon"
                     onClick={() => handleGenerateAudio(meditation.id)}
                     disabled={generatingAudioId === meditation.id}
-                    title={meditation.audioUrl ? "Regenerate Audio" : "Generate Audio"}
+                    title={meditation.audioUrl ? "Regenerate Audio with AI" : "Generate Audio with AI"}
                     data-testid={`button-generate-audio-${meditation.id}`}
                   >
                     {generatingAudioId === meditation.id ? (

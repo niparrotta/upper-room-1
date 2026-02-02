@@ -86,6 +86,31 @@ export function useGenerateMeditationAudio() {
   });
 }
 
+export function useUploadMeditationAudio() {
+  return useMutation({
+    mutationFn: async ({ id, file }: { id: number; file: File }) => {
+      const formData = new FormData();
+      formData.append('audio', file);
+      
+      const response = await fetch(`/api/admin/meditations/${id}/upload-audio`, {
+        method: 'POST',
+        credentials: 'include',
+        body: formData
+      });
+      
+      if (!response.ok) {
+        const error = await response.json();
+        throw new Error(error.message || 'Failed to upload audio');
+      }
+      
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/meditations"] });
+    },
+  });
+}
+
 export function useElevenLabsVoices() {
   return useQuery<Array<{ voice_id: string; name: string }>>({
     queryKey: ["/api/admin/elevenlabs/voices"],
