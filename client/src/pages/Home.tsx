@@ -17,6 +17,7 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading } from "@/lib/readingPlan";
+import { getVersesForReading, EncouragingVerse } from "@/lib/encouragingVerses";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -496,6 +497,8 @@ export default function Home() {
   const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
   const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
   const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
+  
+  const todaysVerses = staticReading ? getVersesForReading(staticReading.readings) : [];
 
   // Check if chapters are actual uploaded ChapterVideo objects (with title property)
   // vs strings from the static reading plan
@@ -631,6 +634,32 @@ export default function Home() {
         </CardContent>
       </Card>
 
+      {/* Encouraging Verses from Today's Reading */}
+      {todaysVerses.length > 0 && (
+        <Card className="bg-card border-border">
+          <CardContent className="p-6">
+            <div className="flex items-center gap-2 mb-4">
+              <Sparkles className="w-5 h-5 text-primary" />
+              <h3 className="text-lg font-display font-bold text-foreground">
+                {t('home.encouragement', { defaultValue: 'Words of Encouragement' })}
+              </h3>
+            </div>
+            <div className="space-y-4">
+              {todaysVerses.map((verse, index) => (
+                <div key={index} className="border-l-2 border-primary/30 pl-4">
+                  <p className="text-foreground text-sm leading-relaxed italic mb-1">
+                    "{verse.text}"
+                  </p>
+                  <p className="text-muted-foreground text-xs font-medium">
+                    — {verse.reference}
+                  </p>
+                </div>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
       {/* Main Options */}
       <div className="space-y-4">
         {/* Today's Reading with Everyone */}
@@ -706,25 +735,34 @@ export default function Home() {
         {/* Info Button */}
         <Collapsible open={showInfo} onOpenChange={setShowInfo}>
           <CollapsibleTrigger asChild>
-            <Button 
-              variant="ghost" 
-              className="w-full text-muted-foreground"
-              data-testid="button-scripture-info"
-            >
-              <Info className="w-4 h-4 mr-2" />
-              {showInfo ? t('home.goBack') : t('info.whyTitle')}
-              {showInfo ? <ChevronUp className="w-4 h-4 ml-2" /> : <ChevronDown className="w-4 h-4 ml-2" />}
-            </Button>
+            <button className="w-full" data-testid="button-scripture-info">
+              <Card className="bg-card border-border hover-elevate">
+                <CardContent className="p-6 flex items-center gap-4">
+                  <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
+                    <Info className="w-7 h-7 text-muted-foreground" />
+                  </div>
+                  <div className="flex-1 text-left">
+                    <h3 className="text-xl font-display font-bold text-foreground mb-1">
+                      {t('info.whyTitle')}
+                    </h3>
+                    <p className="text-sm text-muted-foreground">
+                      {t('home.learnMore', { defaultValue: 'Learn about scripture reading' })}
+                    </p>
+                  </div>
+                  {showInfo ? <ChevronUp className="w-6 h-6 text-muted-foreground" /> : <ChevronDown className="w-6 h-6 text-muted-foreground" />}
+                </CardContent>
+              </Card>
+            </button>
           </CollapsibleTrigger>
           <CollapsibleContent>
             <Card className="bg-muted/30 border-border mt-2">
               <CardContent className="p-4 space-y-3">
                 <div>
-                  <h4 className="font-medium text-primary text-sm mb-1">{t('info.whyTitle')}</h4>
+                  <h4 className="font-medium text-foreground text-sm mb-1">{t('info.whyTitle')}</h4>
                   <p className="text-muted-foreground text-xs leading-relaxed">{t('info.scriptureWhy')}</p>
                 </div>
                 <div>
-                  <h4 className="font-medium text-primary text-sm mb-1">{t('info.howTitle')}</h4>
+                  <h4 className="font-medium text-foreground text-sm mb-1">{t('info.howTitle')}</h4>
                   <p className="text-muted-foreground text-xs leading-relaxed">{t('info.scriptureHow')}</p>
                 </div>
               </CardContent>
