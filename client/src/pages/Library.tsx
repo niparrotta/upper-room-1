@@ -1,8 +1,9 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Search, Loader2, BookOpen, ExternalLink } from "lucide-react";
+import { ArrowLeft, Book, Play, Search, Loader2, BookOpen, ExternalLink, ChevronUp, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -64,6 +65,54 @@ function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
         {t('home.watchOnYoutube', 'Watch on YouTube')}
       </a>
     </div>
+  );
+}
+
+function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
+  const [isOpen, setIsOpen] = useState(false);
+  const { t } = useTranslation();
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
+      <Card className="bg-card border-border">
+        <CollapsibleTrigger asChild>
+          <button className="w-full" data-testid="button-toggle-read-along">
+            <CardContent className="p-4 flex items-center justify-between">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+                  <BookOpen className="w-5 h-5 text-primary" />
+                </div>
+                <div className="text-left">
+                  <h3 className="font-display font-bold text-foreground">{t('home.readAlong', 'Read Along')}</h3>
+                  <p className="text-sm text-muted-foreground">{t('home.readAlongDesc', 'Read scripture while listening')}</p>
+                </div>
+              </div>
+              {isOpen ? (
+                <ChevronUp className="w-5 h-5 text-muted-foreground" />
+              ) : (
+                <ChevronDown className="w-5 h-5 text-muted-foreground" />
+              )}
+            </CardContent>
+          </button>
+        </CollapsibleTrigger>
+        <CollapsibleContent>
+          <div className="px-4 pb-4">
+            <div className="bg-muted/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">
+              <h4 className="font-display font-bold text-primary mb-3">{title}</h4>
+              <div className="prose prose-sm dark:prose-invert max-w-none">
+                {textContent.split('\n').map((paragraph, i) => (
+                  paragraph.trim() && (
+                    <p key={i} className="text-foreground leading-relaxed mb-3">
+                      {paragraph}
+                    </p>
+                  )
+                ))}
+              </div>
+            </div>
+          </div>
+        </CollapsibleContent>
+      </Card>
+    </Collapsible>
   );
 }
 
@@ -213,19 +262,26 @@ function ChapterGroupPlayer({
         </div>
       )}
 
-      {/* Read Along Link - Navigate to Digital Bible */}
-      <div className="flex justify-center">
-        <Link href={`/reading-library?book=${encodeURIComponent(book)}&chapter=${startChapter}`}>
-          <Button 
-            variant="outline" 
-            className="gap-2"
-            data-testid="button-read-along"
-          >
-            <BookOpen className="w-4 h-4" />
-            {t('bible.readAlong', 'Read Along (Text)')}
-          </Button>
-        </Link>
-      </div>
+      {/* Read Along - Inline collapsible text if available, otherwise link to Digital Bible */}
+      {matchingVideo?.textContent ? (
+        <ReadAlongText 
+          textContent={matchingVideo.textContent} 
+          title={`${translatedBook} ${startChapter}${startChapter !== endChapter ? `-${endChapter}` : ''}`} 
+        />
+      ) : (
+        <div className="flex justify-center">
+          <Link href={`/reading-library?book=${encodeURIComponent(book)}&chapter=${startChapter}`}>
+            <Button 
+              variant="outline" 
+              className="gap-2"
+              data-testid="button-read-along"
+            >
+              <BookOpen className="w-4 h-4" />
+              {t('bible.readAlong', 'Read Along (Text)')}
+            </Button>
+          </Link>
+        </div>
+      )}
     </div>
   );
 }
