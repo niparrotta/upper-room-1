@@ -62,7 +62,11 @@ const resources = {
         someChaptersNotDownloaded: "Some chapters could not be downloaded",
         day: "Day {{day}}",
         communityReading: "Community Reading",
-        todaysReadingTitle: "Today's Reading"
+        todaysReadingTitle: "Today's Reading",
+        encouragement: "Words of Encouragement",
+        previousDay: "Previous",
+        nextDay: "Next",
+        goToToday: "Go to Today"
       },
       onboarding: {
         welcome: "Welcome to The Upper Room",
@@ -376,7 +380,11 @@ const resources = {
         someChaptersNotDownloaded: "Algunos capítulos no se pudieron descargar",
         day: "Día {{day}}",
         communityReading: "Lectura Comunitaria",
-        todaysReadingTitle: "Lectura de Hoy"
+        todaysReadingTitle: "Lectura de Hoy",
+        encouragement: "Palabras de Aliento",
+        previousDay: "Anterior",
+        nextDay: "Siguiente",
+        goToToday: "Ir a Hoy"
       },
       onboarding: {
         welcome: "Bienvenido a The Upper Room",
@@ -690,7 +698,11 @@ const resources = {
         someChaptersNotDownloaded: "Alcuni capitoli non sono stati scaricati",
         day: "Giorno {{day}}",
         communityReading: "Lettura Comunitaria",
-        todaysReadingTitle: "Lettura di Oggi"
+        todaysReadingTitle: "Lettura di Oggi",
+        encouragement: "Parole di Incoraggiamento",
+        previousDay: "Precedente",
+        nextDay: "Successivo",
+        goToToday: "Vai a Oggi"
       },
       onboarding: {
         welcome: "Benvenuto a The Upper Room",

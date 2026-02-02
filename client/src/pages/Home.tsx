@@ -17,7 +17,7 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN } from "@/lib/readingPlan";
-import { getVersesForReading, EncouragingVerse } from "@/lib/encouragingVerses";
+import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -543,7 +543,8 @@ export default function Home() {
   const { data: progress } = useProgress();
   const { isOnline, cacheMedia, isMediaCached, isServiceWorkerReady, cacheStatus } = useOffline();
   const { toast } = useToast();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const currentLanguage = i18n.language?.split('-')[0] || 'en';
   const [, navigate] = useLocation();
   const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
@@ -752,7 +753,7 @@ export default function Home() {
               {todaysVerses.map((verse, index) => (
                 <div key={index} className="border-l-2 border-primary/30 pl-4">
                   <p className="text-foreground text-sm leading-relaxed italic mb-1">
-                    "{verse.text}"
+                    "{getVerseText(verse, currentLanguage)}"
                   </p>
                   <p className="text-muted-foreground text-xs font-medium">
                     — {verse.reference}
