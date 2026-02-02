@@ -3,7 +3,7 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, Volume2 } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, Volume2, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -16,7 +16,7 @@ import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
-import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading } from "@/lib/readingPlan";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN } from "@/lib/readingPlan";
 import { getVersesForReading, EncouragingVerse } from "@/lib/encouragingVerses";
 
 function formatTime(seconds: number): string {
@@ -489,16 +489,22 @@ export default function Home() {
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadedCount, setDownloadedCount] = useState(0);
   const [showInfo, setShowInfo] = useState(false);
+  const [viewingDay, setViewingDay] = useState<number | null>(null);
 
   const isLoading = legacyLoading || planLoading;
 
-  const staticReadingDay = getCurrentReadingDay();
-  const staticReading = getTodaysReading();
+  const currentDay = getCurrentReadingDay();
+  const displayDay = viewingDay ?? currentDay;
+  const staticReading = READING_PLAN.find(r => r.day === displayDay) || null;
   const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
   const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
   const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
   
   const todaysVerses = staticReading ? getVersesForReading(staticReading.readings) : [];
+  
+  const canGoPrevious = displayDay > 1;
+  const canGoNext = displayDay < READING_PLAN.length;
+  const isViewingToday = displayDay === currentDay;
 
   // Check if chapters are actual uploaded ChapterVideo objects (with title property)
   // vs strings from the static reading plan
@@ -508,7 +514,7 @@ export default function Home() {
     todayPlan.chapters[0] !== null &&
     'title' in todayPlan.chapters[0];
   // Always use client-side day calculation to respect user's local timezone
-  const dayNumber = staticReadingDay;
+  const dayNumber = displayDay;
   const planTitle = todayPlan?.plan?.title || t('home.communityReading');
   const chapters = todayPlan?.chapters || [];
 
@@ -621,14 +627,46 @@ export default function Home() {
       {/* Today's Reading Preview */}
       <Card className="bg-card border-border">
         <CardContent className="p-6">
-          <div className="flex items-center gap-2 mb-2">
-            <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
-            <span className="text-sm text-muted-foreground">{planTitle}</span>
+          {/* Day Navigation */}
+          <div className="flex items-center justify-between gap-4 mb-4">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setViewingDay(displayDay - 1)}
+              disabled={!canGoPrevious}
+              data-testid="button-previous-day"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex flex-col items-center gap-1">
+              <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
+              <span className="text-xs text-muted-foreground">{planTitle}</span>
+              {!isViewingToday && (
+                <Button 
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-auto py-1 px-2"
+                  onClick={() => setViewingDay(null)}
+                  data-testid="button-go-to-today"
+                >
+                  {t('home.goToToday', 'Go to Today')}
+                </Button>
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setViewingDay(displayDay + 1)}
+              disabled={!canGoNext}
+              data-testid="button-next-day"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
           </div>
-          <h2 className="text-xl font-display font-bold text-foreground mb-2">
+          <h2 className="text-xl font-display font-bold text-foreground mb-2 text-center">
             {staticReadingTitle}
           </h2>
-          <p className="text-muted-foreground text-sm">
+          <p className="text-muted-foreground text-sm text-center">
             {t('home.chaptersToday', { count: staticChapterCount })}
           </p>
         </CardContent>

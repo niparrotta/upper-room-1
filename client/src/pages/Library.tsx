@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2 } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -257,6 +257,33 @@ function SingleChapterPlayer({
           </CardContent>
         </Card>
       )}
+
+      {/* Chapter Navigation Buttons */}
+      <div className="flex items-center justify-between gap-4">
+        <Button
+          variant="outline"
+          onClick={() => onSelectChapter(chapter - 1)}
+          disabled={chapter <= 1}
+          className="flex-1"
+          data-testid="button-previous-chapter"
+        >
+          <ChevronLeft className="w-4 h-4 mr-2" />
+          {t('bible.previousChapter', 'Previous')}
+        </Button>
+        <div className="text-center text-sm text-muted-foreground">
+          {chapter} / {totalChapters}
+        </div>
+        <Button
+          variant="outline"
+          onClick={() => onSelectChapter(chapter + 1)}
+          disabled={chapter >= totalChapters}
+          className="flex-1"
+          data-testid="button-next-chapter"
+        >
+          {t('bible.nextChapter', 'Next')}
+          <ChevronRight className="w-4 h-4 ml-2" />
+        </Button>
+      </div>
 
       {/* Read Along Text */}
       {currentTextContent && (
