@@ -1,15 +1,12 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
-import { useCurrentUser, useUpdateUser } from "@/hooks/use-user";
+import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
-import { User, Mail, LogOut, Phone, Clock, BookOpen, Loader2, Check, Settings } from "lucide-react";
+import { User, Mail, LogOut, Clock, BookOpen, Settings, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Progress } from "@/components/ui/progress";
-import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { Link } from "wouter";
 
@@ -29,22 +26,7 @@ export default function Profile() {
   const { user, logout } = useAuth();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const { data: progress, isLoading: progressLoading } = useProgress();
-  const updateUser = useUpdateUser();
-  const { toast } = useToast();
-  
-  const [phoneNumber, setPhoneNumber] = useState("");
-  const [isEditing, setIsEditing] = useState(false);
   const [viewPeriod, setViewPeriod] = useState<ViewPeriod>('day');
-
-  const handleSavePhone = async () => {
-    try {
-      await updateUser.mutateAsync({ phoneNumber });
-      toast({ title: t('profile.phoneUpdated') });
-      setIsEditing(false);
-    } catch (err) {
-      toast({ title: t('profile.phoneUpdateFailed'), variant: "destructive" });
-    }
-  };
 
   // Chapters completed (5 per day goal)
   const todayChapters = progress?.todayBooksCount || 0;
@@ -83,50 +65,8 @@ export default function Profile() {
               <Mail className="w-4 h-4" />
               {user?.email || t('profile.noEmail')}
             </p>
-            {userData?.phoneNumber && (
-              <p className="text-muted-foreground flex items-center gap-2 mt-1">
-                <Phone className="w-4 h-4" />
-                {userData.phoneNumber}
-              </p>
-            )}
           </div>
         </CardHeader>
-        <CardContent className="space-y-4">
-          {!userData?.phoneNumber && !isEditing && (
-            <Button 
-              variant="outline" 
-              className="w-full"
-              onClick={() => setIsEditing(true)}
-              data-testid="button-add-phone"
-            >
-              <Phone className="w-4 h-4 mr-2" />
-              {t('profile.addPhone')}
-            </Button>
-          )}
-
-          {isEditing && (
-            <div className="space-y-3 p-4 bg-sidebar-accent/30 rounded-xl">
-              <Label htmlFor="phone">{t('profile.phoneNumber')}</Label>
-              <div className="flex gap-2">
-                <Input
-                  id="phone"
-                  type="tel"
-                  placeholder="+1 (555) 000-0000"
-                  value={phoneNumber}
-                  onChange={(e) => setPhoneNumber(e.target.value)}
-                  data-testid="input-phone-number"
-                />
-                <Button 
-                  onClick={handleSavePhone} 
-                  disabled={updateUser.isPending}
-                  data-testid="button-save-phone"
-                >
-                  {updateUser.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-                </Button>
-              </div>
-            </div>
-          )}
-        </CardContent>
       </Card>
 
       {/* Time with God - Scripture Section */}
