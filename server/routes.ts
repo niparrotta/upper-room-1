@@ -876,28 +876,55 @@ Provide ONLY the translated/adapted meditation script text, nothing else.`;
         try {
           console.log(`[VoiceCloning] Starting auto-generation for user ${userId}`);
           
-          // Get user's preferences to filter meditations
+          // Get user's preferences to filter meditations (same logic as /api/meditation-scripts)
           const userSettings = await storage.getUserSettings(userId);
           const userLanguage = userSettings?.language || 'en';
           const userGender = userSettings?.gender || 'male';
           
-          // Get published meditations matching user's preferences
+          // Get published meditations
           const allMeditations = await storage.getPublishedMeditations();
-          let filtered = allMeditations.filter(m => 
-            m.language === userLanguage && (m.gender === userGender || m.gender === 'neutral')
-          );
           
-          // Fallback to just language match if no exact match
-          if (filtered.length === 0) {
-            filtered = allMeditations.filter(m => m.language === userLanguage);
-          }
+          // Group by parent (or self if no parent) - same logic as meditation-scripts endpoint
+          const byOriginal = new Map<number, typeof allMeditations>();
+          allMeditations.forEach(m => {
+            const key = m.parentId || m.id;
+            if (!byOriginal.has(key)) {
+              byOriginal.set(key, []);
+            }
+            byOriginal.get(key)!.push(m);
+          });
           
-          // Final fallback: all published
-          if (filtered.length === 0) {
-            filtered = allMeditations;
-          }
+          // For each original, pick the best variant for user's preferences
+          const filtered: typeof allMeditations = [];
+          byOriginal.forEach((variants) => {
+            // Filter to user's language first
+            let langMatches = variants.filter(m => m.language === userLanguage);
+            
+            // If no language match, try english as fallback
+            if (langMatches.length === 0) {
+              langMatches = variants.filter(m => m.language === 'en');
+            }
+            
+            // If still no match, use all variants
+            if (langMatches.length === 0) {
+              langMatches = variants;
+            }
+            
+            // Now pick best gender match from language matches
+            let bestMatch = langMatches.find(m => m.gender === userGender);
+            if (!bestMatch) {
+              bestMatch = langMatches.find(m => m.gender === 'neutral');
+            }
+            if (!bestMatch) {
+              bestMatch = langMatches[0];
+            }
+            
+            if (bestMatch) {
+              filtered.push(bestMatch);
+            }
+          });
           
-          console.log(`[VoiceCloning] Found ${filtered.length} meditations to generate for user ${userId}`);
+          console.log(`[VoiceCloning] Found ${filtered.length} meditations to generate for user ${userId} (language: ${userLanguage}, gender: ${userGender})`);
           
           // Get existing voice meditations to avoid regenerating
           const existingVoiceMeditations = await storage.getVoiceMeditations(userId);
