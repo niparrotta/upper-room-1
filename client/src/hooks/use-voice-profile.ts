@@ -1,10 +1,11 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { apiRequest, queryClient, getQueryFn } from "@/lib/queryClient";
 import type { VoiceProfile } from "@shared/schema";
 
 export function useVoiceProfile() {
   return useQuery<VoiceProfile | null>({
     queryKey: ["/api/voice-profile"],
+    queryFn: getQueryFn({ on401: "returnNull" }),
   });
 }
 

@@ -20,6 +20,7 @@ export function useMeditationScripts() {
     queryKey: ['/api/meditation-scripts'],
     queryFn: async () => {
       const res = await fetch('/api/meditation-scripts', { credentials: "include" });
+      if (res.status === 401) return [];
       if (!res.ok) throw new Error("Failed to fetch meditation scripts");
       return res.json();
     },
