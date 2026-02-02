@@ -13,6 +13,7 @@ import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import VoiceCloning from "@/pages/VoiceCloning";
+import Meditations from "@/pages/Meditations";
 import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { useAuth } from "@/hooks/use-auth";
@@ -89,7 +90,7 @@ function Router() {
         <ProtectedRoute component={Home} />
       </Route>
       <Route path="/meditations">
-        <ProtectedRoute component={VoiceCloning} />
+        <ProtectedRoute component={Meditations} />
       </Route>
       <Route path="/library">
         <ProtectedRoute component={Library} />
