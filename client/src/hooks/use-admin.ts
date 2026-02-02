@@ -176,6 +176,7 @@ export function useCreateChapterVideo() {
       thumbnailUrl?: string;
       durationSeconds?: number;
       language?: string;
+      textContent?: string;
     }) => {
       const response = await apiRequest("POST", "/api/chapter-videos", data);
       return response.json();

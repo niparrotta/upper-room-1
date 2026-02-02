@@ -7,7 +7,7 @@ export interface DayReading {
   }[];
 }
 
-export const READING_PLAN_START_DATE = new Date('2025-12-15');
+export const READING_PLAN_START_DATE = new Date('2025-12-16');
 
 export const READING_PLAN: DayReading[] = [
   { day: 1, readings: [{ book: "Genesis", startChapter: 1, endChapter: 5 }] },
