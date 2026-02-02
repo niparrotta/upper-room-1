@@ -94,11 +94,6 @@ export default function Meditations() {
         meditationId: selectedMeditation.id,
       });
       toast({ title: `Logged ${Math.floor(seconds / 60)}m ${seconds % 60}s of meditation time` });
-      
-      // Auto-play next if in playlist mode
-      if (isPlaylist) {
-        handleNext();
-      }
     }
   };
 

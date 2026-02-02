@@ -41,6 +41,7 @@ export function MeditationPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
+  const prevAudioUrlRef = useRef<string | undefined>(audioUrl);
   const { isOnline } = useOffline();
   const { status: downloadStatus, isCached, download } = useMediaDownload(audioUrl);
 
@@ -54,6 +55,25 @@ export function MeditationPlayer({
       }
     };
   }, [onTimeLogged]);
+
+  // Auto-play when audioUrl changes in playlist mode
+  useEffect(() => {
+    if (isPlaylist && audioUrl && audioUrl !== prevAudioUrlRef.current) {
+      prevAudioUrlRef.current = audioUrl;
+      // Reset current time display for new track
+      setCurrentTime(0);
+      setDuration(0);
+      // Auto-play the new track after a short delay to allow audio element to load
+      const timer = setTimeout(() => {
+        if (audioRef.current) {
+          audioRef.current.play().then(() => {
+            setIsPlaying(true);
+          }).catch(console.error);
+        }
+      }, 100);
+      return () => clearTimeout(timer);
+    }
+  }, [audioUrl, isPlaylist]);
 
   useEffect(() => {
     const audio = audioRef.current;

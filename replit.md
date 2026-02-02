@@ -108,6 +108,21 @@ Authentication is handled through Replit's OpenID Connect provider:
 - **Infinite Loop Playback**: Background-capable audio player for meditations
 - **All features are free** - No payment required for any app functionality
 
+### Meditation Auto-Generation
+- **AI Variant Generation**: Admin uploads one script, AI creates 6 versions (3 languages x 2 genders)
+- **Languages**: English, Spanish, Italian
+- **Gender Adaptation**: Male and female versions with appropriate pronouns/language
+- **Variant Grouping**: admin_meditations table uses parentId to link variants to original
+- **Smart Filtering**: /api/meditation-scripts filters by user preferences (language + gender)
+- **Fallback Logic**: exact match → language + neutral → any language → all published
+
+### Meditation Playlist Feature
+- **Play All Button**: Sequential playback of all meditation scripts
+- **Auto-Advance**: Automatically plays next track when current one ends
+- **Skip Controls**: Next/Previous buttons for manual navigation
+- **Progress Indicator**: Shows current/total in playlist
+- **Loop Mode**: Can still loop individual meditations
+
 ### Internationalization (i18n)
 - **Languages Supported**: English, Spanish (Español), Italian (Italiano)
 - **Library**: i18next with react-i18next
