@@ -97,6 +97,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const play = useCallback(async (track: AudioTrack) => {
+    console.log('[GlobalAudio] play() called with:', track.title, track.audioUrl);
     setIsLoading(true);
     setCurrentTrack(track);
     setCurrentTime(0);
@@ -108,21 +109,46 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (audioSrc && audioRef.current) {
+      console.log('[GlobalAudio] Loading audio src:', audioSrc);
       const audio = audioRef.current;
+      
+      // Wait for the audio to be ready before playing
+      const handleCanPlayThrough = () => {
+        console.log('[GlobalAudio] Audio can play through, starting playback');
+        const playPromise = audio.play();
+        if (playPromise !== undefined) {
+          playPromise.then(() => {
+            console.log('[GlobalAudio] Playback started successfully');
+          }).catch((err) => {
+            console.error('[GlobalAudio] Playback failed:', err);
+            setIsLoading(false);
+            if (err.name === 'NotAllowedError') {
+              setError('Tap to play audio');
+            } else {
+              setError('Unable to play audio');
+            }
+          });
+        }
+        audio.removeEventListener('canplaythrough', handleCanPlayThrough);
+      };
+      
+      audio.addEventListener('canplaythrough', handleCanPlayThrough);
       audio.load();
       
-      const playPromise = audio.play();
-      if (playPromise !== undefined) {
-        playPromise.catch((err) => {
-          console.error('Playback failed:', err);
-          setIsLoading(false);
-          if (err.name === 'NotAllowedError') {
-            setError('Tap to play audio');
-          } else {
-            setError('Unable to play audio');
-          }
-        });
-      }
+      // Fallback: try to play after a short delay if canplaythrough doesn't fire
+      const fallbackTimeout = setTimeout(() => {
+        if (audio.readyState >= 3) { // HAVE_FUTURE_DATA or higher
+          console.log('[GlobalAudio] Fallback: attempting playback');
+          audio.play().catch(err => {
+            console.error('[GlobalAudio] Fallback playback failed:', err);
+          });
+        }
+      }, 1000);
+      
+      return () => {
+        audio.removeEventListener('canplaythrough', handleCanPlayThrough);
+        clearTimeout(fallbackTimeout);
+      };
     }
   }, [audioSrc]);
 
