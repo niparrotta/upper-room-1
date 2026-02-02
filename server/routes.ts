@@ -1214,6 +1214,46 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
   app.patch('/api/settings', patchSettings);
   app.patch('/api/user/settings', patchSettings);
 
+  // Delete Account - completely removes user and all their data
+  app.delete('/api/account', async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      console.log(`[DeleteAccount] Deleting account for user: ${userId}`);
+      
+      // Delete voice from ElevenLabs if user has a voice profile
+      const voiceProfile = await storage.getVoiceProfile(userId);
+      if (voiceProfile?.elevenLabsVoiceId) {
+        try {
+          await elevenlabs.deleteVoice(voiceProfile.elevenLabsVoiceId);
+          console.log(`[DeleteAccount] Deleted ElevenLabs voice: ${voiceProfile.elevenLabsVoiceId}`);
+        } catch (e) {
+          console.error(`[DeleteAccount] Failed to delete ElevenLabs voice:`, e);
+        }
+      }
+      
+      // Delete all user data from database
+      await storage.deleteUserAccount(userId);
+      
+      // Log the user out
+      req.logout((err) => {
+        if (err) {
+          console.error('[DeleteAccount] Logout error:', err);
+        }
+      });
+      
+      console.log(`[DeleteAccount] Successfully deleted account for user: ${userId}`);
+      res.json({ success: true, message: "Account deleted successfully" });
+    } catch (error: any) {
+      console.error('[DeleteAccount] Error:', error);
+      res.status(500).json({ message: "Failed to delete account", error: error.message });
+    }
+  });
+
   // Meditation Scripts Routes
   app.get('/api/meditation-scripts', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });

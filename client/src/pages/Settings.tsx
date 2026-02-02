@@ -8,7 +8,18 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book } from "lucide-react";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
@@ -56,6 +67,7 @@ export default function Settings() {
   const [meditationEnabled, setMeditationEnabled] = useState(true);
   const [meditationTime, setMeditationTime] = useState('20:00');
   const [isClearing, setIsClearing] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -190,6 +202,19 @@ export default function Settings() {
       toast({ title: t('common.success'), description: t('settings.savedSuccess') });
     } catch (error) {
       toast({ title: t('common.error'), variant: "destructive" });
+    }
+  };
+
+  const handleDeleteAccount = async () => {
+    setIsDeletingAccount(true);
+    try {
+      await apiRequest('DELETE', '/api/account');
+      toast({ title: t('common.success'), description: t('settings.accountDeleted') });
+      // Redirect to landing page after account deletion
+      window.location.href = '/landing';
+    } catch (error) {
+      toast({ title: t('common.error'), variant: "destructive" });
+      setIsDeletingAccount(false);
     }
   };
 
@@ -410,6 +435,59 @@ export default function Settings() {
           </>
         )}
       </Button>
+
+      <Card className="bg-card border-destructive/50">
+        <CardHeader>
+          <CardTitle className="text-lg text-destructive flex items-center gap-2">
+            <AlertTriangle className="w-5 h-5" />
+            {t('settings.deleteAccount')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">{t('settings.deleteAccountDesc')}</p>
+          
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button 
+                variant="destructive" 
+                className="w-full"
+                disabled={isDeletingAccount}
+                data-testid="button-delete-account"
+              >
+                {isDeletingAccount ? (
+                  <>
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    {t('settings.deletingAccount')}
+                  </>
+                ) : (
+                  <>
+                    <Trash2 className="w-4 h-4 mr-2" />
+                    {t('settings.deleteAccountButton')}
+                  </>
+                )}
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>{t('settings.deleteAccountConfirm')}</AlertDialogTitle>
+                <AlertDialogDescription>
+                  {t('settings.deleteAccountWarning')}
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel data-testid="button-cancel-delete">{t('common.cancel')}</AlertDialogCancel>
+                <AlertDialogAction 
+                  onClick={handleDeleteAccount}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                  data-testid="button-confirm-delete"
+                >
+                  {t('settings.deleteAccountButton')}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </CardContent>
+      </Card>
     </div>
   );
 }

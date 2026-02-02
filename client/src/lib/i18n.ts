@@ -228,7 +228,14 @@ const resources = {
         voicePreference: "Voice Preference",
         voicePreferenceDesc: "Choose your preferred voice for meditation audio",
         voiceMale: "Male Voice",
-        voiceFemale: "Female Voice"
+        voiceFemale: "Female Voice",
+        deleteAccount: "Delete Account",
+        deleteAccountDesc: "Permanently delete your account and all data",
+        deleteAccountConfirm: "Are you sure you want to delete your account?",
+        deleteAccountWarning: "This action cannot be undone. All your data, progress, and voice profile will be permanently deleted.",
+        deleteAccountButton: "Delete My Account",
+        accountDeleted: "Account deleted successfully",
+        deletingAccount: "Deleting account..."
       },
       notifications: {
         scriptureTitle: "Time for Scripture",
@@ -578,7 +585,14 @@ const resources = {
         voicePreference: "Preferencia de Voz",
         voicePreferenceDesc: "Elige tu voz preferida para el audio de meditación",
         voiceMale: "Voz Masculina",
-        voiceFemale: "Voz Femenina"
+        voiceFemale: "Voz Femenina",
+        deleteAccount: "Eliminar Cuenta",
+        deleteAccountDesc: "Eliminar permanentemente tu cuenta y todos los datos",
+        deleteAccountConfirm: "¿Estás seguro de que quieres eliminar tu cuenta?",
+        deleteAccountWarning: "Esta acción no se puede deshacer. Todos tus datos, progreso y perfil de voz serán eliminados permanentemente.",
+        deleteAccountButton: "Eliminar Mi Cuenta",
+        accountDeleted: "Cuenta eliminada exitosamente",
+        deletingAccount: "Eliminando cuenta..."
       },
       notifications: {
         scriptureTitle: "Tiempo para las Escrituras",
@@ -928,7 +942,14 @@ const resources = {
         voicePreference: "Preferenza Vocale",
         voicePreferenceDesc: "Scegli la tua voce preferita per l'audio delle meditazioni",
         voiceMale: "Voce Maschile",
-        voiceFemale: "Voce Femminile"
+        voiceFemale: "Voce Femminile",
+        deleteAccount: "Elimina Account",
+        deleteAccountDesc: "Elimina permanentemente il tuo account e tutti i dati",
+        deleteAccountConfirm: "Sei sicuro di voler eliminare il tuo account?",
+        deleteAccountWarning: "Questa azione non può essere annullata. Tutti i tuoi dati, progressi e profilo vocale verranno eliminati permanentemente.",
+        deleteAccountButton: "Elimina Il Mio Account",
+        accountDeleted: "Account eliminato con successo",
+        deletingAccount: "Eliminazione account..."
       },
       notifications: {
         scriptureTitle: "Tempo per le Scritture",

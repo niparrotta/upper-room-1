@@ -3,7 +3,7 @@ import {
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
   voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
-  scriptureChapters,
+  scriptureChapters, sessions,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
   type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
@@ -45,6 +45,7 @@ export interface IStorage {
   getAllUsers(): Promise<User[]>;
   getUser(userId: string): Promise<User | undefined>;
   updateUser(userId: string, data: Partial<User>): Promise<User>;
+  deleteUserAccount(userId: string): Promise<void>;
 
   // Admin Meditations
   getAdminMeditations(): Promise<AdminMeditation[]>;
@@ -312,6 +313,24 @@ export class DatabaseStorage implements IStorage {
   async updateUser(userId: string, data: Partial<User>): Promise<User> {
     const [updated] = await db.update(users).set({ ...data, updatedAt: new Date() }).where(eq(users.id, userId)).returning();
     return updated;
+  }
+
+  async deleteUserAccount(userId: string): Promise<void> {
+    // Delete all user-related data from all tables
+    // Order matters for foreign key constraints
+    await db.delete(voiceMeditations).where(eq(voiceMeditations.userId, userId));
+    await db.delete(voiceProfiles).where(eq(voiceProfiles.userId, userId));
+    await db.delete(meditationProgress).where(eq(meditationProgress.userId, userId));
+    await db.delete(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+    await db.delete(generatedMeditations).where(eq(generatedMeditations.userId, userId));
+    await db.delete(communityMessages).where(eq(communityMessages.userId, userId));
+    await db.delete(adminMessages).where(eq(adminMessages.toUserId, userId));
+    await db.delete(userSettings).where(eq(userSettings.userId, userId));
+    await db.delete(profiles).where(eq(profiles.userId, userId));
+    // Delete sessions for this user
+    await db.delete(sessions).where(sql`sess::jsonb->'passport'->>'user' = ${userId}`);
+    // Finally delete the user
+    await db.delete(users).where(eq(users.id, userId));
   }
 
   // Admin Meditations
