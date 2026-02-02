@@ -34,11 +34,17 @@ const voiceUpload = multer({
   storage: voiceUploadStorage,
   limits: { fileSize: 10 * 1024 * 1024 }, // 10MB limit
   fileFilter: (req, file, cb) => {
-    const allowedTypes = ['audio/mpeg', 'audio/wav', 'audio/webm', 'audio/mp3', 'audio/ogg'];
+    const allowedTypes = [
+      'audio/mpeg', 'audio/wav', 'audio/webm', 'audio/mp3', 'audio/ogg',
+      'audio/x-m4a', 'audio/mp4', 'audio/m4a', 'audio/aac', 'audio/x-wav',
+      'audio/wave', 'audio/x-pn-wav', 'audio/flac', 'audio/x-flac'
+    ];
+    console.log('[VoiceUpload] Received file:', file.originalname, 'mimetype:', file.mimetype);
     if (allowedTypes.includes(file.mimetype)) {
       cb(null, true);
     } else {
-      cb(new Error('Invalid audio file type'));
+      console.error('[VoiceUpload] Rejected file type:', file.mimetype);
+      cb(new Error(`Invalid audio file type: ${file.mimetype}. Supported: mp3, wav, webm, m4a, ogg, aac, flac`));
     }
   }
 });

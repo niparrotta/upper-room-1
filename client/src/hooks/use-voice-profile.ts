@@ -12,21 +12,33 @@ export function useVoiceProfile() {
 export function useUploadVoiceSample() {
   return useMutation({
     mutationFn: async (file: File) => {
+      console.log("[VoiceUpload] Starting upload for file:", file.name, "type:", file.type, "size:", file.size);
+      
       const formData = new FormData();
       formData.append("voiceSample", file);
       
-      const response = await fetch("/api/voice-profile/upload", {
-        method: "POST",
-        body: formData,
-        credentials: "include",
-      });
-      
-      if (!response.ok) {
-        const error = await response.json();
-        throw new Error(error.message || "Failed to upload voice sample");
+      try {
+        const response = await fetch("/api/voice-profile/upload", {
+          method: "POST",
+          body: formData,
+          credentials: "include",
+        });
+        
+        console.log("[VoiceUpload] Response status:", response.status);
+        
+        if (!response.ok) {
+          const error = await response.json();
+          console.error("[VoiceUpload] Error response:", error);
+          throw new Error(error.message || "Failed to upload voice sample");
+        }
+        
+        const result = await response.json();
+        console.log("[VoiceUpload] Success:", result);
+        return result;
+      } catch (err) {
+        console.error("[VoiceUpload] Upload failed:", err);
+        throw err;
       }
-      
-      return response.json();
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/voice-profile"] });

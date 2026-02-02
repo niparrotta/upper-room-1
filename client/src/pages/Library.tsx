@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Search, Loader2, BookOpen } from "lucide-react";
+import { ArrowLeft, Book, Play, Search, Loader2, BookOpen, ExternalLink } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -28,20 +28,7 @@ function extractYouTubeId(url: string): string | null {
 }
 
 function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
-  // Use state to handle origin after mount to avoid SSR issues
-  const [origin, setOrigin] = useState('');
-  
-  useEffect(() => {
-    if (typeof window !== 'undefined') {
-      setOrigin(window.location.origin);
-    }
-  }, []);
-  
-  // Build URL with parameters to improve embedding experience
-  // Note: These parameters help but cannot bypass age-restriction/region-lock requirements
-  const embedUrl = origin 
-    ? `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1&origin=${encodeURIComponent(origin)}`
-    : `https://www.youtube.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1`;
+  const { t } = useTranslation();
   
   if (!videoId) {
     return (
@@ -51,18 +38,31 @@ function YouTubeEmbed({ videoId, title }: { videoId: string; title: string }) {
     );
   }
   
+  const embedUrl = `https://www.youtube-nocookie.com/embed/${videoId}?rel=0&modestbranding=1&playsinline=1&enablejsapi=1`;
+  
   return (
-    <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg">
-      <iframe
-        width="100%"
-        height="100%"
-        src={embedUrl}
-        title={title}
-        allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
-        allowFullScreen
-        className="border-0"
-        referrerPolicy="strict-origin-when-cross-origin"
-      />
+    <div className="space-y-2">
+      <div className="aspect-video w-full rounded-xl overflow-hidden shadow-lg">
+        <iframe
+          width="100%"
+          height="100%"
+          src={embedUrl}
+          title={title}
+          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+          allowFullScreen
+          className="border-0"
+        />
+      </div>
+      <a
+        href={`https://www.youtube.com/watch?v=${videoId}`}
+        target="_blank"
+        rel="noopener noreferrer"
+        className="flex items-center justify-center gap-2 text-sm text-primary hover:underline py-2"
+        data-testid="link-watch-on-youtube"
+      >
+        <ExternalLink className="w-4 h-4" />
+        {t('home.watchOnYoutube', 'Watch on YouTube')}
+      </a>
     </div>
   );
 }
