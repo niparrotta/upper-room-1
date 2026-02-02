@@ -784,36 +784,6 @@ export default function Home() {
 
       {/* Main Options */}
       <div className="space-y-4">
-        {/* Today's Reading with Everyone */}
-        <button
-          onClick={() => {
-            if (staticReading) {
-              setShowPlayer(true);
-            } else {
-              navigate("/library");
-            }
-          }}
-          className="w-full"
-          data-testid="button-todays-reading-everyone"
-        >
-          <Card className="bg-primary text-primary-foreground hover-elevate">
-            <CardContent className="p-6 flex items-center gap-4">
-              <div className="w-14 h-14 rounded-full bg-white/20 flex items-center justify-center flex-shrink-0">
-                <Users className="w-7 h-7" />
-              </div>
-              <div className="flex-1 text-left">
-                <h3 className="text-xl font-display font-bold mb-1">
-                  {t('home.joinCommunityReading')}
-                </h3>
-                <p className="text-sm opacity-80">
-                  {t('home.dayNumber', { day: dayNumber })} - {staticReadingTitle}
-                </p>
-              </div>
-              <ChevronRight className="w-6 h-6 opacity-60" />
-            </CardContent>
-          </Card>
-        </button>
-
         {/* Download for Offline */}
         {hasUploadedChapters && downloadableUrls.length > 0 && (
           <button
@@ -858,20 +828,20 @@ export default function Home() {
         <Collapsible open={showInfo} onOpenChange={setShowInfo}>
           <CollapsibleTrigger asChild>
             <button className="w-full" data-testid="button-scripture-info">
-              <Card className="bg-card border-border hover-elevate">
-                <CardContent className="p-6 flex items-center gap-4">
-                  <div className="w-14 h-14 rounded-full bg-muted flex items-center justify-center flex-shrink-0">
-                    <Info className="w-7 h-7 text-muted-foreground" />
+              <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20 hover-elevate">
+                <CardContent className="p-4 flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
+                    <BookMarked className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1 text-left">
-                    <h3 className="text-xl font-display font-bold text-foreground mb-1">
+                    <h3 className="text-base font-display font-bold text-foreground">
                       {t('info.whyTitle')}
                     </h3>
-                    <p className="text-sm text-muted-foreground">
+                    <p className="text-xs text-muted-foreground">
                       {t('home.learnMore', { defaultValue: 'Learn about scripture reading' })}
                     </p>
                   </div>
-                  {showInfo ? <ChevronUp className="w-6 h-6 text-muted-foreground" /> : <ChevronDown className="w-6 h-6 text-muted-foreground" />}
+                  {showInfo ? <ChevronUp className="w-5 h-5 text-primary/60" /> : <ChevronDown className="w-5 h-5 text-primary/60" />}
                 </CardContent>
               </Card>
             </button>

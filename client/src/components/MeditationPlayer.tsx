@@ -172,17 +172,17 @@ export function MeditationPlayer({
   return (
     <Card className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
       <CardContent className="flex flex-col p-4 sm:p-6 max-w-2xl mx-auto w-full h-full">
-        {/* Header - fixed at top */}
-        <div className="flex justify-between items-center mb-4 flex-shrink-0">
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-primary line-clamp-2">{title}</h2>
+        {/* Header - fixed at top, compact */}
+        <div className="flex justify-between items-center mb-2 flex-shrink-0">
+          <h2 className="text-base sm:text-lg font-display font-semibold text-primary line-clamp-1">{title}</h2>
           <Button
             variant="ghost"
-            size="icon"
+            size="sm"
             onClick={onClose}
             data-testid="button-close-player"
             className="flex-shrink-0"
           >
-            <X className="w-6 h-6" />
+            <X className="w-4 h-4" />
           </Button>
         </div>
 
