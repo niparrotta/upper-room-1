@@ -18,6 +18,7 @@ interface SelectedMeditation {
   title: string;
   script: string;
   audioUrl?: string;
+  personalizedAudioUrl?: string;
 }
 
 export default function Meditations() {
@@ -150,11 +151,13 @@ export default function Meditations() {
 
   const handlePlay = (meditation: { id: number; title: string; script: string; audioUrl?: string | null }, index?: number) => {
     setCurrentIndex(index ?? 0);
+    const userVoiceMeditation = getUserVoiceMeditation(meditation.id);
     setSelectedMeditation({
       id: meditation.id,
       title: meditation.title,
       script: meditation.script,
-      audioUrl: meditation.audioUrl || undefined
+      audioUrl: meditation.audioUrl || undefined,
+      personalizedAudioUrl: userVoiceMeditation?.audioUrl || undefined
     });
   };
   
@@ -163,13 +166,13 @@ export default function Meditations() {
       setIsPlaylist(true);
       setCurrentIndex(0);
       const first = meditations[0];
-      // Check for personalized audio first
       const userVoiceMeditation = getUserVoiceMeditation(first.id);
       setSelectedMeditation({
         id: first.id,
         title: first.title,
         script: first.script,
-        audioUrl: userVoiceMeditation?.audioUrl || first.audioUrl || undefined
+        audioUrl: first.audioUrl || undefined,
+        personalizedAudioUrl: userVoiceMeditation?.audioUrl || undefined
       });
     }
   };
@@ -195,7 +198,8 @@ export default function Meditations() {
       id: next.id,
       title: next.title,
       script: next.script,
-      audioUrl: userVoiceMeditation?.audioUrl || next.audioUrl || undefined
+      audioUrl: next.audioUrl || undefined,
+      personalizedAudioUrl: userVoiceMeditation?.audioUrl || undefined
     });
   };
   
@@ -209,7 +213,8 @@ export default function Meditations() {
         id: prev.id,
         title: prev.title,
         script: prev.script,
-        audioUrl: userVoiceMeditation?.audioUrl || prev.audioUrl || undefined
+        audioUrl: prev.audioUrl || undefined,
+        personalizedAudioUrl: userVoiceMeditation?.audioUrl || undefined
       });
     }
   };
@@ -544,6 +549,7 @@ export default function Meditations() {
         <MeditationPlayer
           title={selectedMeditation.title}
           audioUrl={selectedMeditation.audioUrl}
+          personalizedAudioUrl={selectedMeditation.personalizedAudioUrl}
           script={selectedMeditation.script}
           onClose={handleClosePlayer}
           onTimeLogged={handleTimeLogged}

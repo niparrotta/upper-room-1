@@ -3,11 +3,13 @@ import { useOffline, useMediaDownload } from "@/hooks/use-offline";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, ListMusic } from "lucide-react";
+import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, ListMusic, MicVocal, User } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface MeditationPlayerProps {
   title: string;
   audioUrl?: string;
+  personalizedAudioUrl?: string;
   script: string;
   onClose: () => void;
   onTimeLogged?: (seconds: number) => void;
@@ -25,6 +27,7 @@ interface MeditationPlayerProps {
 export function MeditationPlayer({ 
   title, 
   audioUrl, 
+  personalizedAudioUrl,
   script, 
   onClose, 
   onTimeLogged,
@@ -38,6 +41,7 @@ export function MeditationPlayer({
   isLoopingPlaylist = false,
   onToggleLoopPlaylist
 }: MeditationPlayerProps) {
+  const { t } = useTranslation();
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const startTimeRef = useRef<number>(Date.now());
   const [isPlaying, setIsPlaying] = useState(false);
@@ -45,9 +49,23 @@ export function MeditationPlayer({
   const [isMuted, setIsMuted] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
-  const prevAudioUrlRef = useRef<string | undefined>(audioUrl);
+  const [usePersonalizedVoice, setUsePersonalizedVoice] = useState(!!personalizedAudioUrl);
+  const prevActiveAudioUrlRef = useRef<string | undefined>(undefined);
+  const wasPlayingRef = useRef<boolean>(false);
   const { isOnline } = useOffline();
-  const { status: downloadStatus, isCached, download } = useMediaDownload(audioUrl);
+  
+  const activeAudioUrl = usePersonalizedVoice && personalizedAudioUrl ? personalizedAudioUrl : audioUrl;
+  const { status: downloadStatus, isCached, download } = useMediaDownload(activeAudioUrl);
+
+  // Track playing state in a ref for access in effects
+  useEffect(() => {
+    wasPlayingRef.current = isPlaying;
+  }, [isPlaying]);
+
+  // Reset voice preference when meditation changes (default to personalized if available)
+  useEffect(() => {
+    setUsePersonalizedVoice(!!personalizedAudioUrl);
+  }, [personalizedAudioUrl, audioUrl]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
@@ -60,24 +78,33 @@ export function MeditationPlayer({
     };
   }, [onTimeLogged]);
 
-  // Auto-play when audioUrl changes in playlist mode
+  // Handle audio source changes (voice toggle or track changes)
   useEffect(() => {
-    if (isPlaylist && audioUrl && audioUrl !== prevAudioUrlRef.current) {
-      prevAudioUrlRef.current = audioUrl;
-      // Reset current time display for new track
-      setCurrentTime(0);
-      setDuration(0);
-      // Auto-play the new track after a short delay to allow audio element to load
-      const timer = setTimeout(() => {
-        if (audioRef.current) {
-          audioRef.current.play().then(() => {
-            setIsPlaying(true);
-          }).catch(console.error);
-        }
-      }, 100);
-      return () => clearTimeout(timer);
+    if (!activeAudioUrl || activeAudioUrl === prevActiveAudioUrlRef.current) return;
+    
+    const shouldAutoPlay = wasPlayingRef.current || (isPlaylist && prevActiveAudioUrlRef.current !== undefined);
+    prevActiveAudioUrlRef.current = activeAudioUrl;
+    
+    // Reset state and load new audio
+    setCurrentTime(0);
+    setDuration(0);
+    
+    if (audioRef.current) {
+      audioRef.current.load();
+      
+      // Auto-play if we were playing or in playlist mode with existing track
+      if (shouldAutoPlay) {
+        const timer = setTimeout(() => {
+          if (audioRef.current) {
+            audioRef.current.play().then(() => {
+              setIsPlaying(true);
+            }).catch(console.error);
+          }
+        }, 100);
+        return () => clearTimeout(timer);
+      }
     }
-  }, [audioUrl, isPlaylist]);
+  }, [activeAudioUrl, isPlaylist]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -163,9 +190,9 @@ export function MeditationPlayer({
           </div>
         </div>
 
-        {audioUrl && (
+        {activeAudioUrl && (
           <>
-            <audio ref={audioRef} src={audioUrl} preload="metadata" />
+            <audio ref={audioRef} src={activeAudioUrl} preload="metadata" />
             
             <div className="space-y-4">
               <Progress value={progressPercent} className="h-2" />
@@ -248,16 +275,49 @@ export function MeditationPlayer({
                 )}
               </div>
 
+              {/* Voice Toggle - only show if personalized voice is available */}
+              {personalizedAudioUrl && audioUrl && (
+                <div className="flex items-center justify-center gap-2 pt-2 border-t border-border">
+                  <span className="text-sm text-muted-foreground mr-2">{t('meditations.voiceLabel', 'Voice:')}</span>
+                  <div className="flex rounded-full bg-muted p-1">
+                    <button
+                      onClick={() => setUsePersonalizedVoice(false)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                        !usePersonalizedVoice 
+                          ? 'bg-primary text-primary-foreground shadow-sm' 
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      data-testid="button-use-default-voice"
+                    >
+                      <User className="w-3.5 h-3.5" />
+                      {t('meditations.defaultVoice', 'Default')}
+                    </button>
+                    <button
+                      onClick={() => setUsePersonalizedVoice(true)}
+                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                        usePersonalizedVoice 
+                          ? 'bg-primary text-primary-foreground shadow-sm' 
+                          : 'text-muted-foreground hover:text-foreground'
+                      }`}
+                      data-testid="button-use-my-voice"
+                    >
+                      <MicVocal className="w-3.5 h-3.5" />
+                      {t('meditations.myVoice', 'My Voice')}
+                    </button>
+                  </div>
+                </div>
+              )}
+
               <div className="flex justify-center">
                 {isCached ? (
                   <div className="flex items-center gap-2 text-sm text-green-600">
                     <CheckCircle className="w-4 h-4" />
-                    <span>Available offline</span>
+                    <span>{t('meditations.availableOffline', 'Available offline')}</span>
                   </div>
                 ) : downloadStatus === 'downloading' ? (
                   <Button variant="ghost" size="sm" disabled>
                     <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    Downloading...
+                    {t('meditations.downloading', 'Downloading...')}
                   </Button>
                 ) : (
                   <Button 
@@ -268,7 +328,7 @@ export function MeditationPlayer({
                     data-testid="button-download-meditation"
                   >
                     <Download className="w-4 h-4 mr-2" />
-                    Download for offline
+                    {t('meditations.downloadOffline', 'Download for offline')}
                   </Button>
                 )}
               </div>
