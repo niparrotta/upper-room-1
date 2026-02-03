@@ -12,7 +12,7 @@ import Library from "@/pages/Library";
 import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
-import VoiceCloning from "@/pages/VoiceCloning";
+import MeditationHub from "@/pages/MeditationHub";
 import Onboarding from "@/pages/Onboarding";
 import TestPage from "@/pages/TestPage";
 import { Navigation } from "@/components/Navigation";
@@ -108,8 +108,8 @@ function Router() {
       <Route path="/settings">
         <ProtectedRoute component={Settings} />
       </Route>
-      <Route path="/voice-cloning">
-        <Redirect to="/" />
+      <Route path="/meditations">
+        <ProtectedRoute component={MeditationHub} />
       </Route>
       <Route path="/test-page">
         <ProtectedRoute component={TestPage} />

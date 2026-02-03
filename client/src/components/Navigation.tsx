@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, User, LogOut, Settings, Play, Library, BookMarked, Shield, FlaskConical } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Play, Library, BookMarked, Shield, FlaskConical, Sparkles } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -12,6 +12,7 @@ export function Navigation() {
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
+    { href: "/meditations", label: t('nav.meditations', 'Meditations'), icon: Sparkles },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/reading-library", label: t('nav.digitalBible'), icon: BookMarked },
     { href: "/test-page", label: "Test Page", icon: FlaskConical },
@@ -113,6 +114,15 @@ export function Navigation() {
           )} data-testid="nav-mobile-todays-reading">
             <Play className={cn("w-5 h-5", location === "/" && "fill-current")} />
             <span className="text-[9px] font-medium">{t('nav.todaysReading')}</span>
+          </Link>
+
+          {/* Meditations */}
+          <Link href="/meditations" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/meditations" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-meditations">
+            <Sparkles className={cn("w-5 h-5", location === "/meditations" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.meditations', 'Meditations')}</span>
           </Link>
 
           {/* Audio Bible */}
