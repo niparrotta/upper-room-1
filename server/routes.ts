@@ -628,12 +628,29 @@ export async function registerRoutes(
     }
   });
 
-  // Serve user-specific meditation audio
+  // Serve user-specific meditation audio (authenticated users can only access their own audio)
   app.get('/audio/user-meditations/:userId/:filename', async (req, res) => {
+    if (!req.isAuthenticated()) {
+      return res.status(401).json({ message: "Unauthorized" });
+    }
+    
+    const user = req.user as any;
+    const authenticatedUserId = user.claims.sub;
     const { userId, filename } = req.params;
     
-    if (!filename.match(/^\d+_[a-z]{2}\.mp3$/)) {
+    // Security: Users can only access their own personalized audio
+    if (authenticatedUserId !== userId) {
+      return res.status(403).json({ message: "Access denied" });
+    }
+    
+    // Validate filename format to prevent path traversal
+    if (!filename.match(/^\d+_(en|es|it)\.mp3$/)) {
       return res.status(400).json({ message: "Invalid filename format" });
+    }
+    
+    // Additional security: validate userId doesn't contain path traversal
+    if (userId.includes('..') || userId.includes('/') || userId.includes('\\')) {
+      return res.status(400).json({ message: "Invalid user ID" });
     }
 
     const filePath = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId, filename);
@@ -643,7 +660,7 @@ export async function registerRoutes(
     }
 
     res.setHeader('Content-Type', 'audio/mpeg');
-    res.setHeader('Cache-Control', 'public, max-age=31536000');
+    res.setHeader('Cache-Control', 'private, max-age=31536000');
     fs.createReadStream(filePath).pipe(res);
   });
 
