@@ -28,7 +28,8 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('/sw.js', {
+    // Add version parameter to force browser to treat as new file (bypasses all caching)
+    const registration = await navigator.serviceWorker.register('/sw.js?v=11', {
       updateViaCache: 'none'
     });
     

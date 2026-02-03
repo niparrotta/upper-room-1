@@ -23,7 +23,8 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('/sw.js');
+    // Add version parameter to force browser to treat as new file (bypasses all caching)
+    const registration = await navigator.serviceWorker.register('/sw.js?v=11');
     console.log('Service worker registered:', registration);
     return registration;
   } catch (error) {
