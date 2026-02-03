@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked, Shield, FlaskConical } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Play, Library, BookMarked, Shield, FlaskConical } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -14,7 +14,6 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/reading-library", label: t('nav.digitalBible'), icon: BookMarked },
-    { href: "/daily-meditations", label: t('nav.meditations'), icon: Mic },
     { href: "/test-page", label: "Test Page", icon: FlaskConical },
   ];
 
@@ -132,15 +131,6 @@ export function Navigation() {
           )} data-testid="nav-mobile-digital-bible">
             <BookMarked className={cn("w-5 h-5", location === "/reading-library" && "fill-current")} />
             <span className="text-[9px] font-medium">{t('nav.digitalBible')}</span>
-          </Link>
-
-          {/* Meditations */}
-          <Link href="/daily-meditations" className={cn(
-            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/daily-meditations" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-meditations">
-            <Mic className={cn("w-5 h-5", location === "/daily-meditations" && "fill-current")} />
-            <span className="text-[9px] font-medium">{t('nav.meditations')}</span>
           </Link>
 
           {/* Settings */}

@@ -13,7 +13,6 @@ import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import VoiceCloning from "@/pages/VoiceCloning";
-import Meditations from "@/pages/Meditations";
 import Onboarding from "@/pages/Onboarding";
 import TestPage from "@/pages/TestPage";
 import { Navigation } from "@/components/Navigation";
@@ -94,13 +93,6 @@ function Router() {
       <Route path="/">
         <ProtectedRoute component={Home} />
       </Route>
-      <Route path="/daily-meditations">
-        <ProtectedRoute component={Meditations} />
-      </Route>
-      {/* Redirect old URL to new one */}
-      <Route path="/meditations">
-        <Redirect to="/daily-meditations" />
-      </Route>
       <Route path="/library">
         <ProtectedRoute component={Library} />
       </Route>
@@ -117,7 +109,7 @@ function Router() {
         <ProtectedRoute component={Settings} />
       </Route>
       <Route path="/voice-cloning">
-        <Redirect to="/daily-meditations" />
+        <Redirect to="/" />
       </Route>
       <Route path="/test-page">
         <ProtectedRoute component={TestPage} />
