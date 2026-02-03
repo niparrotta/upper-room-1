@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked, Shield } from "lucide-react";
+import { BookOpen, User, LogOut, Settings, Mic, Play, Library, BookMarked, Shield, FlaskConical } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -15,6 +15,7 @@ export function Navigation() {
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/reading-library", label: t('nav.digitalBible'), icon: BookMarked },
     { href: "/daily-meditations", label: t('nav.meditations'), icon: Mic },
+    { href: "/test-page", label: "Test Page", icon: FlaskConical },
   ];
 
   return (
