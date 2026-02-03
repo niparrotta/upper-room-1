@@ -28,9 +28,12 @@ export function GlobalMiniPlayer() {
 
   const Icon = currentTrack.type === 'scripture' ? Book : Sparkles;
 
+  // Uses .mini-player-position CSS class from index.css for responsive positioning
+  // - Mobile: above nav bar with safe area inset
+  // - Desktop: bottom-0 with sidebar offset
   return (
     <div 
-      className="fixed bottom-16 md:bottom-0 left-0 right-0 md:left-64 bg-card border-t border-border shadow-lg z-50"
+      className="fixed left-0 right-0 mini-player-position bg-card border-t border-border shadow-lg z-50"
       data-testid="global-mini-player"
     >
       <Progress value={progress} className="h-1 rounded-none" />

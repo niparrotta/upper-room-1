@@ -19,7 +19,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle, Mic, Upload, X } from "lucide-react";
+import { useVoiceProfile, useUploadVoiceSample, useDeleteVoiceProfile } from "@/hooks/use-voice-profile";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
@@ -68,6 +69,37 @@ export default function Settings() {
   const [meditationTime, setMeditationTime] = useState('20:00');
   const [isClearing, setIsClearing] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isRecording, setIsRecording] = useState(false);
+  const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
+  const [canRecord, setCanRecord] = useState(false);
+  const [supportedMimeType, setSupportedMimeType] = useState<string>('audio/webm');
+  
+  const { data: voiceProfile, isLoading: voiceLoading } = useVoiceProfile();
+  
+  // Check if MediaRecorder is supported and find supported MIME type
+  useEffect(() => {
+    const checkRecordingSupport = () => {
+      if (typeof window !== 'undefined' && 'MediaRecorder' in window) {
+        try {
+          // Check supported MIME types in preference order
+          const mimeTypes = ['audio/webm', 'audio/mp4', 'audio/ogg', 'audio/wav'];
+          for (const mimeType of mimeTypes) {
+            if (MediaRecorder.isTypeSupported(mimeType)) {
+              setSupportedMimeType(mimeType);
+              setCanRecord(true);
+              return;
+            }
+          }
+          setCanRecord(false);
+        } catch {
+          setCanRecord(false);
+        }
+      }
+    };
+    checkRecordingSupport();
+  }, []);
+  const uploadVoice = useUploadVoiceSample();
+  const deleteVoice = useDeleteVoiceProfile();
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -218,6 +250,79 @@ export default function Settings() {
     }
   };
 
+  const handleVoiceFileUpload = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file) return;
+    
+    try {
+      await uploadVoice.mutateAsync(file);
+      toast({ title: t('common.success'), description: t('settings.voiceUploaded') });
+    } catch (error: any) {
+      toast({ 
+        title: t('common.error'), 
+        description: error.message || t('settings.voiceUploadFailed'),
+        variant: "destructive" 
+      });
+    }
+    // Reset input
+    event.target.value = '';
+  };
+
+  const handleStartRecording = async () => {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      const options = supportedMimeType ? { mimeType: supportedMimeType } : undefined;
+      const recorder = new MediaRecorder(stream, options);
+      const chunks: Blob[] = [];
+      const ext = supportedMimeType.split('/')[1] || 'webm';
+      
+      recorder.ondataavailable = (e) => chunks.push(e.data);
+      recorder.onstop = async () => {
+        stream.getTracks().forEach(track => track.stop());
+        const blob = new Blob(chunks, { type: supportedMimeType });
+        const file = new File([blob], `voice-recording.${ext}`, { type: supportedMimeType });
+        
+        try {
+          await uploadVoice.mutateAsync(file);
+          toast({ title: t('common.success'), description: t('settings.voiceUploaded') });
+        } catch (error: any) {
+          toast({ 
+            title: t('common.error'), 
+            description: error.message || t('settings.voiceUploadFailed'),
+            variant: "destructive" 
+          });
+        }
+      };
+      
+      recorder.start();
+      setMediaRecorder(recorder);
+      setIsRecording(true);
+    } catch (error) {
+      toast({ 
+        title: t('common.error'), 
+        description: t('settings.microphoneAccessDenied'),
+        variant: "destructive" 
+      });
+    }
+  };
+
+  const handleStopRecording = () => {
+    if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+      mediaRecorder.stop();
+      setIsRecording(false);
+      setMediaRecorder(null);
+    }
+  };
+
+  const handleDeleteVoice = async () => {
+    try {
+      await deleteVoice.mutateAsync();
+      toast({ title: t('common.success'), description: t('settings.voiceDeleted') });
+    } catch (error) {
+      toast({ title: t('common.error'), variant: "destructive" });
+    }
+  };
+
   if (isLoading) {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
@@ -283,6 +388,140 @@ export default function Settings() {
             </Select>
           ) : (
             <p className="text-sm text-muted-foreground">{t('settings.noBibleVersions')}</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Voice Profile Management */}
+      <Card className="bg-card border-border">
+        <CardHeader>
+          <CardTitle className="text-lg text-foreground flex items-center gap-2">
+            <Mic className="w-5 h-5 text-primary" />
+            {t('settings.voiceProfile', 'Voice Profile')}
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <p className="text-sm text-muted-foreground">
+            {t('settings.voiceProfileDesc', 'Upload or record your voice to create personalized meditations. Your voice will be used to generate custom audio for all meditation scripts.')}
+          </p>
+          
+          {voiceLoading ? (
+            <Skeleton className="h-16 w-full" />
+          ) : voiceProfile ? (
+            <div className="space-y-3">
+              <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
+                <div className="flex items-center gap-3">
+                  <div className={`w-10 h-10 rounded-full flex items-center justify-center ${
+                    voiceProfile.status === 'ready' ? 'bg-green-500/20 text-green-500' :
+                    voiceProfile.status === 'processing' ? 'bg-yellow-500/20 text-yellow-500' :
+                    voiceProfile.status === 'failed' ? 'bg-red-500/20 text-red-500' :
+                    'bg-muted text-muted-foreground'
+                  }`}>
+                    {voiceProfile.status === 'ready' ? <CheckCircle className="w-5 h-5" /> :
+                     voiceProfile.status === 'processing' ? <Loader2 className="w-5 h-5 animate-spin" /> :
+                     <Mic className="w-5 h-5" />}
+                  </div>
+                  <div>
+                    <p className="font-medium text-foreground">
+                      {voiceProfile.status === 'ready' ? t('settings.voiceReady', 'Voice Ready') :
+                       voiceProfile.status === 'processing' ? t('settings.voiceProcessing', 'Processing...') :
+                       voiceProfile.status === 'failed' ? t('settings.voiceFailed', 'Voice Failed') :
+                       t('settings.voicePending', 'Voice Pending')}
+                    </p>
+                    <p className="text-sm text-muted-foreground">
+                      {voiceProfile.status === 'ready' ? t('settings.voiceReadyDesc', 'Your personalized voice is active') :
+                       voiceProfile.status === 'processing' ? t('settings.voiceProcessingDesc', 'Creating your voice profile...') :
+                       t('settings.voiceFailedDesc', 'Try uploading again')}
+                    </p>
+                  </div>
+                </div>
+              </div>
+              
+              <AlertDialog>
+                <AlertDialogTrigger asChild>
+                  <Button 
+                    variant="outline" 
+                    className="w-full text-destructive border-destructive/50"
+                    disabled={deleteVoice.isPending}
+                    data-testid="button-delete-voice"
+                  >
+                    {deleteVoice.isPending ? (
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                    ) : (
+                      <Trash2 className="w-4 h-4 mr-2" />
+                    )}
+                    {t('settings.deleteVoice', 'Delete Voice Profile')}
+                  </Button>
+                </AlertDialogTrigger>
+                <AlertDialogContent>
+                  <AlertDialogHeader>
+                    <AlertDialogTitle>{t('settings.deleteVoiceConfirm', 'Delete voice profile?')}</AlertDialogTitle>
+                    <AlertDialogDescription>
+                      {t('settings.deleteVoiceWarning', 'This will remove your personalized voice and all generated meditations will revert to default audio.')}
+                    </AlertDialogDescription>
+                  </AlertDialogHeader>
+                  <AlertDialogFooter>
+                    <AlertDialogCancel>{t('common.cancel')}</AlertDialogCancel>
+                    <AlertDialogAction onClick={handleDeleteVoice} className="bg-destructive text-destructive-foreground">
+                      {t('settings.deleteVoice', 'Delete Voice')}
+                    </AlertDialogAction>
+                  </AlertDialogFooter>
+                </AlertDialogContent>
+              </AlertDialog>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="flex gap-2">
+                <Button
+                  variant="outline"
+                  className={canRecord ? "flex-1" : "w-full"}
+                  disabled={uploadVoice.isPending || isRecording}
+                  onClick={() => document.getElementById('voice-file-input')?.click()}
+                  data-testid="button-upload-voice"
+                >
+                  {uploadVoice.isPending ? (
+                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  ) : (
+                    <Upload className="w-4 h-4 mr-2" />
+                  )}
+                  {t('settings.uploadVoice', 'Upload Audio')}
+                </Button>
+                
+                {canRecord && (
+                  <Button
+                    variant={isRecording ? "destructive" : "outline"}
+                    className="flex-1"
+                    disabled={uploadVoice.isPending}
+                    onClick={isRecording ? handleStopRecording : handleStartRecording}
+                    data-testid="button-record-voice"
+                  >
+                    {isRecording ? (
+                      <>
+                        <X className="w-4 h-4 mr-2" />
+                        {t('settings.stopRecording', 'Stop')}
+                      </>
+                    ) : (
+                      <>
+                        <Mic className="w-4 h-4 mr-2" />
+                        {t('settings.recordVoice', 'Record')}
+                      </>
+                    )}
+                  </Button>
+                )}
+              </div>
+              
+              <input
+                id="voice-file-input"
+                type="file"
+                accept="audio/*"
+                onChange={handleVoiceFileUpload}
+                className="hidden"
+              />
+              
+              <p className="text-xs text-muted-foreground">
+                {t('settings.voiceHint', 'Record 30+ seconds of speaking clearly for best results. You have 2 attempts to create your voice.')}
+              </p>
+            </div>
           )}
         </CardContent>
       </Card>

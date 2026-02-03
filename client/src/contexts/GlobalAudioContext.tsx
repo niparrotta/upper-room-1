@@ -98,6 +98,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const play = useCallback(async (track: AudioTrack) => {
     console.log('[GlobalAudio] play() called with:', track.title, track.audioUrl);
+    
+    if (!audioRef.current) {
+      console.error('[GlobalAudio] No audio element ref');
+      return;
+    }
+    
+    const audio = audioRef.current;
+    
+    // Set state
     setIsLoading(true);
     setCurrentTrack(track);
     setCurrentTime(0);
@@ -105,52 +114,56 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setHasEnded(false);
     setError(null);
     setAudioSrc(track.audioUrl);
+    
+    // CRITICAL for iOS: Set src and call play() synchronously in the same user gesture
+    // This preserves the user interaction context required by iOS autoplay policy
+    audio.src = track.audioUrl;
+    audio.load();
+    
+    try {
+      console.log('[GlobalAudio] Attempting immediate play (for iOS)');
+      await audio.play();
+      console.log('[GlobalAudio] Playback started successfully');
+    } catch (err: any) {
+      console.error('[GlobalAudio] Immediate play failed:', err);
+      
+      // If it's a loading issue, the audio will auto-play when ready via canplay event
+      if (err.name === 'NotAllowedError') {
+        setError('Tap to play audio');
+        setIsLoading(false);
+      } else if (err.name === 'AbortError') {
+        // This often happens when audio isn't loaded yet - it will play when ready
+        console.log('[GlobalAudio] AbortError - waiting for audio to load');
+      } else {
+        // For other errors, try again when canplay fires
+        console.log('[GlobalAudio] Will retry on canplay event');
+      }
+    }
   }, []);
 
+  // Handle auto-play when audio becomes ready (fallback for when immediate play fails)
   useEffect(() => {
-    if (audioSrc && audioRef.current) {
-      console.log('[GlobalAudio] Loading audio src:', audioSrc);
-      const audio = audioRef.current;
-      
-      // Wait for the audio to be ready before playing
-      const handleCanPlayThrough = () => {
-        console.log('[GlobalAudio] Audio can play through, starting playback');
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-          playPromise.then(() => {
-            console.log('[GlobalAudio] Playback started successfully');
-          }).catch((err) => {
-            console.error('[GlobalAudio] Playback failed:', err);
-            setIsLoading(false);
-            if (err.name === 'NotAllowedError') {
-              setError('Tap to play audio');
-            } else {
-              setError('Unable to play audio');
-            }
-          });
-        }
-        audio.removeEventListener('canplaythrough', handleCanPlayThrough);
-      };
-      
-      audio.addEventListener('canplaythrough', handleCanPlayThrough);
-      audio.load();
-      
-      // Fallback: try to play after a short delay if canplaythrough doesn't fire
-      const fallbackTimeout = setTimeout(() => {
-        if (audio.readyState >= 3) { // HAVE_FUTURE_DATA or higher
-          console.log('[GlobalAudio] Fallback: attempting playback');
-          audio.play().catch(err => {
-            console.error('[GlobalAudio] Fallback playback failed:', err);
-          });
-        }
-      }, 1000);
-      
-      return () => {
-        audio.removeEventListener('canplaythrough', handleCanPlayThrough);
-        clearTimeout(fallbackTimeout);
-      };
-    }
-  }, [audioSrc]);
+    if (!audioSrc || !audioRef.current) return;
+    
+    const audio = audioRef.current;
+    
+    const handleCanPlay = () => {
+      console.log('[GlobalAudio] canplay event fired, readyState:', audio.readyState);
+      // Only try to play if we're not already playing
+      if (audio.paused && !error) {
+        console.log('[GlobalAudio] Attempting play on canplay');
+        audio.play().catch(err => {
+          console.error('[GlobalAudio] canplay play failed:', err);
+        });
+      }
+    };
+    
+    audio.addEventListener('canplay', handleCanPlay);
+    
+    return () => {
+      audio.removeEventListener('canplay', handleCanPlay);
+    };
+  }, [audioSrc, error]);
 
   const pause = useCallback(() => {
     if (audioRef.current) {

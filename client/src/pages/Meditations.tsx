@@ -239,23 +239,15 @@ export default function Meditations() {
                   
                   {/* Status indicators */}
                   <div className="flex items-center gap-2 mt-3 pt-3 border-t border-border/50">
-                    {hasAudio ? (
-                      <Button 
-                        variant="ghost" 
-                        size="sm" 
-                        className="text-primary"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handlePlay(meditation, index);
-                        }}
-                        data-testid={`button-play-meditation-${meditation.id}`}
-                      >
-                        <Play className="w-4 h-4 mr-1 fill-current" />
-                        {t('meditations.play', 'Play')}
-                      </Button>
-                    ) : (
+                    {!hasAudio && (
                       <span className="text-sm text-muted-foreground">
                         {t('meditations.textOnly', 'Text only')}
+                      </span>
+                    )}
+                    
+                    {hasAudio && (
+                      <span className="text-sm text-muted-foreground">
+                        {t('meditations.tapToPlay', 'Tap to play')}
                       </span>
                     )}
                     

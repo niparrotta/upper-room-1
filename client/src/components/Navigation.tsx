@@ -100,8 +100,11 @@ export function Navigation() {
         </div>
       </nav>
 
-      {/* Mobile Bottom Bar */}
-      <nav className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-2 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" data-testid="nav-mobile">
+      {/* Mobile Bottom Bar - height defined by --mobile-nav-height CSS variable (~56px) */}
+      <nav 
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-2 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" 
+        data-testid="nav-mobile"
+      >
         <div className="flex justify-around items-center">
           {/* Today's Reading */}
           <Link href="/" className={cn(

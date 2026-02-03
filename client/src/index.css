@@ -5,6 +5,10 @@
 @tailwind utilities;
 
 :root {
+  /* Layout constants */
+  --mobile-nav-height: 56px;
+  --sidebar-width: 16rem; /* 256px - matches Tailwind md:left-64 */
+  
   /* The Upper Room - Deep Navy & Gold Palette */
   --background: 220 35% 12%;         /* Deep navy blue */
   --foreground: 40 30% 90%;          /* Cream/off-white text */
@@ -184,4 +188,16 @@
 /* Glow effect for buttons */
 .glow-gold {
   box-shadow: 0 0 20px rgba(200, 160, 80, 0.3), 0 0 40px rgba(200, 160, 80, 0.1);
+}
+
+/* Mini player positioning */
+.mini-player-position {
+  bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px));
+}
+
+@media (min-width: 768px) {
+  .mini-player-position {
+    bottom: 0;
+    left: var(--sidebar-width, 16rem);
+  }
 }
