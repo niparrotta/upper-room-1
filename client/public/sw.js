@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v12';
+const CACHE_VERSION = 'v13';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
@@ -87,9 +87,9 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigation requests should always fetch fresh to get latest JS bundles
+  // HTML navigation requests should ALWAYS fetch fresh - never cache
   if (request.mode === 'navigate' || request.destination === 'document') {
-    event.respondWith(networkFirst(request));
+    event.respondWith(networkOnly(request));
     return;
   }
 
