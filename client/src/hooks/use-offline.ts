@@ -20,30 +20,41 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-async function registerServiceWorker(): Promise<ServiceWorker | null> {
+let isReloading = false;
+
+async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) {
     return null;
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('/sw.js');
+    const registration = await navigator.serviceWorker.register('/sw.js', {
+      updateViaCache: 'none'
+    });
     
-    if (registration.active) {
-      return registration.active;
-    }
-
-    const sw = registration.installing || registration.waiting;
-    if (sw) {
-      return new Promise((resolve) => {
-        sw.addEventListener('statechange', () => {
-          if (sw.state === 'activated') {
-            resolve(sw);
+    registration.addEventListener('updatefound', () => {
+      const newWorker = registration.installing;
+      if (newWorker) {
+        console.log('[SW] New service worker found, installing...');
+        newWorker.addEventListener('statechange', () => {
+          if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+            console.log('[SW] New version installed, activating immediately');
+            newWorker.postMessage({ type: 'SKIP_WAITING' });
           }
         });
-      });
-    }
+      }
+    });
 
-    return null;
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (isReloading) return;
+      isReloading = true;
+      console.log('[SW] Controller changed, reloading for new version...');
+      window.location.reload();
+    });
+
+    await registration.update();
+    
+    return registration;
   } catch (error) {
     console.error('[Offline] Service worker registration failed:', error);
     return null;
@@ -76,9 +87,9 @@ export function useOffline() {
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
 
-    registerServiceWorker().then((sw) => {
-      if (sw) {
-        swRef.current = sw;
+    registerServiceWorker().then((registration) => {
+      if (registration?.active) {
+        swRef.current = registration.active;
         setIsServiceWorkerReady(true);
       }
     });

@@ -1,6 +1,6 @@
-const CACHE_NAME = 'upper-room-v1';
-const STATIC_CACHE = 'upper-room-static-v1';
-const DYNAMIC_CACHE = 'upper-room-dynamic-v1';
+const CACHE_VERSION = 'v3';
+const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
+const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
 
 const STATIC_ASSETS = [
@@ -9,7 +9,7 @@ const STATIC_ASSETS = [
 ];
 
 self.addEventListener('install', (event) => {
-  console.log('[SW] Installing service worker...');
+  console.log('[SW] Installing service worker version:', CACHE_VERSION);
   event.waitUntil(
     caches.open(STATIC_CACHE).then((cache) => {
       console.log('[SW] Caching static assets');
@@ -20,20 +20,26 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
-  console.log('[SW] Activating service worker...');
+  console.log('[SW] Activating service worker:', CACHE_VERSION);
   event.waitUntil(
     caches.keys().then((keys) => {
       return Promise.all(
         keys.filter((key) => {
-          return key !== STATIC_CACHE && key !== DYNAMIC_CACHE && key !== MEDIA_CACHE;
+          if (key === MEDIA_CACHE) return false;
+          if (key.startsWith('upper-room-static-') && key !== STATIC_CACHE) return true;
+          if (key.startsWith('upper-room-dynamic-') && key !== DYNAMIC_CACHE) return true;
+          if (key.startsWith('upper-room-') && !key.includes(CACHE_VERSION) && key !== MEDIA_CACHE) return true;
+          return false;
         }).map((key) => {
           console.log('[SW] Deleting old cache:', key);
           return caches.delete(key);
         })
       );
+    }).then(() => {
+      console.log('[SW] Now controlling all clients');
+      return self.clients.claim();
     })
   );
-  return self.clients.claim();
 });
 
 function isMediaRequest(request, url) {
@@ -142,6 +148,11 @@ async function staleWhileRevalidate(request) {
 }
 
 self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    console.log('[SW] Received SKIP_WAITING message');
+    self.skipWaiting();
+  }
+
   if (event.data && event.data.type === 'CACHE_MEDIA') {
     const { url, id } = event.data;
     cacheMedia(url, id).then((result) => {
