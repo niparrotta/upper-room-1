@@ -15,6 +15,7 @@ import Settings from "@/pages/Settings";
 import VoiceCloning from "@/pages/VoiceCloning";
 import Meditations from "@/pages/Meditations";
 import Onboarding from "@/pages/Onboarding";
+import TestPage from "@/pages/TestPage";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
@@ -117,6 +118,9 @@ function Router() {
       </Route>
       <Route path="/voice-cloning">
         <Redirect to="/daily-meditations" />
+      </Route>
+      <Route path="/test-page">
+        <ProtectedRoute component={TestPage} />
       </Route>
       
       {/* Fallbacks */}
