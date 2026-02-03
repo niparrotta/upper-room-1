@@ -54,6 +54,7 @@ export function MeditationPlayer({
   const { isOnline } = useOffline();
   
   const PLAYS_PER_MEDITATION = 3;
+  const audioUnlockedRef = useRef<boolean>(false);
   
   const activeAudioUrl = usePersonalizedVoice && personalizedAudioUrl ? personalizedAudioUrl : audioUrl;
   const { status: downloadStatus, isCached, download } = useMediaDownload(activeAudioUrl);
@@ -62,6 +63,38 @@ export function MeditationPlayer({
   useEffect(() => {
     wasPlayingRef.current = isPlaying;
   }, [isPlaying]);
+  
+  // Safari/macOS audio unlock: Play/pause to unlock audio context on first interaction
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (audioUnlockedRef.current || !audioRef.current) return;
+      
+      const audio = audioRef.current;
+      // Safari requires a play() call from user gesture to unlock audio
+      audio.volume = 0;
+      audio.play().then(() => {
+        audio.pause();
+        audio.volume = 1;
+        audio.currentTime = 0;
+        audioUnlockedRef.current = true;
+        console.log('[MeditationPlayer] Audio unlocked for Safari/macOS');
+      }).catch(() => {
+        // Expected to fail if no src or not ready yet
+        console.log('[MeditationPlayer] Audio unlock attempt (may retry)');
+      });
+      
+      document.removeEventListener('click', unlockAudio);
+      document.removeEventListener('touchstart', unlockAudio);
+    };
+    
+    document.addEventListener('click', unlockAudio, { once: true });
+    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    
+    return () => {
+      document.removeEventListener('click', unlockAudio);
+      document.removeEventListener('touchstart', unlockAudio);
+    };
+  }, []);
 
   // Reset voice preference and play count when meditation changes
   useEffect(() => {
@@ -153,7 +186,12 @@ export function MeditationPlayer({
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
-    if (!audio) return;
+    if (!audio) {
+      console.error('[MeditationPlayer] No audio element');
+      return;
+    }
+    
+    console.log('[MeditationPlayer] togglePlay called, isPlaying:', isPlaying, 'src:', audio.src);
     
     if (isPlaying) {
       audio.pause();
@@ -161,28 +199,35 @@ export function MeditationPlayer({
       setAudioError(null);
       pendingPlayRef.current = true;
       
-      // For mobile: load and play synchronously in user gesture context
-      audio.load();
-      audio.play().then(() => {
-        pendingPlayRef.current = false;
-      }).catch((err) => {
-        console.error('[MeditationPlayer] Play failed:', err);
-        if (err.name === 'NotAllowedError') {
-          setAudioError('Tap to play');
+      // Ensure src is set and play directly (don't call load() which resets)
+      const playPromise = audio.play();
+      
+      if (playPromise !== undefined) {
+        playPromise.then(() => {
+          console.log('[MeditationPlayer] Play promise resolved');
           pendingPlayRef.current = false;
-        } else if (err.name === 'AbortError') {
-          // AbortError means audio wasn't ready - canplay will retry
-          // But set a timeout fallback in case canplay never fires
-          setTimeout(() => {
-            if (pendingPlayRef.current) {
-              pendingPlayRef.current = false;
-            }
-          }, 5000);
-        } else {
-          // Other errors - clear pending state
-          pendingPlayRef.current = false;
-        }
-      });
+        }).catch((err) => {
+          console.error('[MeditationPlayer] Play failed:', err.name, err.message);
+          if (err.name === 'NotAllowedError') {
+            setAudioError('Click to play');
+            pendingPlayRef.current = false;
+          } else if (err.name === 'AbortError') {
+            // AbortError means audio wasn't ready - canplay will retry
+            console.log('[MeditationPlayer] AbortError - waiting for canplay');
+            // But set a timeout fallback in case canplay never fires
+            setTimeout(() => {
+              if (pendingPlayRef.current) {
+                console.log('[MeditationPlayer] Timeout reached, clearing pending');
+                pendingPlayRef.current = false;
+              }
+            }, 5000);
+          } else {
+            // Other errors - clear pending state
+            setAudioError(`Error: ${err.message || err.name}`);
+            pendingPlayRef.current = false;
+          }
+        });
+      }
     }
   }, [isPlaying]);
 
@@ -231,38 +276,61 @@ export function MeditationPlayer({
             <audio 
               ref={audioRef} 
               src={activeAudioUrl} 
-              preload="auto"
+              preload="metadata"
               playsInline
+              onLoadStart={() => {
+                console.log('[MeditationPlayer] Audio load started:', activeAudioUrl);
+              }}
+              onLoadedMetadata={() => {
+                console.log('[MeditationPlayer] Metadata loaded, duration:', audioRef.current?.duration);
+              }}
               onPlay={() => {
+                console.log('[MeditationPlayer] Audio playing');
                 setIsPlaying(true);
                 setIsLoading(false);
                 pendingPlayRef.current = false;
               }}
-              onPause={() => setIsPlaying(false)}
+              onPause={() => {
+                console.log('[MeditationPlayer] Audio paused');
+                setIsPlaying(false);
+              }}
               onCanPlay={() => {
+                console.log('[MeditationPlayer] Can play, pending:', pendingPlayRef.current);
                 // If we were waiting for canplay to play, try now
                 if (pendingPlayRef.current && audioRef.current) {
                   audioRef.current.play().then(() => {
                     pendingPlayRef.current = false;
                     setIsLoading(false);
-                  }).catch(console.error);
+                  }).catch((err) => {
+                    console.error('[MeditationPlayer] Play after canplay failed:', err);
+                  });
                 } else {
                   // Audio is ready, no longer loading
                   setIsLoading(false);
                 }
               }}
               onError={(e) => {
-                console.error('[MeditationPlayer] Audio error:', e);
+                const audio = e.currentTarget as HTMLAudioElement;
+                const error = audio.error;
+                console.error('[MeditationPlayer] Audio error:', {
+                  code: error?.code,
+                  message: error?.message,
+                  src: audio.src
+                });
                 setAudioError('Audio failed to load');
                 setIsLoading(false);
                 setIsPlaying(false);
                 pendingPlayRef.current = false;
               }}
               onWaiting={() => {
+                console.log('[MeditationPlayer] Audio waiting/buffering');
                 // Only show loading if we're trying to play
                 if (isPlaying || pendingPlayRef.current) {
                   setIsLoading(true);
                 }
+              }}
+              onStalled={() => {
+                console.log('[MeditationPlayer] Audio stalled');
               }}
             />
             

@@ -1093,8 +1093,12 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
           // Get user's preferences to filter meditations (same logic as /api/meditation-scripts)
           const userSettings = await storage.getUserSettings(userId);
           const userLanguage = userSettings?.language || 'en';
-          // Default to neutral to avoid showing gender-specific content unless user chose it
-          const userGender = userSettings?.gender || 'neutral';
+          // Use the user's selected gender. If not set, prefer neutral for English
+          // or default to male for Spanish/Italian (which have no neutral variants)
+          let userGender = userSettings?.gender;
+          if (!userGender) {
+            userGender = userLanguage === 'en' ? 'neutral' : 'male';
+          }
           
           // Get published meditations
           const allMeditations = await storage.getPublishedMeditations();
@@ -1392,8 +1396,13 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     // Get user's preferences
     const userSettings = await storage.getUserSettings(userId);
     const userLanguage = userSettings?.language || 'en';
-    // Default to neutral to avoid showing gender-specific content unless user chose it
-    const userGender = userSettings?.gender || 'neutral';
+    // Use the user's selected gender. If not set (legacy users), prefer neutral for English
+    // or default to male for Spanish/Italian (which have no neutral variants)
+    let userGender = userSettings?.gender;
+    if (!userGender) {
+      // Check if language has neutral variants (only English does)
+      userGender = userLanguage === 'en' ? 'neutral' : 'male';
+    }
     
     console.log('[MeditationScripts] User preferences:', { userId, userLanguage, userGender });
 
