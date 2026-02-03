@@ -14,7 +14,6 @@ import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import MeditationHub from "@/pages/MeditationHub";
 import Onboarding from "@/pages/Onboarding";
-import TestPage from "@/pages/TestPage";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
@@ -110,9 +109,6 @@ function Router() {
       </Route>
       <Route path="/meditations">
         <ProtectedRoute component={MeditationHub} />
-      </Route>
-      <Route path="/test-page">
-        <ProtectedRoute component={TestPage} />
       </Route>
       
       {/* Fallbacks */}
