@@ -14,7 +14,7 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/reading-library", label: t('nav.digitalBible'), icon: BookMarked },
-    { href: "/meditations", label: t('nav.meditations'), icon: Mic },
+    { href: "/daily-meditations", label: t('nav.meditations'), icon: Mic },
   ];
 
   return (
@@ -134,11 +134,11 @@ export function Navigation() {
           </Link>
 
           {/* Meditations */}
-          <Link href="/meditations" className={cn(
+          <Link href="/daily-meditations" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/meditations" ? "text-primary" : "text-muted-foreground"
+            location === "/daily-meditations" ? "text-primary" : "text-muted-foreground"
           )} data-testid="nav-mobile-meditations">
-            <Mic className={cn("w-5 h-5", location === "/meditations" && "fill-current")} />
+            <Mic className={cn("w-5 h-5", location === "/daily-meditations" && "fill-current")} />
             <span className="text-[9px] font-medium">{t('nav.meditations')}</span>
           </Link>
 

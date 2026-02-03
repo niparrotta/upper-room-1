@@ -93,8 +93,12 @@ function Router() {
       <Route path="/">
         <ProtectedRoute component={Home} />
       </Route>
-      <Route path="/meditations">
+      <Route path="/daily-meditations">
         <ProtectedRoute component={Meditations} />
+      </Route>
+      {/* Redirect old URL to new one */}
+      <Route path="/meditations">
+        <Redirect to="/daily-meditations" />
       </Route>
       <Route path="/library">
         <ProtectedRoute component={Library} />
@@ -112,7 +116,7 @@ function Router() {
         <ProtectedRoute component={Settings} />
       </Route>
       <Route path="/voice-cloning">
-        <Redirect to="/meditations" />
+        <Redirect to="/daily-meditations" />
       </Route>
       
       {/* Fallbacks */}

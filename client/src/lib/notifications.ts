@@ -116,7 +116,7 @@ export async function setupDailyReminders(settings: NotificationSettings): Promi
       body: 'Take a moment to center yourself. Your meditation awaits.',
       delay: meditationDelay,
       notificationType: 'meditation',
-      url: '/meditations'
+      url: '/daily-meditations'
     });
   }
 }
