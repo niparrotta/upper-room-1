@@ -1473,6 +1473,10 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
       };
     });
     
+    // Prevent browser caching to ensure fresh content
+    res.set('Cache-Control', 'no-cache, no-store, must-revalidate');
+    res.set('Pragma', 'no-cache');
+    res.set('Expires', '0');
     res.json(result);
   });
 
