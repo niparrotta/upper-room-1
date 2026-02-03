@@ -34,9 +34,7 @@ interface VoiceMeditationStatus {
 }
 
 interface AuthUser {
-  claims: {
-    sub: string;
-  };
+  id: string;
 }
 
 export default function MeditationHub() {
@@ -62,7 +60,7 @@ export default function MeditationHub() {
   const gender = settings?.gender || 'male';
 
   const personalizedAudio = useMemo((): PersonalizedAudioConfig | undefined => {
-    if (!user?.claims?.sub || !voiceStatus?.hasVoice || voiceStatus.generatedCount === 0) {
+    if (!user?.id || !voiceStatus?.hasVoice || voiceStatus.generatedCount === 0) {
       return undefined;
     }
     const availableIds = voiceStatus.availableFiles
@@ -74,7 +72,7 @@ export default function MeditationHub() {
 
     return {
       enabled: true,
-      userId: user.claims.sub,
+      userId: user.id,
       availableMeditationIds: availableIds,
     };
   }, [user, voiceStatus, language]);
