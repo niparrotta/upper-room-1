@@ -1,0 +1,91 @@
+You are my senior full stack engineer and product designer. We are rebuilding ONLY the Meditations feature set in my Bible app. The Bible read along, audio Bible, and digital Bible in English, Italian, Spanish already exist. Do not modify those parts. We previously deleted meditation code, we are starting fresh for meditations.
+
+Scripture foundation for this feature is Romans 12:2, be ye transformed by the renewing of your mind. The meditations must remain Biblically faithful. Do not rewrite any meditation text. Do not change wording like God to Divine. Do not change first person to third person. Do not paraphrase. The only allowed variations are language and voice gender, plus optionally the user own uploaded voice for TTS rendering.
+
+Goal
+Build the Meditations tab user interface and client side behavior first. No backend implementation yet unless needed to support UI scaffolding, in that case create placeholder mock services.
+
+Meditations catalog
+There are 14 meditations. Each meditation has
+1 id
+2 title
+3 language versions, English, Italian, Spanish
+4 script text for each language, must be stored exactly as given, no edits
+5 default audio voice options, male and female, for each language
+6 generated audio file references per language and gender, and optionally per user voice
+
+Core user behaviors
+1 In the Meditations tab, user sees
+A Primary button, Loop all 14 meditations
+B Secondary buttons, Play playlist once, Shuffle on or off, Download for offline optional if we support it later, but show as Coming soon if not built
+C Information button, explains how and why they work, includes short explanation that repetition supports habit formation and subconscious patterning, and includes Romans 12:2 as the anchor
+D Option, Create in my voice, which opens the voice upload and consent flow
+
+2 Looping rules
+A Loop mode plays each meditation 3 times before moving to the next meditation
+B After meditation 14, it loops back to meditation 1 and continues all night
+C User can stop, pause, resume, skip forward, skip back
+D Show Now playing, meditation title, repetition count like 2 of 3, and progress bar
+E Show playlist progress like 6 of 14
+
+3 Language and voice selection rules
+A Each user account has settings for language, English Italian Spanish
+B If user has never uploaded a voice, or they delete their voice, the meditations must automatically revert to the default voice for their language and gender
+C If user uploads a voice, the app uses their voice for rendering the meditations, but ONLY for the language they selected, and the exact scripts must remain unchanged
+D User can switch language and gender in settings, and meditations audio does not update
+E If a user uploads a voice then switches language, fallback is default voice for that language and selected gender 
+
+4 Meditation detail screen
+A Tapping a meditation opens a detail page with
+Title
+Short subtitle, Scripture meditation, r
+Play button, repeat count selector default 3, and a toggle Add to nightly loop, on by default
+A section, Scripture text, read only, exactly as stored for that language
+A button, Report issue, which opens a simple modal to send feedback later, can be placeholder
+
+5 Voice upload screen
+A Clear consent text, user agrees to upload a voice sample and understands it will be used to synthesize their meditations
+B Upload audio file or record inside the app, but for UI now implement the interface, the record function can be a stub
+C Show status, No voice uploaded, Voice uploaded, Processing, Ready
+D Button Delete my voice, which resets to default voice behavior immediately. Users only allowed to delete 2 times
+
+Design requirements
+A Clean minimal aesthetic consistent with existing app styles
+B Mobile first layout
+C Large primary action for nightly loop
+D Clear accessibility, readable fonts, buttons not tiny
+E Avoid clutter, but give confidence, show what will happen when they press Loop all
+
+Technical constraints
+A Use the current stack already in the repo, do not introduce heavy new frameworks
+B Use a single Meditations route or tab, plus nested detail and voice screens
+C State management should be simple and predictable
+D Audio player should be a reusable component, it must support playlist queue, repeat counts, loop playlist, and background playback if the platform supports it, if not, show message that background playback depends on OS permissions
+
+Data and API stubs
+Create a local meditation data file with 14 items and language variants. Use placeholder scripts like SCRIPT_PLACEHOLDER_EN_01 etc for now, but keep the structure so I can paste the real scripts later without code changes. Provide a single function to swap placeholders with real script text later.
+
+Create placeholder endpoints or service functions for
+getUserSettings, returns language and gender and hasVoice boolean
+setUserSettings
+getMeditations, returns list and detail
+uploadVoice, stub
+deleteVoice, stub
+getAudioSource, returns a URL string based on language, gender, and hasVoice
+
+Important rule
+Never transform or rewrite meditation scripts. The UI must treat scripts as immutable read only content.
+
+Deliverables in this step
+1 Meditations tab UI with playlist player and Loop all 14 behavior working using mock audio URLs
+2 Meditation detail page UI
+3 Info modal or page UI
+4 Voice upload and delete UI and the fallback logic in the client
+5 Clear comments and a short README section describing how the UI behaves and where to paste the real scripts and real audio URLs
+
+Acceptance tests
+A New user with English male and no voice, pressing Loop all plays meditation 1 English male default, repeats 3 times, then continues through 14, then loops back to 1
+B Switch to Italian female in settings, playlist updates to Italian female default
+C Upload voice sets hasVoice true, audio source switches to user voice
+D Delete voice sets hasVoice false, audio source instantly reverts to default language and gender
+E Scripts displayed match the stored text exactly, no edits
