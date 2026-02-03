@@ -1092,7 +1092,9 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
           
           // Get user's preferences to filter meditations (same logic as /api/meditation-scripts)
           const userSettings = await storage.getUserSettings(userId);
-          const userLanguage = userSettings?.language || 'en';
+          // Normalize language code (e.g., 'en-US' -> 'en', 'es-MX' -> 'es')
+          const rawLanguage = userSettings?.language || 'en';
+          const userLanguage = rawLanguage.split('-')[0]; // Take first part before hyphen
           // Use the user's selected gender. If not set, prefer neutral for English
           // or default to male for Spanish/Italian (which have no neutral variants)
           let userGender = userSettings?.gender;
@@ -1395,7 +1397,9 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
 
     // Get user's preferences
     const userSettings = await storage.getUserSettings(userId);
-    const userLanguage = userSettings?.language || 'en';
+    // Normalize language code (e.g., 'en-US' -> 'en', 'es-MX' -> 'es')
+    const rawLanguage = userSettings?.language || 'en';
+    const userLanguage = rawLanguage.split('-')[0]; // Take first part before hyphen
     // Use the user's selected gender. If not set (legacy users), prefer neutral for English
     // or default to male for Spanish/Italian (which have no neutral variants)
     let userGender = userSettings?.gender;
@@ -1404,7 +1408,7 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
       userGender = userLanguage === 'en' ? 'neutral' : 'male';
     }
     
-    console.log('[MeditationScripts] User preferences:', { userId, userLanguage, userGender });
+    console.log('[MeditationScripts] User preferences:', { userId, rawLanguage, userLanguage, userGender });
 
     // Get published meditations from admin_meditations
     const allMeditations = await storage.getPublishedMeditations();
