@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v11';
+const CACHE_VERSION = 'v12';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
@@ -10,8 +10,8 @@ const NO_CACHE_API_PATHS = [
   '/api/voice-meditations'
 ];
 
+// IMPORTANT: Do NOT cache '/' (HTML) - it must always fetch fresh to get latest JS bundles
 const STATIC_ASSETS = [
-  '/',
   '/manifest.json'
 ];
 
@@ -83,6 +83,12 @@ self.addEventListener('fetch', (event) => {
       event.respondWith(networkOnly(request));
       return;
     }
+    event.respondWith(networkFirst(request));
+    return;
+  }
+
+  // HTML navigation requests should always fetch fresh to get latest JS bundles
+  if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(networkFirst(request));
     return;
   }
