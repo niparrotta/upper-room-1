@@ -2102,12 +2102,15 @@ export function registerBibleApiRoutes(app: Express) {
       }
 
       // Get audio URL from IQ Bible
-      const audioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
+      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
       
-      if (!audioUrl) {
+      if (!rawAudioUrl) {
         return res.status(404).json({ error: 'Audio not available for this chapter' });
       }
 
+      // Use proxied URL for external audio to avoid CORS issues on iOS
+      const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
+      
       res.json({ audioUrl, bookId, chapter: chapterNum });
     } catch (error: any) {
       console.error('IQ Bible API error:', error.message);
@@ -2179,8 +2182,11 @@ export function registerBibleApiRoutes(app: Express) {
         textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
       }
 
+      // Use proxied URL for external audio to avoid CORS issues on iOS
+      const proxiedAudioUrl = audioUrl ? `/api/audio-proxy?url=${encodeURIComponent(audioUrl)}` : null;
+      
       res.json({ 
-        audioUrl, 
+        audioUrl: proxiedAudioUrl, 
         textContent,
         verses: verses || [],
         bookId, 
@@ -2192,6 +2198,59 @@ export function registerBibleApiRoutes(app: Express) {
     } catch (error: any) {
       console.error('Bible API error:', error.message);
       res.status(500).json({ error: error.message });
+    }
+  });
+
+  // Audio proxy endpoint - streams external audio to avoid CORS issues
+  app.get('/api/audio-proxy', async (req, res) => {
+    try {
+      const audioUrl = req.query.url as string;
+      
+      if (!audioUrl) {
+        return res.status(400).json({ error: 'Missing url parameter' });
+      }
+
+      // Validate URL is from allowed domains
+      const allowedDomains = ['2-us.com', 'audio.'];
+      const urlObj = new URL(audioUrl);
+      const isAllowed = allowedDomains.some(domain => urlObj.hostname.includes(domain));
+      
+      if (!isAllowed) {
+        console.log(`[AudioProxy] Blocked URL from: ${urlObj.hostname}`);
+        return res.status(403).json({ error: 'Audio source not allowed' });
+      }
+
+      console.log(`[AudioProxy] Streaming: ${audioUrl}`);
+
+      // Fetch the audio file
+      const response = await fetch(audioUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; UpperRoom/1.0)',
+          'Accept': 'audio/mpeg, audio/*'
+        }
+      });
+
+      if (!response.ok) {
+        console.error(`[AudioProxy] Upstream error: ${response.status}`);
+        return res.status(response.status).json({ error: 'Audio not available' });
+      }
+
+      // Set headers for audio streaming
+      res.setHeader('Content-Type', response.headers.get('content-type') || 'audio/mpeg');
+      res.setHeader('Accept-Ranges', 'bytes');
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
+      
+      const contentLength = response.headers.get('content-length');
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
+      }
+
+      // Stream the response
+      const arrayBuffer = await response.arrayBuffer();
+      res.send(Buffer.from(arrayBuffer));
+    } catch (error: any) {
+      console.error('[AudioProxy] Error:', error.message);
+      res.status(500).json({ error: 'Failed to stream audio' });
     }
   });
 }

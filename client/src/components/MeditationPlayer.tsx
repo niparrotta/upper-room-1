@@ -3,7 +3,7 @@ import { useOffline, useMediaDownload } from "@/hooks/use-offline";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
-import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, MicVocal, User } from "lucide-react";
+import { Play, Pause, Repeat, Download, CheckCircle, Loader2, X, Volume2, VolumeX, SkipBack, SkipForward, MicVocal, User, AlertCircle } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
 interface MeditationPlayerProps {
@@ -45,66 +45,25 @@ export function MeditationPlayer({
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [usePersonalizedVoice, setUsePersonalizedVoice] = useState(!!personalizedAudioUrl);
-  const [playCount, setPlayCount] = useState(0); // Track how many times current meditation has played (0, 1, 2)
+  const [playCount, setPlayCount] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [audioError, setAudioError] = useState<string | null>(null);
-  const prevActiveAudioUrlRef = useRef<string | undefined>(undefined);
-  const wasPlayingRef = useRef<boolean>(false);
-  const pendingPlayRef = useRef<boolean>(false); // Track if we're waiting for canplay to play
   const { isOnline } = useOffline();
   
   const PLAYS_PER_MEDITATION = 3;
-  const audioUnlockedRef = useRef<boolean>(false);
   
   const activeAudioUrl = usePersonalizedVoice && personalizedAudioUrl ? personalizedAudioUrl : audioUrl;
   const { status: downloadStatus, isCached, download } = useMediaDownload(activeAudioUrl);
 
-  // Track playing state in a ref for access in effects
-  useEffect(() => {
-    wasPlayingRef.current = isPlaying;
-  }, [isPlaying]);
-  
-  // Safari/macOS audio unlock: Play/pause to unlock audio context on first interaction
-  useEffect(() => {
-    const unlockAudio = () => {
-      if (audioUnlockedRef.current || !audioRef.current) return;
-      
-      const audio = audioRef.current;
-      // Safari requires a play() call from user gesture to unlock audio
-      audio.volume = 0;
-      audio.play().then(() => {
-        audio.pause();
-        audio.volume = 1;
-        audio.currentTime = 0;
-        audioUnlockedRef.current = true;
-        console.log('[MeditationPlayer] Audio unlocked for Safari/macOS');
-      }).catch(() => {
-        // Expected to fail if no src or not ready yet
-        console.log('[MeditationPlayer] Audio unlock attempt (may retry)');
-      });
-      
-      document.removeEventListener('click', unlockAudio);
-      document.removeEventListener('touchstart', unlockAudio);
-    };
-    
-    document.addEventListener('click', unlockAudio, { once: true });
-    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
-    
-    return () => {
-      document.removeEventListener('click', unlockAudio);
-      document.removeEventListener('touchstart', unlockAudio);
-    };
-  }, []);
-
   // Reset voice preference and play count when meditation changes
   useEffect(() => {
     setUsePersonalizedVoice(!!personalizedAudioUrl);
-    setPlayCount(0); // Reset play count when meditation changes
+    setPlayCount(0);
   }, [personalizedAudioUrl, audioUrl, currentIndex]);
 
+  // Track time spent for logging
   useEffect(() => {
     startTimeRef.current = Date.now();
-
     return () => {
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
       if (elapsed > 5 && onTimeLogged) {
@@ -113,76 +72,97 @@ export function MeditationPlayer({
     };
   }, [onTimeLogged]);
 
-  // Handle audio source changes (voice toggle or track changes)
+  // Setup audio element when URL changes
   useEffect(() => {
-    if (!activeAudioUrl || activeAudioUrl === prevActiveAudioUrlRef.current) return;
-    
-    const shouldAutoPlay = wasPlayingRef.current || (isPlaylist && prevActiveAudioUrlRef.current !== undefined);
-    prevActiveAudioUrlRef.current = activeAudioUrl;
-    
-    // Reset state for new audio
+    if (!activeAudioUrl) return;
+
+    // Create new audio element for each track
+    const audio = new Audio();
+    audio.preload = 'auto';
+    audio.volume = 1;
+    audioRef.current = audio;
+
+    // Reset state
     setCurrentTime(0);
     setDuration(0);
     setAudioError(null);
-    
-    if (audioRef.current) {
-      const audio = audioRef.current;
-      
-      // Auto-play if we were playing or in playlist mode with existing track
-      if (shouldAutoPlay) {
-        setIsLoading(true);
-        pendingPlayRef.current = true;
-        audio.load();
-        audio.play().then(() => {
-          pendingPlayRef.current = false;
-          setIsLoading(false);
-        }).catch((err) => {
-          console.error('[MeditationPlayer] Auto-play failed:', err);
-          // Will retry via canplay event
-        });
-      } else {
-        audio.load();
-      }
-    }
-  }, [activeAudioUrl, isPlaylist]);
-
-  useEffect(() => {
-    const audio = audioRef.current;
-    if (!audio) return;
+    setIsLoading(true);
+    setIsPlaying(false);
 
     const handleTimeUpdate = () => setCurrentTime(audio.currentTime);
-    const handleLoadedMetadata = () => setDuration(audio.duration);
+    const handleLoadedMetadata = () => {
+      console.log('[MeditationPlayer] Metadata loaded, duration:', audio.duration);
+      setDuration(audio.duration);
+      setIsLoading(false);
+    };
+    const handleCanPlay = () => {
+      console.log('[MeditationPlayer] Can play');
+      setIsLoading(false);
+    };
+    const handlePlay = () => {
+      console.log('[MeditationPlayer] Playing');
+      setIsPlaying(true);
+      setIsLoading(false);
+    };
+    const handlePause = () => {
+      console.log('[MeditationPlayer] Paused');
+      setIsPlaying(false);
+    };
     const handleEnded = () => {
-      // Each meditation plays 3 times before moving to next
+      console.log('[MeditationPlayer] Ended, playCount:', playCount);
       const newPlayCount = playCount + 1;
       
       if (newPlayCount < PLAYS_PER_MEDITATION) {
-        // Replay the same meditation
         setPlayCount(newPlayCount);
         audio.currentTime = 0;
         audio.play().catch(console.error);
       } else {
-        // Finished 3 plays, move to next meditation
         setPlayCount(0);
         if (isPlaylist && onNext) {
-          // onNext handles looping back to first meditation after last one
           onNext();
         } else {
           setIsPlaying(false);
         }
       }
     };
+    const handleError = () => {
+      const err = audio.error;
+      console.error('[MeditationPlayer] Error:', err?.code, err?.message);
+      setAudioError('Audio failed to load. Please try again.');
+      setIsLoading(false);
+      setIsPlaying(false);
+    };
+    const handleWaiting = () => {
+      console.log('[MeditationPlayer] Buffering...');
+      setIsLoading(true);
+    };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
+    audio.addEventListener('canplay', handleCanPlay);
+    audio.addEventListener('play', handlePlay);
+    audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
+    audio.addEventListener('error', handleError);
+    audio.addEventListener('waiting', handleWaiting);
+
+    // Set source and start loading
+    audio.src = activeAudioUrl;
+    console.log('[MeditationPlayer] Loading audio:', activeAudioUrl);
 
     return () => {
+      audio.pause();
+      audio.src = '';
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
+      audio.removeEventListener('canplay', handleCanPlay);
+      audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('error', handleError);
+      audio.removeEventListener('waiting', handleWaiting);
     };
-  }, [isPlaylist, onNext, playCount, PLAYS_PER_MEDITATION]);
+  }, [activeAudioUrl, isPlaylist, onNext, playCount]);
 
   const togglePlay = useCallback(() => {
     const audio = audioRef.current;
@@ -191,50 +171,39 @@ export function MeditationPlayer({
       return;
     }
     
-    console.log('[MeditationPlayer] togglePlay called, isPlaying:', isPlaying, 'src:', audio.src);
+    console.log('[MeditationPlayer] togglePlay, isPlaying:', isPlaying);
+    setAudioError(null);
     
     if (isPlaying) {
       audio.pause();
     } else {
-      setAudioError(null);
-      pendingPlayRef.current = true;
+      setIsLoading(true);
+      audio.volume = 1; // Ensure volume is up
+      audio.muted = isMuted;
       
-      // Ensure src is set and play directly (don't call load() which resets)
-      const playPromise = audio.play();
-      
-      if (playPromise !== undefined) {
-        playPromise.then(() => {
-          console.log('[MeditationPlayer] Play promise resolved');
-          pendingPlayRef.current = false;
-        }).catch((err) => {
+      audio.play()
+        .then(() => {
+          console.log('[MeditationPlayer] Play successful');
+          setIsLoading(false);
+        })
+        .catch((err) => {
           console.error('[MeditationPlayer] Play failed:', err.name, err.message);
+          setIsLoading(false);
+          
           if (err.name === 'NotAllowedError') {
-            setAudioError('Click to play');
-            pendingPlayRef.current = false;
-          } else if (err.name === 'AbortError') {
-            // AbortError means audio wasn't ready - canplay will retry
-            console.log('[MeditationPlayer] AbortError - waiting for canplay');
-            // But set a timeout fallback in case canplay never fires
-            setTimeout(() => {
-              if (pendingPlayRef.current) {
-                console.log('[MeditationPlayer] Timeout reached, clearing pending');
-                pendingPlayRef.current = false;
-              }
-            }, 5000);
-          } else {
-            // Other errors - clear pending state
-            setAudioError(`Error: ${err.message || err.name}`);
-            pendingPlayRef.current = false;
+            setAudioError('Tap anywhere first to enable audio, then try again');
+          } else if (err.name !== 'AbortError') {
+            setAudioError('Failed to play audio');
           }
         });
-      }
     }
-  }, [isPlaying]);
+  }, [isPlaying, isMuted]);
 
   const toggleMute = useCallback(() => {
     if (audioRef.current) {
-      audioRef.current.muted = !isMuted;
-      setIsMuted(!isMuted);
+      const newMuted = !isMuted;
+      audioRef.current.muted = newMuted;
+      setIsMuted(newMuted);
     }
   }, [isMuted]);
 
@@ -249,7 +218,7 @@ export function MeditationPlayer({
   return (
     <Card className="fixed inset-0 z-50 bg-background/95 backdrop-blur-sm flex flex-col">
       <CardContent className="flex flex-col p-4 sm:p-6 max-w-2xl mx-auto w-full h-full">
-        {/* Header - fixed at top, compact */}
+        {/* Header */}
         <div className="flex justify-between items-center mb-2 flex-shrink-0">
           <h2 className="text-base sm:text-lg font-display font-semibold text-primary line-clamp-1">{title}</h2>
           <Button
@@ -263,204 +232,152 @@ export function MeditationPlayer({
           </Button>
         </div>
 
-        {/* Script text - scrollable area with max height */}
+        {/* Script text */}
         <div className="flex-1 overflow-auto mb-4 min-h-0 max-h-[40vh] sm:max-h-[50vh]">
           <div className="prose prose-sm sm:prose-lg dark:prose-invert max-w-none">
             <p className="text-foreground/80 leading-relaxed whitespace-pre-wrap">{script}</p>
           </div>
         </div>
 
-        {/* Controls section - always visible at bottom */}
+        {/* Error display */}
+        {audioError && (
+          <div className="flex items-center gap-2 p-3 mb-4 bg-destructive/10 text-destructive rounded-md" data-testid="audio-error">
+            <AlertCircle className="w-5 h-5 flex-shrink-0" />
+            <span className="text-sm">{audioError}</span>
+          </div>
+        )}
+
+        {/* Controls section */}
         {activeAudioUrl && (
-          <>
-            <audio 
-              ref={audioRef} 
-              src={activeAudioUrl} 
-              preload="metadata"
-              playsInline
-              onLoadStart={() => {
-                console.log('[MeditationPlayer] Audio load started:', activeAudioUrl);
-              }}
-              onLoadedMetadata={() => {
-                console.log('[MeditationPlayer] Metadata loaded, duration:', audioRef.current?.duration);
-              }}
-              onPlay={() => {
-                console.log('[MeditationPlayer] Audio playing');
-                setIsPlaying(true);
-                setIsLoading(false);
-                pendingPlayRef.current = false;
-              }}
-              onPause={() => {
-                console.log('[MeditationPlayer] Audio paused');
-                setIsPlaying(false);
-              }}
-              onCanPlay={() => {
-                console.log('[MeditationPlayer] Can play, pending:', pendingPlayRef.current);
-                // If we were waiting for canplay to play, try now
-                if (pendingPlayRef.current && audioRef.current) {
-                  audioRef.current.play().then(() => {
-                    pendingPlayRef.current = false;
-                    setIsLoading(false);
-                  }).catch((err) => {
-                    console.error('[MeditationPlayer] Play after canplay failed:', err);
-                  });
-                } else {
-                  // Audio is ready, no longer loading
-                  setIsLoading(false);
-                }
-              }}
-              onError={(e) => {
-                const audio = e.currentTarget as HTMLAudioElement;
-                const error = audio.error;
-                console.error('[MeditationPlayer] Audio error:', {
-                  code: error?.code,
-                  message: error?.message,
-                  src: audio.src
-                });
-                setAudioError('Audio failed to load');
-                setIsLoading(false);
-                setIsPlaying(false);
-                pendingPlayRef.current = false;
-              }}
-              onWaiting={() => {
-                console.log('[MeditationPlayer] Audio waiting/buffering');
-                // Only show loading if we're trying to play
-                if (isPlaying || pendingPlayRef.current) {
-                  setIsLoading(true);
-                }
-              }}
-              onStalled={() => {
-                console.log('[MeditationPlayer] Audio stalled');
-              }}
-            />
+          <div className="space-y-3 flex-shrink-0 pb-safe">
+            <Progress value={progressPercent} className="h-2" />
             
-            <div className="space-y-3 flex-shrink-0 pb-safe">
-              <Progress value={progressPercent} className="h-2" />
-              
-              <div className="flex justify-between text-xs text-muted-foreground">
-                <span>{formatTime(currentTime)}</span>
-                <span>{formatTime(duration)}</span>
+            <div className="flex justify-between text-xs text-muted-foreground">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+
+            {isPlaylist && (
+              <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-2">
+                <span>Playing {currentIndex + 1} of {totalItems}</span>
               </div>
+            )}
+
+            <div className="flex items-center justify-center gap-4">
+              <Button
+                variant="ghost"
+                size="icon"
+                onClick={toggleMute}
+                data-testid="button-toggle-mute"
+              >
+                {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+              </Button>
 
               {isPlaylist && (
-                <div className="flex items-center justify-center gap-2 text-sm text-muted-foreground mb-2">
-                  <span>Playing {currentIndex + 1} of {totalItems}</span>
-                </div>
-              )}
-
-              <div className="flex items-center justify-center gap-4">
                 <Button
                   variant="ghost"
                   size="icon"
-                  onClick={toggleMute}
-                  data-testid="button-toggle-mute"
+                  onClick={onPrevious}
+                  disabled={!hasPrevious}
+                  data-testid="button-previous"
                 >
-                  {isMuted ? <VolumeX className="w-5 h-5" /> : <Volume2 className="w-5 h-5" />}
+                  <SkipBack className="w-5 h-5" />
                 </Button>
-
-                {isPlaylist && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={onPrevious}
-                    disabled={!hasPrevious}
-                    data-testid="button-previous"
-                  >
-                    <SkipBack className="w-5 h-5" />
-                  </Button>
-                )}
-
-                <Button
-                  size="icon"
-                  className="w-14 h-14"
-                  onClick={togglePlay}
-                  data-testid="button-toggle-play"
-                >
-                  {isPlaying ? (
-                    <Pause className="w-6 h-6" />
-                  ) : (
-                    <Play className="w-6 h-6 fill-current" />
-                  )}
-                </Button>
-
-                {isPlaylist && (
-                  <Button
-                    variant="ghost"
-                    size="icon"
-                    onClick={onNext}
-                    disabled={!hasNext}
-                    data-testid="button-next"
-                  >
-                    <SkipForward className="w-5 h-5" />
-                  </Button>
-                )}
-
-                {/* Play count indicator - shows which play of 3 we're on */}
-                <div className="flex items-center gap-1 px-2 py-1 bg-muted rounded-full text-sm" data-testid="play-count-indicator">
-                  <Repeat className="w-4 h-4" />
-                  <span>{playCount + 1}/{PLAYS_PER_MEDITATION}</span>
-                </div>
-              </div>
-
-              {/* Voice Toggle - only show if personalized voice is available */}
-              {personalizedAudioUrl && audioUrl && (
-                <div className="flex items-center justify-center gap-2 pt-2 border-t border-border">
-                  <span className="text-sm text-muted-foreground mr-2">{t('meditations.voiceLabel', 'Voice:')}</span>
-                  <div className="flex rounded-full bg-muted p-1">
-                    <button
-                      onClick={() => setUsePersonalizedVoice(false)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
-                        !usePersonalizedVoice 
-                          ? 'bg-primary text-primary-foreground shadow-sm' 
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                      data-testid="button-use-default-voice"
-                    >
-                      <User className="w-3.5 h-3.5" />
-                      {t('meditations.defaultVoice', 'Default')}
-                    </button>
-                    <button
-                      onClick={() => setUsePersonalizedVoice(true)}
-                      className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
-                        usePersonalizedVoice 
-                          ? 'bg-primary text-primary-foreground shadow-sm' 
-                          : 'text-muted-foreground hover:text-foreground'
-                      }`}
-                      data-testid="button-use-my-voice"
-                    >
-                      <MicVocal className="w-3.5 h-3.5" />
-                      {t('meditations.myVoice', 'My Voice')}
-                    </button>
-                  </div>
-                </div>
               )}
 
-              <div className="flex justify-center">
-                {isCached ? (
-                  <div className="flex items-center gap-2 text-sm text-green-600">
-                    <CheckCircle className="w-4 h-4" />
-                    <span>{t('meditations.availableOffline', 'Available offline')}</span>
-                  </div>
-                ) : downloadStatus === 'downloading' ? (
-                  <Button variant="ghost" size="sm" disabled>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t('meditations.downloading', 'Downloading...')}
-                  </Button>
+              <Button
+                size="icon"
+                className="w-14 h-14"
+                onClick={togglePlay}
+                disabled={isLoading && !isPlaying}
+                data-testid="button-toggle-play"
+              >
+                {isLoading && !isPlaying ? (
+                  <Loader2 className="w-6 h-6 animate-spin" />
+                ) : isPlaying ? (
+                  <Pause className="w-6 h-6" />
                 ) : (
-                  <Button 
-                    variant="ghost" 
-                    size="sm" 
-                    onClick={download}
-                    disabled={!isOnline}
-                    data-testid="button-download-meditation"
-                  >
-                    <Download className="w-4 h-4 mr-2" />
-                    {t('meditations.downloadOffline', 'Download for offline')}
-                  </Button>
+                  <Play className="w-6 h-6 fill-current" />
                 )}
+              </Button>
+
+              {isPlaylist && (
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  onClick={onNext}
+                  disabled={!hasNext}
+                  data-testid="button-next"
+                >
+                  <SkipForward className="w-5 h-5" />
+                </Button>
+              )}
+
+              {/* Play count indicator */}
+              <div className="flex items-center gap-1 px-2 py-1 bg-muted rounded-full text-sm" data-testid="play-count-indicator">
+                <Repeat className="w-4 h-4" />
+                <span>{playCount + 1}/{PLAYS_PER_MEDITATION}</span>
               </div>
             </div>
-          </>
+
+            {/* Voice Toggle */}
+            {personalizedAudioUrl && audioUrl && (
+              <div className="flex items-center justify-center gap-2 pt-2 border-t border-border">
+                <span className="text-sm text-muted-foreground mr-2">{t('meditations.voiceLabel', 'Voice:')}</span>
+                <div className="flex rounded-full bg-muted p-1">
+                  <button
+                    onClick={() => setUsePersonalizedVoice(false)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                      !usePersonalizedVoice 
+                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    data-testid="button-use-default-voice"
+                  >
+                    <User className="w-3.5 h-3.5" />
+                    {t('meditations.defaultVoice', 'Default')}
+                  </button>
+                  <button
+                    onClick={() => setUsePersonalizedVoice(true)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-sm font-medium transition-all ${
+                      usePersonalizedVoice 
+                        ? 'bg-primary text-primary-foreground shadow-sm' 
+                        : 'text-muted-foreground hover:text-foreground'
+                    }`}
+                    data-testid="button-use-my-voice"
+                  >
+                    <MicVocal className="w-3.5 h-3.5" />
+                    {t('meditations.myVoice', 'My Voice')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div className="flex justify-center">
+              {isCached ? (
+                <div className="flex items-center gap-2 text-sm text-green-600">
+                  <CheckCircle className="w-4 h-4" />
+                  <span>{t('meditations.availableOffline', 'Available offline')}</span>
+                </div>
+              ) : downloadStatus === 'downloading' ? (
+                <Button variant="ghost" size="sm" disabled>
+                  <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                  {t('meditations.downloading', 'Downloading...')}
+                </Button>
+              ) : (
+                <Button 
+                  variant="ghost" 
+                  size="sm" 
+                  onClick={download}
+                  disabled={!isOnline}
+                  data-testid="button-download-meditation"
+                >
+                  <Download className="w-4 h-4 mr-2" />
+                  {t('meditations.downloadOffline', 'Download for offline')}
+                </Button>
+              )}
+            </div>
+          </div>
         )}
 
         {!audioUrl && (
