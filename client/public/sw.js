@@ -1,7 +1,14 @@
-const CACHE_VERSION = 'v9';
+const CACHE_VERSION = 'v10';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
+
+// API paths that should NEVER be cached (always network-only)
+const NO_CACHE_API_PATHS = [
+  '/api/meditation-scripts',
+  '/api/meditations',
+  '/api/voice-meditations'
+];
 
 const STATIC_ASSETS = [
   '/',
@@ -70,6 +77,12 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname.startsWith('/api/')) {
+    // Check if this API should NEVER be cached
+    const shouldNeverCache = NO_CACHE_API_PATHS.some(path => url.pathname.startsWith(path));
+    if (shouldNeverCache) {
+      event.respondWith(networkOnly(request));
+      return;
+    }
     event.respondWith(networkFirst(request));
     return;
   }
@@ -109,6 +122,21 @@ async function cacheFirstMedia(request) {
     return new Response('Offline - Media not available', {
       status: 503,
       statusText: 'Service Unavailable'
+    });
+  }
+}
+
+// Network-only: NEVER cache these responses
+async function networkOnly(request) {
+  try {
+    console.log('[SW] Network-only fetch (no cache):', request.url);
+    const response = await fetch(request);
+    return response;
+  } catch (error) {
+    console.log('[SW] Network-only failed, no fallback:', request.url);
+    return new Response(JSON.stringify({ error: 'Offline' }), {
+      status: 503,
+      headers: { 'Content-Type': 'application/json' }
     });
   }
 }
@@ -175,6 +203,24 @@ self.addEventListener('message', (event) => {
     getCacheStatus().then((status) => {
       if (event.ports && event.ports[0]) {
         event.ports[0].postMessage(status);
+      }
+    });
+  }
+
+  // Clear all caches except media cache
+  if (event.data && event.data.type === 'CLEAR_ALL_CACHES') {
+    console.log('[SW] Clearing all caches (except media)...');
+    caches.keys().then((keys) => {
+      return Promise.all(
+        keys.filter(key => key !== MEDIA_CACHE).map(key => {
+          console.log('[SW] Deleting cache:', key);
+          return caches.delete(key);
+        })
+      );
+    }).then(() => {
+      console.log('[SW] All caches cleared');
+      if (event.ports && event.ports[0]) {
+        event.ports[0].postMessage({ success: true });
       }
     });
   }

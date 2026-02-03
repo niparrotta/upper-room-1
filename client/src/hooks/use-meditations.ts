@@ -19,7 +19,12 @@ export function useMeditationScripts() {
   return useQuery<(AdminMeditation & { generationStatus?: string | null })[]>({
     queryKey: ['/api/meditation-scripts'],
     queryFn: async () => {
-      const res = await fetch('/api/meditation-scripts', { credentials: "include" });
+      // Add cache-busting timestamp to bypass any browser/SW caching
+      const cacheBuster = `_cb=${Date.now()}`;
+      const res = await fetch(`/api/meditation-scripts?${cacheBuster}`, { 
+        credentials: "include",
+        cache: 'no-store'
+      });
       if (res.status === 401) return [];
       if (!res.ok) throw new Error("Failed to fetch meditation scripts");
       return res.json();
