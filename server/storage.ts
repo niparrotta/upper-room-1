@@ -339,7 +339,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getPublishedMeditations(): Promise<AdminMeditation[]> {
-    return await db.select().from(adminMeditations).where(eq(adminMeditations.isPublished, true)).orderBy(desc(adminMeditations.createdAt));
+    return await db.select().from(adminMeditations).where(eq(adminMeditations.isPublished, true)).orderBy(asc(adminMeditations.displayOrder));
   }
 
   async createAdminMeditation(data: typeof adminMeditations.$inferInsert): Promise<AdminMeditation> {
