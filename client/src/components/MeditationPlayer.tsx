@@ -46,8 +46,11 @@ export function MeditationPlayer({
   const [duration, setDuration] = useState(0);
   const [usePersonalizedVoice, setUsePersonalizedVoice] = useState(!!personalizedAudioUrl);
   const [playCount, setPlayCount] = useState(0); // Track how many times current meditation has played (0, 1, 2)
+  const [isLoading, setIsLoading] = useState(false);
+  const [audioError, setAudioError] = useState<string | null>(null);
   const prevActiveAudioUrlRef = useRef<string | undefined>(undefined);
   const wasPlayingRef = useRef<boolean>(false);
+  const pendingPlayRef = useRef<boolean>(false); // Track if we're waiting for canplay to play
   const { isOnline } = useOffline();
   
   const PLAYS_PER_MEDITATION = 3;
@@ -84,20 +87,28 @@ export function MeditationPlayer({
     const shouldAutoPlay = wasPlayingRef.current || (isPlaylist && prevActiveAudioUrlRef.current !== undefined);
     prevActiveAudioUrlRef.current = activeAudioUrl;
     
-    // Reset state and load new audio
+    // Reset state for new audio
     setCurrentTime(0);
     setDuration(0);
+    setAudioError(null);
     
     if (audioRef.current) {
-      audioRef.current.load();
+      const audio = audioRef.current;
       
       // Auto-play if we were playing or in playlist mode with existing track
-      // Note: This works because the initial play() was triggered by user gesture
-      // and subsequent plays in the same session inherit that permission
       if (shouldAutoPlay) {
-        audioRef.current.play().then(() => {
-          setIsPlaying(true);
-        }).catch(console.error);
+        setIsLoading(true);
+        pendingPlayRef.current = true;
+        audio.load();
+        audio.play().then(() => {
+          pendingPlayRef.current = false;
+          setIsLoading(false);
+        }).catch((err) => {
+          console.error('[MeditationPlayer] Auto-play failed:', err);
+          // Will retry via canplay event
+        });
+      } else {
+        audio.load();
       }
     }
   }, [activeAudioUrl, isPlaylist]);
@@ -141,13 +152,37 @@ export function MeditationPlayer({
   }, [isPlaylist, onNext, playCount, PLAYS_PER_MEDITATION]);
 
   const togglePlay = useCallback(() => {
-    if (audioRef.current) {
-      if (isPlaying) {
-        audioRef.current.pause();
-      } else {
-        audioRef.current.play().catch(console.error);
-      }
-      setIsPlaying(!isPlaying);
+    const audio = audioRef.current;
+    if (!audio) return;
+    
+    if (isPlaying) {
+      audio.pause();
+    } else {
+      setAudioError(null);
+      pendingPlayRef.current = true;
+      
+      // For mobile: load and play synchronously in user gesture context
+      audio.load();
+      audio.play().then(() => {
+        pendingPlayRef.current = false;
+      }).catch((err) => {
+        console.error('[MeditationPlayer] Play failed:', err);
+        if (err.name === 'NotAllowedError') {
+          setAudioError('Tap to play');
+          pendingPlayRef.current = false;
+        } else if (err.name === 'AbortError') {
+          // AbortError means audio wasn't ready - canplay will retry
+          // But set a timeout fallback in case canplay never fires
+          setTimeout(() => {
+            if (pendingPlayRef.current) {
+              pendingPlayRef.current = false;
+            }
+          }, 5000);
+        } else {
+          // Other errors - clear pending state
+          pendingPlayRef.current = false;
+        }
+      });
     }
   }, [isPlaying]);
 
@@ -193,7 +228,43 @@ export function MeditationPlayer({
         {/* Controls section - always visible at bottom */}
         {activeAudioUrl && (
           <>
-            <audio ref={audioRef} src={activeAudioUrl} preload="metadata" />
+            <audio 
+              ref={audioRef} 
+              src={activeAudioUrl} 
+              preload="auto"
+              playsInline
+              onPlay={() => {
+                setIsPlaying(true);
+                setIsLoading(false);
+                pendingPlayRef.current = false;
+              }}
+              onPause={() => setIsPlaying(false)}
+              onCanPlay={() => {
+                // If we were waiting for canplay to play, try now
+                if (pendingPlayRef.current && audioRef.current) {
+                  audioRef.current.play().then(() => {
+                    pendingPlayRef.current = false;
+                    setIsLoading(false);
+                  }).catch(console.error);
+                } else {
+                  // Audio is ready, no longer loading
+                  setIsLoading(false);
+                }
+              }}
+              onError={(e) => {
+                console.error('[MeditationPlayer] Audio error:', e);
+                setAudioError('Audio failed to load');
+                setIsLoading(false);
+                setIsPlaying(false);
+                pendingPlayRef.current = false;
+              }}
+              onWaiting={() => {
+                // Only show loading if we're trying to play
+                if (isPlaying || pendingPlayRef.current) {
+                  setIsLoading(true);
+                }
+              }}
+            />
             
             <div className="space-y-3 flex-shrink-0 pb-safe">
               <Progress value={progressPercent} className="h-2" />
@@ -237,7 +308,11 @@ export function MeditationPlayer({
                   onClick={togglePlay}
                   data-testid="button-toggle-play"
                 >
-                  {isPlaying ? <Pause className="w-6 h-6" /> : <Play className="w-6 h-6 fill-current" />}
+                  {isPlaying ? (
+                    <Pause className="w-6 h-6" />
+                  ) : (
+                    <Play className="w-6 h-6 fill-current" />
+                  )}
                 </Button>
 
                 {isPlaylist && (

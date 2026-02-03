@@ -1093,7 +1093,8 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
           // Get user's preferences to filter meditations (same logic as /api/meditation-scripts)
           const userSettings = await storage.getUserSettings(userId);
           const userLanguage = userSettings?.language || 'en';
-          const userGender = userSettings?.gender || 'male';
+          // Default to neutral to avoid showing gender-specific content unless user chose it
+          const userGender = userSettings?.gender || 'neutral';
           
           // Get published meditations
           const allMeditations = await storage.getPublishedMeditations();
@@ -1391,7 +1392,8 @@ Provide ONLY the translated text, nothing else. Do not add quotes around the tex
     // Get user's preferences
     const userSettings = await storage.getUserSettings(userId);
     const userLanguage = userSettings?.language || 'en';
-    const userGender = userSettings?.gender || 'male';
+    // Default to neutral to avoid showing gender-specific content unless user chose it
+    const userGender = userSettings?.gender || 'neutral';
     
     console.log('[MeditationScripts] User preferences:', { userId, userLanguage, userGender });
 

@@ -37,6 +37,7 @@ export function useGlobalAudio() {
 
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement>(null);
+  const audioUnlockedRef = useRef<boolean>(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -45,6 +46,38 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [hasEnded, setHasEnded] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [audioSrc, setAudioSrc] = useState<string>('');
+
+  // iOS audio unlock: Play/pause immediately on first interaction to "unlock" audio context
+  useEffect(() => {
+    const unlockAudio = () => {
+      if (audioUnlockedRef.current || !audioRef.current) return;
+      
+      const audio = audioRef.current;
+      // iOS requires a play() call from user gesture to unlock audio
+      // Play and immediately pause a silent state
+      audio.volume = 0;
+      audio.play().then(() => {
+        audio.pause();
+        audio.volume = 1;
+        audioUnlockedRef.current = true;
+        console.log('[GlobalAudio] Audio unlocked for iOS');
+      }).catch(() => {
+        // Expected to fail if no src, that's ok
+      });
+      
+      // Remove listeners after first attempt
+      document.removeEventListener('touchstart', unlockAudio);
+      document.removeEventListener('click', unlockAudio);
+    };
+
+    document.addEventListener('touchstart', unlockAudio, { once: true, passive: true });
+    document.addEventListener('click', unlockAudio, { once: true });
+
+    return () => {
+      document.removeEventListener('touchstart', unlockAudio);
+      document.removeEventListener('click', unlockAudio);
+    };
+  }, []);
 
   const handleTimeUpdate = useCallback(() => {
     if (audioRef.current) {
@@ -230,6 +263,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         ref={audioRef}
         src={audioSrc || undefined}
         preload="auto"
+        playsInline
         onTimeUpdate={handleTimeUpdate}
         onLoadedMetadata={handleLoadedMetadata}
         onEnded={handleEnded}
