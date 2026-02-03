@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v3';
+const CACHE_VERSION = 'v4';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
