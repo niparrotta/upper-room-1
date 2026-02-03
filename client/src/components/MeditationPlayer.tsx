@@ -92,15 +92,12 @@ export function MeditationPlayer({
       audioRef.current.load();
       
       // Auto-play if we were playing or in playlist mode with existing track
+      // Note: This works because the initial play() was triggered by user gesture
+      // and subsequent plays in the same session inherit that permission
       if (shouldAutoPlay) {
-        const timer = setTimeout(() => {
-          if (audioRef.current) {
-            audioRef.current.play().then(() => {
-              setIsPlaying(true);
-            }).catch(console.error);
-          }
-        }, 100);
-        return () => clearTimeout(timer);
+        audioRef.current.play().then(() => {
+          setIsPlaying(true);
+        }).catch(console.error);
       }
     }
   }, [activeAudioUrl, isPlaylist]);

@@ -167,16 +167,16 @@ export default function Meditations() {
               <div className="px-4 pb-4 pt-2 space-y-4">
                 <div className="grid md:grid-cols-3 gap-4">
                   <div className="bg-muted/50 rounded-lg p-4">
-                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep1Title', '1. Choose Your Meditation')}</h4>
-                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep1', 'Select any meditation or tap "Play All" to create a playlist. Each meditation plays 3 times before moving to the next.')}</p>
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep1Title', '1. Upload Your Voice (Optional)')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep1', 'Go to Settings and upload or record your voice. This creates personalized meditations in your own voice.')}</p>
                   </div>
                   <div className="bg-muted/50 rounded-lg p-4">
-                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep2Title', '2. Prepare for Sleep')}</h4>
-                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep2', 'Place your phone on your nightstand with the screen facing down. Connect to a speaker or use earbuds for comfort.')}</p>
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep2Title', '2. Press "Play All" Button')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep2', 'Tap the "Play All" button in the top right corner. This starts a continuous playlist - each meditation plays 3 times before the next.')}</p>
                   </div>
                   <div className="bg-muted/50 rounded-lg p-4">
-                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep3Title', '3. Let It Play All Night')}</h4>
-                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep3', 'The playlist loops continuously. Your subconscious absorbs the truth while you rest. No action needed until morning.')}</p>
+                    <h4 className="font-medium text-foreground mb-2">{t('meditations.loopGuideStep3Title', '3. Let It Loop All Night')}</h4>
+                    <p className="text-sm text-muted-foreground">{t('meditations.loopGuideStep3', 'Place your phone nearby and let it play. The playlist loops continuously through all meditations. Your mind absorbs truth while you rest.')}</p>
                   </div>
                 </div>
                 <div className="bg-primary/10 rounded-lg p-3 flex items-start gap-3">

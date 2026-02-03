@@ -93,17 +93,22 @@ function HomeAudioBiblePlayer({
   chapter,
   title,
   onEnded,
-  onTextLoaded
+  onTextLoaded,
+  autoPlay = false,
+  onPlayStarted
 }: { 
   bookName: string; 
   chapter: number;
   title: string;
   onEnded?: () => void;
   onTextLoaded?: (text: string) => void;
+  autoPlay?: boolean;
+  onPlayStarted?: () => void;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
   const globalAudio = useGlobalAudio();
+  const hasAutoPlayed = useRef(false);
   
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -132,6 +137,27 @@ function HomeAudioBiblePlayer({
       onTextLoaded(chapterData.textContent);
     }
   }, [chapterData?.textContent, onTextLoaded]);
+
+  // Auto-play when enabled and audio is ready
+  useEffect(() => {
+    if (autoPlay && chapterData?.audioUrl && !hasAutoPlayed.current && !isThisChapterPlaying) {
+      hasAutoPlayed.current = true;
+      globalAudio.play({
+        type: 'scripture',
+        audioUrl: chapterData.audioUrl,
+        title: title,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: bookName,
+        chapter: chapter,
+      });
+      onPlayStarted?.();
+    }
+  }, [autoPlay, chapterData?.audioUrl, isThisChapterPlaying, globalAudio, title, bookName, chapter, t, onPlayStarted]);
+
+  // Reset autoPlayed ref when chapter changes
+  useEffect(() => {
+    hasAutoPlayed.current = false;
+  }, [bookName, chapter]);
 
   // Handle track ended - advance to next chapter
   useEffect(() => {
@@ -165,6 +191,7 @@ function HomeAudioBiblePlayer({
         bookName: bookName,
         chapter: chapter,
       });
+      onPlayStarted?.();
     }
   };
 
@@ -317,7 +344,14 @@ function DailyReadingPlayer({
   });
   
   const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const currentChapter = chapters[currentChapterIndex];
+
+  // Reset state when day changes
+  useEffect(() => {
+    setCurrentChapterIndex(0);
+    setIsAutoPlaying(false);
+  }, [dayNumber]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
@@ -425,6 +459,8 @@ function DailyReadingPlayer({
             title={currentChapter.title}
             onEnded={goToNext}
             onTextLoaded={setCurrentTextContent}
+            autoPlay={isAutoPlaying}
+            onPlayStarted={() => setIsAutoPlaying(true)}
           />
         </CardContent>
       </Card>
