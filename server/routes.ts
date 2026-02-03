@@ -526,6 +526,127 @@ export async function registerRoutes(
     }
   });
 
+  // Generate personalized meditation audio using user's cloned voice
+  app.post('/api/generate-my-voice-meditations', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      const voiceProfile = await storage.getVoiceProfile(userId);
+      if (!voiceProfile || !voiceProfile.elevenLabsVoiceId || voiceProfile.elevenLabsVoiceId === 'placeholder_voice_id') {
+        return res.status(400).json({ message: "Please upload your voice first in Settings" });
+      }
+
+      const userSettings = await storage.getUserSettings(userId);
+      const language = (userSettings?.language || 'en') as 'en' | 'es' | 'it';
+
+      const { MEDITATION_SCRIPTS } = await import('@shared/meditationScripts');
+      
+      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
+      if (!fs.existsSync(userAudioDir)) {
+        fs.mkdirSync(userAudioDir, { recursive: true });
+      }
+
+      const existingFiles = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3'));
+      const existingIds = new Set(existingFiles.map(f => parseInt(f.split('_')[0])));
+      const scriptsToGenerate = MEDITATION_SCRIPTS.filter(s => !existingIds.has(s.id));
+
+      if (scriptsToGenerate.length === 0) {
+        return res.json({ 
+          success: true, 
+          message: "All meditation audio already generated!",
+          generated: 0,
+          total: MEDITATION_SCRIPTS.length
+        });
+      }
+
+      res.json({ 
+        success: true, 
+        message: `Generating ${scriptsToGenerate.length} meditation audio files. This may take a few minutes.`,
+        generating: scriptsToGenerate.length,
+        total: MEDITATION_SCRIPTS.length
+      });
+
+      setImmediate(async () => {
+        let generated = 0;
+        for (const meditation of scriptsToGenerate) {
+          try {
+            const script = meditation[language];
+            const filename = `${meditation.id}_${language}.mp3`;
+            const filePath = path.join(userAudioDir, filename);
+
+            console.log(`[PersonalizedAudio] Generating ${filename} for user ${userId}...`);
+            const result = await elevenlabs.textToSpeech(script, voiceProfile.elevenLabsVoiceId);
+            fs.writeFileSync(filePath, result.audioBuffer);
+            generated++;
+            console.log(`[PersonalizedAudio] Generated ${filename} (${generated}/${scriptsToGenerate.length})`);
+            
+            await new Promise(resolve => setTimeout(resolve, 500));
+          } catch (err) {
+            console.error(`[PersonalizedAudio] Failed to generate meditation ${meditation.id}:`, err);
+          }
+        }
+        console.log(`[PersonalizedAudio] Completed generating ${generated} files for user ${userId}`);
+      });
+
+    } catch (err) {
+      console.error('Error generating personalized audio:', err);
+      res.status(500).json({ message: "Failed to start audio generation" });
+    }
+  });
+
+  // Check personalized meditation audio status
+  app.get('/api/my-voice-meditation-status', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      const voiceProfile = await storage.getVoiceProfile(userId);
+      const hasVoice = voiceProfile?.elevenLabsVoiceId && voiceProfile.elevenLabsVoiceId !== 'placeholder_voice_id';
+
+      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
+      let generatedCount = 0;
+      let availableFiles: string[] = [];
+
+      if (fs.existsSync(userAudioDir)) {
+        availableFiles = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3'));
+        generatedCount = availableFiles.length;
+      }
+
+      res.json({
+        hasVoice,
+        generatedCount,
+        totalMeditations: 14,
+        isComplete: generatedCount >= 14,
+        availableFiles
+      });
+    } catch (err) {
+      console.error('Error checking voice meditation status:', err);
+      res.status(500).json({ message: "Failed to check status" });
+    }
+  });
+
+  // Serve user-specific meditation audio
+  app.get('/audio/user-meditations/:userId/:filename', async (req, res) => {
+    const { userId, filename } = req.params;
+    
+    if (!filename.match(/^\d+_[a-z]{2}\.mp3$/)) {
+      return res.status(400).json({ message: "Invalid filename format" });
+    }
+
+    const filePath = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId, filename);
+    
+    if (!fs.existsSync(filePath)) {
+      return res.status(404).json({ message: "Audio not found" });
+    }
+
+    res.setHeader('Content-Type', 'audio/mpeg');
+    res.setHeader('Cache-Control', 'public, max-age=31536000');
+    fs.createReadStream(filePath).pipe(res);
+  });
+
   // YouTube oEmbed endpoint to fetch video info
   app.get('/api/youtube-info', requireAdmin, async (req, res) => {
     const { url } = req.query;

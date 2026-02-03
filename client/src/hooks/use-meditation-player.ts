@@ -1,5 +1,5 @@
 import { useState, useCallback, useEffect, useRef } from 'react';
-import { MEDITATIONS, type MeditationItem, getMeditationScript, getDefaultAudioUrl } from '@/lib/meditationData';
+import { MEDITATIONS, type MeditationItem, getMeditationScript, getDefaultAudioUrl, getPersonalizedAudioUrl } from '@/lib/meditationData';
 
 interface PlayerState {
   isPlaying: boolean;
@@ -7,6 +7,12 @@ interface PlayerState {
   currentRepeat: number;
   loopModeEnabled: boolean;
   playlistPosition: number;
+}
+
+export interface PersonalizedAudioConfig {
+  enabled: boolean;
+  userId: string;
+  availableMeditationIds: number[];
 }
 
 export interface MeditationPlayerHook {
@@ -34,7 +40,11 @@ export interface MeditationPlayerHook {
 
 const REPEATS_PER_MEDITATION = 3;
 
-export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male' | 'female'): MeditationPlayerHook {
+export function useMeditationPlayer(
+  language: 'en' | 'es' | 'it', 
+  gender: 'male' | 'female',
+  personalizedAudio?: PersonalizedAudioConfig
+): MeditationPlayerHook {
   const [state, setState] = useState<PlayerState>({
     isPlaying: false,
     currentMeditationId: null,
@@ -49,6 +59,13 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
     ? MEDITATIONS.find(m => m.id === state.currentMeditationId) || null
     : null;
 
+  const getAudioUrl = useCallback((meditationId: number) => {
+    if (personalizedAudio?.enabled && personalizedAudio.availableMeditationIds.includes(meditationId)) {
+      return getPersonalizedAudioUrl(meditationId, language, personalizedAudio.userId);
+    }
+    return getDefaultAudioUrl(meditationId, language, gender);
+  }, [language, gender, personalizedAudio]);
+
   const play = useCallback((meditationId: number) => {
     const meditation = MEDITATIONS.find(m => m.id === meditationId);
     if (!meditation) return;
@@ -56,7 +73,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
     const position = MEDITATIONS.findIndex(m => m.id === meditationId);
     
     if (audioRef.current) {
-      const audioUrl = getDefaultAudioUrl(meditationId, language, gender);
+      const audioUrl = getAudioUrl(meditationId);
       audioRef.current.src = audioUrl;
       audioRef.current.currentTime = 0;
     }
@@ -68,7 +85,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
       currentRepeat: 1,
       playlistPosition: position >= 0 ? position : 0,
     }));
-  }, [language, gender]);
+  }, [getAudioUrl]);
 
   const pause = useCallback(() => {
     if (audioRef.current) {
@@ -161,7 +178,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
     const firstMeditation = MEDITATIONS[0];
     
     if (audioRef.current) {
-      const audioUrl = getDefaultAudioUrl(firstMeditation.id, language, gender);
+      const audioUrl = getAudioUrl(firstMeditation.id);
       audioRef.current.src = audioUrl;
       audioRef.current.currentTime = 0;
     }
@@ -173,7 +190,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
       loopModeEnabled: true,
       playlistPosition: 0,
     });
-  }, [language, gender]);
+  }, [getAudioUrl]);
 
   const stopLoopAll = useCallback(() => {
     stop();
@@ -190,8 +207,8 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
 
   const getCurrentAudioUrl = useCallback(() => {
     if (!currentMeditation) return '';
-    return getDefaultAudioUrl(currentMeditation.id, language, gender);
-  }, [currentMeditation, language, gender]);
+    return getAudioUrl(currentMeditation.id);
+  }, [currentMeditation, getAudioUrl]);
 
   useEffect(() => {
     const audio = audioRef.current;
@@ -216,7 +233,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
     const audio = audioRef.current;
     if (!audio || !state.currentMeditationId) return;
 
-    const audioUrl = getDefaultAudioUrl(state.currentMeditationId, language, gender);
+    const audioUrl = getAudioUrl(state.currentMeditationId);
     const meditationChanged = prevMeditationIdRef.current !== state.currentMeditationId;
     const repeatChanged = prevRepeatRef.current !== state.currentRepeat;
     
@@ -233,7 +250,7 @@ export function useMeditationPlayer(language: 'en' | 'es' | 'it', gender: 'male'
     if (state.isPlaying) {
       audio.play().catch(console.error);
     }
-  }, [state.currentMeditationId, state.currentRepeat, state.isPlaying, language, gender]);
+  }, [state.currentMeditationId, state.currentRepeat, state.isPlaying, getAudioUrl]);
 
   return {
     isPlaying: state.isPlaying,

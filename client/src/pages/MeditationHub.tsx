@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from 'react';
+import { useState, useRef, useEffect, useMemo } from 'react';
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -9,7 +9,7 @@ import {
   Mic, Volume2
 } from 'lucide-react';
 import { MEDITATIONS, getMeditationScript, type MeditationItem } from '@/lib/meditationData';
-import { useMeditationPlayer } from '@/hooks/use-meditation-player';
+import { useMeditationPlayer, type PersonalizedAudioConfig } from '@/hooks/use-meditation-player';
 import { useQuery } from '@tanstack/react-query';
 import {
   Dialog,
@@ -25,6 +25,20 @@ interface UserSettings {
   gender: 'male' | 'female';
 }
 
+interface VoiceMeditationStatus {
+  hasVoice: boolean;
+  generatedCount: number;
+  totalMeditations: number;
+  isComplete: boolean;
+  availableFiles: string[];
+}
+
+interface AuthUser {
+  claims: {
+    sub: string;
+  };
+}
+
 export default function MeditationHub() {
   const { t } = useTranslation();
   const [scriptExpanded, setScriptExpanded] = useState(false);
@@ -34,10 +48,38 @@ export default function MeditationHub() {
     queryKey: ['/api/user/settings'],
   });
 
+  const { data: user } = useQuery<AuthUser>({
+    queryKey: ['/api/auth/user'],
+  });
+
+  const { data: voiceStatus } = useQuery<VoiceMeditationStatus>({
+    queryKey: ['/api/my-voice-meditation-status'],
+    enabled: !!user,
+    refetchInterval: 5000,
+  });
+
   const language = (settings?.language?.split('-')[0] as 'en' | 'es' | 'it') || 'en';
   const gender = settings?.gender || 'male';
 
-  const player = useMeditationPlayer(language, gender);
+  const personalizedAudio = useMemo((): PersonalizedAudioConfig | undefined => {
+    if (!user?.claims?.sub || !voiceStatus?.hasVoice || voiceStatus.generatedCount === 0) {
+      return undefined;
+    }
+    const availableIds = voiceStatus.availableFiles
+      .filter(f => f.includes(`_${language}.mp3`))
+      .map(f => parseInt(f.split('_')[0]))
+      .filter(id => !isNaN(id));
+    
+    if (availableIds.length === 0) return undefined;
+
+    return {
+      enabled: true,
+      userId: user.claims.sub,
+      availableMeditationIds: availableIds,
+    };
+  }, [user, voiceStatus, language]);
+
+  const player = useMeditationPlayer(language, gender, personalizedAudio);
 
   useEffect(() => {
     if (audioRef.current) {

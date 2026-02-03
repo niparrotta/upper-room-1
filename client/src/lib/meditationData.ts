@@ -170,3 +170,7 @@ export function getMeditationScript(meditation: MeditationItem, language: 'en' |
 export function getDefaultAudioUrl(meditationId: number, language: 'en' | 'es' | 'it', gender: 'male' | 'female'): string {
   return `/audio/meditations/${meditationId}_${language}_${gender}.mp3`;
 }
+
+export function getPersonalizedAudioUrl(meditationId: number, language: 'en' | 'es' | 'it', userId: string): string {
+  return `/audio/user-meditations/${userId}/${meditationId}_${language}.mp3`;
+}

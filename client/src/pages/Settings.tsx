@@ -19,11 +19,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle, Mic, Upload, X } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle, Mic, Upload, X, Volume2 } from "lucide-react";
 import { useVoiceProfile, useUploadVoiceSample, useDeleteVoiceProfile } from "@/hooks/use-voice-profile";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
+import { Progress } from "@/components/ui/progress";
 import {
   requestNotificationPermission,
   registerServiceWorker,
@@ -75,6 +76,41 @@ export default function Settings() {
   const [supportedMimeType, setSupportedMimeType] = useState<string>('audio/webm');
   
   const { data: voiceProfile, isLoading: voiceLoading } = useVoiceProfile();
+
+  interface VoiceMeditationStatus {
+    hasVoice: boolean;
+    generatedCount: number;
+    totalMeditations: number;
+    isComplete: boolean;
+    availableFiles: string[];
+  }
+
+  const { data: voiceMeditationStatus, refetch: refetchVoiceStatus } = useQuery<VoiceMeditationStatus>({
+    queryKey: ['/api/my-voice-meditation-status'],
+    enabled: !!voiceProfile && voiceProfile.status === 'ready',
+    refetchInterval: voiceProfile?.status === 'ready' ? 5000 : false,
+  });
+
+  const generateVoiceMeditations = useMutation({
+    mutationFn: async () => {
+      const response = await apiRequest('POST', '/api/generate-my-voice-meditations');
+      return response.json();
+    },
+    onSuccess: (data) => {
+      toast({
+        title: t('settings.generatingVoice', 'Generating Your Voice'),
+        description: data.message,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/my-voice-meditation-status'] });
+    },
+    onError: (error: any) => {
+      toast({
+        title: t('common.error', 'Error'),
+        description: error.message || 'Failed to start voice generation',
+        variant: 'destructive',
+      });
+    },
+  });
   
   // Check if MediaRecorder is supported and find supported MIME type
   useEffect(() => {
@@ -436,6 +472,59 @@ export default function Settings() {
                   </div>
                 </div>
               </div>
+
+              {voiceProfile.status === 'ready' && (
+                <div className="space-y-3 p-3 bg-muted/30 rounded-lg border border-border/50">
+                  <div className="flex items-center justify-between">
+                    <div className="flex items-center gap-2">
+                      <Volume2 className="w-4 h-4 text-primary" />
+                      <span className="text-sm font-medium">
+                        {t('settings.meditationAudio', 'Meditation Audio')}
+                      </span>
+                    </div>
+                    {voiceMeditationStatus && (
+                      <span className="text-xs text-muted-foreground">
+                        {voiceMeditationStatus.generatedCount}/{voiceMeditationStatus.totalMeditations}
+                      </span>
+                    )}
+                  </div>
+                  
+                  {voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 && (
+                    <Progress 
+                      value={(voiceMeditationStatus.generatedCount / voiceMeditationStatus.totalMeditations) * 100} 
+                      className="h-2"
+                    />
+                  )}
+                  
+                  {voiceMeditationStatus?.isComplete ? (
+                    <div className="flex items-center gap-2 text-green-500 text-sm">
+                      <CheckCircle className="w-4 h-4" />
+                      {t('settings.allMeditationsGenerated', 'All meditations generated with your voice!')}
+                    </div>
+                  ) : (
+                    <Button
+                      variant="default"
+                      className="w-full"
+                      onClick={() => generateVoiceMeditations.mutate()}
+                      disabled={generateVoiceMeditations.isPending}
+                      data-testid="button-generate-voice-meditations"
+                    >
+                      {generateVoiceMeditations.isPending ? (
+                        <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      ) : (
+                        <Volume2 className="w-4 h-4 mr-2" />
+                      )}
+                      {voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 
+                        ? t('settings.continueGenerating', 'Continue Generating')
+                        : t('settings.generateMeditationsWithVoice', 'Generate Meditations with My Voice')}
+                    </Button>
+                  )}
+                  
+                  <p className="text-xs text-muted-foreground">
+                    {t('settings.generationNote', 'This may take a few minutes. You can leave this page and the generation will continue in the background.')}
+                  </p>
+                </div>
+              )}
               
               <AlertDialog>
                 <AlertDialogTrigger asChild>
