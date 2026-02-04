@@ -252,6 +252,131 @@ export function useMeditationPlayer(
     }
   }, [state.currentMeditationId, state.currentRepeat, state.isPlaying, getAudioUrl]);
 
+  // Media Session API for lock screen controls and background playback
+  // Only register handlers when a meditation is actively being played
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !state.currentMeditationId) {
+      return;
+    }
+
+    const handlePlay = () => {
+      if (audioRef.current) {
+        audioRef.current.play().catch(console.error);
+        setState(prev => ({ ...prev, isPlaying: true }));
+      }
+    };
+
+    const handlePause = () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setState(prev => ({ ...prev, isPlaying: false }));
+      }
+    };
+
+    const handleStop = () => {
+      stop();
+    };
+
+    const handleSeekBackward = () => {
+      if (audioRef.current) {
+        audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 15);
+      }
+    };
+
+    const handleSeekForward = () => {
+      if (audioRef.current) {
+        const dur = audioRef.current.duration || 0;
+        audioRef.current.currentTime = Math.min(dur, audioRef.current.currentTime + 15);
+      }
+    };
+
+    try {
+      navigator.mediaSession.setActionHandler('play', handlePlay);
+      navigator.mediaSession.setActionHandler('pause', handlePause);
+      navigator.mediaSession.setActionHandler('stop', handleStop);
+      navigator.mediaSession.setActionHandler('seekbackward', handleSeekBackward);
+      navigator.mediaSession.setActionHandler('seekforward', handleSeekForward);
+      navigator.mediaSession.setActionHandler('nexttrack', next);
+      navigator.mediaSession.setActionHandler('previoustrack', previous);
+      console.log('[MediaSession] Meditation handlers set up');
+    } catch (err) {
+      console.warn('[MediaSession] Error setting handlers:', err);
+    }
+
+    return () => {
+      try {
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('stop', null);
+        navigator.mediaSession.setActionHandler('seekbackward', null);
+        navigator.mediaSession.setActionHandler('seekforward', null);
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+        console.log('[MediaSession] Meditation handlers cleared');
+      } catch (err) {
+        // Ignore cleanup errors
+      }
+    };
+  }, [state.currentMeditationId, stop, next, previous]);
+
+  // Update Media Session metadata when meditation changes
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentMeditation) return;
+
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentMeditation.title,
+        artist: 'The Upper Room',
+        album: `Meditation ${state.playlistPosition + 1}/14 • Repeat ${state.currentRepeat}/3`,
+        artwork: [
+          { src: '/icons/icon-192x192.png', sizes: '192x192', type: 'image/png' },
+          { src: '/icons/icon-512x512.png', sizes: '512x512', type: 'image/png' },
+        ],
+      });
+    } catch (err) {
+      console.warn('[MediaSession] Error setting metadata:', err);
+    }
+  }, [currentMeditation, state.playlistPosition, state.currentRepeat]);
+
+  // Update Media Session playback state
+  useEffect(() => {
+    if (!('mediaSession' in navigator)) return;
+    try {
+      navigator.mediaSession.playbackState = state.isPlaying ? 'playing' : 'paused';
+    } catch (err) {
+      // Ignore
+    }
+  }, [state.isPlaying]);
+
+  // Update Media Session position state for lock screen progress bar
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !state.isPlaying) return;
+
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    const updatePosition = () => {
+      const dur = audio.duration;
+      if (!dur || isNaN(dur) || dur <= 0) return;
+
+      try {
+        navigator.mediaSession.setPositionState({
+          duration: dur,
+          playbackRate: 1,
+          position: Math.min(audio.currentTime, dur),
+        });
+      } catch (err) {
+        // Ignore position state errors
+      }
+    };
+
+    // Update position periodically
+    const interval = setInterval(updatePosition, 1000);
+    updatePosition(); // Initial update
+
+    return () => clearInterval(interval);
+  }, [state.isPlaying]);
+
   return {
     isPlaying: state.isPlaying,
     currentMeditation,

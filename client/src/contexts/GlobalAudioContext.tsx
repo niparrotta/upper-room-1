@@ -7,6 +7,7 @@ export interface AudioTrack {
   subtitle?: string;
   bookName?: string;
   chapter?: number;
+  artwork?: string;
 }
 
 interface GlobalAudioContextType {
@@ -228,6 +229,135 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const clearEnded = useCallback(() => {
     setHasEnded(false);
   }, []);
+
+  // Set up Media Session action handlers only when scripture audio is playing
+  // (Meditation player has its own Media Session setup that takes over when active)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') {
+      return;
+    }
+
+    const handlePlay = () => {
+      if (audioRef.current) {
+        audioRef.current.play().catch(console.error);
+        setIsPlaying(true);
+      }
+    };
+
+    const handlePause = () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        setIsPlaying(false);
+      }
+    };
+
+    const handleStop = () => {
+      if (audioRef.current) {
+        audioRef.current.pause();
+        audioRef.current.currentTime = 0;
+      }
+      setIsPlaying(false);
+    };
+
+    const handleSeekBackward = () => {
+      if (audioRef.current) {
+        audioRef.current.currentTime = Math.max(0, audioRef.current.currentTime - 15);
+        setCurrentTime(audioRef.current.currentTime);
+      }
+    };
+
+    const handleSeekForward = () => {
+      if (audioRef.current) {
+        const dur = audioRef.current.duration || 0;
+        audioRef.current.currentTime = Math.min(dur, audioRef.current.currentTime + 15);
+        setCurrentTime(audioRef.current.currentTime);
+      }
+    };
+
+    try {
+      navigator.mediaSession.setActionHandler('play', handlePlay);
+      navigator.mediaSession.setActionHandler('pause', handlePause);
+      navigator.mediaSession.setActionHandler('stop', handleStop);
+      navigator.mediaSession.setActionHandler('seekbackward', handleSeekBackward);
+      navigator.mediaSession.setActionHandler('seekforward', handleSeekForward);
+      // Scripture audio doesn't have playlist, so no next/previous handlers
+      navigator.mediaSession.setActionHandler('nexttrack', null);
+      navigator.mediaSession.setActionHandler('previoustrack', null);
+      console.log('[MediaSession] Scripture handlers set up');
+    } catch (err) {
+      console.warn('[MediaSession] Error setting action handlers:', err);
+    }
+
+    return () => {
+      try {
+        navigator.mediaSession.setActionHandler('play', null);
+        navigator.mediaSession.setActionHandler('pause', null);
+        navigator.mediaSession.setActionHandler('stop', null);
+        navigator.mediaSession.setActionHandler('seekbackward', null);
+        navigator.mediaSession.setActionHandler('seekforward', null);
+        navigator.mediaSession.setActionHandler('nexttrack', null);
+        navigator.mediaSession.setActionHandler('previoustrack', null);
+      } catch (err) {
+        // Ignore cleanup errors
+      }
+    };
+  }, [currentTrack]);
+
+  // Update Media Session metadata when scripture track changes
+  // (Meditation player handles its own metadata)
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') {
+      return;
+    }
+
+    const artwork = currentTrack.artwork || '/icons/icon-512x512.png';
+    
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({
+        title: currentTrack.title,
+        artist: currentTrack.subtitle || 'The Upper Room',
+        album: 'Scripture Audio',
+        artwork: [
+          { src: artwork, sizes: '96x96', type: 'image/png' },
+          { src: artwork, sizes: '128x128', type: 'image/png' },
+          { src: artwork, sizes: '192x192', type: 'image/png' },
+          { src: artwork, sizes: '256x256', type: 'image/png' },
+          { src: artwork, sizes: '384x384', type: 'image/png' },
+          { src: artwork, sizes: '512x512', type: 'image/png' },
+        ],
+      });
+      console.log('[MediaSession] Scripture metadata updated:', currentTrack.title);
+    } catch (err) {
+      console.warn('[MediaSession] Error setting metadata:', err);
+    }
+  }, [currentTrack]);
+
+  // Update Media Session playback state for scripture only
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') return;
+
+    try {
+      navigator.mediaSession.playbackState = isPlaying ? 'playing' : 'paused';
+    } catch (err) {
+      // Ignore
+    }
+  }, [isPlaying, currentTrack]);
+
+  // Update Media Session position state for scripture only
+  useEffect(() => {
+    if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') return;
+    if (!duration || duration <= 0) return;
+
+    try {
+      navigator.mediaSession.setPositionState({
+        duration: duration,
+        playbackRate: 1,
+        position: Math.min(currentTime, duration),
+      });
+    } catch (err) {
+      // Ignore position state errors
+    }
+  }, [currentTime, duration, currentTrack]);
 
   return (
     <GlobalAudioContext.Provider
