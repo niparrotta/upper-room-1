@@ -332,6 +332,19 @@ export async function registerRoutes(
           }
         }
       }
+      
+      // Delete user's personalized meditation audio files so new voice can regenerate them
+      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
+      if (fs.existsSync(userAudioDir)) {
+        const audioFiles = fs.readdirSync(userAudioDir);
+        audioFiles.forEach(file => {
+          if (file.endsWith('.mp3')) {
+            fs.unlinkSync(path.join(userAudioDir, file));
+            console.log(`[Admin] Deleted meditation audio: ${file}`);
+          }
+        });
+        console.log(`[Admin] Cleared ${audioFiles.length} personalized meditation files for user ${userId}`);
+      }
 
       // Delete the voice profile from database (also resets attempts since profile is deleted)
       await storage.deleteVoiceProfile(userId);
@@ -500,6 +513,19 @@ export async function registerRoutes(
             fs.unlinkSync(path.join(uploadDir, file));
           }
         });
+      }
+      
+      // Delete user's personalized meditation audio files so new voice can regenerate them
+      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
+      if (fs.existsSync(userAudioDir)) {
+        const audioFiles = fs.readdirSync(userAudioDir);
+        audioFiles.forEach(file => {
+          if (file.endsWith('.mp3')) {
+            fs.unlinkSync(path.join(userAudioDir, file));
+            console.log(`[VoiceProfile] Deleted meditation audio: ${file}`);
+          }
+        });
+        console.log(`[VoiceProfile] Cleared ${audioFiles.length} personalized meditation files for user ${userId}`);
       }
       
       // Get profile to delete from ElevenLabs if needed
