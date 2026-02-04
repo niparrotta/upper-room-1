@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Play, Pause, SkipBack, SkipForward, 
   RotateCw, Square, Info, ChevronUp, ChevronDown,
-  Mic, Volume2, Upload, Download, Sparkles
+  Mic, Volume2, Upload, Download, Sparkles, Loader2
 } from 'lucide-react';
 import { Link } from 'wouter';
 import { MEDITATIONS, getMeditationScript, type MeditationItem } from '@/lib/meditationData';
@@ -41,6 +41,7 @@ interface AuthUser {
 export default function MeditationHub() {
   const { t } = useTranslation();
   const [scriptExpanded, setScriptExpanded] = useState(false);
+  const [isDownloading, setIsDownloading] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const { data: settings } = useQuery<UserSettings>({
@@ -109,14 +110,29 @@ export default function MeditationHub() {
   const showVoiceUploadPrompt = user && voiceStatus && !voiceStatus.hasVoice;
   const showGenerateVoicePrompt = user && voiceStatus && voiceStatus.hasVoice && voiceStatus.generatedCount === 0;
 
-  // Get the audio URL for a specific meditation (for download)
-  const getMeditationAudioUrl = (meditationId: number): string => {
-    // Check if personalized audio is available for this meditation
-    if (personalizedAudio?.enabled && personalizedAudio.availableMeditationIds.includes(meditationId)) {
-      return `/audio/user-meditations/${personalizedAudio.userId}/${meditationId}_${language}.mp3`;
+  // Handle download of the full meditation loop
+  const handleDownloadFullLoop = async () => {
+    setIsDownloading(true);
+    try {
+      const response = await fetch(`/api/download-full-loop?lang=${language}&gender=${gender}`);
+      if (!response.ok) {
+        const error = await response.json().catch(() => ({ message: 'Download failed' }));
+        throw new Error(error.message || 'Download failed');
+      }
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `meditation_loop_${language}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+    } finally {
+      setIsDownloading(false);
     }
-    // Default audio
-    return `/audio/meditations/${meditationId}_${language}_${gender}.mp3`;
   };
 
   return (
@@ -188,6 +204,23 @@ export default function MeditationHub() {
             </Button>
           </Link>
         )}
+
+        <Button
+          onClick={handleDownloadFullLoop}
+          disabled={isDownloading}
+          variant="outline"
+          className="gap-2"
+          data-testid="button-download-full-loop"
+        >
+          {isDownloading ? (
+            <Loader2 className="w-4 h-4 animate-spin" />
+          ) : (
+            <Download className="w-4 h-4" />
+          )}
+          {isDownloading 
+            ? t('meditation.downloading', 'Preparing...') 
+            : t('meditation.downloadFullLoop', 'Download Full Loop')}
+        </Button>
       </div>
 
       {player.currentMeditation && (
@@ -296,8 +329,6 @@ export default function MeditationHub() {
             onPlay={() => player.play(meditation.id)}
             getCategoryColor={getCategoryColor}
             getCategoryLabel={getCategoryLabel}
-            language={language}
-            audioUrl={getMeditationAudioUrl(meditation.id)}
           />
         ))}
       </div>
@@ -312,8 +343,6 @@ interface MeditationCardProps {
   onPlay: () => void;
   getCategoryColor: (category: string) => string;
   getCategoryLabel: (category: string) => string;
-  language: 'en' | 'es' | 'it';
-  audioUrl: string;
 }
 
 function MeditationCard({ 
@@ -322,32 +351,12 @@ function MeditationCard({
   isPlaying, 
   onPlay, 
   getCategoryColor,
-  getCategoryLabel,
-  language,
-  audioUrl
+  getCategoryLabel
 }: MeditationCardProps) {
   const { t } = useTranslation();
 
   const translatedTitle = t(`meditation.meditation${meditation.id}Title`, meditation.title);
   const translatedDesc = t(`meditation.meditation${meditation.id}Desc`, meditation.description);
-
-  const handleDownload = async () => {
-    try {
-      const response = await fetch(audioUrl);
-      if (!response.ok) throw new Error('Download failed');
-      const blob = await response.blob();
-      const url = window.URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `meditation_${meditation.id}_${language}.mp3`;
-      document.body.appendChild(a);
-      a.click();
-      window.URL.revokeObjectURL(url);
-      document.body.removeChild(a);
-    } catch (error) {
-      console.error('Download failed:', error);
-    }
-  };
 
   return (
     <Card 
@@ -369,30 +378,18 @@ function MeditationCard({
             </p>
           </div>
           
-          <div className="flex items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon"
-              onClick={handleDownload}
-              title={t('meditation.download', 'Download')}
-              data-testid={`button-download-meditation-${meditation.id}`}
-            >
-              <Download className="w-4 h-4" />
-            </Button>
-            
-            <Button
-              variant={isActive ? "default" : "outline"}
-              size="icon"
-              onClick={onPlay}
-              data-testid={`button-play-meditation-${meditation.id}`}
-            >
-              {isPlaying ? (
-                <Volume2 className="w-4 h-4 animate-pulse" />
-              ) : (
-                <Play className="w-4 h-4 ml-0.5" />
-              )}
-            </Button>
-          </div>
+          <Button
+            variant={isActive ? "default" : "outline"}
+            size="icon"
+            onClick={onPlay}
+            data-testid={`button-play-meditation-${meditation.id}`}
+          >
+            {isPlaying ? (
+              <Volume2 className="w-4 h-4 animate-pulse" />
+            ) : (
+              <Play className="w-4 h-4 ml-0.5" />
+            )}
+          </Button>
         </div>
       </CardContent>
     </Card>

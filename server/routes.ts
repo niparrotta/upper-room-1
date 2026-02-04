@@ -577,7 +577,7 @@ export async function registerRoutes(
             const filePath = path.join(userAudioDir, filename);
 
             console.log(`[PersonalizedAudio] Generating ${filename} for user ${userId}...`);
-            const result = await elevenlabs.textToSpeech(script, voiceProfile.elevenLabsVoiceId);
+            const result = await elevenlabs.textToSpeech(script, voiceProfile.elevenLabsVoiceId!);
             fs.writeFileSync(filePath, result.audioBuffer);
             generated++;
             console.log(`[PersonalizedAudio] Generated ${filename} (${generated}/${scriptsToGenerate.length})`);
@@ -625,6 +625,117 @@ export async function registerRoutes(
     } catch (err) {
       console.error('Error checking voice meditation status:', err);
       res.status(500).json({ message: "Failed to check status" });
+    }
+  });
+
+  // Download full meditation loop (all 14 meditations, each repeated 3 times) 
+  app.get('/api/download-full-loop', async (req, res) => {
+    const { lang, gender } = req.query;
+    const language = (lang as string) || 'en';
+    const voiceGender = (gender as string) || 'male';
+    
+    // Validate parameters
+    if (!['en', 'es', 'it'].includes(language)) {
+      return res.status(400).json({ message: "Invalid language" });
+    }
+    if (!['male', 'female'].includes(voiceGender)) {
+      return res.status(400).json({ message: "Invalid gender" });
+    }
+
+    // Check if user has personalized audio
+    let usePersonalized = false;
+    let userId: string | undefined;
+    
+    if (req.isAuthenticated()) {
+      const user = req.user as any;
+      userId = user.claims.sub as string;
+      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId as string);
+      
+      if (fs.existsSync(userAudioDir)) {
+        const files = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3') && f.includes(`_${language}.mp3`));
+        usePersonalized = files.length >= 14;
+      }
+    }
+
+    try {
+      const { exec } = require('child_process');
+      const { promisify } = require('util');
+      const execAsync = promisify(exec);
+      
+      // Create temp directory for this request
+      const tempDir = path.join(process.cwd(), 'temp', `loop-${Date.now()}`);
+      if (!fs.existsSync(tempDir)) {
+        fs.mkdirSync(tempDir, { recursive: true });
+      }
+
+      // Build file list: each meditation repeated 3 times, all 14 in order
+      const fileListPath = path.join(tempDir, 'filelist.txt');
+      let fileListContent = '';
+
+      for (let meditationId = 1; meditationId <= 14; meditationId++) {
+        let audioPath: string;
+        
+        if (usePersonalized && userId) {
+          audioPath = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId, `${meditationId}_${language}.mp3`);
+        } else {
+          audioPath = path.join(process.cwd(), 'public', 'audio', 'meditations', `${meditationId}_${language}_${voiceGender}.mp3`);
+        }
+
+        // Check if file exists
+        if (!fs.existsSync(audioPath)) {
+          console.error(`[FullLoop] Missing audio file: ${audioPath}`);
+          // Clean up temp dir
+          fs.rmSync(tempDir, { recursive: true, force: true });
+          return res.status(404).json({ message: `Meditation ${meditationId} audio not found` });
+        }
+
+        // Add file 3 times for the 3x repeat
+        for (let repeat = 0; repeat < 3; repeat++) {
+          fileListContent += `file '${audioPath}'\n`;
+        }
+      }
+
+      fs.writeFileSync(fileListPath, fileListContent);
+
+      // Output file
+      const outputPath = path.join(tempDir, `full_meditation_loop_${language}.mp3`);
+
+      // Use FFmpeg to concatenate all files
+      const ffmpegCmd = `ffmpeg -f concat -safe 0 -i "${fileListPath}" -c copy "${outputPath}" -y`;
+      
+      console.log('[FullLoop] Starting FFmpeg concatenation...');
+      await execAsync(ffmpegCmd, { timeout: 300000 }); // 5 minute timeout
+
+      // Check output exists
+      if (!fs.existsSync(outputPath)) {
+        fs.rmSync(tempDir, { recursive: true, force: true });
+        return res.status(500).json({ message: "Failed to create loop file" });
+      }
+
+      // Stream the file to the user
+      const stat = fs.statSync(outputPath);
+      res.setHeader('Content-Type', 'audio/mpeg');
+      res.setHeader('Content-Length', stat.size);
+      res.setHeader('Content-Disposition', `attachment; filename="meditation_loop_${language}.mp3"`);
+
+      const readStream = fs.createReadStream(outputPath);
+      readStream.pipe(res);
+
+      // Clean up temp files after sending
+      readStream.on('end', () => {
+        setTimeout(() => {
+          fs.rmSync(tempDir, { recursive: true, force: true });
+        }, 1000);
+      });
+
+      readStream.on('error', (err: Error) => {
+        console.error('[FullLoop] Stream error:', err);
+        fs.rmSync(tempDir, { recursive: true, force: true });
+      });
+
+    } catch (err: any) {
+      console.error('[FullLoop] Error creating loop:', err);
+      res.status(500).json({ message: "Failed to create meditation loop" });
     }
   });
 
