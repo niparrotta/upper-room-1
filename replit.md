@@ -56,8 +56,15 @@ Preferred communication style: Simple, everyday language.
 - **OpenAI API**: Used via Replit AI Integrations for text generation (meditations), image generation, and speech-to-text/text-to-speech (voice features).
 - **ElevenLabs API**: For user voice cloning functionality.
 
-### Database
+### Storage
 - **PostgreSQL**: Primary database for all application data.
+- **Replit Object Storage**: Persistent cloud storage for user-generated meditation audio files. Files stored at `user-meditations/{userId}/` path pattern. Survives deployments unlike local filesystem storage.
+
+### Personalized Meditation Generation
+- Uses SSE (Server-Sent Events) at `/api/generate-my-voice-meditations-stream` for real-time progress feedback
+- Audio files uploaded to Object Storage after ElevenLabs generates them
+- Served via `/api/user-meditation-audio/:meditationId` endpoint
+- Status checked via `/api/my-voice-meditation-status` endpoint
 
 ### Authentication
 - **Replit Auth**: OpenID Connect provider for user authentication.
