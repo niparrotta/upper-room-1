@@ -6,8 +6,9 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Play, Pause, SkipBack, SkipForward, 
   RotateCw, Square, Info, ChevronUp, ChevronDown,
-  Mic, Volume2
+  Mic, Volume2, Upload
 } from 'lucide-react';
+import { Link } from 'wouter';
 import { MEDITATIONS, getMeditationScript, type MeditationItem } from '@/lib/meditationData';
 import { useMeditationPlayer, type PersonalizedAudioConfig } from '@/hooks/use-meditation-player';
 import { useQuery } from '@tanstack/react-query';
@@ -105,11 +106,13 @@ export default function MeditationHub() {
     }
   };
 
+  const showVoiceUploadPrompt = user && voiceStatus && !voiceStatus.hasVoice;
+
   return (
     <div className="space-y-6 pb-32">
       <audio ref={audioRef} className="hidden" />
       
-      <div className="flex items-center justify-between">
+      <div className="flex items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-display font-bold text-primary">
             {t('meditation.title', 'Meditations')}
@@ -156,6 +159,15 @@ export default function MeditationHub() {
             ? t('meditation.stopLoop', 'Stop Loop') 
             : t('meditation.loopAll', 'Loop All')}
         </Button>
+        
+        {showVoiceUploadPrompt && (
+          <Link href="/settings">
+            <Button variant="outline" className="gap-2" data-testid="button-upload-voice">
+              <Upload className="w-4 h-4" />
+              {t('meditation.uploadVoice', 'Upload Your Voice')}
+            </Button>
+          </Link>
+        )}
       </div>
 
       {player.currentMeditation && (

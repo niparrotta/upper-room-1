@@ -12,7 +12,7 @@ import { Redirect } from "wouter";
 import { 
   Users, Loader2, 
   Trash2, Mail, Phone, Shield, ShieldCheck,
-  ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle
+  ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle, MessageSquare
 } from "lucide-react";
 import { useRef } from "react";
 import { Button } from "@/components/ui/button";

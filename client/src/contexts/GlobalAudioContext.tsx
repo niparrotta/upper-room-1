@@ -22,6 +22,7 @@ interface GlobalAudioContextType {
   resume: () => void;
   stop: () => void;
   seek: (time: number) => void;
+  seekRelative: (seconds: number) => void;
   clearEnded: () => void;
 }
 
@@ -211,6 +212,19 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     }
   }, []);
 
+  const seekRelative = useCallback((seconds: number) => {
+    if (audioRef.current) {
+      const currentDuration = audioRef.current.duration;
+      const newTime = audioRef.current.currentTime + seconds;
+      // Only clamp if duration is known (not NaN and > 0)
+      const clampedTime = currentDuration && !isNaN(currentDuration) && currentDuration > 0
+        ? Math.max(0, Math.min(currentDuration, newTime))
+        : Math.max(0, newTime);
+      audioRef.current.currentTime = clampedTime;
+      setCurrentTime(clampedTime);
+    }
+  }, []);
+
   const clearEnded = useCallback(() => {
     setHasEnded(false);
   }, []);
@@ -230,6 +244,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         resume,
         stop,
         seek,
+        seekRelative,
         clearEnded,
       }}
     >

@@ -128,13 +128,13 @@ export function useMeditationPlayer(
 
       const nextPosition = prev.playlistPosition + 1;
       
+      // Loop back to beginning when reaching the end - infinite loop
       if (nextPosition >= MEDITATIONS.length) {
+        const firstMeditation = MEDITATIONS[0];
         return {
           ...prev,
-          isPlaying: false,
-          currentMeditationId: null,
+          currentMeditationId: firstMeditation.id,
           currentRepeat: 1,
-          loopModeEnabled: false,
           playlistPosition: 0,
         };
       }

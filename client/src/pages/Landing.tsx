@@ -1,8 +1,11 @@
 import { BookOpen, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "react-i18next";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
 export default function Landing() {
+  const { t } = useTranslation();
+  
   return (
     <div className="min-h-screen starry-bg text-foreground font-sans flex flex-col">
       {/* Hero Section */}
@@ -19,29 +22,29 @@ export default function Landing() {
           </div>
           
           <h1 className="text-4xl md:text-5xl lg:text-6xl font-display font-bold text-foreground mb-4 animate-fade-in-up" style={{ animationDelay: '0.1s' }}>
-            The Upper Room
+            {t('landing.appName', 'The Upper Room')}
           </h1>
 
           <p className="text-lg text-primary font-medium mb-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-            Jack of All, Master of One
+            {t('landing.appMotto', 'Jack of All, Master of One')}
           </p>
           
           <p className="text-muted-foreground max-w-md mx-auto mb-12 leading-relaxed font-serif animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-            Discovering the Word of God in the 21st century
+            {t('landing.appTagline', 'Discovering the Word of God in the 21st century')}
           </p>
           
           {/* Two Main Options */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
             <a href="/api/login" data-testid="button-daily-scripture">
-              <Button size="lg" className="bg-primary text-lg h-14 px-8 rounded-xl hover:scale-105 transition-transform glow-gold text-primary-foreground font-semibold w-64 gap-3">
+              <Button size="lg" className="glow-gold font-semibold w-64 gap-3">
                 <BookOpen className="w-5 h-5" />
-                Daily Scripture
+                {t('landing.dailyScripture', 'Daily Scripture')}
               </Button>
             </a>
             <a href="/api/login" data-testid="button-meditations">
-              <Button size="lg" variant="outline" className="text-lg h-14 px-8 rounded-xl hover:scale-105 transition-transform border-primary/40 text-primary hover:bg-primary/10 font-semibold w-64 gap-3">
+              <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
                 <Sparkles className="w-5 h-5" />
-                Meditations
+                {t('landing.meditations', 'Meditations')}
               </Button>
             </a>
           </div>
@@ -53,7 +56,7 @@ export default function Landing() {
 
       {/* Footer */}
       <footer className="py-6 text-center border-t border-border/20">
-        <p className="text-sm text-muted-foreground">The Upper Room</p>
+        <p className="text-sm text-muted-foreground">{t('landing.appName', 'The Upper Room')}</p>
       </footer>
     </div>
   );

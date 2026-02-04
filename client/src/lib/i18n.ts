@@ -299,6 +299,13 @@ const resources = {
         appTagline: "Bringing the Word of God to the 21st Century",
         appMotto: "Jack of All Master of One"
       },
+      landing: {
+        appName: "The Upper Room",
+        appMotto: "Jack of All, Master of One",
+        appTagline: "Discovering the Word of God in the 21st century",
+        dailyScripture: "Daily Scripture",
+        meditations: "Meditations"
+      },
       meditation: {
         title: "Meditations",
         subtitle: "Renew your mind through guided meditation",
@@ -343,7 +350,8 @@ const resources = {
         meditation13Title: "Love Is of God",
         meditation13Desc: "Living in love because love is from God",
         meditation14Title: "I Have the Fruit of the Spirit",
-        meditation14Desc: "Bearing spiritual fruit from within"
+        meditation14Desc: "Bearing spiritual fruit from within",
+        uploadVoice: "Upload Your Voice"
       },
       bibleBooks: {
         oldTestament: "Old Testament",
@@ -713,6 +721,13 @@ const resources = {
         appTagline: "Llevando la Palabra de Dios al Siglo 21",
         appMotto: "Jack of All Master of One"
       },
+      landing: {
+        appName: "The Upper Room",
+        appMotto: "Jack of All, Master of One",
+        appTagline: "Descubriendo la Palabra de Dios en el siglo 21",
+        dailyScripture: "Escritura Diaria",
+        meditations: "Meditaciones"
+      },
       meditation: {
         title: "Meditaciones",
         subtitle: "Renueva tu mente a través de la meditación guiada",
@@ -757,7 +772,8 @@ const resources = {
         meditation13Title: "El Amor Es de Dios",
         meditation13Desc: "Viviendo en amor porque el amor es de Dios",
         meditation14Title: "Tengo el Fruto del Espíritu",
-        meditation14Desc: "Dando fruto espiritual desde adentro"
+        meditation14Desc: "Dando fruto espiritual desde adentro",
+        uploadVoice: "Sube Tu Voz"
       },
       bibleBooks: {
         oldTestament: "Antiguo Testamento",
@@ -1127,6 +1143,13 @@ const resources = {
         appTagline: "Portando la Parola di Dio nel 21° Secolo",
         appMotto: "Jack of All Master of One"
       },
+      landing: {
+        appName: "The Upper Room",
+        appMotto: "Jack of All, Master of One",
+        appTagline: "Scoprendo la Parola di Dio nel 21° secolo",
+        dailyScripture: "Scrittura Quotidiana",
+        meditations: "Meditazioni"
+      },
       meditation: {
         title: "Meditazioni",
         subtitle: "Rinnova la tua mente attraverso la meditazione guidata",
@@ -1171,7 +1194,8 @@ const resources = {
         meditation13Title: "L'Amore È di Dio",
         meditation13Desc: "Vivere nell'amore perché l'amore viene da Dio",
         meditation14Title: "Ho il Frutto dello Spirito",
-        meditation14Desc: "Portare frutto spirituale dall'interno"
+        meditation14Desc: "Portare frutto spirituale dall'interno",
+        uploadVoice: "Carica la Tua Voce"
       },
       bibleBooks: {
         oldTestament: "Antico Testamento",
