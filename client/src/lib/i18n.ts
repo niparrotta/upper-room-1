@@ -345,6 +345,9 @@ const resources = {
         subtitle: "Renew your mind through guided meditation",
         loopAll: "Loop All",
         stopLoop: "Stop Loop",
+        download: "Download",
+        generateYourVoice: "Generate Your Voice",
+        uploadVoice: "Upload Your Voice",
         nowPlaying: "Now Playing",
         repeat: "Repeat",
         inPlaylist: "in playlist",
@@ -384,8 +387,7 @@ const resources = {
         meditation13Title: "Love Is of God",
         meditation13Desc: "Living in love because love is from God",
         meditation14Title: "I Have the Fruit of the Spirit",
-        meditation14Desc: "Bearing spiritual fruit from within",
-        uploadVoice: "Upload Your Voice"
+        meditation14Desc: "Bearing spiritual fruit from within"
       },
       bibleBooks: {
         oldTestament: "Old Testament",
@@ -801,6 +803,9 @@ const resources = {
         subtitle: "Renueva tu mente a través de la meditación guiada",
         loopAll: "Repetir Todo",
         stopLoop: "Detener Repetición",
+        download: "Descargar",
+        generateYourVoice: "Generar Tu Voz",
+        uploadVoice: "Subir Tu Voz",
         nowPlaying: "Reproduciendo",
         repeat: "Repetición",
         inPlaylist: "en lista",
@@ -840,8 +845,7 @@ const resources = {
         meditation13Title: "El Amor Es de Dios",
         meditation13Desc: "Viviendo en amor porque el amor es de Dios",
         meditation14Title: "Tengo el Fruto del Espíritu",
-        meditation14Desc: "Dando fruto espiritual desde adentro",
-        uploadVoice: "Sube Tu Voz"
+        meditation14Desc: "Dando fruto espiritual desde adentro"
       },
       bibleBooks: {
         oldTestament: "Antiguo Testamento",
@@ -1257,6 +1261,9 @@ const resources = {
         subtitle: "Rinnova la tua mente attraverso la meditazione guidata",
         loopAll: "Ripeti Tutto",
         stopLoop: "Ferma Ripetizione",
+        download: "Scarica",
+        generateYourVoice: "Genera la Tua Voce",
+        uploadVoice: "Carica la Tua Voce",
         nowPlaying: "In Riproduzione",
         repeat: "Ripetizione",
         inPlaylist: "nella playlist",
@@ -1296,8 +1303,7 @@ const resources = {
         meditation13Title: "L'Amore È di Dio",
         meditation13Desc: "Vivere nell'amore perché l'amore viene da Dio",
         meditation14Title: "Ho il Frutto dello Spirito",
-        meditation14Desc: "Portare frutto spirituale dall'interno",
-        uploadVoice: "Carica la Tua Voce"
+        meditation14Desc: "Portare frutto spirituale dall'interno"
       },
       bibleBooks: {
         oldTestament: "Antico Testamento",

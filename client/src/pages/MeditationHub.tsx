@@ -6,7 +6,7 @@ import { Badge } from '@/components/ui/badge';
 import { 
   Play, Pause, SkipBack, SkipForward, 
   RotateCw, Square, Info, ChevronUp, ChevronDown,
-  Mic, Volume2, Upload
+  Mic, Volume2, Upload, Download, Sparkles
 } from 'lucide-react';
 import { Link } from 'wouter';
 import { MEDITATIONS, getMeditationScript, type MeditationItem } from '@/lib/meditationData';
@@ -107,6 +107,17 @@ export default function MeditationHub() {
   };
 
   const showVoiceUploadPrompt = user && voiceStatus && !voiceStatus.hasVoice;
+  const showGenerateVoicePrompt = user && voiceStatus && voiceStatus.hasVoice && voiceStatus.generatedCount === 0;
+
+  // Get the audio URL for a specific meditation (for download)
+  const getMeditationAudioUrl = (meditationId: number): string => {
+    // Check if personalized audio is available for this meditation
+    if (personalizedAudio?.enabled && personalizedAudio.availableMeditationIds.includes(meditationId)) {
+      return `/audio/user-meditations/${personalizedAudio.userId}/${meditationId}_${language}.mp3`;
+    }
+    // Default audio
+    return `/audio/meditations/${meditationId}_${language}_${gender}.mp3`;
+  };
 
   return (
     <div className="space-y-6 pb-32">
@@ -165,6 +176,15 @@ export default function MeditationHub() {
             <Button variant="outline" className="gap-2" data-testid="button-upload-voice">
               <Upload className="w-4 h-4" />
               {t('meditation.uploadVoice', 'Upload Your Voice')}
+            </Button>
+          </Link>
+        )}
+        
+        {showGenerateVoicePrompt && (
+          <Link href="/settings">
+            <Button variant="default" className="gap-2" data-testid="button-generate-voice">
+              <Sparkles className="w-4 h-4" />
+              {t('meditation.generateYourVoice', 'Generate Your Voice')}
             </Button>
           </Link>
         )}
@@ -277,6 +297,7 @@ export default function MeditationHub() {
             getCategoryColor={getCategoryColor}
             getCategoryLabel={getCategoryLabel}
             language={language}
+            audioUrl={getMeditationAudioUrl(meditation.id)}
           />
         ))}
       </div>
@@ -292,6 +313,7 @@ interface MeditationCardProps {
   getCategoryColor: (category: string) => string;
   getCategoryLabel: (category: string) => string;
   language: 'en' | 'es' | 'it';
+  audioUrl: string;
 }
 
 function MeditationCard({ 
@@ -301,12 +323,31 @@ function MeditationCard({
   onPlay, 
   getCategoryColor,
   getCategoryLabel,
-  language 
+  language,
+  audioUrl
 }: MeditationCardProps) {
   const { t } = useTranslation();
 
   const translatedTitle = t(`meditation.meditation${meditation.id}Title`, meditation.title);
   const translatedDesc = t(`meditation.meditation${meditation.id}Desc`, meditation.description);
+
+  const handleDownload = async () => {
+    try {
+      const response = await fetch(audioUrl);
+      if (!response.ok) throw new Error('Download failed');
+      const blob = await response.blob();
+      const url = window.URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `meditation_${meditation.id}_${language}.mp3`;
+      document.body.appendChild(a);
+      a.click();
+      window.URL.revokeObjectURL(url);
+      document.body.removeChild(a);
+    } catch (error) {
+      console.error('Download failed:', error);
+    }
+  };
 
   return (
     <Card 
@@ -328,18 +369,30 @@ function MeditationCard({
             </p>
           </div>
           
-          <Button
-            variant={isActive ? "default" : "outline"}
-            size="icon"
-            onClick={onPlay}
-            data-testid={`button-play-meditation-${meditation.id}`}
-          >
-            {isPlaying ? (
-              <Volume2 className="w-4 h-4 animate-pulse" />
-            ) : (
-              <Play className="w-4 h-4 ml-0.5" />
-            )}
-          </Button>
+          <div className="flex items-center gap-1">
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={handleDownload}
+              title={t('meditation.download', 'Download')}
+              data-testid={`button-download-meditation-${meditation.id}`}
+            >
+              <Download className="w-4 h-4" />
+            </Button>
+            
+            <Button
+              variant={isActive ? "default" : "outline"}
+              size="icon"
+              onClick={onPlay}
+              data-testid={`button-play-meditation-${meditation.id}`}
+            >
+              {isPlaying ? (
+                <Volume2 className="w-4 h-4 animate-pulse" />
+              ) : (
+                <Play className="w-4 h-4 ml-0.5" />
+              )}
+            </Button>
+          </div>
         </div>
       </CardContent>
     </Card>
