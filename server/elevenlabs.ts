@@ -1,11 +1,15 @@
 import fs from 'fs';
 import path from 'path';
 
-const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io/v1';
 
+// Get API key fresh each time to pick up secret updates
+function getApiKey(): string | undefined {
+  return process.env.ELEVENLABS_API_KEY;
+}
+
 // Log API key status on module load
-const keyPrefix = ELEVENLABS_API_KEY ? ELEVENLABS_API_KEY.substring(0, 12) + '...' : 'NOT SET';
+const keyPrefix = getApiKey() ? getApiKey()!.substring(0, 12) + '...' : 'NOT SET';
 console.log('[ElevenLabs] Module loaded with API key prefix:', keyPrefix);
 
 export interface VoiceCloneResult {
@@ -23,11 +27,13 @@ export async function cloneVoice(
   audioFilePath: string,
   description?: string
 ): Promise<VoiceCloneResult> {
-  if (!ELEVENLABS_API_KEY) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     throw new Error('ELEVENLABS_API_KEY is not configured');
   }
 
   console.log('[ElevenLabs] Attempting to clone voice:', name, 'from file:', audioFilePath);
+  console.log('[ElevenLabs] Using API key prefix:', apiKey.substring(0, 12) + '...');
   
   // Read the file as a buffer and use native FormData (works with Node.js fetch)
   const fileBuffer = fs.readFileSync(audioFilePath);
@@ -59,7 +65,7 @@ export async function cloneVoice(
   const response = await fetch(`${ELEVENLABS_BASE_URL}/voices/add`, {
     method: 'POST',
     headers: {
-      'xi-api-key': ELEVENLABS_API_KEY,
+      'xi-api-key': apiKey,
     },
     body: formData,
   });
@@ -84,14 +90,15 @@ export async function textToSpeech(
   voiceId: string,
   modelId: string = 'eleven_multilingual_v2'
 ): Promise<TextToSpeechResult> {
-  if (!ELEVENLABS_API_KEY) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     throw new Error('ELEVENLABS_API_KEY is not configured');
   }
 
   const response = await fetch(`${ELEVENLABS_BASE_URL}/text-to-speech/${voiceId}`, {
     method: 'POST',
     headers: {
-      'xi-api-key': ELEVENLABS_API_KEY,
+      'xi-api-key': apiKey,
       'Content-Type': 'application/json',
     },
     body: JSON.stringify({
@@ -116,13 +123,14 @@ export async function textToSpeech(
 }
 
 export async function getDefaultVoices(): Promise<Array<{ voice_id: string; name: string }>> {
-  if (!ELEVENLABS_API_KEY) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     throw new Error('ELEVENLABS_API_KEY is not configured');
   }
 
   const response = await fetch(`${ELEVENLABS_BASE_URL}/voices`, {
     headers: {
-      'xi-api-key': ELEVENLABS_API_KEY,
+      'xi-api-key': apiKey,
     },
   });
 
@@ -136,14 +144,15 @@ export async function getDefaultVoices(): Promise<Array<{ voice_id: string; name
 }
 
 export async function deleteVoice(voiceId: string): Promise<boolean> {
-  if (!ELEVENLABS_API_KEY) {
+  const apiKey = getApiKey();
+  if (!apiKey) {
     throw new Error('ELEVENLABS_API_KEY is not configured');
   }
 
   const response = await fetch(`${ELEVENLABS_BASE_URL}/voices/${voiceId}`, {
     method: 'DELETE',
     headers: {
-      'xi-api-key': ELEVENLABS_API_KEY,
+      'xi-api-key': apiKey,
     },
   });
 
@@ -151,5 +160,5 @@ export async function deleteVoice(voiceId: string): Promise<boolean> {
 }
 
 export function isConfigured(): boolean {
-  return !!ELEVENLABS_API_KEY;
+  return !!getApiKey();
 }
