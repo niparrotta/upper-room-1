@@ -74,6 +74,7 @@ export default function Settings() {
   const [mediaRecorder, setMediaRecorder] = useState<MediaRecorder | null>(null);
   const [canRecord, setCanRecord] = useState(false);
   const [supportedMimeType, setSupportedMimeType] = useState<string>('audio/webm');
+  const [recordingTime, setRecordingTime] = useState(0);
   
   const { data: voiceProfile, isLoading: voiceLoading } = useVoiceProfile();
 
@@ -136,6 +137,28 @@ export default function Settings() {
   }, []);
   const uploadVoice = useUploadVoiceSample();
   const deleteVoice = useDeleteVoiceProfile();
+
+  // Timer effect for recording
+  useEffect(() => {
+    let interval: NodeJS.Timeout | null = null;
+    if (isRecording) {
+      interval = setInterval(() => {
+        setRecordingTime(prev => prev + 1);
+      }, 1000);
+    } else {
+      setRecordingTime(0);
+    }
+    return () => {
+      if (interval) clearInterval(interval);
+    };
+  }, [isRecording]);
+
+  // Format seconds to mm:ss
+  const formatTime = (seconds: number) => {
+    const mins = Math.floor(seconds / 60);
+    const secs = seconds % 60;
+    return `${mins}:${secs.toString().padStart(2, '0')}`;
+  };
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -559,7 +582,39 @@ export default function Settings() {
               </AlertDialog>
             </div>
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-4">
+              {/* How Voice Cloning Works - Step by step */}
+              <div className="p-3 bg-primary/5 rounded-lg border border-primary/20 space-y-2">
+                <p className="text-sm font-medium text-primary">
+                  {t('settings.howItWorks', 'How Voice Cloning Works')}
+                </p>
+                <ol className="text-xs text-muted-foreground space-y-1.5 list-decimal list-inside">
+                  <li>{t('settings.step1', 'Record or upload 30+ seconds of your voice speaking clearly')}</li>
+                  <li>{t('settings.step2', 'Our AI creates a unique voice model from your sample')}</li>
+                  <li>{t('settings.step3', 'All 14 meditations are generated with your personalized voice')}</li>
+                </ol>
+                <p className="text-xs text-primary/70 mt-2">
+                  {t('settings.voiceAttempts', 'You have 2 free attempts to create your voice profile.')}
+                </p>
+              </div>
+
+              {/* Recording Timer Display */}
+              {isRecording && (
+                <div className="flex items-center justify-center p-4 bg-destructive/10 rounded-lg border border-destructive/30">
+                  <div className="flex items-center gap-3">
+                    <div className="w-3 h-3 bg-destructive rounded-full animate-pulse" />
+                    <span className="text-2xl font-mono font-bold text-destructive">
+                      {formatTime(recordingTime)}
+                    </span>
+                  </div>
+                  <span className="ml-4 text-sm text-muted-foreground">
+                    {recordingTime < 30 
+                      ? t('settings.keepRecording', 'Keep going! Need 30+ seconds')
+                      : t('settings.goodRecording', 'Great! You can stop now')}
+                  </span>
+                </div>
+              )}
+
               <div className="flex gap-2">
                 <Button
                   variant="outline"
@@ -587,7 +642,7 @@ export default function Settings() {
                     {isRecording ? (
                       <>
                         <X className="w-4 h-4 mr-2" />
-                        {t('settings.stopRecording', 'Stop')}
+                        {t('settings.stopRecording', 'Stop')} ({formatTime(recordingTime)})
                       </>
                     ) : (
                       <>
@@ -608,7 +663,7 @@ export default function Settings() {
               />
               
               <p className="text-xs text-muted-foreground">
-                {t('settings.voiceHint', 'Record 30+ seconds of speaking clearly for best results. You have 2 attempts to create your voice.')}
+                {t('settings.voiceTip', 'Tip: Read a paragraph naturally, speak clearly, and minimize background noise.')}
               </p>
             </div>
           )}
