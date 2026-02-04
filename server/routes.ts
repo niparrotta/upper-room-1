@@ -499,6 +499,36 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Debug endpoint to check ElevenLabs API status
+  app.get('/api/elevenlabs-status', async (req, res) => {
+    try {
+      const apiKey = process.env.ELEVENLABS_API_KEY;
+      if (!apiKey) {
+        return res.json({ configured: false, error: 'No API key found' });
+      }
+      
+      const response = await fetch('https://api.elevenlabs.io/v1/user', {
+        headers: { 'xi-api-key': apiKey }
+      });
+      
+      if (!response.ok) {
+        return res.json({ configured: true, valid: false, error: `API returned ${response.status}` });
+      }
+      
+      const data = await response.json() as any;
+      res.json({
+        configured: true,
+        valid: true,
+        tier: data.subscription?.tier,
+        characterCount: data.subscription?.character_count,
+        characterLimit: data.subscription?.character_limit,
+        keyPrefix: apiKey.substring(0, 10) + '...'
+      });
+    } catch (err: any) {
+      res.json({ configured: true, valid: false, error: err.message });
+    }
+  });
+
   // Voice Profile Routes
   app.get('/api/voice-profile', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
