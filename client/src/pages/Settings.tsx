@@ -94,21 +94,31 @@ export default function Settings() {
 
   const generateVoiceMeditations = useMutation({
     mutationFn: async () => {
+      console.log('[GenerateMeditations] Starting generation request...');
       const response = await apiRequest('POST', '/api/generate-my-voice-meditations');
-      return response.json();
+      const data = await response.json();
+      console.log('[GenerateMeditations] Response received:', data);
+      return data;
+    },
+    onMutate: () => {
+      console.log('[GenerateMeditations] Mutation triggered');
     },
     onSuccess: (data) => {
+      console.log('[GenerateMeditations] Success:', data);
       toast({
         title: t('settings.generatingVoice', 'Generating Your Voice'),
         description: data.message,
+        duration: 8000,
       });
       queryClient.invalidateQueries({ queryKey: ['/api/my-voice-meditation-status'] });
     },
     onError: (error: any) => {
+      console.error('[GenerateMeditations] Error:', error);
       toast({
         title: t('common.error', 'Error'),
         description: error.message || 'Failed to start voice generation',
         variant: 'destructive',
+        duration: 8000,
       });
     },
   });

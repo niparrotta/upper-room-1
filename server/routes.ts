@@ -554,13 +554,24 @@ export async function registerRoutes(
 
   // Generate personalized meditation audio using user's cloned voice
   app.post('/api/generate-my-voice-meditations', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    console.log('[GenerateMeditations] Endpoint called');
+    if (!req.isAuthenticated()) {
+      console.log('[GenerateMeditations] Unauthorized request');
+      return res.status(401).json({ message: "Unauthorized" });
+    }
     const user = req.user as any;
     const userId = user.claims.sub;
+    console.log(`[GenerateMeditations] User ${userId} requesting meditation generation`);
 
     try {
       const voiceProfile = await storage.getVoiceProfile(userId);
+      console.log(`[GenerateMeditations] Voice profile:`, { 
+        hasProfile: !!voiceProfile, 
+        voiceId: voiceProfile?.elevenLabsVoiceId,
+        status: voiceProfile?.status 
+      });
       if (!voiceProfile || !voiceProfile.elevenLabsVoiceId || voiceProfile.elevenLabsVoiceId === 'placeholder_voice_id') {
+        console.log('[GenerateMeditations] No valid voice profile found');
         return res.status(400).json({ message: "Please upload your voice first in Settings" });
       }
 
@@ -570,15 +581,20 @@ export async function registerRoutes(
       const { MEDITATION_SCRIPTS } = await import('@shared/meditationScripts');
       
       const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
+      console.log(`[GenerateMeditations] Audio dir: ${userAudioDir}`);
       if (!fs.existsSync(userAudioDir)) {
+        console.log(`[GenerateMeditations] Creating directory: ${userAudioDir}`);
         fs.mkdirSync(userAudioDir, { recursive: true });
       }
 
       const existingFiles = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3'));
+      console.log(`[GenerateMeditations] Existing files: ${existingFiles.length}`);
       const existingIds = new Set(existingFiles.map(f => parseInt(f.split('_')[0])));
       const scriptsToGenerate = MEDITATION_SCRIPTS.filter(s => !existingIds.has(s.id));
+      console.log(`[GenerateMeditations] Scripts to generate: ${scriptsToGenerate.length}`);
 
       if (scriptsToGenerate.length === 0) {
+        console.log(`[GenerateMeditations] All meditations already generated, returning early`);
         return res.json({ 
           success: true, 
           message: "All meditation audio already generated!",
@@ -587,6 +603,7 @@ export async function registerRoutes(
         });
       }
 
+      console.log(`[GenerateMeditations] Sending response and starting background generation`);
       res.json({ 
         success: true, 
         message: `Generating ${scriptsToGenerate.length} meditation audio files. This may take a few minutes.`,
