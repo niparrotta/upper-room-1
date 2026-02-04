@@ -4,6 +4,10 @@ import path from 'path';
 const ELEVENLABS_API_KEY = process.env.ELEVENLABS_API_KEY;
 const ELEVENLABS_BASE_URL = 'https://api.elevenlabs.io/v1';
 
+// Log API key status on module load
+const keyPrefix = ELEVENLABS_API_KEY ? ELEVENLABS_API_KEY.substring(0, 12) + '...' : 'NOT SET';
+console.log('[ElevenLabs] Module loaded with API key prefix:', keyPrefix);
+
 export interface VoiceCloneResult {
   voiceId: string;
   name: string;
