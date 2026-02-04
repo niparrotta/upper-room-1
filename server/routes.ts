@@ -4,6 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
+import { objectStorageClient } from "./replit_integrations/object_storage";
 import { z } from "zod";
 import { format } from "date-fns";
 import OpenAI from "openai";
@@ -15,6 +16,109 @@ import * as elevenlabs from "./elevenlabs";
 import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
+
+// Helper to get bucket name from environment
+function getObjectStorageBucketName(): string {
+  const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+  if (!bucketId) {
+    throw new Error('DEFAULT_OBJECT_STORAGE_BUCKET_ID not configured');
+  }
+  return bucketId;
+}
+
+// Helper to upload buffer to Object Storage
+async function uploadToObjectStorage(
+  buffer: Buffer,
+  objectPath: string,
+  contentType: string = 'audio/mpeg'
+): Promise<string> {
+  const bucketName = getObjectStorageBucketName();
+  const bucket = objectStorageClient.bucket(bucketName);
+  const file = bucket.file(objectPath);
+  
+  await file.save(buffer, {
+    contentType,
+    metadata: {
+      'custom:aclPolicy': JSON.stringify({
+        owner: 'system',
+        visibility: 'private'
+      })
+    }
+  });
+  
+  return objectPath;
+}
+
+// Helper to check if object exists in storage
+async function objectExists(objectPath: string): Promise<boolean> {
+  try {
+    const bucketName = getObjectStorageBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectPath);
+    const [exists] = await file.exists();
+    return exists;
+  } catch {
+    return false;
+  }
+}
+
+// Helper to list user meditation files in Object Storage
+async function listUserMeditationFiles(userId: string): Promise<string[]> {
+  try {
+    const bucketName = getObjectStorageBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const prefix = `user-meditations/${userId}/`;
+    
+    const [files] = await bucket.getFiles({ prefix });
+    return files.map(f => f.name.replace(prefix, ''));
+  } catch (err) {
+    console.error('Error listing user meditation files:', err);
+    return [];
+  }
+}
+
+// Helper to delete user meditation files from Object Storage
+async function deleteUserMeditationFiles(userId: string): Promise<void> {
+  try {
+    const bucketName = getObjectStorageBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const prefix = `user-meditations/${userId}/`;
+    
+    const [files] = await bucket.getFiles({ prefix });
+    for (const file of files) {
+      await file.delete();
+      console.log(`[ObjectStorage] Deleted: ${file.name}`);
+    }
+  } catch (err) {
+    console.error('Error deleting user meditation files:', err);
+  }
+}
+
+// Helper to stream object from storage
+async function streamFromObjectStorage(objectPath: string, res: any): Promise<boolean> {
+  try {
+    const bucketName = getObjectStorageBucketName();
+    const bucket = objectStorageClient.bucket(bucketName);
+    const file = bucket.file(objectPath);
+    
+    const [exists] = await file.exists();
+    if (!exists) {
+      return false;
+    }
+    
+    const [metadata] = await file.getMetadata();
+    res.setHeader('Content-Type', metadata.contentType || 'audio/mpeg');
+    res.setHeader('Content-Length', metadata.size);
+    res.setHeader('Accept-Ranges', 'bytes');
+    
+    const stream = file.createReadStream();
+    stream.pipe(res);
+    return true;
+  } catch (err) {
+    console.error('Error streaming from Object Storage:', err);
+    return false;
+  }
+}
 
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
@@ -333,18 +437,9 @@ export async function registerRoutes(
         }
       }
       
-      // Delete user's personalized meditation audio files so new voice can regenerate them
-      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
-      if (fs.existsSync(userAudioDir)) {
-        const audioFiles = fs.readdirSync(userAudioDir);
-        audioFiles.forEach(file => {
-          if (file.endsWith('.mp3')) {
-            fs.unlinkSync(path.join(userAudioDir, file));
-            console.log(`[Admin] Deleted meditation audio: ${file}`);
-          }
-        });
-        console.log(`[Admin] Cleared ${audioFiles.length} personalized meditation files for user ${userId}`);
-      }
+      // Delete user's personalized meditation audio files from Object Storage
+      console.log(`[Admin] Deleting meditation files from Object Storage for user ${userId}`);
+      await deleteUserMeditationFiles(userId);
 
       // Delete the voice profile from database (also resets attempts since profile is deleted)
       await storage.deleteVoiceProfile(userId);
@@ -515,18 +610,9 @@ export async function registerRoutes(
         });
       }
       
-      // Delete user's personalized meditation audio files so new voice can regenerate them
-      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
-      if (fs.existsSync(userAudioDir)) {
-        const audioFiles = fs.readdirSync(userAudioDir);
-        audioFiles.forEach(file => {
-          if (file.endsWith('.mp3')) {
-            fs.unlinkSync(path.join(userAudioDir, file));
-            console.log(`[VoiceProfile] Deleted meditation audio: ${file}`);
-          }
-        });
-        console.log(`[VoiceProfile] Cleared ${audioFiles.length} personalized meditation files for user ${userId}`);
-      }
+      // Delete user's personalized meditation audio files from Object Storage
+      console.log(`[VoiceProfile] Deleting meditation files from Object Storage for user ${userId}`);
+      await deleteUserMeditationFiles(userId);
       
       // Get profile to delete from ElevenLabs if needed
       const profile = await storage.getVoiceProfile(userId);
@@ -552,16 +638,27 @@ export async function registerRoutes(
     }
   });
 
-  // Generate personalized meditation audio using user's cloned voice
-  app.post('/api/generate-my-voice-meditations', async (req, res) => {
-    console.log('[GenerateMeditations] Endpoint called');
+  // Generate personalized meditation audio with SSE progress streaming
+  app.get('/api/generate-my-voice-meditations-stream', async (req, res) => {
+    console.log('[GenerateMeditations] SSE Stream endpoint called');
     if (!req.isAuthenticated()) {
       console.log('[GenerateMeditations] Unauthorized request');
-      return res.status(401).json({ message: "Unauthorized" });
+      res.status(401).json({ message: "Unauthorized" });
+      return;
     }
     const user = req.user as any;
     const userId = user.claims.sub;
-    console.log(`[GenerateMeditations] User ${userId} requesting meditation generation`);
+    console.log(`[GenerateMeditations] User ${userId} requesting meditation generation via SSE`);
+
+    // Set up SSE headers
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.flushHeaders();
+
+    const sendEvent = (event: string, data: any) => {
+      res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+    };
 
     try {
       const voiceProfile = await storage.getVoiceProfile(userId);
@@ -570,9 +667,12 @@ export async function registerRoutes(
         voiceId: voiceProfile?.elevenLabsVoiceId,
         status: voiceProfile?.status 
       });
+      
       if (!voiceProfile || !voiceProfile.elevenLabsVoiceId || voiceProfile.elevenLabsVoiceId === 'placeholder_voice_id') {
         console.log('[GenerateMeditations] No valid voice profile found');
-        return res.status(400).json({ message: "Please upload your voice first in Settings" });
+        sendEvent('error', { message: "Please upload your voice first in Settings" });
+        res.end();
+        return;
       }
 
       const userSettings = await storage.getUserSettings(userId);
@@ -580,63 +680,107 @@ export async function registerRoutes(
 
       const { MEDITATION_SCRIPTS } = await import('@shared/meditationScripts');
       
-      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
-      console.log(`[GenerateMeditations] Audio dir: ${userAudioDir}`);
-      if (!fs.existsSync(userAudioDir)) {
-        console.log(`[GenerateMeditations] Creating directory: ${userAudioDir}`);
-        fs.mkdirSync(userAudioDir, { recursive: true });
-      }
-
-      const existingFiles = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3'));
-      console.log(`[GenerateMeditations] Existing files: ${existingFiles.length}`);
+      // Use Object Storage for persistent file storage
+      console.log(`[GenerateMeditations] Checking Object Storage for user ${userId}`);
+      const existingFiles = await listUserMeditationFiles(userId);
+      console.log(`[GenerateMeditations] Existing files in Object Storage: ${existingFiles.length}`);
       const existingIds = new Set(existingFiles.map(f => parseInt(f.split('_')[0])));
       const scriptsToGenerate = MEDITATION_SCRIPTS.filter(s => !existingIds.has(s.id));
       console.log(`[GenerateMeditations] Scripts to generate: ${scriptsToGenerate.length}`);
 
       if (scriptsToGenerate.length === 0) {
-        console.log(`[GenerateMeditations] All meditations already generated, returning early`);
-        return res.json({ 
-          success: true, 
+        console.log(`[GenerateMeditations] All meditations already generated`);
+        sendEvent('complete', { 
           message: "All meditation audio already generated!",
           generated: 0,
           total: MEDITATION_SCRIPTS.length
         });
+        res.end();
+        return;
       }
 
-      console.log(`[GenerateMeditations] Sending response and starting background generation`);
-      res.json({ 
-        success: true, 
-        message: `Generating ${scriptsToGenerate.length} meditation audio files. This may take a few minutes.`,
-        generating: scriptsToGenerate.length,
+      // Send initial status
+      sendEvent('start', { 
+        message: `Starting generation of ${scriptsToGenerate.length} meditations...`,
+        toGenerate: scriptsToGenerate.length,
         total: MEDITATION_SCRIPTS.length
       });
 
-      setImmediate(async () => {
-        let generated = 0;
-        for (const meditation of scriptsToGenerate) {
-          try {
-            const script = meditation[language];
-            const filename = `${meditation.id}_${language}.mp3`;
-            const filePath = path.join(userAudioDir, filename);
+      let generated = 0;
+      let failed = 0;
+      
+      for (const meditation of scriptsToGenerate) {
+        try {
+          const script = meditation[language];
+          const filename = `${meditation.id}_${language}.mp3`;
+          const objectPath = `user-meditations/${userId}/${filename}`;
 
-            console.log(`[PersonalizedAudio] Generating ${filename} for user ${userId}...`);
-            const result = await elevenlabs.textToSpeech(script, voiceProfile.elevenLabsVoiceId!);
-            fs.writeFileSync(filePath, result.audioBuffer);
-            generated++;
-            console.log(`[PersonalizedAudio] Generated ${filename} (${generated}/${scriptsToGenerate.length})`);
-            
-            await new Promise(resolve => setTimeout(resolve, 500));
-          } catch (err) {
-            console.error(`[PersonalizedAudio] Failed to generate meditation ${meditation.id}:`, err);
-          }
+          sendEvent('progress', { 
+            status: 'generating',
+            meditationId: meditation.id,
+            meditationTitle: meditation.title,
+            current: generated + failed + 1,
+            total: scriptsToGenerate.length
+          });
+
+          console.log(`[PersonalizedAudio] Generating ${filename} for user ${userId} to Object Storage...`);
+          const result = await elevenlabs.textToSpeech(script, voiceProfile.elevenLabsVoiceId!);
+          await uploadToObjectStorage(result.audioBuffer, objectPath);
+          generated++;
+          console.log(`[PersonalizedAudio] Uploaded to Object Storage: ${objectPath}`);
+          
+          sendEvent('progress', { 
+            status: 'success',
+            meditationId: meditation.id,
+            meditationTitle: meditation.title,
+            generated,
+            failed,
+            total: scriptsToGenerate.length
+          });
+          
+          console.log(`[PersonalizedAudio] Generated ${filename} (${generated}/${scriptsToGenerate.length})`);
+          
+          await new Promise(resolve => setTimeout(resolve, 300));
+        } catch (err: any) {
+          failed++;
+          const errorMessage = err?.message || 'Unknown error';
+          console.error(`[PersonalizedAudio] Failed to generate meditation ${meditation.id}:`, errorMessage);
+          
+          sendEvent('progress', { 
+            status: 'failed',
+            meditationId: meditation.id,
+            meditationTitle: meditation.title,
+            error: errorMessage,
+            generated,
+            failed,
+            total: scriptsToGenerate.length
+          });
         }
-        console.log(`[PersonalizedAudio] Completed generating ${generated} files for user ${userId}`);
+      }
+      
+      console.log(`[PersonalizedAudio] Completed: ${generated} generated, ${failed} failed for user ${userId}`);
+      sendEvent('complete', { 
+        message: `Generation complete! ${generated} meditations created.`,
+        generated,
+        failed,
+        total: scriptsToGenerate.length
       });
+      res.end();
 
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error generating personalized audio:', err);
-      res.status(500).json({ message: "Failed to start audio generation" });
+      sendEvent('error', { message: err?.message || "Failed to start audio generation" });
+      res.end();
     }
+  });
+
+  // Legacy endpoint - redirect to use SSE version
+  app.post('/api/generate-my-voice-meditations', async (req, res) => {
+    res.json({ 
+      success: false, 
+      message: "Please use the new streaming generation. Refresh the page and try again.",
+      useStream: true
+    });
   });
 
   // Check personalized meditation audio status
@@ -649,14 +793,9 @@ export async function registerRoutes(
       const voiceProfile = await storage.getVoiceProfile(userId);
       const hasVoice = voiceProfile?.elevenLabsVoiceId && voiceProfile.elevenLabsVoiceId !== 'placeholder_voice_id';
 
-      const userAudioDir = path.join(process.cwd(), 'public', 'audio', 'user-meditations', userId);
-      let generatedCount = 0;
-      let availableFiles: string[] = [];
-
-      if (fs.existsSync(userAudioDir)) {
-        availableFiles = fs.readdirSync(userAudioDir).filter(f => f.endsWith('.mp3'));
-        generatedCount = availableFiles.length;
-      }
+      // Check Object Storage for user meditation files
+      const availableFiles = await listUserMeditationFiles(userId);
+      const generatedCount = availableFiles.filter(f => f.endsWith('.mp3')).length;
 
       res.json({
         hasVoice,
@@ -668,6 +807,28 @@ export async function registerRoutes(
     } catch (err) {
       console.error('Error checking voice meditation status:', err);
       res.status(500).json({ message: "Failed to check status" });
+    }
+  });
+
+  // Serve personalized meditation audio from Object Storage
+  app.get('/api/user-meditation-audio/:meditationId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const { meditationId } = req.params;
+    
+    try {
+      const userSettings = await storage.getUserSettings(userId);
+      const language = (userSettings?.language || 'en') as 'en' | 'es' | 'it';
+      const objectPath = `user-meditations/${userId}/${meditationId}_${language}.mp3`;
+      
+      const success = await streamFromObjectStorage(objectPath, res);
+      if (!success) {
+        res.status(404).json({ message: "Audio file not found" });
+      }
+    } catch (err) {
+      console.error('Error serving user meditation audio:', err);
+      res.status(500).json({ message: "Failed to serve audio" });
     }
   });
 

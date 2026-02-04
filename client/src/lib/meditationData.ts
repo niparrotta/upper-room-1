@@ -172,5 +172,6 @@ export function getDefaultAudioUrl(meditationId: number, language: 'en' | 'es' |
 }
 
 export function getPersonalizedAudioUrl(meditationId: number, language: 'en' | 'es' | 'it', userId: string): string {
-  return `/audio/user-meditations/${userId}/${meditationId}_${language}.mp3`;
+  // Use API endpoint to serve from Object Storage (persistent across deployments)
+  return `/api/user-meditation-audio/${meditationId}`;
 }

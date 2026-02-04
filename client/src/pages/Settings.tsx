@@ -76,6 +76,15 @@ export default function Settings() {
   const [supportedMimeType, setSupportedMimeType] = useState<string>('audio/webm');
   const [recordingTime, setRecordingTime] = useState(0);
   
+  const [isGenerating, setIsGenerating] = useState(false);
+  const [generationProgress, setGenerationProgress] = useState<{
+    current: number;
+    total: number;
+    currentTitle?: string;
+    status?: string;
+    error?: string;
+  } | null>(null);
+  
   const { data: voiceProfile, isLoading: voiceLoading } = useVoiceProfile();
 
   interface VoiceMeditationStatus {
@@ -92,36 +101,100 @@ export default function Settings() {
     refetchInterval: voiceProfile?.status === 'ready' ? 5000 : false,
   });
 
-  const generateVoiceMeditations = useMutation({
-    mutationFn: async () => {
-      console.log('[GenerateMeditations] Starting generation request...');
-      const response = await apiRequest('POST', '/api/generate-my-voice-meditations');
-      const data = await response.json();
-      console.log('[GenerateMeditations] Response received:', data);
-      return data;
-    },
-    onMutate: () => {
-      console.log('[GenerateMeditations] Mutation triggered');
-    },
-    onSuccess: (data) => {
-      console.log('[GenerateMeditations] Success:', data);
+  const startVoiceGeneration = () => {
+    if (isGenerating) return;
+    
+    console.log('[GenerateMeditations] Starting SSE generation...');
+    setIsGenerating(true);
+    setGenerationProgress({ current: 0, total: 14, status: 'connecting' });
+    
+    const eventSource = new EventSource('/api/generate-my-voice-meditations-stream', {
+      withCredentials: true,
+    });
+    
+    eventSource.addEventListener('start', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('[GenerateMeditations] Started:', data);
+      setGenerationProgress({ 
+        current: 0, 
+        total: data.toGenerate,
+        status: 'started'
+      });
       toast({
         title: t('settings.generatingVoice', 'Generating Your Voice'),
         description: data.message,
-        duration: 8000,
       });
+    });
+    
+    eventSource.addEventListener('progress', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('[GenerateMeditations] Progress:', data);
+      setGenerationProgress({
+        current: data.generated + data.failed,
+        total: data.total,
+        currentTitle: data.meditationTitle,
+        status: data.status,
+        error: data.error,
+      });
+    });
+    
+    eventSource.addEventListener('complete', (event) => {
+      const data = JSON.parse(event.data);
+      console.log('[GenerateMeditations] Complete:', data);
+      setIsGenerating(false);
+      setGenerationProgress(null);
+      eventSource.close();
+      
       queryClient.invalidateQueries({ queryKey: ['/api/my-voice-meditation-status'] });
-    },
-    onError: (error: any) => {
-      console.error('[GenerateMeditations] Error:', error);
+      
+      if (data.failed > 0) {
+        toast({
+          title: t('settings.generationPartial', 'Generation Partially Complete'),
+          description: `${data.generated} meditations created, ${data.failed} failed.`,
+          variant: 'destructive',
+        });
+      } else {
+        toast({
+          title: t('settings.generationComplete', 'Generation Complete'),
+          description: data.message,
+        });
+      }
+    });
+    
+    eventSource.addEventListener('error', (event: any) => {
+      console.error('[GenerateMeditations] SSE Error:', event);
+      
+      // Try to parse error data if available
+      if (event.data) {
+        try {
+          const data = JSON.parse(event.data);
+          toast({
+            title: t('common.error', 'Error'),
+            description: data.message || 'Generation failed',
+            variant: 'destructive',
+          });
+        } catch {
+          // Ignore parse errors
+        }
+      }
+      
+      setIsGenerating(false);
+      setGenerationProgress(null);
+      eventSource.close();
+    });
+    
+    eventSource.onerror = () => {
+      console.error('[GenerateMeditations] Connection error');
       toast({
         title: t('common.error', 'Error'),
-        description: error.message || 'Failed to start voice generation',
+        description: 'Connection lost. Please try again.',
         variant: 'destructive',
-        duration: 8000,
       });
-    },
-  });
+      setIsGenerating(false);
+      setGenerationProgress(null);
+      eventSource.close();
+    };
+  };
   
   // Check if MediaRecorder is supported and find supported MIME type
   useEffect(() => {
@@ -515,14 +588,48 @@ export default function Settings() {
                         {t('settings.meditationAudio', 'Meditation Audio')}
                       </span>
                     </div>
-                    {voiceMeditationStatus && (
+                    {voiceMeditationStatus && !isGenerating && (
                       <span className="text-xs text-muted-foreground">
                         {voiceMeditationStatus.generatedCount}/{voiceMeditationStatus.totalMeditations}
                       </span>
                     )}
                   </div>
                   
-                  {voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 && (
+                  {isGenerating && generationProgress && (
+                    <div className="space-y-2">
+                      <Progress 
+                        value={(generationProgress.current / generationProgress.total) * 100} 
+                        className="h-2"
+                      />
+                      <div className="flex items-center justify-between text-xs">
+                        <span className="text-muted-foreground">
+                          {generationProgress.status === 'generating' ? (
+                            <span className="flex items-center gap-1">
+                              <Loader2 className="w-3 h-3 animate-spin" />
+                              {t('settings.generatingMeditation', 'Generating')}: {generationProgress.currentTitle}
+                            </span>
+                          ) : generationProgress.status === 'success' ? (
+                            <span className="flex items-center gap-1 text-green-500">
+                              <CheckCircle className="w-3 h-3" />
+                              {generationProgress.currentTitle}
+                            </span>
+                          ) : generationProgress.status === 'failed' ? (
+                            <span className="flex items-center gap-1 text-destructive">
+                              <AlertTriangle className="w-3 h-3" />
+                              {t('settings.generationFailed', 'Failed')}: {generationProgress.error}
+                            </span>
+                          ) : (
+                            t('settings.connecting', 'Connecting...')
+                          )}
+                        </span>
+                        <span className="text-muted-foreground">
+                          {generationProgress.current}/{generationProgress.total}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                  
+                  {!isGenerating && voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 && (
                     <Progress 
                       value={(voiceMeditationStatus.generatedCount / voiceMeditationStatus.totalMeditations) * 100} 
                       className="h-2"
@@ -538,23 +645,25 @@ export default function Settings() {
                     <Button
                       variant="default"
                       className="w-full"
-                      onClick={() => generateVoiceMeditations.mutate()}
-                      disabled={generateVoiceMeditations.isPending}
+                      onClick={startVoiceGeneration}
+                      disabled={isGenerating}
                       data-testid="button-generate-voice-meditations"
                     >
-                      {generateVoiceMeditations.isPending ? (
+                      {isGenerating ? (
                         <Loader2 className="w-4 h-4 mr-2 animate-spin" />
                       ) : (
                         <Volume2 className="w-4 h-4 mr-2" />
                       )}
-                      {voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 
-                        ? t('settings.continueGenerating', 'Continue Generating')
-                        : t('settings.generateMeditationsWithVoice', 'Generate Meditations with My Voice')}
+                      {isGenerating 
+                        ? t('settings.generating', 'Generating...')
+                        : voiceMeditationStatus && voiceMeditationStatus.generatedCount > 0 
+                          ? t('settings.continueGenerating', 'Continue Generating')
+                          : t('settings.generateMeditationsWithVoice', 'Generate Meditations with My Voice')}
                     </Button>
                   )}
                   
                   <p className="text-xs text-muted-foreground">
-                    {t('settings.generationNote', 'This may take a few minutes. You can leave this page and the generation will continue in the background.')}
+                    {t('settings.generationNote', 'Generation takes about 1 minute per meditation. Stay on this page to see progress.')}
                   </p>
                 </div>
               )}
