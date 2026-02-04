@@ -169,7 +169,9 @@ export default function MeditationHub() {
                     {t('meditation.nowPlaying', 'Now Playing')}
                   </span>
                 </div>
-                <h3 className="font-semibold text-foreground">{player.currentMeditation.title}</h3>
+                <h3 className="font-semibold text-foreground">
+                  {t(`meditation.meditation${player.currentMeditation.id}Title`, player.currentMeditation.title)}
+                </h3>
               </div>
               
               <div className="text-right">
@@ -291,6 +293,9 @@ function MeditationCard({
 }: MeditationCardProps) {
   const { t } = useTranslation();
 
+  const translatedTitle = t(`meditation.meditation${meditation.id}Title`, meditation.title);
+  const translatedDesc = t(`meditation.meditation${meditation.id}Desc`, meditation.description);
+
   return (
     <Card 
       className={`transition-all ${isActive ? 'border-primary ring-1 ring-primary/50' : 'hover-elevate'}`}
@@ -305,9 +310,9 @@ function MeditationCard({
               </Badge>
               <span className="text-xs text-muted-foreground">#{meditation.displayOrder}</span>
             </div>
-            <h3 className="font-medium text-foreground truncate">{meditation.title}</h3>
+            <h3 className="font-medium text-foreground truncate">{translatedTitle}</h3>
             <p className="text-sm text-muted-foreground line-clamp-2 mt-1">
-              {meditation.description}
+              {translatedDesc}
             </p>
           </div>
           
