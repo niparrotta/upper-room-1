@@ -617,24 +617,48 @@ export async function registerRoutes(
       // Get profile to delete from ElevenLabs if needed
       const profile = await storage.getVoiceProfile(userId);
       if (profile) {
-        // Also delete from ElevenLabs if voice was cloned there
+        // Try to delete from ElevenLabs but don't fail if voice doesn't exist
         if (profile.elevenLabsVoiceId && profile.elevenLabsVoiceId !== 'placeholder_voice_id') {
           try {
             const elevenlabs = await import('./elevenlabs');
             await elevenlabs.deleteVoice(profile.elevenLabsVoiceId);
           } catch (e) {
-            console.error('Failed to delete voice from ElevenLabs:', e);
+            console.log('[VoiceProfile] ElevenLabs voice may not exist, continuing with deletion');
           }
         }
         
         // Actually delete the voice profile from database
         await storage.deleteVoiceProfile(userId);
+        console.log(`[VoiceProfile] Deleted profile for user ${userId}`);
       }
       
       res.json({ success: true, message: "Voice profile deleted" });
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to reset voice profile" });
+    }
+  });
+
+  // Force reset voice profile - skips ElevenLabs API call entirely
+  app.delete('/api/voice-profile/force-reset', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+
+    try {
+      console.log(`[VoiceProfile] Force reset for user ${userId}`);
+      
+      // Delete from Object Storage
+      await deleteUserMeditationFiles(userId);
+      
+      // Delete from database directly without calling ElevenLabs
+      await storage.deleteVoiceProfile(userId);
+      
+      console.log(`[VoiceProfile] Force reset complete for user ${userId}`);
+      res.json({ success: true, message: "Voice profile force reset complete" });
+    } catch (err) {
+      console.error(err);
+      res.status(500).json({ message: "Failed to force reset voice profile" });
     }
   });
 
