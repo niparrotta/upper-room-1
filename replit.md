@@ -35,15 +35,18 @@ Preferred communication style: Simple, everyday language.
 - **Progress Tracking**: Users can track time spent on meditations and scripture, with visual progress bars and weekly goals.
 - **Authentication**: Handled via Replit's OpenID Connect, with session persistence in PostgreSQL.
 - **Meditation Hub**: 14 guided meditations available in 3 languages (English, Spanish, Italian) with male/female voice variants. Features include:
-  - Loop All mode: Plays each meditation 3 times before advancing to next
+  - Loop All mode: Plays through all 14 meditations indefinitely in a continuous loop
   - Single play: Play individual meditations with repeat counter (1/3, 2/3, 3/3)
   - Playlist progress tracking (e.g., "1/14 in playlist")
   - Scripture script display toggle
   - Playback controls (play/pause, previous, next, stop)
+  - "Upload Your Voice" button for users without a voice profile
 - **Voice Cloning**: Integration with ElevenLabs allowing users to generate meditations in their own voice (2 free attempts, limited to 2 deletions).
 - **Push Notifications**: Customizable daily reminders for scripture and meditation via service worker.
 - **Community Reading Plan**: A 240-day Bible reading plan with auto-play of 5 chapters daily.
 - **Bible Access**: Three modes for scripture access: Today's Reading (community plan with audio), Audio Bible (browse all books/chapters with audio), and Digital Bible (text-only).
+  - Audio Bible includes 15-second rewind/fast-forward controls
+  - Auto-resumes to currently playing chapter when user returns to the page
 - **Bible API Strategy**: Uses IQ Bible API (English KJV, Spanish RV1909) and Bolls.life API (Italian NR06) for consistent text and audio sourcing.
 - **Read-Along Feature**: Collapsible scripture text panel synchronized with video playback.
 
