@@ -49,7 +49,8 @@ export function useUploadVoiceSample() {
 export function useDeleteVoiceProfile() {
   return useMutation({
     mutationFn: async () => {
-      const response = await apiRequest("DELETE", "/api/voice-profile");
+      // Use force-reset to bypass ElevenLabs API (handles orphaned profiles)
+      const response = await apiRequest("DELETE", "/api/voice-profile/force-reset");
       return response.json();
     },
     onSuccess: () => {
