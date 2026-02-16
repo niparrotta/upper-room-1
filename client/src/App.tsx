@@ -12,7 +12,7 @@ import Library from "@/pages/Library";
 import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
-import MeditationHub from "@/pages/MeditationHub";
+import WebsiteHome from "@/pages/WebsiteHome";
 import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
@@ -107,8 +107,8 @@ function Router() {
       <Route path="/settings">
         <ProtectedRoute component={Settings} />
       </Route>
-      <Route path="/meditations">
-        <ProtectedRoute component={MeditationHub} />
+      <Route path="/website">
+        <ProtectedRoute component={WebsiteHome} />
       </Route>
       
       {/* Fallbacks */}

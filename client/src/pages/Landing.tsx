@@ -1,4 +1,4 @@
-import { BookOpen, Sparkles } from "lucide-react";
+import { BookOpen, Home, Library } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
@@ -8,10 +8,8 @@ export default function Landing() {
   
   return (
     <div className="min-h-screen starry-bg text-foreground font-sans flex flex-col">
-      {/* Hero Section */}
       <section className="flex-1 flex flex-col items-center justify-center px-6 py-12">
         <div className="text-center relative z-10">
-          {/* Logo - cropped to show only the door */}
           <div className="mb-8 animate-fade-in-up">
             <img 
               src={logoImage} 
@@ -33,28 +31,31 @@ export default function Landing() {
             {t('landing.appTagline', 'Discovering the Word of God in the 21st century')}
           </p>
           
-          {/* Two Main Options */}
           <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
-            <a href="/api/login" data-testid="button-daily-scripture">
+            <a href="/api/login" data-testid="button-todays-reading">
               <Button size="lg" className="glow-gold font-semibold w-64 gap-3">
                 <BookOpen className="w-5 h-5" />
-                {t('landing.dailyScripture', 'Daily Scripture')}
+                {t('nav.todaysReading', "Today's Reading")}
               </Button>
             </a>
-            <a href="/api/login" data-testid="button-meditations">
+            <a href="/api/login" data-testid="button-home-page">
               <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
-                <Sparkles className="w-5 h-5" />
-                {t('landing.meditations', 'Meditations')}
+                <Home className="w-5 h-5" />
+                {t('nav.homePage', 'Home Page')}
+              </Button>
+            </a>
+            <a href="/api/login" data-testid="button-audio-bible">
+              <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
+                <Library className="w-5 h-5" />
+                {t('nav.audioBible', 'Audio Bible')}
               </Button>
             </a>
           </div>
         </div>
         
-        {/* Subtle glow behind hero */}
         <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[500px] h-[500px] bg-primary/5 rounded-full blur-3xl -z-10" />
       </section>
 
-      {/* Footer */}
       <footer className="py-6 text-center border-t border-border/20">
         <p className="text-sm text-muted-foreground">{t('landing.appName', 'The Upper Room')}</p>
       </footer>

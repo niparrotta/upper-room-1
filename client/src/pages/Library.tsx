@@ -1,5 +1,5 @@
 import { useState, useEffect } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2 } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -444,12 +444,20 @@ export default function Library() {
           <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
           <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
         </div>
-        <Link href="/" data-testid="link-back-home">
-          <Button variant="outline" size="sm">
-            <ArrowLeft className="w-4 h-4 mr-2" />
-            {t('nav.todaysReading')}
-          </Button>
-        </Link>
+        <div className="flex gap-2 flex-wrap">
+          <Link href="/reading-library" data-testid="link-digital-bible">
+            <Button variant="outline" size="sm">
+              <BookMarked className="w-4 h-4 mr-2" />
+              {t('nav.digitalBible', 'Digital Bible')}
+            </Button>
+          </Link>
+          <Link href="/" data-testid="link-back-home">
+            <Button variant="outline" size="sm">
+              <ArrowLeft className="w-4 h-4 mr-2" />
+              {t('nav.todaysReading')}
+            </Button>
+          </Link>
+        </div>
       </header>
 
       {/* Testament Toggle */}
