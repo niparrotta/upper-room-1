@@ -293,12 +293,18 @@ function EventsTab() {
           <div className="space-y-4">
             <div className="rounded-md border border-primary/30 bg-primary/5 p-4 space-y-3">
               <Label htmlFor="event-facebook-link" className="text-sm font-semibold">Facebook Event Link</Label>
-              <p className="text-xs text-muted-foreground">Paste your Facebook event link and click "Fetch Details" to auto-fill the form</p>
+              <p className="text-xs text-muted-foreground">Paste a Facebook event link to auto-fill the form</p>
               <div className="flex gap-2">
                 <Input
                   id="event-facebook-link"
                   value={form.facebookLink}
                   onChange={(e) => setForm({ ...form, facebookLink: e.target.value })}
+                  onPaste={(e) => {
+                    const pasted = e.clipboardData.getData('text');
+                    if (pasted.startsWith('http') && !isFetchingOg) {
+                      setTimeout(() => fetchFromFacebook(pasted), 150);
+                    }
+                  }}
                   placeholder="https://facebook.com/events/..."
                   className="flex-1"
                   data-testid="input-event-facebook-link"
@@ -310,7 +316,7 @@ function EventsTab() {
                   data-testid="button-fetch-facebook"
                 >
                   {isFetchingOg ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
-                  Fetch Details
+                  Fetch
                 </Button>
               </div>
             </div>

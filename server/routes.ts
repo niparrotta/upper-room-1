@@ -120,6 +120,44 @@ async function streamFromObjectStorage(objectPath: string, res: any): Promise<bo
   }
 }
 
+async function downloadAndStoreImage(imageUrl: string): Promise<string | null> {
+  try {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    
+    const response = await fetch(imageUrl, {
+      signal: controller.signal,
+      headers: {
+        'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+        'Accept': 'image/*',
+      },
+    });
+    clearTimeout(timeout);
+    
+    if (!response.ok) return null;
+    
+    const contentType = response.headers.get('content-type') || 'image/jpeg';
+    if (!contentType.startsWith('image/')) return null;
+    
+    const contentLength = parseInt(response.headers.get('content-length') || '0');
+    if (contentLength > 10 * 1024 * 1024) return null;
+    
+    const buffer = Buffer.from(await response.arrayBuffer());
+    
+    if (buffer.length < 1000 || buffer.length > 10 * 1024 * 1024) return null;
+    
+    const ext = contentType.includes('png') ? 'png' : contentType.includes('webp') ? 'webp' : 'jpg';
+    const filename = `event-images/${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`;
+    
+    await uploadToObjectStorage(buffer, filename, contentType);
+    
+    return `/api/event-images/${filename.replace('event-images/', '')}`;
+  } catch (err) {
+    console.error('Failed to download and store image:', err);
+    return null;
+  }
+}
+
 // Configure multer for voice sample uploads
 const voiceUploadStorage = multer.diskStorage({
   destination: (req, file, cb) => {
@@ -492,16 +530,35 @@ export async function registerRoutes(
       const jlLocation = jsonLdData?.location || {};
       const jlAddress = jlLocation?.address || {};
 
+      let extractedCity = '';
+      let extractedCountry = '';
+      let extractedAddress = '';
+      
+      const descText = getMetaContent('og:description') || jsonLdData?.description || '';
+      const titleText = getMetaContent('og:title') || jsonLdData?.name || '';
+      
+      const locationPatterns = [
+        /(?:Location|Ubicación|Luogo):\s*([^\n.]+)/i,
+        /(?:at|en|a)\s+([^,]+),\s*([^,\n]+)/i,
+      ];
+      for (const pat of locationPatterns) {
+        const m = descText.match(pat) || titleText.match(pat);
+        if (m) {
+          if (!extractedAddress) extractedAddress = m[1]?.trim() || '';
+          break;
+        }
+      }
+
       const ogData: Record<string, string> = {
-        title: getMetaContent('og:title') || jsonLdData?.name || '',
-        description: getMetaContent('og:description') || jsonLdData?.description || '',
+        title: titleText,
+        description: descText,
         image: getMetaContent('og:image') || jsonLdData?.image || '',
         siteName: getMetaContent('og:site_name') || '',
         location: getMetaContent('og:location') || getMetaContent('event:location:locality') || jlLocation?.name || '',
-        streetAddress: getMetaContent('og:street-address') || getMetaContent('event:location:street_address') || jlAddress?.streetAddress || '',
-        locality: getMetaContent('og:locality') || getMetaContent('event:location:locality') || jlAddress?.addressLocality || '',
+        streetAddress: getMetaContent('og:street-address') || getMetaContent('event:location:street_address') || jlAddress?.streetAddress || extractedAddress || '',
+        locality: getMetaContent('og:locality') || getMetaContent('event:location:locality') || jlAddress?.addressLocality || extractedCity || '',
         region: getMetaContent('og:region') || getMetaContent('event:location:region') || jlAddress?.addressRegion || '',
-        country: getMetaContent('og:country-name') || getMetaContent('event:location:country_name') || jlAddress?.addressCountry || '',
+        country: getMetaContent('og:country-name') || getMetaContent('event:location:country_name') || jlAddress?.addressCountry || extractedCountry || '',
         latitude: getMetaContent('og:latitude') || getMetaContent('place:location:latitude') || (jlLocation?.geo?.latitude?.toString()) || '',
         longitude: getMetaContent('og:longitude') || getMetaContent('place:location:longitude') || (jlLocation?.geo?.longitude?.toString()) || '',
         startDate: jsonLdData?.startDate || '',
@@ -517,6 +574,13 @@ export async function registerRoutes(
             ogData.latitude = coords.lat;
             ogData.longitude = coords.lon;
           }
+        }
+      }
+
+      if (ogData.image) {
+        const storedImageUrl = await downloadAndStoreImage(ogData.image);
+        if (storedImageUrl) {
+          ogData.image = storedImageUrl;
         }
       }
 
@@ -572,6 +636,22 @@ export async function registerRoutes(
   app.delete('/api/admin/events/:id', requireAdmin, async (req, res) => {
     await storage.deleteWalkEvent(Number(req.params.id));
     res.json({ success: true });
+  });
+
+  app.get('/api/event-images/:filename', async (req, res) => {
+    try {
+      const filename = req.params.filename;
+      if (!/^[a-zA-Z0-9_-]+\.(jpg|png|webp)$/.test(filename)) {
+        return res.status(400).json({ message: "Invalid filename" });
+      }
+      const objectPath = `event-images/${filename}`;
+      const streamed = await streamFromObjectStorage(objectPath, res);
+      if (!streamed) {
+        res.status(404).json({ message: "Image not found" });
+      }
+    } catch {
+      res.status(500).json({ message: "Failed to serve image" });
+    }
   });
 
   // Admin Messages Routes
