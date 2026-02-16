@@ -389,6 +389,78 @@ export async function registerRoutes(
     res.json(events);
   });
 
+  // Scrape Open Graph data from a URL (for Facebook events)
+  app.post('/api/admin/scrape-og', requireAdmin, async (req, res) => {
+    try {
+      const { url } = req.body;
+      if (!url || typeof url !== 'string') {
+        return res.status(400).json({ message: "URL is required" });
+      }
+
+      try {
+        const parsed = new URL(url);
+        if (!['http:', 'https:'].includes(parsed.protocol)) {
+          return res.status(400).json({ message: "Invalid URL protocol" });
+        }
+      } catch {
+        return res.status(400).json({ message: "Invalid URL format" });
+      }
+
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 10000);
+
+      const response = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)',
+          'Accept': 'text/html,application/xhtml+xml',
+          'Accept-Language': 'en-US,en;q=0.9',
+        },
+      });
+      
+      clearTimeout(timeout);
+
+      if (!response.ok) {
+        return res.status(400).json({ message: "Could not fetch URL" });
+      }
+
+      const html = await response.text();
+      
+      const getMetaContent = (property: string): string | null => {
+        const patterns = [
+          new RegExp(`<meta[^>]*property=["']${property}["'][^>]*content=["']([^"']*)["']`, 'i'),
+          new RegExp(`<meta[^>]*content=["']([^"']*)["'][^>]*property=["']${property}["']`, 'i'),
+          new RegExp(`<meta[^>]*name=["']${property}["'][^>]*content=["']([^"']*)["']`, 'i'),
+          new RegExp(`<meta[^>]*content=["']([^"']*)["'][^>]*name=["']${property}["']`, 'i'),
+        ];
+        for (const pattern of patterns) {
+          const match = html.match(pattern);
+          if (match) return match[1];
+        }
+        return null;
+      };
+
+      const ogData = {
+        title: getMetaContent('og:title') || '',
+        description: getMetaContent('og:description') || '',
+        image: getMetaContent('og:image') || '',
+        siteName: getMetaContent('og:site_name') || '',
+        location: getMetaContent('og:location') || getMetaContent('event:location:locality') || '',
+        streetAddress: getMetaContent('og:street-address') || getMetaContent('event:location:street_address') || '',
+        locality: getMetaContent('og:locality') || getMetaContent('event:location:locality') || '',
+        region: getMetaContent('og:region') || getMetaContent('event:location:region') || '',
+        country: getMetaContent('og:country-name') || getMetaContent('event:location:country_name') || '',
+        latitude: getMetaContent('og:latitude') || getMetaContent('place:location:latitude') || '',
+        longitude: getMetaContent('og:longitude') || getMetaContent('place:location:longitude') || '',
+      };
+
+      res.json(ogData);
+    } catch (err) {
+      console.error('OG scrape error:', err);
+      res.status(500).json({ message: "Failed to scrape URL" });
+    }
+  });
+
   // Admin Events Routes
   app.get(api.admin.events.list.path, requireAdmin, async (req, res) => {
     const events = await storage.getAllWalkEvents();

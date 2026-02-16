@@ -99,18 +99,26 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
       className={`bg-card border-border transition-all duration-200 ${isHighlighted ? 'ring-2 ring-primary shadow-lg' : ''}`}
       data-testid={`card-event-${event.id}`}
     >
-      <CardContent className="p-5">
+      {event.imageUrl && (
+        <div className="w-full h-48 overflow-hidden">
+          <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" data-testid={`img-event-${event.id}`} />
+        </div>
+      )}
+      <CardContent className={event.imageUrl ? "p-5" : "p-5"}>
         <div className="flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-1">
-            <MapPin className="w-5 h-5 text-primary" />
-          </div>
+          {!event.imageUrl && (
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-1">
+              <MapPin className="w-5 h-5 text-primary" />
+            </div>
+          )}
           <div className="flex-1 min-w-0">
             <h3 className="font-display font-bold text-foreground text-lg" data-testid={`text-event-title-${event.id}`}>
               {event.title}
             </h3>
-            <p className="text-sm text-muted-foreground mt-1">
-              {event.city}, {event.country}
-            </p>
+            <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+              <MapPin className="w-3 h-3" />
+              <span>{event.city}, {event.country}</span>
+            </div>
             {event.dayOfWeek && (
               <div className="flex items-center gap-2 mt-2 text-sm text-foreground">
                 <Clock className="w-4 h-4 text-primary" />

@@ -64,6 +64,7 @@ const defaultEventForm = {
   contactName: "",
   contactInfo: "",
   facebookLink: "",
+  imageUrl: "",
   isActive: true,
 };
 
@@ -76,10 +77,46 @@ function EventsTab() {
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState<WalkEvent | null>(null);
   const [form, setForm] = useState(defaultEventForm);
+  const [isFetchingOg, setIsFetchingOg] = useState(false);
 
   const resetForm = () => {
     setForm(defaultEventForm);
     setEditingEvent(null);
+  };
+
+  const fetchFromFacebook = async (url?: string) => {
+    const fbUrl = url || form.facebookLink;
+    if (!fbUrl) {
+      toast({ title: "Please paste a Facebook event link first", variant: "destructive" });
+      return;
+    }
+    setIsFetchingOg(true);
+    try {
+      const res = await fetch('/api/admin/scrape-og', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ url: fbUrl }),
+      });
+      if (!res.ok) throw new Error('Failed to fetch');
+      const og = await res.json();
+      setForm(prev => ({
+        ...prev,
+        title: og.title || prev.title,
+        description: og.description || prev.description,
+        imageUrl: og.image || prev.imageUrl,
+        address: og.streetAddress || prev.address,
+        city: og.locality || prev.city,
+        country: og.country || prev.country,
+        latitude: og.latitude || prev.latitude,
+        longitude: og.longitude || prev.longitude,
+      }));
+      toast({ title: "Event details loaded from Facebook" });
+    } catch {
+      toast({ title: "Could not fetch details from that link. You can fill in the fields manually.", variant: "destructive" });
+    } finally {
+      setIsFetchingOg(false);
+    }
   };
 
   const openCreate = () => {
@@ -102,6 +139,7 @@ function EventsTab() {
       contactName: event.contactName || "",
       contactInfo: event.contactInfo || "",
       facebookLink: event.facebookLink || "",
+      imageUrl: event.imageUrl || "",
       isActive: event.isActive ?? true,
     });
     setDialogOpen(true);
@@ -158,7 +196,12 @@ function EventsTab() {
         {events?.map((event) => (
           <Card key={event.id} className="bg-card border-border" data-testid={`card-event-${event.id}`}>
             <CardContent className="p-4">
-              <div className="flex items-start justify-between gap-4">
+              <div className="flex items-start gap-4">
+                {event.imageUrl && (
+                  <div className="w-20 h-20 rounded-md overflow-hidden flex-shrink-0 border border-border">
+                    <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" data-testid={`img-event-thumb-${event.id}`} />
+                  </div>
+                )}
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
                     <p className="font-medium text-foreground" data-testid={`text-event-title-${event.id}`}>
@@ -193,7 +236,7 @@ function EventsTab() {
                     </a>
                   )}
                 </div>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-shrink-0">
                   <Button
                     variant="outline"
                     size="sm"
@@ -227,6 +270,64 @@ function EventsTab() {
             <DialogTitle>{editingEvent ? "Edit Event" : "Create Event"}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
+            <div className="rounded-md border border-primary/30 bg-primary/5 p-4 space-y-3">
+              <Label htmlFor="event-facebook-link" className="text-sm font-semibold">Facebook Event Link</Label>
+              <p className="text-xs text-muted-foreground">Paste your Facebook event link and click "Fetch Details" to auto-fill the form</p>
+              <div className="flex gap-2">
+                <Input
+                  id="event-facebook-link"
+                  value={form.facebookLink}
+                  onChange={(e) => setForm({ ...form, facebookLink: e.target.value })}
+                  placeholder="https://facebook.com/events/..."
+                  className="flex-1"
+                  data-testid="input-event-facebook-link"
+                />
+                <Button
+                  type="button"
+                  onClick={() => fetchFromFacebook()}
+                  disabled={isFetchingOg || !form.facebookLink}
+                  data-testid="button-fetch-facebook"
+                >
+                  {isFetchingOg ? <Loader2 className="w-4 h-4 animate-spin mr-1" /> : null}
+                  Fetch Details
+                </Button>
+              </div>
+            </div>
+
+            {form.imageUrl && (
+              <div className="relative">
+                <Label className="text-sm">Event Image</Label>
+                <div className="mt-1 rounded-md overflow-hidden border border-border">
+                  <img
+                    src={form.imageUrl}
+                    alt="Event preview"
+                    className="w-full h-40 object-cover"
+                    data-testid="img-event-preview"
+                  />
+                </div>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="absolute top-6 right-2"
+                  onClick={() => setForm({ ...form, imageUrl: "" })}
+                  data-testid="button-remove-image"
+                >
+                  <Trash2 className="w-3 h-3 mr-1" /> Remove
+                </Button>
+              </div>
+            )}
+
+            <div>
+              <Label htmlFor="event-image-url">Image URL</Label>
+              <Input
+                id="event-image-url"
+                value={form.imageUrl}
+                onChange={(e) => setForm({ ...form, imageUrl: e.target.value })}
+                placeholder="https://... (auto-filled from Facebook)"
+                data-testid="input-event-image-url"
+              />
+            </div>
+
             <div>
               <Label htmlFor="event-title">Title *</Label>
               <Input
@@ -348,16 +449,6 @@ function EventsTab() {
                   data-testid="input-event-contact-info"
                 />
               </div>
-            </div>
-            <div>
-              <Label htmlFor="event-facebook-link">Facebook Event Link</Label>
-              <Input
-                id="event-facebook-link"
-                value={form.facebookLink}
-                onChange={(e) => setForm({ ...form, facebookLink: e.target.value })}
-                placeholder="https://facebook.com/events/..."
-                data-testid="input-event-facebook-link"
-              />
             </div>
             <div className="flex items-center gap-2">
               <Switch
