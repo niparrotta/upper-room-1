@@ -24,7 +24,7 @@ export default function AboutUs() {
           {t('landing.appMotto', 'Jack of All, Master of One')}
         </p>
         <p className="text-muted-foreground max-w-md mx-auto leading-relaxed">
-          {t('landing.appTagline', 'Discovering the Word of God in the 21st century')}
+          {t('landing.appTagline', 'A global community hosting free sunrise walks')}
         </p>
       </div>
 
@@ -39,7 +39,7 @@ export default function AboutUs() {
                 {t('about.missionTitle', 'Our Mission')}
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                {t('about.missionDesc', 'The Upper Room is a global movement of believers who walk together at 6:33 AM, listening to Scripture and building community. This app is our free tool for the journey — providing audio Bible readings, a structured community reading plan, and everything you need to walk with us.')}
+                {t('about.missionDesc', 'The Upper Room is a community that walks together at 6:33 AM, listening to Scripture and building fellowship. This app is our free tool for the journey — providing audio Bible readings, a structured community reading plan, and everything you need to walk with us.')}
               </p>
             </div>
           </div>

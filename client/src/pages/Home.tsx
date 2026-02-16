@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, BookMarked, Info, Volume2, ChevronLeft } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, Volume2, ChevronLeft } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +19,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN } from "@/lib/readingPlan";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
+import { getBookImage } from "@/lib/bookImages";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -561,7 +562,6 @@ export default function Home() {
   const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadedCount, setDownloadedCount] = useState(0);
-  const [showInfo, setShowInfo] = useState(false);
   const [viewingDay, setViewingDay] = useState<number | null>(null);
 
   const isLoading = legacyLoading || planLoading;
@@ -692,7 +692,7 @@ export default function Home() {
           Jack of All Master of One
         </h2>
         <p className="text-sm text-muted-foreground mb-6">
-          discovering the word of God in the 21st century
+          {t('landing.appTagline', 'A global community hosting free sunrise walks')}
         </p>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
           {t('home.todaysReading')}
@@ -705,7 +705,7 @@ export default function Home() {
 
       {/* Today's Reading Preview - Clickable to open Community Reading */}
       <Card 
-        className="bg-card border-border cursor-pointer hover-elevate transition-all"
+        className="bg-card border-border cursor-pointer transition-all overflow-hidden"
         onClick={() => {
           if (staticReading) {
             setShowPlayer(true);
@@ -713,9 +713,27 @@ export default function Home() {
         }}
         data-testid="card-todays-reading"
       >
-        <CardContent className="p-6">
-          {/* Day Navigation */}
-          <div className="flex items-center justify-between gap-4 mb-4">
+        {staticReading && (
+          <div className="relative w-full h-40 overflow-hidden">
+            <img
+              src={getBookImage(staticReading.readings[0]?.book || '')}
+              alt={staticReading.readings[0]?.book || ''}
+              className="w-full h-full object-cover"
+              data-testid="img-book-hero"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
+            <div className="absolute bottom-3 left-4 right-4">
+              <h2 className="text-xl font-display font-bold text-white mb-1 drop-shadow-md">
+                {staticReadingTitle}
+              </h2>
+              <p className="text-white/80 text-sm drop-shadow-md">
+                {t('home.chaptersToday', { count: staticChapterCount })}
+              </p>
+            </div>
+          </div>
+        )}
+        <CardContent className="p-4">
+          <div className="flex items-center justify-between gap-4">
             <Button
               variant="ghost"
               size="icon"
@@ -759,12 +777,6 @@ export default function Home() {
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
-          <h2 className="text-xl font-display font-bold text-foreground mb-2 text-center">
-            {staticReadingTitle}
-          </h2>
-          <p className="text-muted-foreground text-sm text-center">
-            {t('home.chaptersToday', { count: staticChapterCount })}
-          </p>
         </CardContent>
       </Card>
 
@@ -836,94 +848,6 @@ export default function Home() {
           </button>
         )}
 
-        {/* Info Button */}
-        <Collapsible open={showInfo} onOpenChange={setShowInfo}>
-          <CollapsibleTrigger asChild>
-            <button className="w-full" data-testid="button-scripture-info">
-              <Card className="bg-gradient-to-r from-primary/5 to-primary/10 border-primary/20 hover-elevate">
-                <CardContent className="p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
-                    <BookMarked className="w-5 h-5 text-primary" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <h3 className="text-base font-display font-bold text-foreground">
-                      {t('info.whyTitle')}
-                    </h3>
-                    <p className="text-xs text-muted-foreground">
-                      {t('home.learnMore', { defaultValue: 'Learn about scripture reading' })}
-                    </p>
-                  </div>
-                  {showInfo ? <ChevronUp className="w-5 h-5 text-primary/60" /> : <ChevronDown className="w-5 h-5 text-primary/60" />}
-                </CardContent>
-              </Card>
-            </button>
-          </CollapsibleTrigger>
-          <CollapsibleContent>
-            <Card className="bg-muted/30 border-border mt-2">
-              <CardContent className="p-6 space-y-6">
-                {/* Scripture Section */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <BookOpen className="w-5 h-5 text-primary" />
-                    <h3 className="font-display font-bold text-foreground">{t('info.whyTitle')}</h3>
-                  </div>
-                  
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {t('info.scriptureWhy')}
-                  </p>
-                  
-                  {/* Quote Block 1 */}
-                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
-                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote1')}"</p>
-                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote1Ref')}</p>
-                  </div>
-                  
-                  {/* Quote Block 2 */}
-                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
-                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote2')}"</p>
-                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote2Ref')}</p>
-                  </div>
-                  
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {t('info.scriptureWhy2')}
-                  </p>
-                </div>
-
-                {/* Divider */}
-                <div className="border-t border-border" />
-
-                {/* How Section */}
-                <div className="space-y-4">
-                  <div className="flex items-center gap-2">
-                    <Volume2 className="w-5 h-5 text-primary" />
-                    <h3 className="font-display font-bold text-foreground">{t('info.howTitle')}</h3>
-                  </div>
-                  
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {t('info.scriptureHow')}
-                  </p>
-                  
-                  {/* Quote Block 3 */}
-                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
-                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote3')}"</p>
-                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote3Ref')}</p>
-                  </div>
-                  
-                  <p className="text-muted-foreground text-sm leading-relaxed">
-                    {t('info.scriptureHow2')}
-                  </p>
-                  
-                  {/* Quote Block 4 */}
-                  <div className="border-l-2 border-primary/40 pl-4 py-2 bg-primary/5 rounded-r-md">
-                    <p className="text-foreground text-sm italic">"{t('info.scriptureQuote4')}"</p>
-                    <p className="text-muted-foreground text-xs mt-1">— {t('info.scriptureQuote4Ref')}</p>
-                  </div>
-                </div>
-
-              </CardContent>
-            </Card>
-          </CollapsibleContent>
-        </Collapsible>
       </div>
     </div>
   );

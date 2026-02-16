@@ -1,0 +1,81 @@
+import bibleSunrise from "@assets/bible-sunrise.jpg";
+import bibleGarden from "@assets/bible-garden.jpg";
+import bibleWater from "@assets/bible-water.jpg";
+import bibleMountain from "@assets/bible-mountain.jpg";
+import bibleCity from "@assets/bible-city.jpg";
+import bibleScroll from "@assets/bible-scroll.jpg";
+import bibleField from "@assets/bible-field.jpg";
+import bibleStars from "@assets/bible-stars.jpg";
+
+const bookImageMap: Record<string, string> = {
+  "Genesis": bibleSunrise,
+  "Exodus": bibleSunrise,
+  "Leviticus": bibleMountain,
+  "Numbers": bibleSunrise,
+  "Deuteronomy": bibleMountain,
+  "Joshua": bibleSunrise,
+  "Judges": bibleMountain,
+  "Ruth": bibleField,
+  "1 Samuel": bibleMountain,
+  "2 Samuel": bibleCity,
+  "1 Kings": bibleCity,
+  "2 Kings": bibleCity,
+  "1 Chronicles": bibleScroll,
+  "2 Chronicles": bibleCity,
+  "Ezra": bibleCity,
+  "Nehemiah": bibleCity,
+  "Esther": bibleCity,
+  "Job": bibleStars,
+  "Psalms": bibleMountain,
+  "Proverbs": bibleScroll,
+  "Ecclesiastes": bibleSunrise,
+  "Song of Solomon": bibleGarden,
+  "Isaiah": bibleMountain,
+  "Jeremiah": bibleCity,
+  "Lamentations": bibleCity,
+  "Ezekiel": bibleStars,
+  "Daniel": bibleStars,
+  "Hosea": bibleField,
+  "Joel": bibleField,
+  "Amos": bibleField,
+  "Obadiah": bibleMountain,
+  "Jonah": bibleWater,
+  "Micah": bibleField,
+  "Nahum": bibleMountain,
+  "Habakkuk": bibleMountain,
+  "Zephaniah": bibleMountain,
+  "Haggai": bibleCity,
+  "Zechariah": bibleStars,
+  "Malachi": bibleSunrise,
+  "Matthew": bibleGarden,
+  "Mark": bibleWater,
+  "Luke": bibleGarden,
+  "John": bibleWater,
+  "Acts": bibleCity,
+  "Romans": bibleScroll,
+  "1 Corinthians": bibleScroll,
+  "2 Corinthians": bibleScroll,
+  "Galatians": bibleScroll,
+  "Ephesians": bibleScroll,
+  "Philippians": bibleScroll,
+  "Colossians": bibleScroll,
+  "1 Thessalonians": bibleScroll,
+  "2 Thessalonians": bibleScroll,
+  "1 Timothy": bibleScroll,
+  "2 Timothy": bibleScroll,
+  "Titus": bibleScroll,
+  "Philemon": bibleScroll,
+  "Hebrews": bibleMountain,
+  "James": bibleField,
+  "1 Peter": bibleWater,
+  "2 Peter": bibleWater,
+  "1 John": bibleGarden,
+  "2 John": bibleGarden,
+  "3 John": bibleGarden,
+  "Jude": bibleMountain,
+  "Revelation": bibleStars,
+};
+
+export function getBookImage(bookName: string): string {
+  return bookImageMap[bookName] || bibleScroll;
+}

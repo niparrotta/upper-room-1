@@ -172,14 +172,8 @@ export default function WebsiteHome() {
           data-testid="img-events-logo"
         />
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-3" data-testid="text-events-title">
-          {t('events.heroTitle', 'A Global Movement')}
+          {t('events.heroTitle', 'Events')}
         </h1>
-        <p className="text-lg text-primary font-medium mb-3">
-          {t('events.heroSubtitle', 'Walking at 6:33 AM. Listening to Scripture. Building Community.')}
-        </p>
-        <p className="text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-          {t('events.heroDesc', 'The Upper Room is a global movement of believers who gather at 6:33 AM to walk together and listen to Scripture. We are building communities around the world, united by the Word of God and the discipline of starting each day in His presence.')}
-        </p>
       </div>
 
       <div className="grid gap-4 sm:grid-cols-3">
@@ -277,22 +271,6 @@ export default function WebsiteHome() {
           </Card>
         )}
       </div>
-
-      <Card className="bg-primary/5 border-primary/20">
-        <CardContent className="p-6 text-center">
-          <h3 className="font-display font-bold text-foreground text-lg mb-2" data-testid="text-start-walk">
-            {t('events.startWalkTitle', 'Want to Start a Walk in Your City?')}
-          </h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            {t('events.startWalkDesc', 'All it takes is one person to start a movement. Gather your community and begin walking at 6:33 AM with Scripture.')}
-          </p>
-          <Link href="/">
-            <Button data-testid="button-get-started">
-              {t('events.getStarted', 'Get Started with the App')}
-            </Button>
-          </Link>
-        </CardContent>
-      </Card>
 
       <div className="text-center py-4 border-t border-border/40">
         <p className="text-sm text-muted-foreground">
