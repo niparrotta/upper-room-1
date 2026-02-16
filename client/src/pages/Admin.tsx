@@ -100,18 +100,39 @@ function EventsTab() {
       });
       if (!res.ok) throw new Error('Failed to fetch');
       const og = await res.json();
+
+      const addressParts = [og.streetAddress, og.locationName].filter(Boolean);
+      const fullAddress = addressParts.length > 0 ? addressParts.join(', ') : '';
+
+      let dayOfWeek = '';
+      if (og.startDate) {
+        try {
+          const date = new Date(og.startDate);
+          if (!isNaN(date.getTime())) {
+            dayOfWeek = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][date.getDay()];
+          }
+        } catch {}
+      }
+
       setForm(prev => ({
         ...prev,
         title: og.title || prev.title,
         description: og.description || prev.description,
         imageUrl: og.image || prev.imageUrl,
-        address: og.streetAddress || prev.address,
+        address: fullAddress || og.streetAddress || prev.address,
         city: og.locality || prev.city,
         country: og.country || prev.country,
         latitude: og.latitude || prev.latitude,
         longitude: og.longitude || prev.longitude,
+        dayOfWeek: dayOfWeek || prev.dayOfWeek,
       }));
-      toast({ title: "Event details loaded from Facebook" });
+
+      const filledFields = [og.title, og.description, og.image, og.locality, og.country].filter(Boolean).length;
+      if (filledFields > 0) {
+        toast({ title: `Loaded ${filledFields} fields from Facebook. Review and fill in any missing details.` });
+      } else {
+        toast({ title: "Facebook didn't share much info. Fill in the details manually below.", variant: "destructive" });
+      }
     } catch {
       toast({ title: "Could not fetch details from that link. You can fill in the fields manually.", variant: "destructive" });
     } finally {

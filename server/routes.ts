@@ -440,18 +440,47 @@ export async function registerRoutes(
         return null;
       };
 
+      let jsonLdData: any = null;
+      try {
+        const jsonLdMatches = html.match(/<script[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>/gi);
+        if (jsonLdMatches) {
+          for (const match of jsonLdMatches) {
+            const jsonContent = match.replace(/<script[^>]*>/i, '').replace(/<\/script>/i, '').trim();
+            try {
+              const parsed = JSON.parse(jsonContent);
+              if (parsed['@type'] === 'Event' || parsed['@type']?.includes?.('Event')) {
+                jsonLdData = parsed;
+                break;
+              }
+              if (Array.isArray(parsed['@graph'])) {
+                const eventItem = parsed['@graph'].find((item: any) => item['@type'] === 'Event');
+                if (eventItem) {
+                  jsonLdData = eventItem;
+                  break;
+                }
+              }
+            } catch {}
+          }
+        }
+      } catch {}
+
+      const jlLocation = jsonLdData?.location || {};
+      const jlAddress = jlLocation?.address || {};
+
       const ogData = {
-        title: getMetaContent('og:title') || '',
-        description: getMetaContent('og:description') || '',
-        image: getMetaContent('og:image') || '',
+        title: getMetaContent('og:title') || jsonLdData?.name || '',
+        description: getMetaContent('og:description') || jsonLdData?.description || '',
+        image: getMetaContent('og:image') || jsonLdData?.image || '',
         siteName: getMetaContent('og:site_name') || '',
-        location: getMetaContent('og:location') || getMetaContent('event:location:locality') || '',
-        streetAddress: getMetaContent('og:street-address') || getMetaContent('event:location:street_address') || '',
-        locality: getMetaContent('og:locality') || getMetaContent('event:location:locality') || '',
-        region: getMetaContent('og:region') || getMetaContent('event:location:region') || '',
-        country: getMetaContent('og:country-name') || getMetaContent('event:location:country_name') || '',
-        latitude: getMetaContent('og:latitude') || getMetaContent('place:location:latitude') || '',
-        longitude: getMetaContent('og:longitude') || getMetaContent('place:location:longitude') || '',
+        location: getMetaContent('og:location') || getMetaContent('event:location:locality') || jlLocation?.name || '',
+        streetAddress: getMetaContent('og:street-address') || getMetaContent('event:location:street_address') || jlAddress?.streetAddress || '',
+        locality: getMetaContent('og:locality') || getMetaContent('event:location:locality') || jlAddress?.addressLocality || '',
+        region: getMetaContent('og:region') || getMetaContent('event:location:region') || jlAddress?.addressRegion || '',
+        country: getMetaContent('og:country-name') || getMetaContent('event:location:country_name') || jlAddress?.addressCountry || '',
+        latitude: getMetaContent('og:latitude') || getMetaContent('place:location:latitude') || (jlLocation?.geo?.latitude?.toString()) || '',
+        longitude: getMetaContent('og:longitude') || getMetaContent('place:location:longitude') || (jlLocation?.geo?.longitude?.toString()) || '',
+        startDate: jsonLdData?.startDate || '',
+        locationName: jlLocation?.name || getMetaContent('og:location') || '',
       };
 
       res.json(ogData);

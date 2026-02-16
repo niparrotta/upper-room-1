@@ -1,5 +1,5 @@
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle } from "lucide-react";
+import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle, RotateCcw } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 
@@ -14,6 +14,7 @@ export function GlobalMiniPlayer() {
     pause,
     resume,
     stop,
+    seekRelative,
   } = useGlobalAudio();
 
   if (!currentTrack) return null;
@@ -63,6 +64,16 @@ export function GlobalMiniPlayer() {
           <span className="text-xs text-muted-foreground hidden sm:block">
             {formatTime(currentTime)} / {formatTime(duration)}
           </span>
+
+          <Button
+            size="icon"
+            variant="ghost"
+            onClick={() => seekRelative(-10)}
+            disabled={isLoading}
+            data-testid="button-mini-player-rewind"
+          >
+            <RotateCcw className="w-4 h-4" />
+          </Button>
           
           <Button
             size="icon"
