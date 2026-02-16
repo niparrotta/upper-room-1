@@ -1,4 +1,4 @@
-import { BookOpen, Home, Library } from "lucide-react";
+import { BookOpen, CalendarDays, Library, Info } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
@@ -31,23 +31,29 @@ export default function Landing() {
             {t('landing.appTagline', 'Discovering the Word of God in the 21st century')}
           </p>
           
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
+          <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>
             <a href="/api/login" data-testid="button-todays-reading">
               <Button size="lg" className="glow-gold font-semibold w-64 gap-3">
                 <BookOpen className="w-5 h-5" />
                 {t('nav.todaysReading', "Today's Reading")}
               </Button>
             </a>
-            <a href="/api/login" data-testid="button-home-page">
+            <a href="/api/login" data-testid="button-events">
               <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
-                <Home className="w-5 h-5" />
-                {t('nav.homePage', 'Home Page')}
+                <CalendarDays className="w-5 h-5" />
+                {t('nav.events', 'Events')}
               </Button>
             </a>
             <a href="/api/login" data-testid="button-audio-bible">
               <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
                 <Library className="w-5 h-5" />
                 {t('nav.audioBible', 'Audio Bible')}
+              </Button>
+            </a>
+            <a href="/api/login" data-testid="button-about-us">
+              <Button size="lg" variant="outline" className="border-primary/40 font-semibold w-64 gap-3">
+                <Info className="w-5 h-5" />
+                {t('nav.aboutUs', 'About Us')}
               </Button>
             </a>
           </div>

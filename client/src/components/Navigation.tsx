@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, Home } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -12,8 +12,9 @@ export function Navigation() {
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
-    { href: "/website", label: t('nav.homePage', 'Home Page'), icon: Home },
+    { href: "/website", label: t('nav.events', 'Events'), icon: CalendarDays },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
+    { href: "/about", label: t('nav.aboutUs', 'About Us'), icon: Info },
   ];
 
   return (
@@ -29,7 +30,6 @@ export function Navigation() {
             </div>
           </Link>
           
-          {/* Navigation Links */}
           <div className="space-y-1">
             {navLinks.map((link) => {
               const Icon = link.icon;
@@ -49,7 +49,6 @@ export function Navigation() {
           </div>
         </div>
 
-        {/* Bottom Menu - Profile & Settings */}
         <div className="mt-auto p-6 border-t border-sidebar-border space-y-1">
           <Link href="/profile" className={cn(
             "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
@@ -99,13 +98,12 @@ export function Navigation() {
         </div>
       </nav>
 
-      {/* Mobile Bottom Bar - height defined by --mobile-nav-height CSS variable (~56px) */}
+      {/* Mobile Bottom Bar */}
       <nav 
         className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-2 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" 
         data-testid="nav-mobile"
       >
         <div className="flex justify-around items-center">
-          {/* Today's Reading */}
           <Link href="/" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
             location === "/" ? "text-primary" : "text-muted-foreground"
@@ -114,16 +112,14 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.todaysReading')}</span>
           </Link>
 
-          {/* Home Page */}
           <Link href="/website" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
             location === "/website" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-home-page">
-            <Home className={cn("w-5 h-5", location === "/website" && "fill-current")} />
-            <span className="text-[9px] font-medium">{t('nav.homePage', 'Home Page')}</span>
+          )} data-testid="nav-mobile-events">
+            <CalendarDays className={cn("w-5 h-5", location === "/website" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.events', 'Events')}</span>
           </Link>
 
-          {/* Audio Bible */}
           <Link href="/library" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
             location === "/library" ? "text-primary" : "text-muted-foreground"
@@ -132,7 +128,14 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.audioBible')}</span>
           </Link>
 
-          {/* Settings */}
+          <Link href="/about" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/about" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-about">
+            <Info className={cn("w-5 h-5", location === "/about" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.aboutUs', 'About')}</span>
+          </Link>
+
           <Link href="/settings" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
             location === "/settings" ? "text-primary" : "text-muted-foreground"
@@ -141,18 +144,6 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('settings.title')}</span>
           </Link>
 
-          {/* Profile - show if not admin */}
-          {!user?.isAdmin && (
-            <Link href="/profile" className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-              location === "/profile" ? "text-primary" : "text-muted-foreground"
-            )} data-testid="nav-mobile-profile">
-              <User className="w-5 h-5" />
-              <span className="text-[9px] font-medium">{t('profile.title')}</span>
-            </Link>
-          )}
-
-          {/* Admin - show only for admins */}
           {user?.isAdmin && (
             <Link href="/admin" className={cn(
               "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",

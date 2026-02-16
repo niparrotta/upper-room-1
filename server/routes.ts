@@ -383,6 +383,45 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Public Events Route (no auth required)
+  app.get(api.publicEvents.list.path, async (req, res) => {
+    const events = await storage.getActiveWalkEvents();
+    res.json(events);
+  });
+
+  // Admin Events Routes
+  app.get(api.admin.events.list.path, requireAdmin, async (req, res) => {
+    const events = await storage.getAllWalkEvents();
+    res.json(events);
+  });
+
+  app.post(api.admin.events.create.path, requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.events.create.input.parse(req.body);
+      const event = await storage.createWalkEvent(data);
+      res.status(201).json(event);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.patch('/api/admin/events/:id', requireAdmin, async (req, res) => {
+    try {
+      const data = api.admin.events.update.input.parse(req.body);
+      const event = await storage.updateWalkEvent(Number(req.params.id), data);
+      res.json(event);
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.delete('/api/admin/events/:id', requireAdmin, async (req, res) => {
+    await storage.deleteWalkEvent(Number(req.params.id));
+    res.json({ success: true });
+  });
+
   // Admin Messages Routes
   app.post(api.admin.messages.send.path, requireAdmin, async (req, res) => {
     const user = req.user as any;

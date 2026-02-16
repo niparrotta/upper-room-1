@@ -7,14 +7,20 @@ import {
   useAdminVoiceProfiles,
   useDeleteVoiceProfile,
   useResetVoiceAttempts,
+  useAdminEvents,
+  useCreateEvent,
+  useUpdateEvent,
+  useDeleteEvent,
 } from "@/hooks/use-admin";
 import { Redirect } from "wouter";
 import { 
   Users, Loader2, 
   Trash2, Mail, Phone, Shield, ShieldCheck,
-  ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle, MessageSquare
+  ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle, MessageSquare,
+  CalendarDays, Plus, Pencil, MapPin
 } from "lucide-react";
 import { useRef } from "react";
+import type { WalkEvent } from "@shared/schema";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -41,7 +47,327 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
-type Tab = "users";
+type Tab = "users" | "events";
+
+const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
+
+const defaultEventForm = {
+  title: "",
+  city: "",
+  country: "",
+  address: "",
+  latitude: "",
+  longitude: "",
+  dayOfWeek: "",
+  startTime: "06:33",
+  description: "",
+  contactName: "",
+  contactInfo: "",
+  isActive: true,
+};
+
+function EventsTab() {
+  const { data: events, isLoading } = useAdminEvents();
+  const createEvent = useCreateEvent();
+  const updateEvent = useUpdateEvent();
+  const deleteEvent = useDeleteEvent();
+  const { toast } = useToast();
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState<WalkEvent | null>(null);
+  const [form, setForm] = useState(defaultEventForm);
+
+  const resetForm = () => {
+    setForm(defaultEventForm);
+    setEditingEvent(null);
+  };
+
+  const openCreate = () => {
+    resetForm();
+    setDialogOpen(true);
+  };
+
+  const openEdit = (event: WalkEvent) => {
+    setEditingEvent(event);
+    setForm({
+      title: event.title || "",
+      city: event.city || "",
+      country: event.country || "",
+      address: event.address || "",
+      latitude: event.latitude || "",
+      longitude: event.longitude || "",
+      dayOfWeek: event.dayOfWeek || "",
+      startTime: event.startTime || "06:33",
+      description: event.description || "",
+      contactName: event.contactName || "",
+      contactInfo: event.contactInfo || "",
+      isActive: event.isActive ?? true,
+    });
+    setDialogOpen(true);
+  };
+
+  const handleSubmit = async () => {
+    if (!form.title || !form.city || !form.country) {
+      toast({ title: "Title, city, and country are required", variant: "destructive" });
+      return;
+    }
+    try {
+      if (editingEvent) {
+        await updateEvent.mutateAsync({ id: editingEvent.id, data: form });
+        toast({ title: "Event updated successfully" });
+      } else {
+        await createEvent.mutateAsync(form as any);
+        toast({ title: "Event created successfully" });
+      }
+      setDialogOpen(false);
+      resetForm();
+    } catch {
+      toast({ title: `Failed to ${editingEvent ? "update" : "create"} event`, variant: "destructive" });
+    }
+  };
+
+  const handleDelete = async (id: number) => {
+    try {
+      await deleteEvent.mutateAsync(id);
+      toast({ title: "Event deleted successfully" });
+    } catch {
+      toast({ title: "Failed to delete event", variant: "destructive" });
+    }
+  };
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between gap-2">
+        <h2 className="text-xl font-display font-bold">Walk Events ({events?.length || 0})</h2>
+        <Button onClick={openCreate} data-testid="button-create-event">
+          <Plus className="w-4 h-4 mr-2" />
+          Add Event
+        </Button>
+      </div>
+
+      <div className="grid gap-4">
+        {events?.map((event) => (
+          <Card key={event.id} className="bg-card border-border" data-testid={`card-event-${event.id}`}>
+            <CardContent className="p-4">
+              <div className="flex items-start justify-between gap-4">
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <p className="font-medium text-foreground" data-testid={`text-event-title-${event.id}`}>
+                      {event.title}
+                    </p>
+                    <Badge variant={event.isActive ? "secondary" : "outline"} className="text-xs">
+                      {event.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
+                    <MapPin className="w-3 h-3" />
+                    <span data-testid={`text-event-location-${event.id}`}>
+                      {event.city}, {event.country}
+                    </span>
+                  </div>
+                  {event.dayOfWeek && (
+                    <p className="text-sm text-muted-foreground mt-1">
+                      {event.dayOfWeek} at {event.startTime || "06:33"}
+                    </p>
+                  )}
+                  {event.description && (
+                    <p className="text-sm text-muted-foreground mt-1 line-clamp-2">{event.description}</p>
+                  )}
+                  {event.contactName && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Contact: {event.contactName} {event.contactInfo ? `- ${event.contactInfo}` : ""}
+                    </p>
+                  )}
+                </div>
+                <div className="flex items-center gap-2">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => openEdit(event)}
+                    data-testid={`button-edit-event-${event.id}`}
+                  >
+                    <Pencil className="w-4 h-4" />
+                  </Button>
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    onClick={() => handleDelete(event.id)}
+                    disabled={deleteEvent.isPending}
+                    data-testid={`button-delete-event-${event.id}`}
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </Button>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        ))}
+        {events?.length === 0 && (
+          <p className="text-center text-muted-foreground py-8">No events yet. Create your first event.</p>
+        )}
+      </div>
+
+      <Dialog open={dialogOpen} onOpenChange={(open) => { setDialogOpen(open); if (!open) resetForm(); }}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>{editingEvent ? "Edit Event" : "Create Event"}</DialogTitle>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="event-title">Title *</Label>
+              <Input
+                id="event-title"
+                value={form.title}
+                onChange={(e) => setForm({ ...form, title: e.target.value })}
+                placeholder="Event title"
+                data-testid="input-event-title"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="event-city">City *</Label>
+                <Input
+                  id="event-city"
+                  value={form.city}
+                  onChange={(e) => setForm({ ...form, city: e.target.value })}
+                  placeholder="City"
+                  data-testid="input-event-city"
+                />
+              </div>
+              <div>
+                <Label htmlFor="event-country">Country *</Label>
+                <Input
+                  id="event-country"
+                  value={form.country}
+                  onChange={(e) => setForm({ ...form, country: e.target.value })}
+                  placeholder="Country"
+                  data-testid="input-event-country"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="event-address">Address</Label>
+              <Input
+                id="event-address"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+                placeholder="Full address"
+                data-testid="input-event-address"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="event-latitude">Latitude</Label>
+                <Input
+                  id="event-latitude"
+                  value={form.latitude}
+                  onChange={(e) => setForm({ ...form, latitude: e.target.value })}
+                  placeholder="e.g. 40.7128"
+                  data-testid="input-event-latitude"
+                />
+              </div>
+              <div>
+                <Label htmlFor="event-longitude">Longitude</Label>
+                <Input
+                  id="event-longitude"
+                  value={form.longitude}
+                  onChange={(e) => setForm({ ...form, longitude: e.target.value })}
+                  placeholder="e.g. -74.0060"
+                  data-testid="input-event-longitude"
+                />
+              </div>
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="event-day">Day of Week</Label>
+                <Select value={form.dayOfWeek} onValueChange={(val) => setForm({ ...form, dayOfWeek: val })}>
+                  <SelectTrigger data-testid="select-event-day">
+                    <SelectValue placeholder="Select day" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DAYS_OF_WEEK.map((day) => (
+                      <SelectItem key={day} value={day}>{day}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
+              <div>
+                <Label htmlFor="event-time">Start Time</Label>
+                <Input
+                  id="event-time"
+                  value={form.startTime}
+                  onChange={(e) => setForm({ ...form, startTime: e.target.value })}
+                  placeholder="e.g. 06:33"
+                  data-testid="input-event-time"
+                />
+              </div>
+            </div>
+            <div>
+              <Label htmlFor="event-description">Description</Label>
+              <Textarea
+                id="event-description"
+                value={form.description}
+                onChange={(e) => setForm({ ...form, description: e.target.value })}
+                placeholder="Event description..."
+                rows={3}
+                data-testid="input-event-description"
+              />
+            </div>
+            <div className="grid grid-cols-2 gap-4">
+              <div>
+                <Label htmlFor="event-contact-name">Contact Name</Label>
+                <Input
+                  id="event-contact-name"
+                  value={form.contactName}
+                  onChange={(e) => setForm({ ...form, contactName: e.target.value })}
+                  placeholder="Contact name"
+                  data-testid="input-event-contact-name"
+                />
+              </div>
+              <div>
+                <Label htmlFor="event-contact-info">Contact Info</Label>
+                <Input
+                  id="event-contact-info"
+                  value={form.contactInfo}
+                  onChange={(e) => setForm({ ...form, contactInfo: e.target.value })}
+                  placeholder="Email or phone"
+                  data-testid="input-event-contact-info"
+                />
+              </div>
+            </div>
+            <div className="flex items-center gap-2">
+              <Switch
+                checked={form.isActive}
+                onCheckedChange={(checked) => setForm({ ...form, isActive: checked })}
+                data-testid="switch-event-active"
+              />
+              <Label>Active</Label>
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => { setDialogOpen(false); resetForm(); }}>Cancel</Button>
+            <Button
+              onClick={handleSubmit}
+              disabled={createEvent.isPending || updateEvent.isPending}
+              data-testid="button-save-event"
+            >
+              {(createEvent.isPending || updateEvent.isPending) ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : editingEvent ? "Update Event" : "Create Event"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
 
 function UsersTab() {
   const { data: users, isLoading } = useAdminUsers();
@@ -329,6 +655,7 @@ export default function Admin() {
 
   const tabs = [
     { id: "users" as Tab, label: "Users", icon: Users },
+    { id: "events" as Tab, label: "Events", icon: CalendarDays },
   ];
 
   return (
@@ -362,6 +689,7 @@ export default function Admin() {
 
       <div className="py-4">
         {activeTab === "users" && <UsersTab />}
+        {activeTab === "events" && <EventsTab />}
       </div>
     </div>
   );

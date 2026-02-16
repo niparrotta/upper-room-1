@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { User, Video, AdminMessage, ReadingPlan, ChapterVideo, VoiceProfile } from "@shared/schema";
+import type { User, Video, AdminMessage, ReadingPlan, ChapterVideo, VoiceProfile, WalkEvent } from "@shared/schema";
 
 export function useAdminUsers() {
   return useQuery<User[]>({
@@ -191,6 +191,48 @@ export function useResetVoiceAttempts() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/voice-profiles"] });
+    },
+  });
+}
+
+export function useAdminEvents() {
+  return useQuery<WalkEvent[]>({
+    queryKey: ["/api/admin/events"],
+  });
+}
+
+export function useCreateEvent() {
+  return useMutation({
+    mutationFn: async (data: Omit<WalkEvent, "id" | "createdAt">) => {
+      const response = await apiRequest("POST", "/api/admin/events", data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+    },
+  });
+}
+
+export function useUpdateEvent() {
+  return useMutation({
+    mutationFn: async ({ id, data }: { id: number; data: Partial<WalkEvent> }) => {
+      const response = await apiRequest("PATCH", `/api/admin/events/${id}`, data);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
+    },
+  });
+}
+
+export function useDeleteEvent() {
+  return useMutation({
+    mutationFn: async (id: number) => {
+      const response = await apiRequest("DELETE", `/api/admin/events/${id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/events"] });
     },
   });
 }

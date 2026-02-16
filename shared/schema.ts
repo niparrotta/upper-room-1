@@ -203,6 +203,24 @@ export const chapterVideos = pgTable("chapter_videos", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Walk Events (Admin managed)
+export const walkEvents = pgTable("walk_events", {
+  id: serial("id").primaryKey(),
+  title: text("title").notNull(),
+  city: text("city").notNull(),
+  country: text("country").notNull(),
+  address: text("address"),
+  latitude: text("latitude"),
+  longitude: text("longitude"),
+  dayOfWeek: text("day_of_week"),
+  startTime: text("start_time").default("06:33"),
+  description: text("description"),
+  contactName: text("contact_name"),
+  contactInfo: text("contact_info"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
   // We can't strictly define relation to 'users' here because it's in a different file/module imports
@@ -227,6 +245,7 @@ export const insertVoiceMeditationSchema = createInsertSchema(voiceMeditations).
 export const insertReadingPlanSchema = createInsertSchema(readingPlan).omit({ id: true, createdAt: true });
 export const insertChapterVideoSchema = createInsertSchema(chapterVideos).omit({ id: true, createdAt: true });
 export const insertScriptureChapterSchema = createInsertSchema(scriptureChapters).omit({ id: true, createdAt: true });
+export const insertWalkEventSchema = createInsertSchema(walkEvents).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -246,6 +265,7 @@ export type VoiceMeditation = typeof voiceMeditations.$inferSelect;
 export type ReadingPlan = typeof readingPlan.$inferSelect;
 export type ChapterVideo = typeof chapterVideos.$inferSelect;
 export type ScriptureChapter = typeof scriptureChapters.$inferSelect;
+export type WalkEvent = typeof walkEvents.$inferSelect;
 
 export type CreateMeditationRequest = {
   topic: string;

@@ -13,6 +13,7 @@ import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import WebsiteHome from "@/pages/WebsiteHome";
+import AboutUs from "@/pages/AboutUs";
 import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
@@ -109,6 +110,9 @@ function Router() {
       </Route>
       <Route path="/website">
         <ProtectedRoute component={WebsiteHome} />
+      </Route>
+      <Route path="/about">
+        <ProtectedRoute component={AboutUs} />
       </Route>
       
       {/* Fallbacks */}

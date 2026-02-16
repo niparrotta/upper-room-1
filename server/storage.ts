@@ -3,12 +3,12 @@ import {
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
   voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
-  scriptureChapters, sessions,
+  scriptureChapters, sessions, walkEvents,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
   type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
   type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation,
-  type ReadingPlan, type ChapterVideo, type ScriptureChapter
+  type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -106,6 +106,13 @@ export interface IStorage {
   getAllScriptureChapters(): Promise<ScriptureChapter[]>;
   createScriptureChapter(data: typeof scriptureChapters.$inferInsert): Promise<ScriptureChapter>;
   updateScriptureChapter(id: number, data: Partial<ScriptureChapter>): Promise<ScriptureChapter>;
+
+  // Walk Events
+  getActiveWalkEvents(): Promise<WalkEvent[]>;
+  getAllWalkEvents(): Promise<WalkEvent[]>;
+  createWalkEvent(data: typeof walkEvents.$inferInsert): Promise<WalkEvent>;
+  updateWalkEvent(id: number, data: Partial<WalkEvent>): Promise<WalkEvent>;
+  deleteWalkEvent(id: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -545,6 +552,32 @@ export class DatabaseStorage implements IStorage {
   async updateScriptureChapter(id: number, data: Partial<ScriptureChapter>): Promise<ScriptureChapter> {
     const [updated] = await db.update(scriptureChapters).set(data).where(eq(scriptureChapters.id, id)).returning();
     return updated;
+  }
+
+  // Walk Events
+  async getActiveWalkEvents(): Promise<WalkEvent[]> {
+    return await db.select().from(walkEvents)
+      .where(eq(walkEvents.isActive, true))
+      .orderBy(asc(walkEvents.country), asc(walkEvents.city));
+  }
+
+  async getAllWalkEvents(): Promise<WalkEvent[]> {
+    return await db.select().from(walkEvents)
+      .orderBy(desc(walkEvents.createdAt));
+  }
+
+  async createWalkEvent(data: typeof walkEvents.$inferInsert): Promise<WalkEvent> {
+    const [event] = await db.insert(walkEvents).values(data).returning();
+    return event;
+  }
+
+  async updateWalkEvent(id: number, data: Partial<WalkEvent>): Promise<WalkEvent> {
+    const [updated] = await db.update(walkEvents).set(data).where(eq(walkEvents.id, id)).returning();
+    return updated;
+  }
+
+  async deleteWalkEvent(id: number): Promise<void> {
+    await db.delete(walkEvents).where(eq(walkEvents.id, id));
   }
 }
 

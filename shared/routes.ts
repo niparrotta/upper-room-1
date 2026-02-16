@@ -6,6 +6,7 @@ import {
   insertMessageSchema,
   insertAdminMeditationSchema,
   insertVideoSchema,
+  insertWalkEventSchema,
   profiles,
   dailyReadings,
   generatedMeditations,
@@ -14,7 +15,8 @@ import {
   adminMeditations,
   videos,
   adminMessages,
-  users
+  users,
+  walkEvents
 } from './schema';
 
 export const errorSchemas = {
@@ -308,6 +310,55 @@ export const api = {
           401: errorSchemas.unauthorized,
           403: z.object({ message: z.string() }),
         },
+      },
+    },
+    events: {
+      list: {
+        method: 'GET' as const,
+        path: '/api/admin/events',
+        responses: {
+          200: z.array(z.custom<typeof walkEvents.$inferSelect>()),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      create: {
+        method: 'POST' as const,
+        path: '/api/admin/events',
+        input: insertWalkEventSchema,
+        responses: {
+          201: z.custom<typeof walkEvents.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      update: {
+        method: 'PATCH' as const,
+        path: '/api/admin/events/:id',
+        input: insertWalkEventSchema.partial(),
+        responses: {
+          200: z.custom<typeof walkEvents.$inferSelect>(),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+      delete: {
+        method: 'DELETE' as const,
+        path: '/api/admin/events/:id',
+        responses: {
+          200: z.object({ success: z.boolean() }),
+          401: errorSchemas.unauthorized,
+          403: z.object({ message: z.string() }),
+        },
+      },
+    },
+  },
+  publicEvents: {
+    list: {
+      method: 'GET' as const,
+      path: '/api/events',
+      responses: {
+        200: z.array(z.custom<typeof walkEvents.$inferSelect>()),
       },
     },
   },
