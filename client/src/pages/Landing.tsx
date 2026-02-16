@@ -28,7 +28,7 @@ export default function Landing() {
           </p>
           
           <p className="text-muted-foreground max-w-md mx-auto mb-12 leading-relaxed font-serif animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-            {t('landing.appTagline', 'Discovering the Word of God in the 21st century')}
+            {t('landing.appTagline', 'A global community hosting free sunrise walks')}
           </p>
           
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>

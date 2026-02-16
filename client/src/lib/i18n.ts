@@ -330,13 +330,13 @@ const resources = {
         success: "Success!",
         ready: "Ready",
         appName: "The Upper Room",
-        appTagline: "Bringing the Word of God to the 21st Century",
+        appTagline: "A global community hosting free sunrise walks",
         appMotto: "Jack of All Master of One"
       },
       landing: {
         appName: "The Upper Room",
         appMotto: "Jack of All, Master of One",
-        appTagline: "Discovering the Word of God in the 21st century",
+        appTagline: "A global community hosting free sunrise walks",
         dailyScripture: "Daily Scripture",
         meditations: "Meditations"
       },
@@ -789,13 +789,13 @@ const resources = {
         success: "¡Éxito!",
         ready: "Listo",
         appName: "The Upper Room",
-        appTagline: "Llevando la Palabra de Dios al Siglo 21",
+        appTagline: "Una comunidad global que organiza caminatas gratuitas al amanecer",
         appMotto: "Jack of All Master of One"
       },
       landing: {
         appName: "The Upper Room",
         appMotto: "Jack of All, Master of One",
-        appTagline: "Descubriendo la Palabra de Dios en el siglo 21",
+        appTagline: "Una comunidad global que organiza caminatas gratuitas al amanecer",
         dailyScripture: "Escritura Diaria",
         meditations: "Meditaciones"
       },
@@ -1248,13 +1248,13 @@ const resources = {
         success: "Successo!",
         ready: "Pronto",
         appName: "The Upper Room",
-        appTagline: "Portando la Parola di Dio nel 21° Secolo",
+        appTagline: "Una comunità globale che organizza passeggiate gratuite all'alba",
         appMotto: "Jack of All Master of One"
       },
       landing: {
         appName: "The Upper Room",
         appMotto: "Jack of All, Master of One",
-        appTagline: "Scoprendo la Parola di Dio nel 21° secolo",
+        appTagline: "Una comunità globale che organizza passeggiate gratuite all'alba",
         dailyScripture: "Scrittura Quotidiana",
         meditations: "Meditazioni"
       },
