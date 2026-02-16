@@ -108,7 +108,9 @@ function HomeAudioBiblePlayer({
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
   const globalAudio = useGlobalAudio();
-  const hasAutoPlayed = useRef(false);
+  const pendingAutoPlay = useRef(false);
+  const chapterKey = `${bookName}-${chapter}`;
+  const lastPlayedChapter = useRef<string>('');
   
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -121,7 +123,6 @@ function HomeAudioBiblePlayer({
     retry: false,
   });
 
-  // Check if this chapter is currently playing in global audio
   const isThisChapterPlaying = globalAudio.currentTrack?.type === 'scripture' && 
     globalAudio.currentTrack?.bookName === bookName && 
     globalAudio.currentTrack?.chapter === chapter;
@@ -131,17 +132,22 @@ function HomeAudioBiblePlayer({
   const duration = isThisChapterPlaying ? globalAudio.duration : 0;
   const isLoadingAudio = isThisChapterPlaying && globalAudio.isLoading;
 
-  // Notify parent when text is loaded
   useEffect(() => {
     if (chapterData?.textContent && onTextLoaded) {
       onTextLoaded(chapterData.textContent);
     }
   }, [chapterData?.textContent, onTextLoaded]);
 
-  // Auto-play when enabled and audio is ready
   useEffect(() => {
-    if (autoPlay && chapterData?.audioUrl && !hasAutoPlayed.current && !isThisChapterPlaying) {
-      hasAutoPlayed.current = true;
+    if (autoPlay && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
+      pendingAutoPlay.current = true;
+    }
+  }, [autoPlay, chapterKey, isThisChapterPlaying]);
+
+  useEffect(() => {
+    if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
+      pendingAutoPlay.current = false;
+      lastPlayedChapter.current = chapterKey;
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,
@@ -152,14 +158,8 @@ function HomeAudioBiblePlayer({
       });
       onPlayStarted?.();
     }
-  }, [autoPlay, chapterData?.audioUrl, isThisChapterPlaying, globalAudio, title, bookName, chapter, t, onPlayStarted]);
+  }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, title, bookName, chapter, t, onPlayStarted]);
 
-  // Reset autoPlayed ref when chapter changes
-  useEffect(() => {
-    hasAutoPlayed.current = false;
-  }, [bookName, chapter]);
-
-  // Handle track ended - advance to next chapter
   useEffect(() => {
     if (isThisChapterPlaying && globalAudio.hasEnded) {
       globalAudio.clearEnded();

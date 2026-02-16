@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -92,6 +92,10 @@ function SingleChapterPlayer({
   const language = i18n.language || 'en';
   const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
+  const [continuousPlay, setContinuousPlay] = useState(true);
+  const pendingAutoPlay = useRef(false);
+  const chapterKey = `${bookName}-${chapter}`;
+  const lastPlayedChapter = useRef<string>('');
 
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -104,7 +108,6 @@ function SingleChapterPlayer({
     retry: false,
   });
 
-  // Check if this chapter is currently playing in global audio
   const isThisChapterPlaying = globalAudio.currentTrack?.type === 'scripture' && 
     globalAudio.currentTrack?.bookName === bookName && 
     globalAudio.currentTrack?.chapter === chapter;
@@ -124,6 +127,37 @@ function SingleChapterPlayer({
     setCurrentTextContent('');
   }, [bookName, chapter]);
 
+  useEffect(() => {
+    pendingAutoPlay.current = false;
+    lastPlayedChapter.current = '';
+  }, [bookName]);
+
+  useEffect(() => {
+    if (isThisChapterPlaying && globalAudio.hasEnded && continuousPlay && chapter < totalChapters) {
+      globalAudio.clearEnded();
+      pendingAutoPlay.current = true;
+      lastPlayedChapter.current = '';
+      onSelectChapter(chapter + 1);
+    } else if (isThisChapterPlaying && globalAudio.hasEnded) {
+      globalAudio.clearEnded();
+    }
+  }, [isThisChapterPlaying, globalAudio.hasEnded, continuousPlay, chapter, totalChapters, onSelectChapter]);
+
+  useEffect(() => {
+    if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && !isThisChapterPlaying) {
+      pendingAutoPlay.current = false;
+      lastPlayedChapter.current = chapterKey;
+      globalAudio.play({
+        type: 'scripture',
+        audioUrl: chapterData.audioUrl,
+        title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: bookName,
+        chapter: chapter,
+      });
+    }
+  }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
+
   const togglePlay = async () => {
     if (!chapterData?.audioUrl) return;
     
@@ -132,6 +166,7 @@ function SingleChapterPlayer({
     } else if (isThisChapterPlaying) {
       globalAudio.resume();
     } else {
+      lastPlayedChapter.current = chapterKey;
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,
@@ -250,9 +285,21 @@ function SingleChapterPlayer({
               </div>
             </div>
             
-            <div className="mt-4 flex items-center justify-center gap-2 text-sm text-muted-foreground">
-              <Volume2 className="w-4 h-4" />
-              <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
+            <div className="mt-4 flex items-center justify-between gap-2 text-sm text-muted-foreground">
+              <div className="flex items-center gap-2">
+                <Volume2 className="w-4 h-4" />
+                <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
+              </div>
+              <Button
+                variant={continuousPlay ? "default" : "outline"}
+                size="sm"
+                onClick={() => setContinuousPlay(!continuousPlay)}
+                data-testid="button-toggle-continuous-play"
+                title={t('bible.continuousPlay', 'Continuous Play')}
+              >
+                <ChevronRight className="w-3 h-3 mr-1" />
+                {t('bible.autoPlay', 'Auto')}
+              </Button>
             </div>
           </CardContent>
         </Card>
