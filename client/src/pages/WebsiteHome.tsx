@@ -1,7 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { MapPin, Clock, Users, Globe, Footprints, Loader2, ChevronDown, ChevronUp } from "lucide-react";
+import { MapPin, Clock, Users, Globe, Footprints, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -128,6 +128,12 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
                 {t('events.contact', 'Contact')}: {event.contactName}
                 {event.contactInfo && ` - ${event.contactInfo}`}
               </p>
+            )}
+            {event.facebookLink && (
+              <a href={event.facebookLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary mt-2 hover:underline" data-testid={`link-event-facebook-${event.id}`}>
+                {t('events.viewOnFacebook', 'View on Facebook')}
+                <ExternalLink className="w-3 h-3" />
+              </a>
             )}
           </div>
         </div>

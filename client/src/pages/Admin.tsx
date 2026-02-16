@@ -63,6 +63,7 @@ const defaultEventForm = {
   description: "",
   contactName: "",
   contactInfo: "",
+  facebookLink: "",
   isActive: true,
 };
 
@@ -100,6 +101,7 @@ function EventsTab() {
       description: event.description || "",
       contactName: event.contactName || "",
       contactInfo: event.contactInfo || "",
+      facebookLink: event.facebookLink || "",
       isActive: event.isActive ?? true,
     });
     setDialogOpen(true);
@@ -184,6 +186,11 @@ function EventsTab() {
                     <p className="text-xs text-muted-foreground mt-1">
                       Contact: {event.contactName} {event.contactInfo ? `- ${event.contactInfo}` : ""}
                     </p>
+                  )}
+                  {event.facebookLink && (
+                    <a href={event.facebookLink} target="_blank" rel="noopener noreferrer" className="text-xs text-primary mt-1 inline-block hover:underline" data-testid={`link-event-facebook-${event.id}`}>
+                      Facebook Event
+                    </a>
                   )}
                 </div>
                 <div className="flex items-center gap-2">
@@ -341,6 +348,16 @@ function EventsTab() {
                   data-testid="input-event-contact-info"
                 />
               </div>
+            </div>
+            <div>
+              <Label htmlFor="event-facebook-link">Facebook Event Link</Label>
+              <Input
+                id="event-facebook-link"
+                value={form.facebookLink}
+                onChange={(e) => setForm({ ...form, facebookLink: e.target.value })}
+                placeholder="https://facebook.com/events/..."
+                data-testid="input-event-facebook-link"
+              />
             </div>
             <div className="flex items-center gap-2">
               <Switch

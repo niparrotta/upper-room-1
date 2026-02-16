@@ -217,6 +217,7 @@ export const walkEvents = pgTable("walk_events", {
   description: text("description"),
   contactName: text("contact_name"),
   contactInfo: text("contact_info"),
+  facebookLink: text("facebook_link"),
   isActive: boolean("is_active").default(true),
   createdAt: timestamp("created_at").defaultNow(),
 });
