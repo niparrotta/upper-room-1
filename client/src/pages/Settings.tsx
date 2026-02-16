@@ -62,7 +62,7 @@ export default function Settings() {
     enabled: isAuthenticated,
   });
 
-  const [language, setLanguage] = useState('en');
+  const [language, setLanguage] = useState(i18n.language || localStorage.getItem('i18nextLng') || 'en');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [scriptureEnabled, setScriptureEnabled] = useState(true);
@@ -111,11 +111,11 @@ export default function Settings() {
   }, [settings, i18n.language]);
 
   useEffect(() => {
-    // Set default version when versions are loaded and no version is selected
     if (bibleVersions && bibleVersions.defaultVersionId && !bibleVersionId) {
       setBibleVersionId(bibleVersions.defaultVersionId);
-      // Auto-save the default version for the current language
-      updateSettingsMutation.mutate({ bibleVersionId: bibleVersions.defaultVersionId });
+      if (isAuthenticated) {
+        updateSettingsMutation.mutate({ bibleVersionId: bibleVersions.defaultVersionId });
+      }
     }
   }, [bibleVersions, bibleVersionId]);
 
@@ -133,22 +133,20 @@ export default function Settings() {
 
   const handleLanguageChange = async (lang: string) => {
     setLanguage(lang);
-    // Reset Bible version so the new language's default will be applied
     setBibleVersionId('');
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
-    // Update HTML lang attribute to prevent browser auto-translation
     document.documentElement.lang = lang;
     
-    try {
-      // Save language preference to server first
-      await updateSettingsMutation.mutateAsync({ language: lang });
-    } catch (error) {
-      console.error('Failed to save language preference:', error);
+    if (isAuthenticated) {
+      try {
+        await updateSettingsMutation.mutateAsync({ language: lang });
+      } catch (error) {
+        console.error('Failed to save language preference:', error);
+      }
+      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
     }
     
-    // Invalidate all queries AFTER language is saved so refetch uses new language
-    queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
@@ -174,11 +172,12 @@ export default function Settings() {
   const handleBibleVersionChange = async (versionId: string) => {
     setBibleVersionId(versionId);
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
-    // Auto-save the selected Bible version
-    try {
-      await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId });
-    } catch (error) {
-      console.error('Failed to save Bible version preference:', error);
+    if (isAuthenticated) {
+      try {
+        await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId });
+      } catch (error) {
+        console.error('Failed to save Bible version preference:', error);
+      }
     }
   };
 
@@ -222,7 +221,7 @@ export default function Settings() {
     }
   };
 
-  if (isLoading) {
+  if (isAuthenticated && isLoading) {
     return (
       <div className="max-w-2xl mx-auto space-y-6">
         <Skeleton className="h-10 w-40" />
@@ -291,85 +290,87 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <Bell className="w-5 h-5 text-primary" />
-            {t('settings.notifications')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-6">
-          <div className="flex items-center justify-between">
-            <Label htmlFor="notifications-enabled" className="text-foreground">
-              {t('settings.enableNotifications')}
-            </Label>
-            <Switch
-              id="notifications-enabled"
-              checked={notificationsEnabled}
-              onCheckedChange={handleNotificationToggle}
-              data-testid="switch-notifications"
-            />
-          </div>
+      {isAuthenticated && (
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="text-lg text-foreground flex items-center gap-2">
+              <Bell className="w-5 h-5 text-primary" />
+              {t('settings.notifications')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-6">
+            <div className="flex items-center justify-between">
+              <Label htmlFor="notifications-enabled" className="text-foreground">
+                {t('settings.enableNotifications')}
+              </Label>
+              <Switch
+                id="notifications-enabled"
+                checked={notificationsEnabled}
+                onCheckedChange={handleNotificationToggle}
+                data-testid="switch-notifications"
+              />
+            </div>
 
-          {notificationsEnabled && (
-            <>
-              <div className="border-t border-border pt-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label className="text-foreground">{t('settings.scriptureReminder')}</Label>
-                    <p className="text-sm text-muted-foreground">{t('settings.scriptureReminderDesc')}</p>
-                  </div>
-                  <Switch
-                    checked={scriptureEnabled}
-                    onCheckedChange={setScriptureEnabled}
-                    data-testid="switch-scripture-reminder"
-                  />
-                </div>
-
-                {scriptureEnabled && (
-                  <div className="flex items-center gap-4 pl-4">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={scriptureTime}
-                      onChange={(e) => setScriptureTime(e.target.value)}
-                      className="w-32"
-                      data-testid="input-scripture-time"
+            {notificationsEnabled && (
+              <>
+                <div className="border-t border-border pt-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-foreground">{t('settings.scriptureReminder')}</Label>
+                      <p className="text-sm text-muted-foreground">{t('settings.scriptureReminderDesc')}</p>
+                    </div>
+                    <Switch
+                      checked={scriptureEnabled}
+                      onCheckedChange={setScriptureEnabled}
+                      data-testid="switch-scripture-reminder"
                     />
                   </div>
-                )}
-              </div>
 
-              <div className="border-t border-border pt-4 space-y-4">
-                <div className="flex items-center justify-between">
-                  <div className="space-y-0.5">
-                    <Label className="text-foreground">{t('settings.meditationReminder')}</Label>
-                    <p className="text-sm text-muted-foreground">{t('settings.meditationReminderDesc')}</p>
-                  </div>
-                  <Switch
-                    checked={meditationEnabled}
-                    onCheckedChange={setMeditationEnabled}
-                    data-testid="switch-meditation-reminder"
-                  />
+                  {scriptureEnabled && (
+                    <div className="flex items-center gap-4 pl-4">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type="time"
+                        value={scriptureTime}
+                        onChange={(e) => setScriptureTime(e.target.value)}
+                        className="w-32"
+                        data-testid="input-scripture-time"
+                      />
+                    </div>
+                  )}
                 </div>
 
-                {meditationEnabled && (
-                  <div className="flex items-center gap-4 pl-4">
-                    <Clock className="w-4 h-4 text-muted-foreground" />
-                    <Input
-                      type="time"
-                      value={meditationTime}
-                      onChange={(e) => setMeditationTime(e.target.value)}
-                      className="w-32"
-                      data-testid="input-meditation-time"
+                <div className="border-t border-border pt-4 space-y-4">
+                  <div className="flex items-center justify-between">
+                    <div className="space-y-0.5">
+                      <Label className="text-foreground">{t('settings.meditationReminder')}</Label>
+                      <p className="text-sm text-muted-foreground">{t('settings.meditationReminderDesc')}</p>
+                    </div>
+                    <Switch
+                      checked={meditationEnabled}
+                      onCheckedChange={setMeditationEnabled}
+                      data-testid="switch-meditation-reminder"
                     />
                   </div>
-                )}
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
+
+                  {meditationEnabled && (
+                    <div className="flex items-center gap-4 pl-4">
+                      <Clock className="w-4 h-4 text-muted-foreground" />
+                      <Input
+                        type="time"
+                        value={meditationTime}
+                        onChange={(e) => setMeditationTime(e.target.value)}
+                        className="w-32"
+                        data-testid="input-meditation-time"
+                      />
+                    </div>
+                  )}
+                </div>
+              </>
+            )}
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="bg-card border-border">
         <CardHeader>
@@ -421,24 +422,26 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <Button 
-        onClick={handleSave} 
-        className="w-full" 
-        disabled={updateSettingsMutation.isPending}
-        data-testid="button-save-settings"
-      >
-        {updateSettingsMutation.isPending ? (
-          <>
-            <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-            {t('settings.saving')}
-          </>
-        ) : (
-          <>
-            <Check className="w-4 h-4 mr-2" />
-            {t('settings.save')}
-          </>
-        )}
-      </Button>
+      {isAuthenticated && (
+        <Button 
+          onClick={handleSave} 
+          className="w-full" 
+          disabled={updateSettingsMutation.isPending}
+          data-testid="button-save-settings"
+        >
+          {updateSettingsMutation.isPending ? (
+            <>
+              <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+              {t('settings.saving')}
+            </>
+          ) : (
+            <>
+              <Check className="w-4 h-4 mr-2" />
+              {t('settings.save')}
+            </>
+          )}
+        </Button>
+      )}
 
       {isAuthenticated && (
         <Card className="bg-card border-destructive/50">
