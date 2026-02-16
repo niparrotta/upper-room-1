@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info, LogIn } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -7,7 +7,7 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 
 export function Navigation() {
   const [location] = useLocation();
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const { t } = useTranslation();
 
   const navLinks = [
@@ -50,51 +50,64 @@ export function Navigation() {
         </div>
 
         <div className="mt-auto p-6 border-t border-sidebar-border space-y-1">
-          <Link href="/profile" className={cn(
-            "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
-            location === "/profile" 
-              ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
-              : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          )} data-testid="nav-link-profile">
-            <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden">
-               {user?.profileImageUrl ? (
-                 <img src={user.profileImageUrl} alt={t('profile.title')} className="w-full h-full object-cover" />
-               ) : (
-                 <User className="w-4 h-4 text-muted-foreground" />
-               )}
-            </div>
-            <div className="flex-1 overflow-hidden">
-              <p className="text-sm font-medium truncate">{user?.firstName || t('profile.title')}</p>
-            </div>
-          </Link>
-          <Link href="/settings" className={cn(
-            "flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-200",
-            location === "/settings" 
-              ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
-              : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-          )} data-testid="nav-link-settings">
-            <Settings className="w-5 h-5" />
-            <span className="text-sm">{t('settings.title')}</span>
-          </Link>
-          {user?.isAdmin && (
-            <Link href="/admin" className={cn(
-              "flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-200",
-              location === "/admin" || location.startsWith("/admin/")
-                ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
-                : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
-            )} data-testid="nav-link-admin">
-              <Shield className="w-5 h-5" />
-              <span className="text-sm">{t('nav.admin', 'Admin')}</span>
-            </Link>
+          {isAuthenticated ? (
+            <>
+              <Link href="/profile" className={cn(
+                "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200",
+                location === "/profile" 
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
+                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              )} data-testid="nav-link-profile">
+                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden">
+                   {user?.profileImageUrl ? (
+                     <img src={user.profileImageUrl} alt={t('profile.title')} className="w-full h-full object-cover" />
+                   ) : (
+                     <User className="w-4 h-4 text-muted-foreground" />
+                   )}
+                </div>
+                <div className="flex-1 overflow-hidden">
+                  <p className="text-sm font-medium truncate">{user?.firstName || t('profile.title')}</p>
+                </div>
+              </Link>
+              <Link href="/settings" className={cn(
+                "flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-200",
+                location === "/settings" 
+                  ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
+                  : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              )} data-testid="nav-link-settings">
+                <Settings className="w-5 h-5" />
+                <span className="text-sm">{t('settings.title')}</span>
+              </Link>
+              {user?.isAdmin && (
+                <Link href="/admin" className={cn(
+                  "flex items-center gap-3 px-4 py-2 rounded-xl transition-all duration-200",
+                  location === "/admin" || location.startsWith("/admin/")
+                    ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
+                    : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+                )} data-testid="nav-link-admin">
+                  <Shield className="w-5 h-5" />
+                  <span className="text-sm">{t('nav.admin', 'Admin')}</span>
+                </Link>
+              )}
+              <button 
+                onClick={() => logout()}
+                className="w-full flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
+                data-testid="button-logout"
+              >
+                <LogOut className="w-4 h-4" />
+                {t('nav.signOut')}
+              </button>
+            </>
+          ) : (
+            <a 
+              href="/api/login"
+              className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
+              data-testid="nav-link-signin"
+            >
+              <LogIn className="w-5 h-5" />
+              <span className="text-sm">{t('nav.signIn', 'Sign In')}</span>
+            </a>
           )}
-          <button 
-            onClick={() => logout()}
-            className="w-full flex items-center gap-2 px-4 py-2 text-sm text-muted-foreground hover:text-destructive hover:bg-destructive/10 rounded-lg transition-colors"
-            data-testid="button-logout"
-          >
-            <LogOut className="w-4 h-4" />
-            {t('nav.signOut')}
-          </button>
         </div>
       </nav>
 
@@ -144,14 +157,23 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('settings.title')}</span>
           </Link>
 
-          {user?.isAdmin && (
-            <Link href="/admin" className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-              location === "/admin" || location.startsWith("/admin/") ? "text-primary" : "text-muted-foreground"
-            )} data-testid="nav-mobile-admin">
-              <Shield className={cn("w-5 h-5", (location === "/admin" || location.startsWith("/admin/")) && "fill-current")} />
-              <span className="text-[9px] font-medium">{t('nav.admin', 'Admin')}</span>
-            </Link>
+          {isAuthenticated ? (
+            <>
+              {user?.isAdmin && (
+                <Link href="/admin" className={cn(
+                  "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+                  location === "/admin" || location.startsWith("/admin/") ? "text-primary" : "text-muted-foreground"
+                )} data-testid="nav-mobile-admin">
+                  <Shield className={cn("w-5 h-5", (location === "/admin" || location.startsWith("/admin/")) && "fill-current")} />
+                  <span className="text-[9px] font-medium">{t('nav.admin', 'Admin')}</span>
+                </Link>
+              )}
+            </>
+          ) : (
+            <a href="/api/login" className="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors text-muted-foreground" data-testid="nav-mobile-signin">
+              <LogIn className="w-5 h-5" />
+              <span className="text-[9px] font-medium">{t('nav.signIn', 'Sign In')}</span>
+            </a>
           )}
         </div>
       </nav>

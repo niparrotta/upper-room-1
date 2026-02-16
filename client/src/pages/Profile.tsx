@@ -23,10 +23,25 @@ function formatTime(seconds: number): string {
 
 export default function Profile() {
   const { t } = useTranslation();
-  const { user, logout } = useAuth();
+  const { user, logout, isAuthenticated } = useAuth();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [viewPeriod, setViewPeriod] = useState<ViewPeriod>('day');
+
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">
+        <div className="w-20 h-20 rounded-full bg-sidebar-accent flex items-center justify-center">
+          <User className="w-10 h-10 text-muted-foreground" />
+        </div>
+        <h1 className="text-2xl font-display font-bold text-primary">{t('profile.title')}</h1>
+        <p className="text-muted-foreground text-center">{t('profile.signInPrompt', 'Sign in to view your profile and track your progress.')}</p>
+        <a href="/api/login">
+          <Button data-testid="button-signin-profile">{t('nav.signIn', 'Sign In')}</Button>
+        </a>
+      </div>
+    );
+  }
 
   // Chapters completed (5 per day goal)
   const todayChapters = progress?.todayBooksCount || 0;

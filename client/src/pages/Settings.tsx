@@ -23,6 +23,7 @@ import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckC
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
+import { useAuth } from "@/hooks/use-auth";
 import {
   requestNotificationPermission,
   registerServiceWorker,
@@ -53,10 +54,12 @@ interface UserSettings {
 export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const { isOnline, cacheStatus, formattedCacheSize, refreshCacheStatus, isServiceWorkerReady } = useOffline();
 
   const { data: settings, isLoading } = useQuery<UserSettings>({
     queryKey: ['/api/settings'],
+    enabled: isAuthenticated,
   });
 
   const [language, setLanguage] = useState('en');
@@ -118,10 +121,13 @@ export default function Settings() {
 
   const updateSettingsMutation = useMutation({
     mutationFn: async (data: Partial<UserSettings>) => {
+      if (!isAuthenticated) return;
       return await apiRequest('PATCH', '/api/settings', data);
     },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+      if (isAuthenticated) {
+        queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+      }
     }
   });
 
@@ -434,58 +440,60 @@ export default function Settings() {
         )}
       </Button>
 
-      <Card className="bg-card border-destructive/50">
-        <CardHeader>
-          <CardTitle className="text-lg text-destructive flex items-center gap-2">
-            <AlertTriangle className="w-5 h-5" />
-            {t('settings.deleteAccount')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t('settings.deleteAccountDesc')}</p>
-          
-          <AlertDialog>
-            <AlertDialogTrigger asChild>
-              <Button 
-                variant="destructive" 
-                className="w-full"
-                disabled={isDeletingAccount}
-                data-testid="button-delete-account"
-              >
-                {isDeletingAccount ? (
-                  <>
-                    <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                    {t('settings.deletingAccount')}
-                  </>
-                ) : (
-                  <>
-                    <Trash2 className="w-4 h-4 mr-2" />
-                    {t('settings.deleteAccountButton')}
-                  </>
-                )}
-              </Button>
-            </AlertDialogTrigger>
-            <AlertDialogContent>
-              <AlertDialogHeader>
-                <AlertDialogTitle>{t('settings.deleteAccountConfirm')}</AlertDialogTitle>
-                <AlertDialogDescription>
-                  {t('settings.deleteAccountWarning')}
-                </AlertDialogDescription>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel data-testid="button-cancel-delete">{t('common.cancel')}</AlertDialogCancel>
-                <AlertDialogAction 
-                  onClick={handleDeleteAccount}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                  data-testid="button-confirm-delete"
+      {isAuthenticated && (
+        <Card className="bg-card border-destructive/50">
+          <CardHeader>
+            <CardTitle className="text-lg text-destructive flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5" />
+              {t('settings.deleteAccount')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">{t('settings.deleteAccountDesc')}</p>
+            
+            <AlertDialog>
+              <AlertDialogTrigger asChild>
+                <Button 
+                  variant="destructive" 
+                  className="w-full"
+                  disabled={isDeletingAccount}
+                  data-testid="button-delete-account"
                 >
-                  {t('settings.deleteAccountButton')}
-                </AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </CardContent>
-      </Card>
+                  {isDeletingAccount ? (
+                    <>
+                      <Loader2 className="w-4 h-4 mr-2 animate-spin" />
+                      {t('settings.deletingAccount')}
+                    </>
+                  ) : (
+                    <>
+                      <Trash2 className="w-4 h-4 mr-2" />
+                      {t('settings.deleteAccountButton')}
+                    </>
+                  )}
+                </Button>
+              </AlertDialogTrigger>
+              <AlertDialogContent>
+                <AlertDialogHeader>
+                  <AlertDialogTitle>{t('settings.deleteAccountConfirm')}</AlertDialogTitle>
+                  <AlertDialogDescription>
+                    {t('settings.deleteAccountWarning')}
+                  </AlertDialogDescription>
+                </AlertDialogHeader>
+                <AlertDialogFooter>
+                  <AlertDialogCancel data-testid="button-cancel-delete">{t('common.cancel')}</AlertDialogCancel>
+                  <AlertDialogAction 
+                    onClick={handleDeleteAccount}
+                    className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                    data-testid="button-confirm-delete"
+                  >
+                    {t('settings.deleteAccountButton')}
+                  </AlertDialogAction>
+                </AlertDialogFooter>
+              </AlertDialogContent>
+            </AlertDialog>
+          </CardContent>
+        </Card>
+      )}
     </div>
   );
 }

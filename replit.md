@@ -14,8 +14,9 @@ Preferred communication style: Simple, everyday language.
 - **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages.
 
 ### Frontend Features
-- Component-based architecture with protected routes.
-- Responsive navigation (sidebar for desktop, bottom nav for mobile).
+- Component-based architecture with public routes (no sign-in required for main pages).
+- Admin routes remain protected (require authentication + admin role).
+- Responsive navigation (sidebar for desktop, bottom nav for mobile) with Sign In link for unauthenticated users.
 - Dark theme (navy blue and gold).
 - Global audio player for persistent playback across pages with responsive positioning.
 - PWA support with service worker for offline capabilities and caching.
@@ -33,7 +34,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Key Features
 - **Progress Tracking**: Users can track time spent on scripture, with visual progress bars and weekly goals.
-- **Authentication**: Handled via Replit's OpenID Connect, with session persistence in PostgreSQL.
+- **Authentication**: Optional sign-in via Replit's OpenID Connect, with session persistence in PostgreSQL. All main app pages are publicly accessible without sign-in. Sign-in enables progress tracking, profile, and admin features.
 - **Push Notifications**: Customizable daily reminders for scripture and meditation via service worker.
 - **Community Reading Plan**: A 240-day Bible reading plan with auto-play of 5 chapters daily.
 - **Bible Access**: Two modes for scripture access: Audio Bible (browse all books/chapters with audio) and Digital Bible (text-only, accessible from within Audio Bible page).

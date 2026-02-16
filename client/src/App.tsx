@@ -1,11 +1,10 @@
-import { useState, useEffect } from "react";
+import { useEffect } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
-import Landing from "@/pages/Landing";
 import Home from "@/pages/Home";
 import Profile from "@/pages/Profile";
 import Library from "@/pages/Library";
@@ -14,7 +13,6 @@ import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import WebsiteHome from "@/pages/WebsiteHome";
 import AboutUs from "@/pages/AboutUs";
-import Onboarding from "@/pages/Onboarding";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
@@ -28,11 +26,10 @@ interface UserSettings {
   gender?: string;
 }
 
-function ProtectedRoute({ component: Component }: { component: React.ComponentType }) {
-  const { isAuthenticated, isLoading } = useAuth();
-  const [onboardingDone, setOnboardingDone] = useState(false);
-  
-  const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
+function AppLayout({ children }: { children: React.ReactNode }) {
+  const { isAuthenticated } = useAuth();
+
+  const { data: settings } = useQuery<UserSettings>({
     queryKey: ['/api/user/settings'],
     enabled: isAuthenticated
   });
@@ -41,13 +38,27 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
     if (settings?.language && settings.language !== i18n.language) {
       i18n.changeLanguage(settings.language);
       localStorage.setItem('i18nextLng', settings.language);
-      // Update HTML lang attribute to match selected language
       document.documentElement.lang = settings.language;
       queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     }
   }, [settings?.language]);
 
-  if (isLoading || settingsLoading) {
+  return (
+    <div className="min-h-screen bg-background text-foreground font-sans">
+      <Navigation />
+      <main className="md:pl-64 min-h-screen">
+        <div className="container mx-auto p-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
+          {children}
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function AdminRoute() {
+  const { isAuthenticated, isLoading, user } = useAuth();
+
+  if (isLoading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
@@ -55,67 +66,47 @@ function ProtectedRoute({ component: Component }: { component: React.ComponentTy
     );
   }
 
-  if (!isAuthenticated) {
-    return <Redirect to="/landing" />;
-  }
-
-  if (!onboardingDone && settings && !settings.onboardingComplete) {
-    return <Onboarding onComplete={() => setOnboardingDone(true)} />;
+  if (!isAuthenticated || !user?.isAdmin) {
+    return <Redirect to="/" />;
   }
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
-      <Navigation />
-      <main className="md:pl-64 min-h-screen">
-        <div className="container mx-auto p-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
-          <Component />
-        </div>
-      </main>
-    </div>
+    <AppLayout>
+      <Admin />
+    </AppLayout>
   );
 }
 
 function Router() {
-  const { isAuthenticated, isLoading } = useAuth();
-
-  if (isLoading) {
-    return null;
-  }
-
   return (
     <Switch>
-      {/* Public Landing Page */}
-      <Route path="/landing">
-        {isAuthenticated ? <Redirect to="/" /> : <Landing />}
-      </Route>
-
-      {/* Protected Routes */}
       <Route path="/">
-        <ProtectedRoute component={Home} />
+        <AppLayout><Home /></AppLayout>
       </Route>
       <Route path="/library">
-        <ProtectedRoute component={Library} />
+        <AppLayout><Library /></AppLayout>
       </Route>
       <Route path="/reading-library">
-        <ProtectedRoute component={ReadingLibrary} />
+        <AppLayout><ReadingLibrary /></AppLayout>
       </Route>
       <Route path="/profile">
-        <ProtectedRoute component={Profile} />
+        <AppLayout><Profile /></AppLayout>
       </Route>
       <Route path="/admin">
-        <ProtectedRoute component={Admin} />
+        <AdminRoute />
       </Route>
       <Route path="/settings">
-        <ProtectedRoute component={Settings} />
+        <AppLayout><Settings /></AppLayout>
       </Route>
       <Route path="/website">
-        <ProtectedRoute component={WebsiteHome} />
+        <AppLayout><WebsiteHome /></AppLayout>
       </Route>
       <Route path="/about">
-        <ProtectedRoute component={AboutUs} />
+        <AppLayout><AboutUs /></AppLayout>
       </Route>
-      
-      {/* Fallbacks */}
+      <Route path="/landing">
+        <Redirect to="/" />
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );

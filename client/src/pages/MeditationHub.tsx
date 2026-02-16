@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from 'react';
+import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from 'react-i18next';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
@@ -40,16 +41,19 @@ interface AuthUser {
 
 export default function MeditationHub() {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
   const [scriptExpanded, setScriptExpanded] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const audioRef = useRef<HTMLAudioElement>(null);
 
   const { data: settings } = useQuery<UserSettings>({
     queryKey: ['/api/user/settings'],
+    enabled: isAuthenticated,
   });
 
   const { data: user } = useQuery<AuthUser>({
     queryKey: ['/api/auth/user'],
+    enabled: isAuthenticated,
   });
 
   const { data: voiceStatus } = useQuery<VoiceMeditationStatus>({
