@@ -65,8 +65,8 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
 
       marker.bindPopup(`
         <div style="min-width:160px;font-family:system-ui,sans-serif;">
-          <strong style="font-size:14px;">${event.title}</strong><br/>
-          <span style="color:#666;font-size:12px;">${event.city}, ${event.country}</span><br/>
+          <strong style="font-size:14px;">${event.city}, ${event.country}</strong><br/>
+          ${event.title && event.title !== `${event.city}, ${event.country}` ? `<span style="color:#666;font-size:12px;">${event.title}</span><br/>` : ''}
           ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}s at ${event.startTime || '6:33 AM'}</span>` : ''}
         </div>
       `);
@@ -113,12 +113,11 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
           )}
           <div className="flex-1 min-w-0">
             <h3 className="font-display font-bold text-foreground text-lg" data-testid={`text-event-title-${event.id}`}>
-              {event.title}
+              {event.city}, {event.country}
             </h3>
-            <div className="flex items-center gap-1 text-sm text-muted-foreground mt-1">
-              <MapPin className="w-3 h-3" />
-              <span>{event.city}, {event.country}</span>
-            </div>
+            {event.title && event.title !== `${event.city}, ${event.country}` && (
+              <p className="text-sm text-muted-foreground mt-0.5">{event.title}</p>
+            )}
             {event.dayOfWeek && (
               <div className="flex items-center gap-2 mt-2 text-sm text-foreground">
                 <Clock className="w-4 h-4 text-primary" />

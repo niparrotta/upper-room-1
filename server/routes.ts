@@ -389,6 +389,31 @@ export async function registerRoutes(
     res.json(events);
   });
 
+  async function geocodeCityLookup(city: string, country: string): Promise<{ lat: string; lon: string } | null> {
+    try {
+      const query = encodeURIComponent(`${city}, ${country}`);
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 5000);
+      const res = await fetch(
+        `https://nominatim.openstreetmap.org/search?q=${query}&format=json&limit=1`,
+        {
+          signal: controller.signal,
+          headers: { 'User-Agent': 'TheUpperRoom/1.0' },
+        }
+      );
+      clearTimeout(timeout);
+      if (!res.ok) return null;
+      const results = await res.json() as any[];
+      if (results.length > 0) {
+        return { lat: results[0].lat, lon: results[0].lon };
+      }
+      return null;
+    } catch (err) {
+      console.error('[Geocode] Error:', err);
+      return null;
+    }
+  }
+
   // Scrape Open Graph data from a URL (for Facebook events)
   app.post('/api/admin/scrape-og', requireAdmin, async (req, res) => {
     try {
@@ -467,7 +492,7 @@ export async function registerRoutes(
       const jlLocation = jsonLdData?.location || {};
       const jlAddress = jlLocation?.address || {};
 
-      const ogData = {
+      const ogData: Record<string, string> = {
         title: getMetaContent('og:title') || jsonLdData?.name || '',
         description: getMetaContent('og:description') || jsonLdData?.description || '',
         image: getMetaContent('og:image') || jsonLdData?.image || '',
@@ -482,6 +507,18 @@ export async function registerRoutes(
         startDate: jsonLdData?.startDate || '',
         locationName: jlLocation?.name || getMetaContent('og:location') || '',
       };
+
+      if (!ogData.latitude && !ogData.longitude && (ogData.locality || ogData.country)) {
+        const searchCity = ogData.locality || ogData.location;
+        const searchCountry = ogData.country;
+        if (searchCity && searchCountry) {
+          const coords = await geocodeCityLookup(searchCity, searchCountry);
+          if (coords) {
+            ogData.latitude = coords.lat;
+            ogData.longitude = coords.lon;
+          }
+        }
+      }
 
       res.json(ogData);
     } catch (err) {
@@ -499,6 +536,13 @@ export async function registerRoutes(
   app.post(api.admin.events.create.path, requireAdmin, async (req, res) => {
     try {
       const data = api.admin.events.create.input.parse(req.body);
+      if ((!data.latitude || !data.longitude) && data.city && data.country) {
+        const coords = await geocodeCityLookup(data.city, data.country);
+        if (coords) {
+          data.latitude = coords.lat;
+          data.longitude = coords.lon;
+        }
+      }
       const event = await storage.createWalkEvent(data);
       res.status(201).json(event);
     } catch (err) {
@@ -510,6 +554,13 @@ export async function registerRoutes(
   app.patch('/api/admin/events/:id', requireAdmin, async (req, res) => {
     try {
       const data = api.admin.events.update.input.parse(req.body);
+      if ((!data.latitude || !data.longitude) && data.city && data.country) {
+        const coords = await geocodeCityLookup(data.city, data.country);
+        if (coords) {
+          data.latitude = coords.lat;
+          data.longitude = coords.lon;
+        }
+      }
       const event = await storage.updateWalkEvent(Number(req.params.id), data);
       res.json(event);
     } catch (err) {
