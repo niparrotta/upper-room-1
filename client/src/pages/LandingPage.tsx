@@ -11,7 +11,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
   BookOpen, Headphones, Users, Globe, Trophy, Bell,
-  MessageCircle, ArrowRight, CheckCircle, Footprints, Mail, Phone
+  MessageCircle, ArrowRight, CheckCircle, Footprints, Mail, Phone, LogIn, UserPlus
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -23,6 +23,7 @@ export default function LandingPage() {
   const [phone, setPhone] = useState("");
   const [wantsEmail, setWantsEmail] = useState(true);
   const [wantsWhatsApp, setWantsWhatsApp] = useState(true);
+  const [subscribed, setSubscribed] = useState(false);
 
   const subscribeMutation = useMutation({
     mutationFn: async () => {
@@ -31,11 +32,7 @@ export default function LandingPage() {
     },
     onSuccess: () => {
       toast({ title: "Welcome to the family!", description: "You've been signed up successfully." });
-      setEmail("");
-      setName("");
-      setPhone("");
-      setWantsEmail(true);
-      setWantsWhatsApp(false);
+      setSubscribed(true);
     },
     onError: (err: any) => {
       const msg = err?.message || "Something went wrong";
@@ -184,75 +181,117 @@ export default function LandingPage() {
         <section id="signup" className="pb-12 sm:pb-16">
           <Card className="bg-card border-border max-w-lg mx-auto">
             <CardContent className="p-6 sm:p-8">
-              <div className="text-center mb-6">
-                <Bell className="w-8 h-8 text-primary mx-auto mb-3" />
-                <h2 className="text-2xl font-display font-bold text-foreground mb-2" data-testid="text-signup-heading">
-                  Stay Connected
-                </h2>
-                <p className="text-sm text-muted-foreground">
-                  Get daily Scripture reminders and community updates. Choose how you'd like to hear from us.
-                </p>
-              </div>
-              <form onSubmit={handleSubscribe} className="space-y-4">
-                <Input
-                  placeholder="Your name (optional)"
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  data-testid="input-subscribe-name"
-                />
-                <Input
-                  type="email"
-                  placeholder="Your email address"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  required
-                  data-testid="input-subscribe-email"
-                />
-                <Input
-                  type="tel"
-                  placeholder="Phone number (for WhatsApp)"
-                  value={phone}
-                  onChange={(e) => setPhone(e.target.value)}
-                  data-testid="input-subscribe-phone"
-                />
-                <div className="space-y-3 pt-1">
-                  <p className="text-sm font-medium text-foreground">How would you like to hear from us?</p>
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="wants-email"
-                      checked={wantsEmail}
-                      onCheckedChange={(checked) => setWantsEmail(checked === true)}
-                      data-testid="checkbox-wants-email"
-                    />
-                    <Label htmlFor="wants-email" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
-                      <Mail className="w-4 h-4" /> Email updates
-                    </Label>
+              {subscribed ? (
+                <div className="text-center space-y-5">
+                  <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
+                    <CheckCircle className="w-7 h-7 text-green-500" />
                   </div>
-                  <div className="flex items-center gap-2">
-                    <Checkbox
-                      id="wants-whatsapp"
-                      checked={wantsWhatsApp}
-                      onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
-                      data-testid="checkbox-wants-whatsapp"
-                    />
-                    <Label htmlFor="wants-whatsapp" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
-                      <Phone className="w-4 h-4" /> WhatsApp messages
-                    </Label>
+                  <div>
+                    <h2 className="text-2xl font-display font-bold text-foreground mb-2" data-testid="text-signup-success">
+                      You're in!
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      Welcome to the family. You'll start receiving daily updates soon.
+                    </p>
+                  </div>
+                  <div className="bg-primary/10 border border-primary/20 rounded-xl p-5 space-y-3">
+                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center mx-auto">
+                      <UserPlus className="w-5 h-5 text-primary" />
+                    </div>
+                    <h3 className="text-lg font-semibold text-foreground">One more step</h3>
+                    <p className="text-sm text-muted-foreground">
+                      Create a free account to track your listening progress, join the community leaderboard, and save your reading history.
+                    </p>
+                    <a
+                      href="/api/login"
+                      className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
+                      data-testid="button-create-account"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      Create My Free Account
+                    </a>
+                    <button
+                      onClick={() => window.location.href = '/'}
+                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                      data-testid="button-skip-account"
+                    >
+                      Maybe later — start listening now
+                    </button>
                   </div>
                 </div>
-                <Button
-                  type="submit"
-                  className="w-full gap-2"
-                  disabled={subscribeMutation.isPending}
-                  data-testid="button-subscribe"
-                >
-                  {subscribeMutation.isPending ? "Signing up..." : (
-                    <>
-                      <CheckCircle className="w-4 h-4" /> Sign Me Up
-                    </>
-                  )}
-                </Button>
-              </form>
+              ) : (
+                <>
+                  <div className="text-center mb-6">
+                    <Bell className="w-8 h-8 text-primary mx-auto mb-3" />
+                    <h2 className="text-2xl font-display font-bold text-foreground mb-2" data-testid="text-signup-heading">
+                      Stay Connected
+                    </h2>
+                    <p className="text-sm text-muted-foreground">
+                      Get daily Scripture reminders and community updates. Choose how you'd like to hear from us.
+                    </p>
+                  </div>
+                  <form onSubmit={handleSubscribe} className="space-y-4">
+                    <Input
+                      placeholder="Your name (optional)"
+                      value={name}
+                      onChange={(e) => setName(e.target.value)}
+                      data-testid="input-subscribe-name"
+                    />
+                    <Input
+                      type="email"
+                      placeholder="Your email address"
+                      value={email}
+                      onChange={(e) => setEmail(e.target.value)}
+                      required
+                      data-testid="input-subscribe-email"
+                    />
+                    <Input
+                      type="tel"
+                      placeholder="Phone number (for WhatsApp)"
+                      value={phone}
+                      onChange={(e) => setPhone(e.target.value)}
+                      data-testid="input-subscribe-phone"
+                    />
+                    <div className="space-y-3 pt-1">
+                      <p className="text-sm font-medium text-foreground">How would you like to hear from us?</p>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="wants-email"
+                          checked={wantsEmail}
+                          onCheckedChange={(checked) => setWantsEmail(checked === true)}
+                          data-testid="checkbox-wants-email"
+                        />
+                        <Label htmlFor="wants-email" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
+                          <Mail className="w-4 h-4" /> Email updates
+                        </Label>
+                      </div>
+                      <div className="flex items-center gap-2">
+                        <Checkbox
+                          id="wants-whatsapp"
+                          checked={wantsWhatsApp}
+                          onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
+                          data-testid="checkbox-wants-whatsapp"
+                        />
+                        <Label htmlFor="wants-whatsapp" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
+                          <Phone className="w-4 h-4" /> WhatsApp messages
+                        </Label>
+                      </div>
+                    </div>
+                    <Button
+                      type="submit"
+                      className="w-full gap-2"
+                      disabled={subscribeMutation.isPending}
+                      data-testid="button-subscribe"
+                    >
+                      {subscribeMutation.isPending ? "Signing up..." : (
+                        <>
+                          <CheckCircle className="w-4 h-4" /> Sign Me Up
+                        </>
+                      )}
+                    </Button>
+                  </form>
+                </>
+              )}
             </CardContent>
           </Card>
         </section>
