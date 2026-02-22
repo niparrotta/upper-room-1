@@ -23,7 +23,7 @@ export function Navigation() {
       {/* Desktop Sidebar */}
       <nav className="hidden md:flex flex-col w-64 border-r border-border/40 bg-sidebar backdrop-blur-xl h-screen fixed left-0 top-0 z-40" data-testid="nav-sidebar">
         <div className="p-8 pb-4">
-          <Link href="/" className="flex items-center gap-3 mb-8 group cursor-pointer" data-testid="nav-home-logo">
+          <Link href="/landing" className="flex items-center gap-3 mb-8 group cursor-pointer" data-testid="nav-home-logo">
             <img src={logoImage} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg group-hover:scale-105 transition-transform" />
             <div>
               <h1 className="text-lg font-bold font-display text-primary group-hover:text-primary/80 transition-colors">{t('common.appName')}</h1>
