@@ -39,7 +39,7 @@ export default function AboutUs() {
                 {t('about.missionTitle', 'Our Mission')}
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                {t('about.missionDesc', 'The Upper Room is a community that walks together at 6:33 AM, listening to Scripture and building fellowship. This app is our free tool for the journey — providing audio Bible readings, a structured community reading plan, and everything you need to walk with us.')}
+                {t('about.missionDesc', 'The Upper Room is a community that walks together at 5:33 PM, listening to Scripture and building fellowship. This app is our free tool for the journey — providing audio Bible readings, a structured community reading plan, and everything you need to walk with us.')}
               </p>
             </div>
           </div>
@@ -98,7 +98,7 @@ export default function AboutUs() {
               {t('about.notificationsTitle', 'Daily Reminders')}
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.notificationsDesc', 'Customizable push notifications remind you at 6:33 AM for scripture and 8:33 PM for reflection. Never miss a day.')}
+              {t('about.notificationsDesc', 'Customizable push notifications remind you at 5:33 PM for scripture and 8:33 PM for reflection. Never miss a day.')}
             </p>
           </CardContent>
         </Card>

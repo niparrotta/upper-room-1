@@ -98,8 +98,11 @@ function Router() {
       <Route path="/settings">
         <AppLayout><Settings /></AppLayout>
       </Route>
-      <Route path="/website">
+      <Route path="/events">
         <AppLayout><WebsiteHome /></AppLayout>
+      </Route>
+      <Route path="/website">
+        <Redirect to="/events" />
       </Route>
       <Route path="/about">
         <AppLayout><AboutUs /></AppLayout>

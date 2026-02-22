@@ -12,7 +12,7 @@ export function Navigation() {
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
-    { href: "/website", label: t('nav.events', 'Events'), icon: CalendarDays },
+    { href: "/events", label: t('nav.events', 'Events'), icon: CalendarDays },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/about", label: t('nav.aboutUs', 'About Us'), icon: Info },
   ];
@@ -125,11 +125,11 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.todaysReading')}</span>
           </Link>
 
-          <Link href="/website" className={cn(
+          <Link href="/events" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/website" ? "text-primary" : "text-muted-foreground"
+            location === "/events" ? "text-primary" : "text-muted-foreground"
           )} data-testid="nav-mobile-events">
-            <CalendarDays className={cn("w-5 h-5", location === "/website" && "fill-current")} />
+            <CalendarDays className={cn("w-5 h-5", location === "/events" && "fill-current")} />
             <span className="text-[9px] font-medium">{t('nav.events', 'Events')}</span>
           </Link>
 

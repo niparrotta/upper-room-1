@@ -59,7 +59,7 @@ const defaultEventForm = {
   latitude: "",
   longitude: "",
   dayOfWeek: "",
-  startTime: "06:33",
+  startTime: "5:33 PM",
   description: "",
   contactName: "",
   contactInfo: "",
@@ -155,7 +155,7 @@ function EventsTab() {
       latitude: event.latitude || "",
       longitude: event.longitude || "",
       dayOfWeek: event.dayOfWeek || "",
-      startTime: event.startTime || "06:33",
+      startTime: event.startTime || "5:33 PM",
       description: event.description || "",
       contactName: event.contactName || "",
       contactInfo: event.contactInfo || "",
@@ -240,7 +240,7 @@ function EventsTab() {
                   </div>
                   {event.dayOfWeek && (
                     <p className="text-sm text-muted-foreground mt-1">
-                      {event.dayOfWeek} at {event.startTime || "06:33"}
+                      {event.dayOfWeek} at {event.startTime || "5:33 PM"}
                     </p>
                   )}
                   {event.description && (
@@ -439,7 +439,7 @@ function EventsTab() {
                   id="event-time"
                   value={form.startTime}
                   onChange={(e) => setForm({ ...form, startTime: e.target.value })}
-                  placeholder="e.g. 06:33"
+                  placeholder="e.g. 5:33 PM"
                   data-testid="input-event-time"
                 />
               </div>

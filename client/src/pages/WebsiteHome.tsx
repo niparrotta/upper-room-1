@@ -67,7 +67,7 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
         <div style="min-width:160px;font-family:system-ui,sans-serif;">
           <strong style="font-size:14px;">${event.city}, ${event.country}</strong><br/>
           ${event.title && event.title !== `${event.city}, ${event.country}` ? `<span style="color:#666;font-size:12px;">${event.title}</span><br/>` : ''}
-          ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}s at ${event.startTime || '6:33 AM'}</span>` : ''}
+          ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}s at ${event.startTime || '5:33 PM'}</span>` : ''}
         </div>
       `);
 
@@ -121,7 +121,7 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
             {event.dayOfWeek && (
               <div className="flex items-center gap-2 mt-2 text-sm text-foreground">
                 <Clock className="w-4 h-4 text-primary" />
-                <span>{event.dayOfWeek}s {t('events.at', 'at')} {event.startTime || '6:33 AM'}</span>
+                <span>{event.dayOfWeek}s {t('events.at', 'at')} {event.startTime || '5:33 PM'}</span>
               </div>
             )}
             {event.address && (
@@ -180,10 +180,10 @@ export default function WebsiteHome() {
           <CardContent className="p-5 text-center">
             <Footprints className="w-8 h-8 text-primary mx-auto mb-3" />
             <h3 className="font-display font-bold text-foreground mb-1" data-testid="text-feature-walk">
-              {t('events.walkTitle', '6:33 AM Walks')}
+              {t('events.walkTitle', '5:33 PM Walks')}
             </h3>
             <p className="text-sm text-muted-foreground">
-              {t('events.walkDesc', 'Start your day with purpose. Walk with your community as the sun rises.')}
+              {t('events.walkDesc', 'End your day with purpose. Walk with your community in the evening.')}
             </p>
           </CardContent>
         </Card>
