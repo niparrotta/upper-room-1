@@ -144,6 +144,15 @@ export default function AboutUs() {
         </Link>
       </div>
 
+      <div className="text-center py-4">
+        <p className="text-sm text-primary/80 font-semibold tracking-wide" data-testid="text-hashtags-about">
+          #FatherFirst #TheUpperRoom #UpperRoomCommunity
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Tag us when you share your journey
+        </p>
+      </div>
+
       <div className="text-center py-4 border-t border-border/40">
         <p className="text-sm text-muted-foreground">
           {t('website.footer', 'The Upper Room - A free devotional platform for spiritual growth.')}

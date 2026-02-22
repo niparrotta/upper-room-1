@@ -231,6 +231,15 @@ export default function Leaderboard() {
           })}
         </div>
       )}
+
+      <div className="text-center py-4 mt-4">
+        <p className="text-sm text-primary/80 font-semibold tracking-wide" data-testid="text-hashtags-leaderboard">
+          #FatherFirst #TheUpperRoom #UpperRoomCommunity
+        </p>
+        <p className="text-xs text-muted-foreground mt-1">
+          Share your listening time with these hashtags
+        </p>
+      </div>
     </div>
   );
 }

@@ -5,7 +5,7 @@ import { Download, ImagePlus, X, Camera, Copy, Check } from "lucide-react";
 import { SiWhatsapp, SiX, SiFacebook, SiTiktok } from "react-icons/si";
 import html2canvas from "html2canvas";
 import type { AudioTrack } from "@/contexts/GlobalAudioContext";
-import shareCardBg from "@assets/images/share-card-bg.png";
+import shareCardBg from "../assets/images/share-card-bg.png";
 
 interface ShareCardProps {
   open: boolean;

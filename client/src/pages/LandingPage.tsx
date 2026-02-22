@@ -360,7 +360,15 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Footer */}
+        <section className="pb-6 text-center">
+          <p className="text-sm text-primary/80 font-semibold tracking-wide" data-testid="text-hashtags-landing">
+            #FatherFirst #TheUpperRoom #UpperRoomCommunity
+          </p>
+          <p className="text-xs text-muted-foreground mt-1">
+            Share your journey with these hashtags
+          </p>
+        </section>
+
         <footer className="border-t border-border/40 py-6 text-center">
           <p className="text-xs text-muted-foreground">
             The Upper Room — Completely free. No ads. No subscriptions. Just fellowship.
