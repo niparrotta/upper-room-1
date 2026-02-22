@@ -184,7 +184,7 @@ export default function Leaderboard() {
       ) : (
         <div className="space-y-2">
           {entries.map((entry, index) => {
-            const totalTime = entry.totalScriptureTime + entry.totalMeditationTime;
+            const totalTime = entry.totalScriptureTime;
             return (
               <Card
                 key={entry.userId}
@@ -206,10 +206,6 @@ export default function Leaderboard() {
                       <span className="flex items-center gap-1">
                         <BookOpen className="w-3 h-3" />
                         {formatTime(entry.totalScriptureTime)}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <Clock className="w-3 h-3" />
-                        {formatTime(entry.totalMeditationTime)}
                       </span>
                     </div>
                   </div>

@@ -1,7 +1,7 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from "react";
 
 export interface AudioTrack {
-  type: 'scripture' | 'meditation';
+  type: 'scripture';
   audioUrl: string;
   title: string;
   subtitle?: string;
@@ -288,7 +288,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   }, [isPlaying, currentTrack]);
 
   // Set up Media Session action handlers only when scripture audio is playing
-  // (Meditation player has its own Media Session setup that takes over when active)
   useEffect(() => {
     if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') {
       return;
@@ -361,7 +360,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   }, [currentTrack]);
 
   // Update Media Session metadata when scripture track changes
-  // (Meditation player handles its own metadata)
   useEffect(() => {
     if (!('mediaSession' in navigator) || !currentTrack || currentTrack.type !== 'scripture') {
       return;

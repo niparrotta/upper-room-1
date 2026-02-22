@@ -97,7 +97,7 @@ export default function Profile() {
             </p>
             {progress && (
               <p className="text-xs text-primary font-medium mt-2" data-testid="text-total-time">
-                Total: {formatTime((progress.totalScriptureTime || 0) + (progress.totalMeditationTime || 0))}
+                Total: {formatTime(progress.totalScriptureTime || 0)}
               </p>
             )}
           </div>
@@ -174,21 +174,6 @@ export default function Profile() {
                 </div>
               </div>
 
-              {/* Amplification Tools (Meditation) */}
-              <div className="pt-4 border-t border-border">
-                <p className="text-sm font-medium text-muted-foreground mb-3">{t('profile.meditationTools')}</p>
-                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <p className="text-2xl font-bold text-foreground">
-                    {formatTime(
-                      viewPeriod === 'day' ? (progress?.todayMeditationTime || 0) :
-                      viewPeriod === 'week' ? (progress?.weeklyMeditationTime || 0) :
-                      viewPeriod === 'month' ? (progress?.monthlyMeditationTime || 0) :
-                      (progress?.yearlyMeditationTime || 0)
-                    )}
-                  </p>
-                  <p className="text-sm text-muted-foreground">{t('profile.meditationToolsDesc')}</p>
-                </div>
-              </div>
             </>
           )}
         </CardContent>

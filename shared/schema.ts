@@ -138,9 +138,7 @@ export const userSettings = pgTable("user_settings", {
   onboardingComplete: boolean("onboarding_complete").default(false),
   notificationsEnabled: boolean("notifications_enabled").default(true), // ON by default
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
-  meditationReminderEnabled: boolean("meditation_reminder_enabled").default(true),
   scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
-  meditationReminderTime: text("meditation_reminder_time").default("20:33"), // 8:33 PM
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -255,18 +253,12 @@ export const profilesRelations = relations(profiles, ({ one }) => ({
 // SCHEMAS
 export const insertProfileSchema = createInsertSchema(profiles).omit({ id: true });
 export const insertReadingSchema = createInsertSchema(dailyReadings).omit({ id: true });
-export const insertMeditationSchema = createInsertSchema(generatedMeditations).omit({ id: true, createdAt: true });
 export const insertMessageSchema = createInsertSchema(communityMessages).omit({ id: true, createdAt: true });
 export const insertCourseSchema = createInsertSchema(courses).omit({ id: true });
-export const insertMeditationProgressSchema = createInsertSchema(meditationProgress).omit({ id: true, completedAt: true });
 export const insertScriptureProgressSchema = createInsertSchema(scriptureProgress).omit({ id: true, completedAt: true });
-export const insertAdminMeditationSchema = createInsertSchema(adminMeditations).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertVideoSchema = createInsertSchema(videos).omit({ id: true, createdAt: true });
 export const insertAdminMessageSchema = createInsertSchema(adminMessages).omit({ id: true, createdAt: true, isRead: true });
-export const insertVoiceProfileSchema = createInsertSchema(voiceProfiles).omit({ id: true, createdAt: true, updatedAt: true });
 export const insertUserSettingsSchema = createInsertSchema(userSettings).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertMeditationScriptSchema = createInsertSchema(meditationScripts).omit({ id: true, createdAt: true });
-export const insertVoiceMeditationSchema = createInsertSchema(voiceMeditations).omit({ id: true, createdAt: true });
 export const insertReadingPlanSchema = createInsertSchema(readingPlan).omit({ id: true, createdAt: true });
 export const insertChapterVideoSchema = createInsertSchema(chapterVideos).omit({ id: true, createdAt: true });
 export const insertScriptureChapterSchema = createInsertSchema(scriptureChapters).omit({ id: true, createdAt: true });
@@ -277,18 +269,12 @@ export const insertLeaderboardSettingsSchema = createInsertSchema(leaderboardSet
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
 export type DailyReading = typeof dailyReadings.$inferSelect;
-export type GeneratedMeditation = typeof generatedMeditations.$inferSelect;
 export type CommunityMessage = typeof communityMessages.$inferSelect;
 export type Course = typeof courses.$inferSelect;
-export type MeditationProgress = typeof meditationProgress.$inferSelect;
 export type ScriptureProgress = typeof scriptureProgress.$inferSelect;
-export type AdminMeditation = typeof adminMeditations.$inferSelect;
 export type Video = typeof videos.$inferSelect;
 export type AdminMessage = typeof adminMessages.$inferSelect;
-export type VoiceProfile = typeof voiceProfiles.$inferSelect;
 export type UserSettings = typeof userSettings.$inferSelect;
-export type MeditationScript = typeof meditationScripts.$inferSelect;
-export type VoiceMeditation = typeof voiceMeditations.$inferSelect;
 export type ReadingPlan = typeof readingPlan.$inferSelect;
 export type ChapterVideo = typeof chapterVideos.$inferSelect;
 export type ScriptureChapter = typeof scriptureChapters.$inferSelect;
@@ -301,11 +287,6 @@ export type LeaderboardEntry = {
   displayName: string;
   isAnonymous: boolean;
   totalScriptureTime: number;
-  totalMeditationTime: number;
-};
-
-export type CreateMeditationRequest = {
-  topic: string;
 };
 
 export type CreateMessageRequest = {
@@ -313,22 +294,16 @@ export type CreateMessageRequest = {
 };
 
 export type LogProgressRequest = {
-  type: "meditation" | "scripture";
+  type: "scripture";
   durationSeconds: number;
-  meditationId?: number;
   chapter?: string;
 };
 
 export type UserProgress = {
-  totalMeditationTime: number;
   totalScriptureTime: number;
-  todayMeditationTime: number;
   todayScriptureTime: number;
-  weeklyMeditationTime: number;
   weeklyScriptureTime: number;
-  monthlyMeditationTime: number;
   monthlyScriptureTime: number;
-  yearlyMeditationTime: number;
   yearlyScriptureTime: number;
   todayBooksCount: number;
   weeklyBooksCount: number;

@@ -1,13 +1,13 @@
 import { db } from "./db";
 import { 
-  profiles, dailyReadings, generatedMeditations, communityMessages, courses,
-  meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
-  voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
+  profiles, dailyReadings, communityMessages, courses,
+  scriptureProgress, videos, adminMessages, users,
+  userSettings, readingPlan, chapterVideos,
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
-  type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
-  type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
-  type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
-  type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation,
+  type Profile, type DailyReading, type CommunityMessage, type Course,
+  type ScriptureProgress, 
+  type Video, type AdminMessage, type UserProgress, type User,
+  type UserSettings,
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
   type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry
 } from "@shared/schema";
@@ -24,11 +24,6 @@ export interface IStorage {
   getAllReadings(): Promise<DailyReading[]>;
   createReading(reading: typeof dailyReadings.$inferInsert): Promise<DailyReading>;
 
-  // Meditations
-  getUserMeditations(userId: string): Promise<GeneratedMeditation[]>;
-  getMeditation(id: number): Promise<GeneratedMeditation | undefined>;
-  createMeditation(userId: string, data: CreateMeditationRequest & { script: string, audioUrl?: string }): Promise<GeneratedMeditation>;
-
   // Messages
   getMessages(): Promise<CommunityMessage[]>;
   createMessage(userId: string, username: string, content: string): Promise<CommunityMessage>;
@@ -38,7 +33,6 @@ export interface IStorage {
   createCourse(course: typeof courses.$inferInsert): Promise<Course>;
 
   // Progress Tracking
-  logMeditationProgress(userId: string, durationSeconds: number, meditationId?: number): Promise<MeditationProgress>;
   logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress>;
   getUserProgress(userId: string): Promise<UserProgress>;
 
@@ -47,13 +41,6 @@ export interface IStorage {
   getUser(userId: string): Promise<User | undefined>;
   updateUser(userId: string, data: Partial<User>): Promise<User>;
   deleteUserAccount(userId: string): Promise<void>;
-
-  // Admin Meditations
-  getAdminMeditations(): Promise<AdminMeditation[]>;
-  getPublishedMeditations(): Promise<AdminMeditation[]>;
-  createAdminMeditation(data: typeof adminMeditations.$inferInsert): Promise<AdminMeditation>;
-  updateAdminMeditation(id: number, data: Partial<AdminMeditation>): Promise<AdminMeditation>;
-  deleteAdminMeditation(id: number): Promise<void>;
 
   // Videos
   getVideos(): Promise<Video[]>;
@@ -67,26 +54,10 @@ export interface IStorage {
   getUserMessages(userId: string): Promise<AdminMessage[]>;
   markMessageRead(messageId: number): Promise<void>;
 
-  // Voice Profiles
-  getVoiceProfile(userId: string): Promise<VoiceProfile | undefined>;
-  getAllVoiceProfiles(): Promise<VoiceProfile[]>;
-  createVoiceProfile(userId: string): Promise<VoiceProfile>;
-  updateVoiceProfile(userId: string, data: Partial<VoiceProfile>): Promise<VoiceProfile>;
-  deleteVoiceProfile(userId: string): Promise<void>;
-
   // User Settings
   getUserSettings(userId: string): Promise<UserSettings | undefined>;
   createUserSettings(userId: string): Promise<UserSettings>;
   updateUserSettings(userId: string, data: Partial<UserSettings>): Promise<UserSettings>;
-
-  // Meditation Scripts
-  getMeditationScripts(): Promise<MeditationScript[]>;
-  createMeditationScript(data: typeof meditationScripts.$inferInsert): Promise<MeditationScript>;
-
-  // Voice Meditations
-  getVoiceMeditations(userId: string): Promise<VoiceMeditation[]>;
-  createVoiceMeditation(userId: string, scriptId: number): Promise<VoiceMeditation>;
-  updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation>;
 
   // Reading Plan
   getActiveReadingPlan(): Promise<ReadingPlan | undefined>;
@@ -156,25 +127,6 @@ export class DatabaseStorage implements IStorage {
     return newReading;
   }
 
-  async getUserMeditations(userId: string): Promise<GeneratedMeditation[]> {
-    return await db.select().from(generatedMeditations).where(eq(generatedMeditations.userId, userId)).orderBy(desc(generatedMeditations.createdAt));
-  }
-
-  async getMeditation(id: number): Promise<GeneratedMeditation | undefined> {
-    const [meditation] = await db.select().from(generatedMeditations).where(eq(generatedMeditations.id, id));
-    return meditation;
-  }
-
-  async createMeditation(userId: string, data: CreateMeditationRequest & { script: string, audioUrl?: string }): Promise<GeneratedMeditation> {
-    const [meditation] = await db.insert(generatedMeditations).values({
-      userId,
-      topic: data.topic,
-      script: data.script,
-      audioUrl: data.audioUrl
-    }).returning();
-    return meditation;
-  }
-
   async getMessages(): Promise<CommunityMessage[]> {
     return await db.select().from(communityMessages).orderBy(desc(communityMessages.createdAt)).limit(50);
   }
@@ -191,16 +143,6 @@ export class DatabaseStorage implements IStorage {
   async createCourse(course: typeof courses.$inferInsert): Promise<Course> {
     const [newCourse] = await db.insert(courses).values(course).returning();
     return newCourse;
-  }
-
-  // Progress Tracking
-  async logMeditationProgress(userId: string, durationSeconds: number, meditationId?: number): Promise<MeditationProgress> {
-    const [progress] = await db.insert(meditationProgress).values({
-      userId,
-      durationSeconds,
-      meditationId: meditationId || null
-    }).returning();
-    return progress;
   }
 
   async logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress> {
@@ -220,30 +162,14 @@ export class DatabaseStorage implements IStorage {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
     const startOfYear = new Date(now.getFullYear(), 0, 1);
 
-    const [medTotal] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(meditationProgress).where(eq(meditationProgress.userId, userId));
-
     const [scrTotal] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
-
-    const [medToday] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(meditationProgress).where(
-      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfToday))
-    );
 
     const [scrToday] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress).where(
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfToday))
-    );
-
-    const [medWeek] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(meditationProgress).where(
-      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfWeek))
     );
 
     const [scrWeek] = await db.select({
@@ -252,22 +178,10 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
     );
 
-    const [medMonth] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(meditationProgress).where(
-      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfMonth))
-    );
-
     const [scrMonth] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress).where(
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfMonth))
-    );
-
-    const [medYear] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(meditationProgress).where(
-      and(eq(meditationProgress.userId, userId), gte(meditationProgress.completedAt, startOfYear))
     );
 
     const [scrYear] = await db.select({
@@ -301,15 +215,10 @@ export class DatabaseStorage implements IStorage {
     );
 
     return {
-      totalMeditationTime: Number(medTotal?.total) || 0,
       totalScriptureTime: Number(scrTotal?.total) || 0,
-      todayMeditationTime: Number(medToday?.total) || 0,
       todayScriptureTime: Number(scrToday?.total) || 0,
-      weeklyMeditationTime: Number(medWeek?.total) || 0,
       weeklyScriptureTime: Number(scrWeek?.total) || 0,
-      monthlyMeditationTime: Number(medMonth?.total) || 0,
       monthlyScriptureTime: Number(scrMonth?.total) || 0,
-      yearlyMeditationTime: Number(medYear?.total) || 0,
       yearlyScriptureTime: Number(scrYear?.total) || 0,
       todayBooksCount: Number(todayBooks[0]?.count) || 0,
       weeklyBooksCount: Number(weeklyBooks[0]?.count) || 0,
@@ -334,44 +243,13 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deleteUserAccount(userId: string): Promise<void> {
-    // Delete all user-related data from all tables
-    // Order matters for foreign key constraints
-    await db.delete(voiceMeditations).where(eq(voiceMeditations.userId, userId));
-    await db.delete(voiceProfiles).where(eq(voiceProfiles.userId, userId));
-    await db.delete(meditationProgress).where(eq(meditationProgress.userId, userId));
     await db.delete(scriptureProgress).where(eq(scriptureProgress.userId, userId));
-    await db.delete(generatedMeditations).where(eq(generatedMeditations.userId, userId));
     await db.delete(communityMessages).where(eq(communityMessages.userId, userId));
     await db.delete(adminMessages).where(eq(adminMessages.toUserId, userId));
     await db.delete(userSettings).where(eq(userSettings.userId, userId));
     await db.delete(profiles).where(eq(profiles.userId, userId));
-    // Delete sessions for this user
     await db.delete(sessions).where(sql`sess::jsonb->'passport'->>'user' = ${userId}`);
-    // Finally delete the user
     await db.delete(users).where(eq(users.id, userId));
-  }
-
-  // Admin Meditations
-  async getAdminMeditations(): Promise<AdminMeditation[]> {
-    return await db.select().from(adminMeditations).orderBy(desc(adminMeditations.createdAt));
-  }
-
-  async getPublishedMeditations(): Promise<AdminMeditation[]> {
-    return await db.select().from(adminMeditations).where(eq(adminMeditations.isPublished, true)).orderBy(asc(adminMeditations.displayOrder));
-  }
-
-  async createAdminMeditation(data: typeof adminMeditations.$inferInsert): Promise<AdminMeditation> {
-    const [meditation] = await db.insert(adminMeditations).values(data).returning();
-    return meditation;
-  }
-
-  async updateAdminMeditation(id: number, data: Partial<AdminMeditation>): Promise<AdminMeditation> {
-    const [updated] = await db.update(adminMeditations).set({ ...data, updatedAt: new Date() }).where(eq(adminMeditations.id, id)).returning();
-    return updated;
-  }
-
-  async deleteAdminMeditation(id: number): Promise<void> {
-    await db.delete(adminMeditations).where(eq(adminMeditations.id, id));
   }
 
   // Videos
@@ -416,33 +294,6 @@ export class DatabaseStorage implements IStorage {
     await db.update(adminMessages).set({ isRead: true }).where(eq(adminMessages.id, messageId));
   }
 
-  // Voice Profiles
-  async getVoiceProfile(userId: string): Promise<VoiceProfile | undefined> {
-    const [profile] = await db.select().from(voiceProfiles).where(eq(voiceProfiles.userId, userId));
-    return profile;
-  }
-
-  async getAllVoiceProfiles(): Promise<VoiceProfile[]> {
-    return await db.select().from(voiceProfiles);
-  }
-
-  async createVoiceProfile(userId: string): Promise<VoiceProfile> {
-    const [profile] = await db.insert(voiceProfiles).values({ userId, status: 'pending' }).returning();
-    return profile;
-  }
-
-  async updateVoiceProfile(userId: string, data: Partial<VoiceProfile>): Promise<VoiceProfile> {
-    const [updated] = await db.update(voiceProfiles)
-      .set({ ...data, updatedAt: new Date() })
-      .where(eq(voiceProfiles.userId, userId))
-      .returning();
-    return updated;
-  }
-
-  async deleteVoiceProfile(userId: string): Promise<void> {
-    await db.delete(voiceProfiles).where(eq(voiceProfiles.userId, userId));
-  }
-
   // User Settings
   async getUserSettings(userId: string): Promise<UserSettings | undefined> {
     const [settings] = await db.select().from(userSettings).where(eq(userSettings.userId, userId));
@@ -459,31 +310,6 @@ export class DatabaseStorage implements IStorage {
       .set({ ...data, updatedAt: new Date() })
       .where(eq(userSettings.userId, userId))
       .returning();
-    return updated;
-  }
-
-  // Meditation Scripts
-  async getMeditationScripts(): Promise<MeditationScript[]> {
-    return await db.select().from(meditationScripts).where(eq(meditationScripts.isActive, true));
-  }
-
-  async createMeditationScript(data: typeof meditationScripts.$inferInsert): Promise<MeditationScript> {
-    const [script] = await db.insert(meditationScripts).values(data).returning();
-    return script;
-  }
-
-  // Voice Meditations
-  async getVoiceMeditations(userId: string): Promise<VoiceMeditation[]> {
-    return await db.select().from(voiceMeditations).where(eq(voiceMeditations.userId, userId));
-  }
-
-  async createVoiceMeditation(userId: string, scriptId: number): Promise<VoiceMeditation> {
-    const [meditation] = await db.insert(voiceMeditations).values({ userId, scriptId, status: 'pending' }).returning();
-    return meditation;
-  }
-
-  async updateVoiceMeditation(id: number, data: Partial<VoiceMeditation>): Promise<VoiceMeditation> {
-    const [updated] = await db.update(voiceMeditations).set(data).where(eq(voiceMeditations.id, id)).returning();
     return updated;
   }
 
@@ -645,20 +471,15 @@ export class DatabaseStorage implements IStorage {
         total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
       }).from(scriptureProgress).where(eq(scriptureProgress.userId, s.userId));
 
-      const [medTotal] = await db.select({
-        total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-      }).from(meditationProgress).where(eq(meditationProgress.userId, s.userId));
-
       entries.push({
         userId: s.userId,
         displayName: s.isAnonymous ? "Anonymous Walker" : (s.displayName || "Walker"),
         isAnonymous: s.isAnonymous ?? false,
         totalScriptureTime: Number(scrTotal.total),
-        totalMeditationTime: Number(medTotal.total),
       });
     }
 
-    entries.sort((a, b) => (b.totalScriptureTime + b.totalMeditationTime) - (a.totalScriptureTime + a.totalMeditationTime));
+    entries.sort((a, b) => b.totalScriptureTime - a.totalScriptureTime);
     return entries;
   }
 }

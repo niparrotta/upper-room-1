@@ -4,9 +4,6 @@ import {
   useAdminUsers,
   useUpdateAdminUser,
   useSendAdminMessage,
-  useAdminVoiceProfiles,
-  useDeleteVoiceProfile,
-  useResetVoiceAttempts,
   useAdminEvents,
   useCreateEvent,
   useUpdateEvent,
@@ -16,7 +13,7 @@ import { Redirect } from "wouter";
 import { 
   Users, Loader2, 
   Trash2, Mail, Phone, Shield, ShieldCheck,
-  ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle, MessageSquare,
+  ArrowLeft, MessageSquare,
   CalendarDays, Plus, Pencil, MapPin, MessageCircle
 } from "lucide-react";
 import { useRef } from "react";
@@ -508,85 +505,13 @@ function EventsTab() {
 
 function UsersTab() {
   const { data: users, isLoading } = useAdminUsers();
-  const { data: voiceProfiles } = useAdminVoiceProfiles();
   const updateUser = useUpdateAdminUser();
   const sendMessage = useSendAdminMessage();
-  const deleteVoice = useDeleteVoiceProfile();
-  const resetAttempts = useResetVoiceAttempts();
   const { toast } = useToast();
   const [selectedUser, setSelectedUser] = useState<any>(null);
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageSubject, setMessageSubject] = useState("");
   const [messageContent, setMessageContent] = useState("");
-
-  // Create a map for O(1) voice profile lookup
-  const voiceProfileMap = new Map(voiceProfiles?.map(p => [p.userId, p]) || []);
-  
-  // Helper to get voice profile for a user
-  const getVoiceProfile = (userId: string) => {
-    return voiceProfileMap.get(userId);
-  };
-
-  // Helper to render voice status badge
-  const renderVoiceStatus = (userId: string) => {
-    const profile = getVoiceProfile(userId);
-    if (!profile) {
-      return (
-        <Badge variant="outline" className="text-xs">
-          <MicOff className="w-3 h-3 mr-1" />
-          No Voice
-        </Badge>
-      );
-    }
-    switch (profile.status) {
-      case 'ready':
-        return (
-          <Badge variant="secondary" className="text-xs bg-green-500/20 text-green-600">
-            <CheckCircle className="w-3 h-3 mr-1" />
-            Active
-          </Badge>
-        );
-      case 'processing':
-        return (
-          <Badge variant="secondary" className="text-xs bg-yellow-500/20 text-yellow-600">
-            <Clock className="w-3 h-3 mr-1" />
-            Processing
-          </Badge>
-        );
-      case 'failed':
-        return (
-          <Badge variant="secondary" className="text-xs bg-red-500/20 text-red-600">
-            <XCircle className="w-3 h-3 mr-1" />
-            Failed
-          </Badge>
-        );
-      default:
-        return (
-          <Badge variant="outline" className="text-xs">
-            <Clock className="w-3 h-3 mr-1" />
-            Pending
-          </Badge>
-        );
-    }
-  };
-
-  const handleDeleteVoice = async (userId: string) => {
-    try {
-      await deleteVoice.mutateAsync(userId);
-      toast({ title: "Voice profile deleted successfully" });
-    } catch {
-      toast({ title: "Failed to delete voice profile", variant: "destructive" });
-    }
-  };
-
-  const handleResetAttempts = async (userId: string) => {
-    try {
-      await resetAttempts.mutateAsync(userId);
-      toast({ title: "Voice clone attempts reset successfully" });
-    } catch {
-      toast({ title: "Failed to reset attempts", variant: "destructive" });
-    }
-  };
 
   const toggleAdmin = async (userId: string, currentStatus: boolean) => {
     try {
@@ -653,7 +578,6 @@ function UsersTab() {
                           Admin
                         </Badge>
                       )}
-                      {renderVoiceStatus(user.id)}
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
                       {user.email && (
@@ -671,38 +595,10 @@ function UsersTab() {
                     </div>
                     <p className="text-xs text-muted-foreground mt-1">
                       Joined {format(new Date(user.createdAt!), "MMM d, yyyy")}
-                      {getVoiceProfile(user.id) && (
-                        <span className="ml-2">
-                          • Attempts: {getVoiceProfile(user.id)?.cloneAttempts ?? 0}/2
-                        </span>
-                      )}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  {/* Voice Management Buttons */}
-                  {getVoiceProfile(user.id) && (
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => handleDeleteVoice(user.id)}
-                      disabled={deleteVoice.isPending}
-                      title="Delete Voice"
-                      data-testid={`button-delete-voice-${user.id}`}
-                    >
-                      <MicOff className="w-4 h-4" />
-                    </Button>
-                  )}
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => handleResetAttempts(user.id)}
-                    disabled={resetAttempts.isPending}
-                    title="Reset Clone Attempts"
-                    data-testid={`button-reset-attempts-${user.id}`}
-                  >
-                    <RotateCcw className="w-4 h-4" />
-                  </Button>
                   <Button
                     variant="outline"
                     size="sm"

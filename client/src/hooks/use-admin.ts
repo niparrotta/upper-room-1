@@ -1,6 +1,6 @@
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import type { User, Video, AdminMessage, ReadingPlan, ChapterVideo, VoiceProfile, WalkEvent } from "@shared/schema";
+import type { User, Video, AdminMessage, ReadingPlan, ChapterVideo, WalkEvent } from "@shared/schema";
 
 export function useAdminUsers() {
   return useQuery<User[]>({
@@ -159,38 +159,6 @@ export function useDeleteChapterVideo() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/chapter-videos"] });
-    },
-  });
-}
-
-// Voice Profile Admin Hooks
-export function useAdminVoiceProfiles() {
-  return useQuery<VoiceProfile[]>({
-    queryKey: ["/api/admin/voice-profiles"],
-  });
-}
-
-export function useDeleteVoiceProfile() {
-  return useMutation({
-    mutationFn: async (userId: string) => {
-      const response = await apiRequest("DELETE", `/api/admin/voice-profiles/${userId}`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/voice-profiles"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
-    },
-  });
-}
-
-export function useResetVoiceAttempts() {
-  return useMutation({
-    mutationFn: async (userId: string) => {
-      const response = await apiRequest("POST", `/api/admin/voice-profiles/${userId}/reset-attempts`);
-      return response.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/voice-profiles"] });
     },
   });
 }

@@ -23,7 +23,6 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   }
 
   try {
-    // Add version parameter to force browser to treat as new file (bypasses all caching)
     const registration = await navigator.serviceWorker.register('/sw.js?v=12');
     console.log('Service worker registered:', registration);
     return registration;
@@ -37,7 +36,7 @@ export async function scheduleLocalNotification(
   title: string,
   body: string,
   delay: number,
-  notificationType: 'scripture' | 'meditation',
+  notificationType: 'scripture',
   url: string = '/'
 ): Promise<void> {
   const registration = await navigator.serviceWorker.ready;
@@ -68,9 +67,7 @@ export function calculateNextReminderDelay(reminderTime: string): number {
 export interface NotificationSettings {
   enabled: boolean;
   scriptureEnabled: boolean;
-  meditationEnabled: boolean;
   scriptureTime: string;
-  meditationTime: string;
 }
 
 export function getNotificationSettings(): NotificationSettings {
@@ -81,9 +78,7 @@ export function getNotificationSettings(): NotificationSettings {
   return {
     enabled: false,
     scriptureEnabled: true,
-    meditationEnabled: true,
     scriptureTime: '07:00',
-    meditationTime: '20:00'
   };
 }
 
@@ -105,18 +100,6 @@ export async function setupDailyReminders(settings: NotificationSettings): Promi
       delay: scriptureDelay,
       notificationType: 'scripture',
       url: '/'
-    });
-  }
-
-  if (settings.meditationEnabled) {
-    const meditationDelay = calculateNextReminderDelay(settings.meditationTime);
-    registration.active?.postMessage({
-      type: 'SCHEDULE_NOTIFICATION',
-      title: 'Meditation Reminder',
-      body: 'Take a moment to center yourself. Your meditation awaits.',
-      delay: meditationDelay,
-      notificationType: 'meditation',
-      url: '/daily-meditations'
     });
   }
 }

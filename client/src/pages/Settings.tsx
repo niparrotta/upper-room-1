@@ -47,8 +47,6 @@ interface UserSettings {
   notificationsEnabled: boolean;
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
-  meditationReminderEnabled: boolean;
-  meditationReminderTime: string;
 }
 
 export default function Settings() {
@@ -67,8 +65,6 @@ export default function Settings() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(false);
   const [scriptureEnabled, setScriptureEnabled] = useState(true);
   const [scriptureTime, setScriptureTime] = useState('07:00');
-  const [meditationEnabled, setMeditationEnabled] = useState(true);
-  const [meditationTime, setMeditationTime] = useState('20:00');
   const [isClearing, setIsClearing] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
@@ -102,8 +98,6 @@ export default function Settings() {
       setNotificationsEnabled(settings.notificationsEnabled);
       setScriptureEnabled(settings.scriptureReminderEnabled);
       setScriptureTime(settings.scriptureReminderTime);
-      setMeditationEnabled(settings.meditationReminderEnabled);
-      setMeditationTime(settings.meditationReminderTime);
       if (settings.bibleVersionId) {
         setBibleVersionId(settings.bibleVersionId);
       }
@@ -189,8 +183,6 @@ export default function Settings() {
         notificationsEnabled,
         scriptureReminderEnabled: scriptureEnabled,
         scriptureReminderTime: scriptureTime,
-        meditationReminderEnabled: meditationEnabled,
-        meditationReminderTime: meditationTime
       });
 
       if (notificationsEnabled) {
@@ -198,8 +190,6 @@ export default function Settings() {
           enabled: notificationsEnabled,
           scriptureEnabled,
           scriptureTime,
-          meditationEnabled,
-          meditationTime
         });
       }
       toast({ title: t('common.success'), description: t('settings.savedSuccess') });
@@ -340,32 +330,6 @@ export default function Settings() {
                   )}
                 </div>
 
-                <div className="border-t border-border pt-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label className="text-foreground">{t('settings.meditationReminder')}</Label>
-                      <p className="text-sm text-muted-foreground">{t('settings.meditationReminderDesc')}</p>
-                    </div>
-                    <Switch
-                      checked={meditationEnabled}
-                      onCheckedChange={setMeditationEnabled}
-                      data-testid="switch-meditation-reminder"
-                    />
-                  </div>
-
-                  {meditationEnabled && (
-                    <div className="flex items-center gap-4 pl-4">
-                      <Clock className="w-4 h-4 text-muted-foreground" />
-                      <Input
-                        type="time"
-                        value={meditationTime}
-                        onChange={(e) => setMeditationTime(e.target.value)}
-                        className="w-32"
-                        data-testid="input-meditation-time"
-                      />
-                    </div>
-                  )}
-                </div>
               </>
             )}
           </CardContent>
