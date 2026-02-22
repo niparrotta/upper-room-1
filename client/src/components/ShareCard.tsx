@@ -1,7 +1,8 @@
 import { useState, useRef, useCallback } from "react";
+import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, ImagePlus, X, Camera, Copy, Check } from "lucide-react";
+import { Download, X, Camera, Copy, Check } from "lucide-react";
 import { SiWhatsapp, SiX, SiFacebook, SiTiktok } from "react-icons/si";
 import html2canvas from "html2canvas";
 import type { AudioTrack } from "@/contexts/GlobalAudioContext";
@@ -23,15 +24,8 @@ function formatTotalTime(seconds: number): string {
   return `${mins}m`;
 }
 
-function getShareText(currentTrack: AudioTrack | null, totalTime: number): string {
-  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
-  if (currentTrack) {
-    return `Today I'm listening to ${currentTrack.title} on The Upper Room website and I've spent ${formatTotalTime(totalTime)} with OUR FATHER so far\n\n"Draw near to God and He will draw near to you." - James 4:8\n\n${hashtags}`;
-  }
-  return `I've spent ${formatTotalTime(totalTime)} with OUR FATHER on The Upper Room website\n\n"Draw near to God and He will draw near to you." - James 4:8\n\n${hashtags}`;
-}
-
 export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: ShareCardProps) {
+  const { t } = useTranslation();
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -92,7 +86,14 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     URL.revokeObjectURL(url);
   }, [generateImage]);
 
-  const shareText = getShareText(currentTrack, totalTime);
+  const trackTitle = currentTrack?.title || t('share.scripture', 'Scripture');
+  const timeFormatted = formatTotalTime(totalTime);
+  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
+
+  const shareText = currentTrack
+    ? t('share.shareTextWithTrack', "Today I'm listening to {{track}} on The Upper Room website and I've spent {{time}} with OUR FATHER so far\n\n\"Draw near to God and He will draw near to you.\" - James 4:8\n\n{{hashtags}}", { track: trackTitle, time: timeFormatted, hashtags })
+    : t('share.shareTextNoTrack', "I've spent {{time}} with OUR FATHER on The Upper Room website\n\n\"Draw near to God and He will draw near to you.\" - James 4:8\n\n{{hashtags}}", { time: timeFormatted, hashtags });
+
   const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
 
   const handleCopyText = useCallback(async () => {
@@ -133,13 +134,16 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     handleCopyText();
   }, [handleDownload, handleCopyText]);
 
-  const trackTitle = currentTrack?.title || "Scripture";
+  const listeningToLabel = t('share.todayImListeningTo', "Today I'm Listening To");
+  const timeWithFatherLabel = t('share.timeIveSpent', "Time I've Spent with OUR FATHER");
+  const verseText = t('share.verse', '"Draw near to God and He will draw near to you."');
+  const verseRef = t('share.verseRef', 'JAMES 4:8');
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="sm:max-w-md bg-card border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-foreground">Share Your Journey</DialogTitle>
+          <DialogTitle className="text-foreground">{t('share.title', 'Share Your Journey')}</DialogTitle>
         </DialogHeader>
 
         <div className="space-y-4">
@@ -248,7 +252,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                     textShadow: "0 1px 4px rgba(0,0,0,0.5)",
                   }}
                 >
-                  "Draw near to God and He will draw near to you."
+                  {verseText}
                 </p>
                 <p
                   style={{
@@ -260,7 +264,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                     textShadow: "0 1px 4px rgba(0,0,0,0.5)",
                   }}
                 >
-                  — JAMES 4:8
+                  — {verseRef}
                 </p>
                 <div
                   style={{
@@ -300,7 +304,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                       textTransform: "uppercase",
                     }}
                   >
-                    Today I'm Listening To
+                    {listeningToLabel}
                   </p>
                   <p
                     data-testid="text-share-track-title"
@@ -338,9 +342,9 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                         margin: 0,
                       }}
                     >
-                      Time with OUR FATHER:{" "}
+                      {timeWithFatherLabel}:{" "}
                       <span style={{ fontWeight: 700, color: "#d4af37" }}>
-                        {formatTotalTime(totalTime)}
+                        {timeFormatted}
                       </span>
                     </p>
                   </div>
@@ -368,7 +372,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                 data-testid="button-remove-photo"
               >
                 <X className="w-4 h-4 mr-2" />
-                Remove Photo
+                {t('share.removePhoto', 'Remove Photo')}
               </Button>
             ) : (
               <Button
@@ -378,7 +382,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                 data-testid="button-upload-photo"
               >
                 <Camera className="w-4 h-4 mr-2" />
-                Use Your Photo
+                {t('share.useYourPhoto', 'Use Your Photo')}
               </Button>
             )}
             <Button
@@ -389,12 +393,12 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               data-testid="button-download-share"
             >
               <Download className="w-4 h-4 mr-2" />
-              Save Image
+              {t('share.saveImage', 'Save Image')}
             </Button>
           </div>
 
           <div>
-            <p className="text-xs text-muted-foreground mb-2 text-center">Share to</p>
+            <p className="text-xs text-muted-foreground mb-2 text-center">{t('share.shareTo', 'Share to')}</p>
             <div className="grid grid-cols-5 gap-2">
               <Button
                 variant="outline"
@@ -449,7 +453,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                 data-testid="button-share-copy"
               >
                 {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
-                <span className="text-[10px]">{copied ? "Copied!" : "Copy"}</span>
+                <span className="text-[10px]">{copied ? t('share.copied', 'Copied!') : t('share.copy', 'Copy')}</span>
               </Button>
             </div>
           </div>

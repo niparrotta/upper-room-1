@@ -295,7 +295,7 @@ export default function WebsiteHome() {
           #FatherFirst #TheUpperRoom #UpperRoomCommunity
         </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Share your walk with these hashtags
+          {t('share.hashtagReminderWalk', 'Share your walk with these hashtags')}
         </p>
       </div>
 

@@ -237,7 +237,7 @@ export default function Leaderboard() {
           #FatherFirst #TheUpperRoom #UpperRoomCommunity
         </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Share your listening time with these hashtags
+          {t('share.hashtagReminderListening', 'Share your listening time with these hashtags')}
         </p>
       </div>
     </div>

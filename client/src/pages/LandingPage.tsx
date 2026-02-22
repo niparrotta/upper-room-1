@@ -365,7 +365,7 @@ export default function LandingPage() {
             #FatherFirst #TheUpperRoom #UpperRoomCommunity
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            Share your journey with these hashtags
+            {t('share.hashtagReminder', 'Share your journey with these hashtags')}
           </p>
         </section>
 

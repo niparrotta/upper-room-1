@@ -149,7 +149,7 @@ export default function AboutUs() {
           #FatherFirst #TheUpperRoom #UpperRoomCommunity
         </p>
         <p className="text-xs text-muted-foreground mt-1">
-          Tag us when you share your journey
+          {t('share.hashtagReminderTag', 'Tag us when you share your journey')}
         </p>
       </div>
 
