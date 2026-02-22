@@ -116,7 +116,7 @@ export default function LandingPage() {
             </h2>
             <div className="grid gap-4 sm:grid-cols-3">
               {[
-                { step: "1", text: "Open the app and press play" },
+                { step: "1", text: "Open the website and press play" },
                 { step: "2", text: "Listen while you walk, drive, or rest" },
                 { step: "3", text: "Come back tomorrow and do it again" },
               ].map((item) => (
@@ -260,7 +260,7 @@ export default function LandingPage() {
             </p>
             <a href="/">
               <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
-                Enter The App <ArrowRight className="w-5 h-5" />
+                Enter The Website <ArrowRight className="w-5 h-5" />
               </Button>
             </a>
           </div>
