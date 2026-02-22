@@ -11,7 +11,7 @@ Preferred communication style: Simple, everyday language.
 ### Core Technologies
 - **Frontend**: React 18 with TypeScript, Wouter for routing, TanStack React Query for state management, Tailwind CSS with shadcn/ui components, Vite for building.
 - **Backend**: Express.js with TypeScript, Drizzle ORM with PostgreSQL, Replit Auth for authentication (Passport.js), connect-pg-simple for session storage.
-- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages.
+- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings.
 
 ### Frontend Features
 - Component-based architecture with public routes (no sign-in required for main pages).
@@ -30,7 +30,7 @@ Preferred communication style: Simple, everyday language.
 
 ### Admin Panel
 - Comprehensive admin interface at `/admin` for `isAdmin` users.
-- Features include user management, video management, and user messaging.
+- Features include user management, video management, user messaging, and email subscriber management.
 
 ### Key Features
 - **Progress Tracking**: Users can track time spent on scripture, with visual progress bars and weekly goals.
@@ -43,6 +43,11 @@ Preferred communication style: Simple, everyday language.
   - Auto-resumes to currently playing chapter when user returns to the page
 - **Bible API Strategy**: Uses IQ Bible API (English KJV, Spanish RV1909) and Bolls.life API (Italian NR06) for consistent text and audio sourcing.
 - **Read-Along Feature**: Collapsible scripture text panel synchronized with video playback.
+- **Landing Page**: Standalone page at `/landing` (no sidebar) for social media sharing. Includes hero section, feature overview, email sign-up form, WhatsApp contact button, and social media links. Placeholder social links to be updated with real URLs.
+- **My Time with Father**: Automatic scripture listening time tracker in the audio player. Logs listening time every 60 seconds and on pause/stop. Displayed on user Profile page.
+- **Community Leaderboard**: Public page at `/leaderboard` showing top listeners. Users can choose to show real name or stay anonymous. Settings configurable per user.
+- **Email Subscribers**: Landing page email collection with admin management at `/admin` (Subscribers tab).
+- **Walk Time**: Default walk event time is 5:33 PM (previously 6:33 AM).
 
 ## External Dependencies
 

@@ -223,6 +223,26 @@ export const walkEvents = pgTable("walk_events", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+// Email Subscribers (Landing Page sign-ups)
+export const emailSubscribers = pgTable("email_subscribers", {
+  id: serial("id").primaryKey(),
+  name: text("name"),
+  email: text("email").notNull().unique(),
+  source: text("source").default("landing_page"),
+  isActive: boolean("is_active").default(true),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Leaderboard Settings (per user)
+export const leaderboardSettings = pgTable("leaderboard_settings", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  displayName: text("display_name"),
+  showOnLeaderboard: boolean("show_on_leaderboard").default(true),
+  isAnonymous: boolean("is_anonymous").default(false),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
   // We can't strictly define relation to 'users' here because it's in a different file/module imports
@@ -248,6 +268,8 @@ export const insertReadingPlanSchema = createInsertSchema(readingPlan).omit({ id
 export const insertChapterVideoSchema = createInsertSchema(chapterVideos).omit({ id: true, createdAt: true });
 export const insertScriptureChapterSchema = createInsertSchema(scriptureChapters).omit({ id: true, createdAt: true });
 export const insertWalkEventSchema = createInsertSchema(walkEvents).omit({ id: true, createdAt: true });
+export const insertEmailSubscriberSchema = createInsertSchema(emailSubscribers).omit({ id: true, createdAt: true });
+export const insertLeaderboardSettingsSchema = createInsertSchema(leaderboardSettings).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -268,6 +290,16 @@ export type ReadingPlan = typeof readingPlan.$inferSelect;
 export type ChapterVideo = typeof chapterVideos.$inferSelect;
 export type ScriptureChapter = typeof scriptureChapters.$inferSelect;
 export type WalkEvent = typeof walkEvents.$inferSelect;
+export type EmailSubscriber = typeof emailSubscribers.$inferSelect;
+export type LeaderboardSettings = typeof leaderboardSettings.$inferSelect;
+
+export type LeaderboardEntry = {
+  userId: string;
+  displayName: string;
+  isAnonymous: boolean;
+  totalScriptureTime: number;
+  totalMeditationTime: number;
+};
 
 export type CreateMeditationRequest = {
   topic: string;

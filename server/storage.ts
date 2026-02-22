@@ -3,12 +3,13 @@ import {
   profiles, dailyReadings, generatedMeditations, communityMessages, courses,
   meditationProgress, scriptureProgress, adminMeditations, videos, adminMessages, users,
   voiceProfiles, userSettings, meditationScripts, voiceMeditations, readingPlan, chapterVideos,
-  scriptureChapters, sessions, walkEvents,
+  scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   type Profile, type DailyReading, type GeneratedMeditation, type CommunityMessage, type Course,
   type CreateMeditationRequest, type MeditationProgress, type ScriptureProgress, 
   type AdminMeditation, type Video, type AdminMessage, type UserProgress, type User,
   type VoiceProfile, type UserSettings, type MeditationScript, type VoiceMeditation,
-  type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent
+  type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
+  type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -113,6 +114,16 @@ export interface IStorage {
   createWalkEvent(data: typeof walkEvents.$inferInsert): Promise<WalkEvent>;
   updateWalkEvent(id: number, data: Partial<WalkEvent>): Promise<WalkEvent>;
   deleteWalkEvent(id: number): Promise<void>;
+
+  // Email Subscribers
+  createSubscriber(email: string, name?: string, source?: string): Promise<EmailSubscriber>;
+  getAllSubscribers(): Promise<EmailSubscriber[]>;
+  deleteSubscriber(id: number): Promise<void>;
+
+  // Leaderboard
+  getLeaderboardSettings(userId: string): Promise<LeaderboardSettings | undefined>;
+  upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
+  getLeaderboard(): Promise<LeaderboardEntry[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -578,6 +589,70 @@ export class DatabaseStorage implements IStorage {
 
   async deleteWalkEvent(id: number): Promise<void> {
     await db.delete(walkEvents).where(eq(walkEvents.id, id));
+  }
+
+  // Email Subscribers
+  async createSubscriber(email: string, name?: string, source?: string): Promise<EmailSubscriber> {
+    const [subscriber] = await db.insert(emailSubscribers)
+      .values({ email, name: name || null, source: source || "landing_page" })
+      .returning();
+    return subscriber;
+  }
+
+  async getAllSubscribers(): Promise<EmailSubscriber[]> {
+    return await db.select().from(emailSubscribers).orderBy(desc(emailSubscribers.createdAt));
+  }
+
+  async deleteSubscriber(id: number): Promise<void> {
+    await db.delete(emailSubscribers).where(eq(emailSubscribers.id, id));
+  }
+
+  // Leaderboard
+  async getLeaderboardSettings(userId: string): Promise<LeaderboardSettings | undefined> {
+    const [settings] = await db.select().from(leaderboardSettings).where(eq(leaderboardSettings.userId, userId));
+    return settings;
+  }
+
+  async upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings> {
+    const existing = await this.getLeaderboardSettings(userId);
+    if (existing) {
+      const [updated] = await db.update(leaderboardSettings)
+        .set(data)
+        .where(eq(leaderboardSettings.userId, userId))
+        .returning();
+      return updated;
+    }
+    const [created] = await db.insert(leaderboardSettings)
+      .values({ userId, ...data })
+      .returning();
+    return created;
+  }
+
+  async getLeaderboard(): Promise<LeaderboardEntry[]> {
+    const allSettings = await db.select().from(leaderboardSettings)
+      .where(eq(leaderboardSettings.showOnLeaderboard, true));
+
+    const entries: LeaderboardEntry[] = [];
+    for (const s of allSettings) {
+      const [scrTotal] = await db.select({
+        total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      }).from(scriptureProgress).where(eq(scriptureProgress.userId, s.userId));
+
+      const [medTotal] = await db.select({
+        total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      }).from(meditationProgress).where(eq(meditationProgress.userId, s.userId));
+
+      entries.push({
+        userId: s.userId,
+        displayName: s.isAnonymous ? "Anonymous Walker" : (s.displayName || "Walker"),
+        isAnonymous: s.isAnonymous ?? false,
+        totalScriptureTime: Number(scrTotal.total),
+        totalMeditationTime: Number(medTotal.total),
+      });
+    }
+
+    entries.sort((a, b) => (b.totalScriptureTime + b.totalMeditationTime) - (a.totalScriptureTime + a.totalMeditationTime));
+    return entries;
   }
 }
 

@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info, LogIn } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info, LogIn, Trophy } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
@@ -14,6 +14,7 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/events", label: t('nav.events', 'Events'), icon: CalendarDays },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
+    { href: "/leaderboard", label: t('nav.leaderboard', 'Leaderboard'), icon: Trophy },
     { href: "/about", label: t('nav.aboutUs', 'About Us'), icon: Info },
   ];
 

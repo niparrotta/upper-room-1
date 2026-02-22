@@ -20,7 +20,9 @@ import {
   CalendarDays, Plus, Pencil, MapPin
 } from "lucide-react";
 import { useRef } from "react";
-import type { WalkEvent } from "@shared/schema";
+import type { WalkEvent, EmailSubscriber } from "@shared/schema";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -47,7 +49,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
-type Tab = "users" | "events";
+type Tab = "users" | "events" | "subscribers";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -772,6 +774,79 @@ function UsersTab() {
   );
 }
 
+function SubscribersTab() {
+  const { data: subscribers, isLoading } = useQuery<EmailSubscriber[]>({
+    queryKey: ["/api/admin/subscribers"],
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/admin/subscribers/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/subscribers"] });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center py-12">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="space-y-4">
+      <div className="flex items-center justify-between">
+        <h2 className="text-xl font-display font-bold text-foreground" data-testid="text-subscribers-heading">
+          Email Subscribers ({subscribers?.length || 0})
+        </h2>
+      </div>
+
+      {!subscribers || subscribers.length === 0 ? (
+        <Card className="bg-card border-border">
+          <CardContent className="p-8 text-center">
+            <Mail className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+            <p className="text-foreground font-medium">No subscribers yet</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              Share your landing page to start collecting emails
+            </p>
+          </CardContent>
+        </Card>
+      ) : (
+        <div className="space-y-2">
+          {subscribers.map((sub) => (
+            <Card key={sub.id} className="bg-card border-border" data-testid={`card-subscriber-${sub.id}`}>
+              <CardContent className="p-4 flex items-center justify-between">
+                <div>
+                  <p className="font-medium text-foreground">
+                    {sub.email}
+                  </p>
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                    {sub.name && <span>{sub.name}</span>}
+                    <span>{sub.createdAt ? format(new Date(sub.createdAt), 'MMM d, yyyy') : ''}</span>
+                    {sub.source && <Badge variant="outline" className="text-[10px] py-0">{sub.source}</Badge>}
+                  </div>
+                </div>
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => deleteMutation.mutate(sub.id)}
+                  disabled={deleteMutation.isPending}
+                  data-testid={`button-delete-subscriber-${sub.id}`}
+                >
+                  <Trash2 className="w-4 h-4 text-destructive" />
+                </Button>
+              </CardContent>
+            </Card>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function Admin() {
   const { data: user, isLoading } = useCurrentUser();
   const [activeTab, setActiveTab] = useState<Tab>("users");
@@ -791,6 +866,7 @@ export default function Admin() {
   const tabs = [
     { id: "users" as Tab, label: "Users", icon: Users },
     { id: "events" as Tab, label: "Events", icon: CalendarDays },
+    { id: "subscribers" as Tab, label: "Subscribers", icon: Mail },
   ];
 
   return (
@@ -825,6 +901,7 @@ export default function Admin() {
       <div className="py-4">
         {activeTab === "users" && <UsersTab />}
         {activeTab === "events" && <EventsTab />}
+        {activeTab === "subscribers" && <SubscribersTab />}
       </div>
     </div>
   );

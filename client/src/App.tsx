@@ -13,6 +13,8 @@ import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import WebsiteHome from "@/pages/WebsiteHome";
 import AboutUs from "@/pages/AboutUs";
+import LandingPage from "@/pages/LandingPage";
+import Leaderboard from "@/pages/Leaderboard";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
@@ -104,11 +106,14 @@ function Router() {
       <Route path="/website">
         <Redirect to="/events" />
       </Route>
+      <Route path="/leaderboard">
+        <AppLayout><Leaderboard /></AppLayout>
+      </Route>
       <Route path="/about">
         <AppLayout><AboutUs /></AppLayout>
       </Route>
       <Route path="/landing">
-        <Redirect to="/" />
+        <LandingPage />
       </Route>
       <Route component={NotFound} />
     </Switch>

@@ -230,6 +230,63 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setHasEnded(false);
   }, []);
 
+  // Automatic listening time tracking - logs every 60 seconds while playing
+  const lastLogTimeRef = useRef<number>(0);
+  const trackingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  useEffect(() => {
+    if (isPlaying && currentTrack) {
+      lastLogTimeRef.current = Date.now();
+      
+      trackingIntervalRef.current = setInterval(async () => {
+        const elapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+        if (elapsed < 10) return;
+        
+        lastLogTimeRef.current = Date.now();
+        
+        try {
+          const body = {
+            type: currentTrack.type,
+            durationSeconds: elapsed,
+            ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
+          };
+          await fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(body),
+          });
+        } catch {
+          // Silent fail - don't interrupt playback
+        }
+      }, 60000);
+
+      return () => {
+        if (trackingIntervalRef.current) {
+          clearInterval(trackingIntervalRef.current);
+          trackingIntervalRef.current = null;
+        }
+        // Log remaining time on pause/stop
+        const remaining = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+        if (remaining >= 5 && currentTrack) {
+          fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              type: currentTrack.type,
+              durationSeconds: remaining,
+              ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
+            }),
+          }).catch(() => {});
+        }
+      };
+    } else {
+      if (trackingIntervalRef.current) {
+        clearInterval(trackingIntervalRef.current);
+        trackingIntervalRef.current = null;
+      }
+    }
+  }, [isPlaying, currentTrack]);
+
   // Set up Media Session action handlers only when scripture audio is playing
   // (Meditation player has its own Media Session setup that takes over when active)
   useEffect(() => {

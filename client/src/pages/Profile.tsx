@@ -84,15 +84,22 @@ export default function Profile() {
         </CardHeader>
       </Card>
 
-      {/* Time with God - Scripture Section */}
+      {/* My Time with Father */}
       <Card className="bg-card border-border">
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
               <BookOpen className="w-5 h-5 text-primary" />
-              {t('profile.timeWithGod')}
+              {t('profile.timeWithFather', 'My Time with Father')}
             </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">{t('profile.timeWithGodDesc')}</p>
+            <p className="text-sm text-muted-foreground mt-1">
+              {t('profile.timeWithFatherDesc', 'Your journey of time spent in Scripture')}
+            </p>
+            {progress && (
+              <p className="text-xs text-primary font-medium mt-2" data-testid="text-total-time">
+                Total: {formatTime((progress.totalScriptureTime || 0) + (progress.totalMeditationTime || 0))}
+              </p>
+            )}
           </div>
           <div className="flex gap-1 flex-wrap">
             {(['day', 'week', 'month', 'year'] as ViewPeriod[]).map((period) => (

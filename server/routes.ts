@@ -654,6 +654,71 @@ export async function registerRoutes(
     }
   });
 
+  // Email Subscription (public)
+  app.post('/api/subscribe', async (req, res) => {
+    try {
+      const { email, name } = req.body;
+      if (!email || typeof email !== 'string' || !email.includes('@')) {
+        return res.status(400).json({ message: "Valid email is required" });
+      }
+      const subscriber = await storage.createSubscriber(email.trim().toLowerCase(), name?.trim(), "landing_page");
+      res.status(201).json({ success: true, subscriber });
+    } catch (err: any) {
+      if (err?.code === '23505') {
+        return res.status(409).json({ message: "This email is already subscribed" });
+      }
+      console.error('Subscribe error:', err);
+      res.status(500).json({ message: "Failed to subscribe" });
+    }
+  });
+
+  // Admin Subscribers
+  app.get('/api/admin/subscribers', requireAdmin, async (req, res) => {
+    const subscribers = await storage.getAllSubscribers();
+    res.json(subscribers);
+  });
+
+  app.delete('/api/admin/subscribers/:id', requireAdmin, async (req, res) => {
+    await storage.deleteSubscriber(Number(req.params.id));
+    res.json({ success: true });
+  });
+
+  // Leaderboard (public)
+  app.get('/api/leaderboard', async (req, res) => {
+    try {
+      const entries = await storage.getLeaderboard();
+      res.json(entries);
+    } catch (err) {
+      console.error('Leaderboard error:', err);
+      res.status(500).json({ message: "Failed to fetch leaderboard" });
+    }
+  });
+
+  // Leaderboard settings (authenticated)
+  app.get('/api/leaderboard/settings', async (req, res) => {
+    const user = req.user as any;
+    if (!user?.claims?.sub) return res.status(401).json({ message: "Unauthorized" });
+    const settings = await storage.getLeaderboardSettings(user.claims.sub);
+    res.json(settings || { showOnLeaderboard: true, isAnonymous: false, displayName: null });
+  });
+
+  app.post('/api/leaderboard/settings', async (req, res) => {
+    const user = req.user as any;
+    if (!user?.claims?.sub) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const { displayName, showOnLeaderboard, isAnonymous } = req.body;
+      const settings = await storage.upsertLeaderboardSettings(user.claims.sub, {
+        displayName: displayName || null,
+        showOnLeaderboard: showOnLeaderboard ?? true,
+        isAnonymous: isAnonymous ?? false,
+      });
+      res.json(settings);
+    } catch (err) {
+      console.error('Leaderboard settings error:', err);
+      res.status(500).json({ message: "Failed to update settings" });
+    }
+  });
+
   // Admin Messages Routes
   app.post(api.admin.messages.send.path, requireAdmin, async (req, res) => {
     const user = req.user as any;
