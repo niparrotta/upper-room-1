@@ -49,7 +49,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     <div className="min-h-screen bg-background text-foreground font-sans">
       <Navigation />
       <main className="md:pl-64 min-h-screen">
-        <div className="container mx-auto p-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
+        <div className="container mx-auto p-6 pt-16 md:pt-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
           {children}
         </div>
       </main>
