@@ -10,8 +10,8 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
-  BookOpen, Headphones, Users, Globe, Trophy, Bell,
-  MessageCircle, ArrowRight, CheckCircle, Footprints, Mail, Phone, LogIn, UserPlus
+  BookOpen, Headphones, Users, Globe,
+  ArrowRight, CheckCircle, Footprints, Mail, Phone, LogIn, UserPlus, MessageCircle
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -54,39 +54,6 @@ export default function LandingPage() {
     subscribeMutation.mutate();
   };
 
-  const features = [
-    {
-      icon: BookOpen,
-      title: "240-Day Reading Plan",
-      desc: "Walk through the entire Bible with your community. 5 chapters daily, auto-play audio so you can listen hands-free.",
-    },
-    {
-      icon: Headphones,
-      title: "Audio Bible",
-      desc: "Listen to every book and chapter. Background playback with lock screen controls — perfect for your evening walk.",
-    },
-    {
-      icon: Trophy,
-      title: "My Time with Father",
-      desc: "Track how many hours you've spent in Scripture. See your progress grow and stay accountable.",
-    },
-    {
-      icon: Users,
-      title: "Community",
-      desc: "See who's been spending time with Father. Use your real name or stay anonymous -- it's your choice.",
-    },
-    {
-      icon: Globe,
-      title: "Multi-Language",
-      desc: "Full experience in English, Spanish, and Italian — interface, Bible text, and audio included.",
-    },
-    {
-      icon: Footprints,
-      title: "5:33 PM Community Walks",
-      desc: "Join communities around the world walking together in the evening, listening to Scripture.",
-    },
-  ];
-
   const socialLinks = [
     { icon: SiFacebook, label: "Facebook", href: "#", color: "hover:text-blue-500" },
     { icon: SiInstagram, label: "Instagram", href: "#", color: "hover:text-pink-500" },
@@ -96,90 +63,77 @@ export default function LandingPage() {
 
   return (
     <div className="min-h-screen bg-background text-foreground">
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        {/* Hero */}
-        <section className="text-center pt-12 pb-10 sm:pt-20 sm:pb-16">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+
+        {/* Hero — Big, bold, emotional */}
+        <section className="text-center pt-14 pb-6 sm:pt-24 sm:pb-10">
           <img
             src={logoImage}
             alt="The Upper Room"
-            className="w-24 h-24 sm:w-32 sm:h-32 mx-auto rounded-2xl shadow-xl mb-6 object-cover"
+            className="w-20 h-20 sm:w-28 sm:h-28 mx-auto rounded-2xl shadow-xl mb-6 object-cover"
             data-testid="img-landing-logo"
           />
           <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
             The Upper Room
           </h1>
-          <p className="text-lg sm:text-xl text-muted-foreground max-w-2xl mx-auto mb-2" data-testid="text-landing-subtitle">
-            A global community walking together, listening to Scripture.
+          <p className="text-xl sm:text-2xl text-foreground font-medium max-w-xl mx-auto mb-3" data-testid="text-landing-subtitle">
+            Today is the day you start changing your life.
           </p>
-          <p className="text-base text-muted-foreground max-w-xl mx-auto mb-8">
-            Completely free. No ads. No subscriptions. Just fellowship.
+          <p className="text-base text-muted-foreground max-w-lg mx-auto mb-8">
+            Listen to 5 chapters of the Bible every day. Walk with a global community. Completely free.
           </p>
-          <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-            <a href="/">
-              <Button size="lg" className="gap-2 text-base px-8" data-testid="button-enter-app">
-                Enter The App <ArrowRight className="w-5 h-5" />
-              </Button>
-            </a>
-            <a href="#signup">
-              <Button size="lg" variant="outline" className="gap-2 text-base px-8" data-testid="button-stay-connected">
-                <Mail className="w-5 h-5" /> Stay Connected
-              </Button>
-            </a>
-          </div>
+          <a href="/">
+            <Button size="lg" className="gap-2 text-base px-10 shadow-lg" data-testid="button-enter-app">
+              Start Listening Now <ArrowRight className="w-5 h-5" />
+            </Button>
+          </a>
         </section>
 
-        {/* What We Do */}
-        <section className="pb-12 sm:pb-16">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold text-center text-foreground mb-3" data-testid="text-section-what">
-            What Is The Upper Room?
-          </h2>
-          <p className="text-center text-muted-foreground max-w-2xl mx-auto mb-8">
-            We're a community that gathers at 5:33 PM to walk and listen to the Bible together.
-            This app is our free tool — audio Bible, reading plan, progress tracking, and more.
-          </p>
-
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            {features.map((f, i) => (
-              <Card key={i} className="bg-card border-border">
-                <CardContent className="p-6">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-                    <f.icon className="w-5 h-5 text-primary" />
-                  </div>
-                  <h3 className="font-display font-bold text-foreground mb-1" data-testid={`text-feature-${i}`}>
-                    {f.title}
-                  </h3>
-                  <p className="text-sm text-muted-foreground leading-relaxed">{f.desc}</p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        </section>
-
-        {/* How It Works */}
-        <section className="pb-12 sm:pb-16">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold text-center text-foreground mb-8">
-            How It Works
-          </h2>
-          <div className="grid gap-6 sm:grid-cols-3 max-w-3xl mx-auto">
+        {/* Quick highlights — minimal, scannable */}
+        <section className="pb-10 sm:pb-14">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
             {[
-              { step: "1", title: "Open the App", desc: "No sign-up needed to start listening. Jump right into today's reading." },
-              { step: "2", title: "Listen & Walk", desc: "Hit play on the audio Bible. Walk, drive, or just sit — let Scripture fill your day." },
-              { step: "3", title: "Track & Grow", desc: "Sign in to track your hours, join the community, and see your growth over time." },
-            ].map((item) => (
-              <div key={item.step} className="text-center">
-                <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-3 text-xl font-bold">
-                  {item.step}
+              { icon: BookOpen, label: "240-Day\nReading Plan" },
+              { icon: Headphones, label: "Audio Bible\nwith Lock Screen" },
+              { icon: Users, label: "Global\nCommunity" },
+              { icon: Globe, label: "English, Spanish\n& Italian" },
+            ].map((item, i) => (
+              <div key={i} className="text-center p-4">
+                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                  <item.icon className="w-6 h-6 text-primary" />
                 </div>
-                <h3 className="font-display font-bold text-foreground mb-1">{item.title}</h3>
-                <p className="text-sm text-muted-foreground">{item.desc}</p>
+                <p className="text-xs sm:text-sm text-muted-foreground whitespace-pre-line leading-snug">{item.label}</p>
               </div>
             ))}
           </div>
         </section>
 
-        {/* Sign Up */}
-        <section id="signup" className="pb-12 sm:pb-16">
-          <Card className="bg-card border-border max-w-lg mx-auto">
+        {/* How it works — 3 super simple steps */}
+        <section className="pb-10 sm:pb-14">
+          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8">
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-center text-foreground mb-6">
+              It's Simple
+            </h2>
+            <div className="grid gap-4 sm:grid-cols-3">
+              {[
+                { step: "1", text: "Open the app and press play" },
+                { step: "2", text: "Listen while you walk, drive, or rest" },
+                { step: "3", text: "Come back tomorrow and do it again" },
+              ].map((item) => (
+                <div key={item.step} className="flex items-center gap-3 sm:flex-col sm:text-center">
+                  <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
+                    {item.step}
+                  </div>
+                  <p className="text-sm text-muted-foreground">{item.text}</p>
+                </div>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        {/* Sign Up — clean and direct */}
+        <section id="signup" className="pb-10 sm:pb-14">
+          <Card className="bg-card border-border max-w-md mx-auto overflow-hidden">
             <CardContent className="p-6 sm:p-8">
               {subscribed ? (
                 <div className="text-center space-y-5">
@@ -200,7 +154,7 @@ export default function LandingPage() {
                     </div>
                     <h3 className="text-lg font-semibold text-foreground">One more step</h3>
                     <p className="text-sm text-muted-foreground">
-                      Create a free account to track your listening progress, join the community leaderboard, and save your reading history.
+                      Create a free account to track your progress and stay connected.
                     </p>
                     <a
                       href="/api/login"
@@ -221,25 +175,24 @@ export default function LandingPage() {
                 </div>
               ) : (
                 <>
-                  <div className="text-center mb-6">
-                    <Bell className="w-8 h-8 text-primary mx-auto mb-3" />
-                    <h2 className="text-2xl font-display font-bold text-foreground mb-2" data-testid="text-signup-heading">
-                      Stay Connected
+                  <div className="text-center mb-5">
+                    <h2 className="text-xl font-display font-bold text-foreground mb-1" data-testid="text-signup-heading">
+                      Get Daily Reminders
                     </h2>
                     <p className="text-sm text-muted-foreground">
-                      Get daily Scripture reminders and community updates. Choose how you'd like to hear from us.
+                      We'll send you a nudge each day so you never miss your time with God.
                     </p>
                   </div>
-                  <form onSubmit={handleSubscribe} className="space-y-4">
+                  <form onSubmit={handleSubscribe} className="space-y-3">
                     <Input
-                      placeholder="Your name (optional)"
+                      placeholder="Your name"
                       value={name}
                       onChange={(e) => setName(e.target.value)}
                       data-testid="input-subscribe-name"
                     />
                     <Input
                       type="email"
-                      placeholder="Your email address"
+                      placeholder="Email address"
                       value={email}
                       onChange={(e) => setEmail(e.target.value)}
                       required
@@ -247,33 +200,32 @@ export default function LandingPage() {
                     />
                     <Input
                       type="tel"
-                      placeholder="Phone number (for WhatsApp)"
+                      placeholder="Phone (for WhatsApp)"
                       value={phone}
                       onChange={(e) => setPhone(e.target.value)}
                       data-testid="input-subscribe-phone"
                     />
-                    <div className="space-y-3 pt-1">
-                      <p className="text-sm font-medium text-foreground">How would you like to hear from us?</p>
-                      <div className="flex items-center gap-2">
+                    <div className="flex items-center gap-4 pt-1">
+                      <div className="flex items-center gap-1.5">
                         <Checkbox
                           id="wants-email"
                           checked={wantsEmail}
                           onCheckedChange={(checked) => setWantsEmail(checked === true)}
                           data-testid="checkbox-wants-email"
                         />
-                        <Label htmlFor="wants-email" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
-                          <Mail className="w-4 h-4" /> Email updates
+                        <Label htmlFor="wants-email" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                          <Mail className="w-3.5 h-3.5" /> Email
                         </Label>
                       </div>
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <Checkbox
                           id="wants-whatsapp"
                           checked={wantsWhatsApp}
                           onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
                           data-testid="checkbox-wants-whatsapp"
                         />
-                        <Label htmlFor="wants-whatsapp" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
-                          <Phone className="w-4 h-4" /> WhatsApp messages
+                        <Label htmlFor="wants-whatsapp" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                          <Phone className="w-3.5 h-3.5" /> WhatsApp
                         </Label>
                       </div>
                     </div>
@@ -296,12 +248,26 @@ export default function LandingPage() {
           </Card>
         </section>
 
-        {/* Contact & Social */}
-        <section className="pb-12 sm:pb-16 text-center">
-          <h2 className="text-2xl font-display font-bold text-foreground mb-6">
-            Connect With Us
-          </h2>
+        {/* 5:33 PM Walk CTA */}
+        <section className="pb-10 sm:pb-14">
+          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 sm:p-10 text-center">
+            <Footprints className="w-9 h-9 text-primary mx-auto mb-3" />
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+              Walk With Us at 5:33 PM
+            </h2>
+            <p className="text-sm text-muted-foreground max-w-md mx-auto mb-5">
+              Every evening, communities around the world step outside together to walk and listen to Scripture. Join them.
+            </p>
+            <a href="/">
+              <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
+                Enter The App <ArrowRight className="w-5 h-5" />
+              </Button>
+            </a>
+          </div>
+        </section>
 
+        {/* Social + WhatsApp */}
+        <section className="pb-10 sm:pb-14 text-center">
           <a
             href="https://wa.me/1234567890"
             target="_blank"
@@ -313,7 +279,6 @@ export default function LandingPage() {
               Message Us on WhatsApp
             </Button>
           </a>
-
           <div className="flex items-center justify-center gap-6">
             {socialLinks.map((link) => (
               <a
@@ -324,34 +289,16 @@ export default function LandingPage() {
                 className={`text-muted-foreground transition-colors ${link.color}`}
                 data-testid={`link-social-${link.label.toLowerCase()}`}
               >
-                <link.icon className="w-7 h-7" />
+                <link.icon className="w-6 h-6" />
               </a>
             ))}
           </div>
         </section>
 
-        {/* Final CTA */}
-        <section className="pb-12 sm:pb-20 text-center">
-          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 sm:p-12">
-            <Footprints className="w-10 h-10 text-primary mx-auto mb-4" />
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-3">
-              Ready to Walk With Us?
-            </h2>
-            <p className="text-muted-foreground max-w-md mx-auto mb-6">
-              Open the app and start listening today. Your time with Father starts now.
-            </p>
-            <a href="/">
-              <Button size="lg" className="gap-2 text-base px-10" data-testid="button-enter-app-bottom">
-                Enter The App <ArrowRight className="w-5 h-5" />
-              </Button>
-            </a>
-          </div>
-        </section>
-
         {/* Footer */}
         <footer className="border-t border-border/40 py-6 text-center">
-          <p className="text-sm text-muted-foreground">
-            The Upper Room — A free devotional platform for spiritual growth.
+          <p className="text-xs text-muted-foreground">
+            The Upper Room — Completely free. No ads. No subscriptions. Just fellowship.
           </p>
         </footer>
       </div>
