@@ -1,7 +1,11 @@
+import { useState } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle, RotateCcw } from "lucide-react";
+import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle, RotateCcw, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { ShareCard } from "@/components/ShareCard";
+import { useAuth } from "@/hooks/use-auth";
+import { useProgress } from "@/hooks/use-progress";
 
 export function GlobalMiniPlayer() {
   const {
@@ -16,10 +20,13 @@ export function GlobalMiniPlayer() {
     stop,
     seekRelative,
   } = useGlobalAudio();
+  const { isAuthenticated } = useAuth();
+  const { data: userProgress } = useProgress();
+  const [shareOpen, setShareOpen] = useState(false);
 
   if (!currentTrack) return null;
 
-  const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
+  const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   const formatTime = (seconds: number) => {
     const mins = Math.floor(seconds / 60);
@@ -37,7 +44,7 @@ export function GlobalMiniPlayer() {
       className="fixed left-0 right-0 mini-player-position bg-card border-t border-border shadow-lg z-50"
       data-testid="global-mini-player"
     >
-      <Progress value={progress} className="h-1 rounded-none" />
+      <Progress value={progressPercent} className="h-1 rounded-none" />
       
       <div className="flex items-center gap-3 p-3">
         <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -91,6 +98,17 @@ export function GlobalMiniPlayer() {
             )}
           </Button>
           
+          {isAuthenticated && (
+            <Button
+              size="icon"
+              variant="ghost"
+              onClick={() => setShareOpen(true)}
+              data-testid="button-mini-player-share"
+            >
+              <Share2 className="w-4 h-4" />
+            </Button>
+          )}
+
           <Button
             size="icon"
             variant="ghost"
@@ -101,6 +119,13 @@ export function GlobalMiniPlayer() {
           </Button>
         </div>
       </div>
+
+      <ShareCard
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        currentTrack={currentTrack}
+        totalTime={userProgress?.totalScriptureTime || 0}
+      />
     </div>
   );
 }
