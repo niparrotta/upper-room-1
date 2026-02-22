@@ -87,10 +87,10 @@ export default function LandingPage() {
                 The Upper Room
               </h1>
               <p className="text-lg sm:text-xl text-foreground font-semibold max-w-md mx-auto lg:mx-0 mb-2" data-testid="text-landing-subtitle">
-                Today is the day you start changing your life.
+                What you put your mind to every day, you will begin to manifest.
               </p>
               <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto lg:mx-0">
-                Listen to 5 chapters of the Bible every day. Walk with a global community. Completely free.
+                Dedicate time to OUR FATHER daily — listen to 5 chapters of the Bible, walk with a global community. Completely free.
               </p>
             </div>
 
@@ -138,7 +138,7 @@ export default function LandingPage() {
                       Get Daily Reminders
                     </h2>
                     <p className="text-xs text-muted-foreground text-center mb-4">
-                      A daily nudge so you never miss your time with God.
+                      A daily nudge so you never miss your time with FATHER.
                     </p>
                     <form onSubmit={handleSubscribe} className="space-y-2.5">
                       <Input
@@ -217,8 +217,15 @@ export default function LandingPage() {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-        {/* Quick highlights with scripture image */}
+        {/* The Philosophy — Manifestation & Law of Attraction */}
         <section className="py-10 sm:py-14">
+          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 mb-10 text-center">
+            <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-james-verse">
+              "Draw near to God and He will draw near to you."
+            </p>
+            <p className="text-sm text-muted-foreground">— James 4:8</p>
+          </div>
+
           <div className="flex flex-col md:flex-row items-center gap-8">
             <div className="w-full md:w-1/2">
               <img
@@ -230,9 +237,15 @@ export default function LandingPage() {
             </div>
             <div className="w-full md:w-1/2 space-y-4">
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-                Everything you need. Nothing you don't.
+                Manifestation Starts with Intention
               </h2>
-              <div className="space-y-3">
+              <p className="text-muted-foreground leading-relaxed">
+                The law of attraction is simple: what you put your mind to every day, you will begin to manifest. We use these walks and daily listening not to understand every verse, but to dedicate this time to OUR FATHER — to draw near to HIM with intention.
+              </p>
+              <p className="text-muted-foreground leading-relaxed">
+                You don't need a group. Start on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful.
+              </p>
+              <div className="space-y-3 pt-2">
                 {[
                   { icon: BookOpen, label: "240-day reading plan — 5 chapters a day" },
                   { icon: Headphones, label: "Audio Bible with background & lock screen playback" },
@@ -268,9 +281,9 @@ export default function LandingPage() {
               </h2>
               <div className="space-y-5">
                 {[
-                  { step: "1", text: "Open the website and press play" },
+                  { step: "1", text: "Open the website and press play — dedicate this time to FATHER" },
                   { step: "2", text: "Listen while you walk, rest, or go about your day" },
-                  { step: "3", text: "Come back tomorrow and do it again" },
+                  { step: "3", text: "Come back tomorrow — consistency is the key to manifestation" },
                 ].map((item) => (
                   <div key={item.step} className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
@@ -300,7 +313,7 @@ export default function LandingPage() {
                 Walk With Us at 5:33 PM
               </h2>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
-                Every evening, communities around the world step outside together to walk and listen to Scripture.
+                Every evening, communities around the world step outside to spend time with FATHER. Do it on your own, or join a walk — either way, you're drawing near to HIM.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a href="/">

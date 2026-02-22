@@ -81,7 +81,7 @@ export default function Leaderboard() {
               {t('community.title', 'Community')}
             </h1>
             <p className="text-sm text-muted-foreground">
-              {t('community.subtitle', 'See who\'s been spending time with Father')}
+              {t('community.subtitle', 'See who\'s been spending time with FATHER')}
             </p>
           </div>
         </div>

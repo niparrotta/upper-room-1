@@ -24,8 +24,16 @@ export default function AboutUs() {
           {t('landing.appMotto', 'Jack of All, Master of One')}
         </p>
         <p className="text-muted-foreground max-w-md mx-auto leading-relaxed">
-          {t('landing.appTagline', 'A global community hosting free sunrise walks')}
+          A global community dedicating daily time to OUR FATHER
         </p>
+      </div>
+
+      {/* James 4:8 Feature Verse */}
+      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
+        <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-about-verse">
+          "Draw near to God and He will draw near to you."
+        </p>
+        <p className="text-sm text-muted-foreground">— James 4:8</p>
       </div>
 
       <Card className="bg-card border-border">
@@ -38,8 +46,11 @@ export default function AboutUs() {
               <h2 className="text-xl font-display font-bold text-foreground mb-2" data-testid="text-about-mission">
                 {t('about.missionTitle', 'Our Mission')}
               </h2>
+              <p className="text-muted-foreground leading-relaxed mb-3">
+                The Upper Room is built on the principle of manifestation and the law of attraction — what you put your mind to every day, you will begin to manifest. We use these walks and daily Scripture listening not to understand every verse, but to dedicate this time to OUR FATHER with intention.
+              </p>
               <p className="text-muted-foreground leading-relaxed">
-                {t('about.missionDesc', 'The Upper Room is a community that walks together at 5:33 PM, listening to Scripture and building fellowship. This app is our free tool for the journey — providing audio Bible readings, a structured community reading plan, and everything you need to walk with us.')}
+                You don't need to join a group to start. Begin on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful. This website is our free tool for the journey — providing audio Bible readings, a 240-day community reading plan, and everything you need to draw near to HIM.
               </p>
             </div>
           </div>
@@ -56,7 +67,7 @@ export default function AboutUs() {
               {t('about.readingPlanTitle', '240-Day Reading Plan')}
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.readingPlanDesc', 'A community reading plan with 5 chapters daily. Audio playback automatically advances through each chapter so you can listen hands-free on your walk.')}
+              A community reading plan with 5 chapters daily. Audio playback automatically advances through each chapter so you can listen hands-free — dedicating your time to FATHER.
             </p>
           </CardContent>
         </Card>
@@ -70,7 +81,7 @@ export default function AboutUs() {
               {t('about.audioBibleTitle', 'Audio Bible')}
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.audioBibleDesc', 'Browse and listen to every book and chapter of the Bible. Continuous playback keeps the Scripture flowing as you walk.')}
+              Browse and listen to every book and chapter of the Bible. Continuous playback keeps the Scripture flowing as you spend time with FATHER.
             </p>
           </CardContent>
         </Card>
@@ -112,7 +123,7 @@ export default function AboutUs() {
               {t('about.freeTitle', 'Completely Free')}
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.freeDesc', 'The Upper Room app is entirely free. No subscriptions, no paywalls, no ads. This is a tool for the community, by the community.')}
+              The Upper Room website is entirely free. No subscriptions, no paywalls, no ads. This is a tool for anyone who wants to spend daily time with FATHER — by the community, for the community.
             </p>
           </CardContent>
         </Card>

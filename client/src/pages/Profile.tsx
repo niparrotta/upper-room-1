@@ -86,7 +86,7 @@ export default function Profile() {
         </div>
       </Card>
 
-      {/* My Time with Father */}
+      {/* My Time with FATHER */}
       <Card className="bg-card border-border">
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
@@ -94,10 +94,10 @@ export default function Profile() {
               <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
                 <BookOpen className="w-4 h-4 text-primary" />
               </div>
-              {t('profile.timeWithFather', 'My Time with Father')}
+              {t('profile.timeWithFather', 'My Time with FATHER')}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
-              {t('profile.timeWithFatherDesc', 'Your journey of time spent in Scripture')}
+              {t('profile.timeWithFatherDesc', 'Your journey of time spent with HIM')}
             </p>
             {progress && (
               <p className="text-xs text-primary font-semibold mt-2" data-testid="text-total-time">

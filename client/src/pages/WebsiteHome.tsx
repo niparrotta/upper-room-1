@@ -174,9 +174,16 @@ export default function WebsiteHome() {
             {t('events.heroTitle', 'Walk With Us')}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1 max-w-lg mx-auto">
-            Communities around the world stepping outside together at 5:33 PM
+            Draw near to FATHER and HE will draw near to you
           </p>
         </div>
+      </div>
+
+      {/* Encouragement card */}
+      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 sm:p-6 text-center">
+        <p className="text-sm sm:text-base text-foreground leading-relaxed">
+          These walks are about dedicating time to OUR FATHER — not to understand every verse, but to spend intentional time with HIM. You can start on your own today. And if one day you join a walk, beautiful.
+        </p>
       </div>
 
       {/* Quick info row */}
@@ -269,7 +276,7 @@ export default function WebsiteHome() {
             Start a Walk in Your City
           </h3>
           <p className="text-sm text-muted-foreground mb-4">
-            All you need is a group of friends and a time to meet. Walks happen every evening — rain or shine, summer or winter.
+            What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.
           </p>
           <a
             href="https://wa.me/1234567890"
