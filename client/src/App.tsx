@@ -19,7 +19,8 @@ import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2 } from "lucide-react";
+import { Loader2, LogIn, BookOpen, X } from "lucide-react";
+import { useState } from "react";
 import i18n from "@/lib/i18n";
 
 interface UserSettings {
@@ -45,11 +46,46 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings?.language]);
 
+  const [bannerDismissed, setBannerDismissed] = useState(() => {
+    return sessionStorage.getItem('signInBannerDismissed') === 'true';
+  });
+
+  const dismissBanner = () => {
+    setBannerDismissed(true);
+    sessionStorage.setItem('signInBannerDismissed', 'true');
+  };
+
   return (
     <div className="min-h-screen bg-background text-foreground font-sans">
       <Navigation />
       <main className="md:pl-64 min-h-screen">
         <div className="container mx-auto p-6 pt-16 md:pt-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
+          {!isAuthenticated && !bannerDismissed && (
+            <div className="mb-4 bg-primary/10 border border-primary/20 rounded-xl p-4 flex items-center gap-3 relative" data-testid="banner-sign-in">
+              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                <BookOpen className="w-5 h-5 text-primary" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-medium text-foreground">Join our daily readings</p>
+                <p className="text-xs text-muted-foreground">Sign in to track your progress and stay connected with the community.</p>
+              </div>
+              <a
+                href="/api/login"
+                className="flex-shrink-0 inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors"
+                data-testid="banner-sign-in-button"
+              >
+                <LogIn className="w-3.5 h-3.5" />
+                Sign In
+              </a>
+              <button
+                onClick={dismissBanner}
+                className="absolute top-2 right-2 text-muted-foreground hover:text-foreground p-1 rounded-md"
+                data-testid="banner-dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
           {children}
         </div>
       </main>

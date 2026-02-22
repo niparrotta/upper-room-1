@@ -22,7 +22,7 @@ export default function LandingPage() {
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [wantsEmail, setWantsEmail] = useState(true);
-  const [wantsWhatsApp, setWantsWhatsApp] = useState(false);
+  const [wantsWhatsApp, setWantsWhatsApp] = useState(true);
 
   const subscribeMutation = useMutation({
     mutationFn: async () => {
