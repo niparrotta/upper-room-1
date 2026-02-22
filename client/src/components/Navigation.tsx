@@ -134,14 +134,6 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.todaysReading')}</span>
           </Link>
 
-          <Link href="/events" className={cn(
-            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/events" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-events">
-            <CalendarDays className={cn("w-5 h-5", location === "/events" && "fill-current")} />
-            <span className="text-[9px] font-medium">{t('nav.events', 'Events')}</span>
-          </Link>
-
           <Link href="/library" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
             location === "/library" ? "text-primary" : "text-muted-foreground"
@@ -150,34 +142,36 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.audioBible')}</span>
           </Link>
 
-          <Link href="/about" className={cn(
+          <Link href="/leaderboard" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/about" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-about">
-            <Info className={cn("w-5 h-5", location === "/about" && "fill-current")} />
-            <span className="text-[9px] font-medium">{t('nav.aboutUs', 'About')}</span>
+            location === "/leaderboard" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-community">
+            <Trophy className={cn("w-5 h-5", location === "/leaderboard" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.community', 'Community')}</span>
           </Link>
 
-          <Link href="/settings" className={cn(
+          <Link href="/events" className={cn(
             "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/settings" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-settings">
-            <Settings className="w-5 h-5" />
-            <span className="text-[9px] font-medium">{t('settings.title')}</span>
+            location === "/events" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-events">
+            <CalendarDays className={cn("w-5 h-5", location === "/events" && "fill-current")} />
+            <span className="text-[9px] font-medium">{t('nav.events', 'Events')}</span>
           </Link>
 
           {isAuthenticated ? (
-            <>
-              {user?.isAdmin && (
-                <Link href="/admin" className={cn(
-                  "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-                  location === "/admin" || location.startsWith("/admin/") ? "text-primary" : "text-muted-foreground"
-                )} data-testid="nav-mobile-admin">
-                  <Shield className={cn("w-5 h-5", (location === "/admin" || location.startsWith("/admin/")) && "fill-current")} />
-                  <span className="text-[9px] font-medium">{t('nav.admin', 'Admin')}</span>
-                </Link>
-              )}
-            </>
+            <Link href="/profile" className={cn(
+              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+              location === "/profile" ? "text-primary" : "text-muted-foreground"
+            )} data-testid="nav-mobile-profile">
+              <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center">
+                {user?.profileImageUrl ? (
+                  <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-5 h-5" />
+                )}
+              </div>
+              <span className="text-[9px] font-medium">{t('profile.title')}</span>
+            </Link>
           ) : (
             <a href="/api/login" className="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors text-muted-foreground" data-testid="nav-mobile-signin">
               <LogIn className="w-5 h-5" />

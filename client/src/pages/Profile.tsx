@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
-import { User, Mail, LogOut, Clock, BookOpen, Settings, Loader2 } from "lucide-react";
+import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -193,15 +193,37 @@ export default function Profile() {
         </CardContent>
       </Card>
 
-      <Button 
-        variant="outline" 
-        className="w-full border-destructive/30 text-destructive"
-        onClick={() => logout()}
-        data-testid="button-profile-logout"
-      >
-        <LogOut className="w-4 h-4 mr-2" />
-        {t('nav.signOut')}
-      </Button>
+      <div className="space-y-2">
+        <Link href="/settings" className="block">
+          <Button variant="outline" className="w-full justify-start" data-testid="link-profile-settings">
+            <Settings className="w-4 h-4 mr-2" />
+            {t('settings.title')}
+          </Button>
+        </Link>
+        <Link href="/about" className="block md:hidden">
+          <Button variant="outline" className="w-full justify-start" data-testid="link-profile-about-mobile">
+            <Info className="w-4 h-4 mr-2" />
+            {t('nav.aboutUs', 'About Us')}
+          </Button>
+        </Link>
+        {userData?.isAdmin && (
+          <Link href="/admin" className="block md:hidden">
+            <Button variant="outline" className="w-full justify-start" data-testid="link-profile-admin-mobile">
+              <Shield className="w-4 h-4 mr-2" />
+              {t('profile.adminPanel')}
+            </Button>
+          </Link>
+        )}
+        <Button 
+          variant="outline" 
+          className="w-full border-destructive/30 text-destructive"
+          onClick={() => logout()}
+          data-testid="button-profile-logout"
+        >
+          <LogOut className="w-4 h-4 mr-2" />
+          {t('nav.signOut')}
+        </Button>
+      </div>
     </div>
   );
 }
