@@ -1,9 +1,11 @@
 import { useState, useRef, useCallback } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Share2, Download, ImagePlus, X } from "lucide-react";
+import { Download, ImagePlus, X, Camera, Copy, Check } from "lucide-react";
+import { SiWhatsapp, SiX, SiFacebook, SiTiktok } from "react-icons/si";
 import html2canvas from "html2canvas";
 import type { AudioTrack } from "@/contexts/GlobalAudioContext";
+import shareCardBg from "@assets/images/share-card-bg.png";
 
 interface ShareCardProps {
   open: boolean;
@@ -21,9 +23,18 @@ function formatTotalTime(seconds: number): string {
   return `${mins}m`;
 }
 
+function getShareText(currentTrack: AudioTrack | null, totalTime: number): string {
+  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
+  if (currentTrack) {
+    return `Today I'm listening to ${currentTrack.title} on The Upper Room website and I've spent ${formatTotalTime(totalTime)} with OUR FATHER so far\n\n"Draw near to God and He will draw near to you." - James 4:8\n\n${hashtags}`;
+  }
+  return `I've spent ${formatTotalTime(totalTime)} with OUR FATHER on The Upper Room website\n\n"Draw near to God and He will draw near to you." - James 4:8\n\n${hashtags}`;
+}
+
 export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: ShareCardProps) {
   const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
+  const [copied, setCopied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -81,45 +92,52 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     URL.revokeObjectURL(url);
   }, [generateImage]);
 
-  const handleShare = useCallback(async () => {
-    const blob = await generateImage();
-    if (!blob) return;
+  const shareText = getShareText(currentTrack, totalTime);
+  const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
 
-    const file = new File([blob], "the-upper-room.png", { type: "image/png" });
-    const shareText = currentTrack
-      ? `Today I'm listening to ${currentTrack.title} on The Upper Room\nTotal time with OUR FATHER: ${formatTotalTime(totalTime)}\n\n"Draw near to God and He will draw near to you." - James 4:8`
-      : `I've spent ${formatTotalTime(totalTime)} with OUR FATHER on The Upper Room\n\n"Draw near to God and He will draw near to you." - James 4:8`;
-
-    if (navigator.share && navigator.canShare?.({ files: [file] })) {
-      try {
-        await navigator.share({
-          text: shareText,
-          files: [file],
-        });
-        return;
-      } catch (err) {
-        if ((err as Error).name === "AbortError") return;
-      }
+  const handleCopyText = useCallback(async () => {
+    try {
+      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
+    } catch {
+      const textarea = document.createElement("textarea");
+      textarea.value = `${shareText}\n${shareUrl}`;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand("copy");
+      document.body.removeChild(textarea);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 2000);
     }
+  }, [shareText, shareUrl]);
 
-    const encodedText = encodeURIComponent(shareText);
-    const shareUrl = encodeURIComponent(window.location.origin + "/landing");
+  const handleWhatsApp = useCallback(() => {
+    const encoded = encodeURIComponent(`${shareText}\n${shareUrl}`);
+    window.open(`https://wa.me/?text=${encoded}`, "_blank");
+  }, [shareText, shareUrl]);
 
-    const shareWindow = window.open(
-      `https://wa.me/?text=${encodedText}%20${shareUrl}`,
-      "_blank",
-      "width=600,height=400"
-    );
-    if (!shareWindow) {
-      handleDownload();
-    }
-  }, [generateImage, currentTrack, totalTime, handleDownload]);
+  const handleTwitter = useCallback(() => {
+    const text = encodeURIComponent(shareText);
+    const url = encodeURIComponent(shareUrl);
+    window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
+  }, [shareText, shareUrl]);
+
+  const handleFacebook = useCallback(() => {
+    const url = encodeURIComponent(shareUrl);
+    window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank");
+  }, [shareUrl]);
+
+  const handleTikTok = useCallback(async () => {
+    await handleDownload();
+    handleCopyText();
+  }, [handleDownload, handleCopyText]);
 
   const trackTitle = currentTrack?.title || "Scripture";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-card border-border">
+      <DialogContent className="sm:max-w-md bg-card border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-foreground">Share Your Journey</DialogTitle>
         </DialogHeader>
@@ -144,12 +162,17 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                   crossOrigin="anonymous"
                 />
               ) : (
-                <div
+                <img
+                  src={shareCardBg}
+                  alt=""
                   style={{
                     position: "absolute",
                     inset: 0,
-                    background: "linear-gradient(135deg, #1a1a4e 0%, #2d1b69 30%, #1e3a5f 60%, #0f2027 100%)",
+                    width: "100%",
+                    height: "100%",
+                    objectFit: "cover",
                   }}
+                  crossOrigin="anonymous"
                 />
               )}
 
@@ -159,7 +182,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                   inset: 0,
                   background: userPhoto
                     ? "linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.85) 100%)"
-                    : "linear-gradient(to bottom, rgba(0,0,0,0) 0%, rgba(0,0,0,0.3) 100%)",
+                    : "linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.4) 60%, rgba(0,0,0,0.8) 100%)",
                 }}
               />
 
@@ -198,7 +221,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               <div
                 style={{
                   position: "absolute",
-                  top: "50%",
+                  top: "42%",
                   left: 0,
                   right: 0,
                   transform: "translateY(-50%)",
@@ -330,6 +353,7 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
             ref={fileInputRef}
             type="file"
             accept="image/*"
+            capture="environment"
             onChange={handlePhotoUpload}
             className="hidden"
             data-testid="input-share-photo-upload"
@@ -353,13 +377,10 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                 onClick={() => fileInputRef.current?.click()}
                 data-testid="button-upload-photo"
               >
-                <ImagePlus className="w-4 h-4 mr-2" />
-                Add Your Photo
+                <Camera className="w-4 h-4 mr-2" />
+                Use Your Photo
               </Button>
             )}
-          </div>
-
-          <div className="flex gap-2">
             <Button
               variant="outline"
               className="flex-1"
@@ -370,15 +391,67 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               <Download className="w-4 h-4 mr-2" />
               Save Image
             </Button>
-            <Button
-              className="flex-1"
-              onClick={handleShare}
-              disabled={isGenerating}
-              data-testid="button-share-social"
-            >
-              <Share2 className="w-4 h-4 mr-2" />
-              Share
-            </Button>
+          </div>
+
+          <div>
+            <p className="text-xs text-muted-foreground mb-2 text-center">Share to</p>
+            <div className="grid grid-cols-5 gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto py-2"
+                onClick={handleWhatsApp}
+                disabled={isGenerating}
+                data-testid="button-share-whatsapp"
+              >
+                <SiWhatsapp className="w-5 h-5 text-green-500" />
+                <span className="text-[10px]">WhatsApp</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto py-2"
+                onClick={handleTwitter}
+                disabled={isGenerating}
+                data-testid="button-share-twitter"
+              >
+                <SiX className="w-5 h-5" />
+                <span className="text-[10px]">X</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto py-2"
+                onClick={handleFacebook}
+                disabled={isGenerating}
+                data-testid="button-share-facebook"
+              >
+                <SiFacebook className="w-5 h-5 text-blue-600" />
+                <span className="text-[10px]">Facebook</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto py-2"
+                onClick={handleTikTok}
+                disabled={isGenerating}
+                data-testid="button-share-tiktok"
+              >
+                <SiTiktok className="w-5 h-5" />
+                <span className="text-[10px]">TikTok</span>
+              </Button>
+              <Button
+                variant="outline"
+                size="sm"
+                className="flex flex-col items-center gap-1 h-auto py-2"
+                onClick={handleCopyText}
+                disabled={isGenerating}
+                data-testid="button-share-copy"
+              >
+                {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
+                <span className="text-[10px]">{copied ? "Copied!" : "Copy"}</span>
+              </Button>
+            </div>
           </div>
         </div>
       </DialogContent>
