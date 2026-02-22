@@ -23,13 +23,15 @@ export function Navigation() {
       {/* Desktop Sidebar */}
       <nav className="hidden md:flex flex-col w-64 border-r border-border/40 bg-sidebar backdrop-blur-xl h-screen fixed left-0 top-0 z-40" data-testid="nav-sidebar">
         <div className="p-8 pb-4">
-          <Link href="/landing" className="flex items-center gap-3 mb-8 group cursor-pointer" data-testid="nav-home-logo">
-            <img src={logoImage} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg group-hover:scale-105 transition-transform" />
+          <div className="flex items-center gap-3 mb-8">
+            <Link href="/landing" data-testid="nav-home-logo">
+              <img src={logoImage} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg hover:scale-105 transition-transform cursor-pointer" />
+            </Link>
             <div>
-              <h1 className="text-lg font-bold font-display text-primary group-hover:text-primary/80 transition-colors">{t('common.appName')}</h1>
+              <h1 className="text-lg font-bold font-display text-primary">{t('common.appName')}</h1>
               <p className="text-[10px] text-muted-foreground">{t('common.appMotto')}</p>
             </div>
-          </Link>
+          </div>
           
           <div className="space-y-1">
             {navLinks.map((link) => {
@@ -114,10 +116,12 @@ export function Navigation() {
 
       {/* Mobile Top Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 bg-sidebar border-b border-sidebar-border z-40 px-4 py-3 shadow-sm">
-        <Link href="/landing" className="flex items-center gap-2 group" data-testid="nav-mobile-logo">
-          <img src={logoImage} alt={t('common.appName')} className="w-8 h-8 rounded-md object-cover shadow-md" />
+        <div className="flex items-center gap-2">
+          <Link href="/landing" data-testid="nav-mobile-logo">
+            <img src={logoImage} alt={t('common.appName')} className="w-8 h-8 rounded-md object-cover shadow-md cursor-pointer" />
+          </Link>
           <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
-        </Link>
+        </div>
       </div>
 
       {/* Mobile Bottom Bar */}

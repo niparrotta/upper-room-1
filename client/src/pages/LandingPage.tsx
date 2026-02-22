@@ -202,7 +202,12 @@ export default function LandingPage() {
                         )}
                       </Button>
                     </form>
-                    <div className="mt-3 text-center">
+                    <div className="mt-3 space-y-2 text-center">
+                      <a href="/events" className="block">
+                        <Button variant="outline" className="w-full gap-2" data-testid="button-events-hero">
+                          <MapPin className="w-4 h-4" /> Our Events
+                        </Button>
+                      </a>
                       <a href="/" className="text-xs text-primary hover:underline" data-testid="button-enter-app">
                         or start listening now →
                       </a>
