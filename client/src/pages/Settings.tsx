@@ -19,7 +19,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Bell, Globe, Clock, Check, Loader2, Download, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle } from "lucide-react";
+import { Bell, Globe, Clock, Check, Loader2, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useOffline } from "@/hooks/use-offline";
@@ -223,7 +223,15 @@ export default function Settings() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <h1 className="text-3xl font-display font-bold text-primary">{t('settings.title')}</h1>
+      <div className="flex items-center gap-3 mb-2">
+        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+          <Globe className="w-5 h-5 text-primary" />
+        </div>
+        <div>
+          <h1 className="text-2xl font-display font-bold text-foreground">{t('settings.title')}</h1>
+          <p className="text-sm text-muted-foreground">{t('settings.description', 'Language, notifications, and storage')}</p>
+        </div>
+      </div>
 
       <Card className="bg-card border-border">
         <CardHeader>

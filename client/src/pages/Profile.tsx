@@ -31,11 +31,11 @@ export default function Profile() {
   if (!isAuthenticated) {
     return (
       <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">
-        <div className="w-20 h-20 rounded-full bg-sidebar-accent flex items-center justify-center">
-          <User className="w-10 h-10 text-muted-foreground" />
+        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
+          <User className="w-10 h-10 text-primary/50" />
         </div>
-        <h1 className="text-2xl font-display font-bold text-primary">{t('profile.title')}</h1>
-        <p className="text-muted-foreground text-center">{t('profile.signInPrompt', 'Sign in to view your profile and track your progress.')}</p>
+        <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
+        <p className="text-muted-foreground text-center max-w-sm">{t('profile.signInPrompt', 'Sign in to view your profile and track your progress.')}</p>
         <a href="/api/login">
           <Button data-testid="button-signin-profile">{t('nav.signIn', 'Sign In')}</Button>
         </a>
@@ -43,7 +43,6 @@ export default function Profile() {
     );
   }
 
-  // Chapters completed (5 per day goal)
   const todayChapters = progress?.todayBooksCount || 0;
   const weeklyChapters = progress?.weeklyBooksCount || 0;
   const monthlyChapters = progress?.monthlyBooksCount || 0;
@@ -52,7 +51,7 @@ export default function Profile() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-display font-bold text-primary">{t('profile.title')}</h1>
+        <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
         {userData?.isAdmin && (
           <Link href="/admin">
             <Button variant="outline" size="sm" data-testid="link-admin-panel">
@@ -63,25 +62,28 @@ export default function Profile() {
         )}
       </div>
 
-      <Card className="bg-card border-border">
-        <CardHeader className="flex flex-row items-center gap-4 pb-4">
-          <div className="w-20 h-20 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden border-2 border-primary/30">
-            {user?.profileImageUrl ? (
-              <img src={user.profileImageUrl} alt={t('profile.title')} className="w-full h-full object-cover" />
-            ) : (
-              <User className="w-10 h-10 text-muted-foreground" />
-            )}
+      {/* User card */}
+      <Card className="bg-card border-border overflow-hidden">
+        <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-6">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-card flex items-center justify-center overflow-hidden border-2 border-primary/30 shadow-sm">
+              {user?.profileImageUrl ? (
+                <img src={user.profileImageUrl} alt={t('profile.title')} className="w-full h-full object-cover" />
+              ) : (
+                <User className="w-8 h-8 text-muted-foreground" />
+              )}
+            </div>
+            <div className="flex-1">
+              <h2 className="text-xl font-display font-bold text-foreground">
+                {user?.firstName} {user?.lastName}
+              </h2>
+              <p className="text-muted-foreground flex items-center gap-2 mt-0.5 text-sm">
+                <Mail className="w-3.5 h-3.5" />
+                {user?.email || t('profile.noEmail')}
+              </p>
+            </div>
           </div>
-          <div className="flex-1">
-            <CardTitle className="text-2xl text-foreground">
-              {user?.firstName} {user?.lastName}
-            </CardTitle>
-            <p className="text-muted-foreground flex items-center gap-2 mt-1">
-              <Mail className="w-4 h-4" />
-              {user?.email || t('profile.noEmail')}
-            </p>
-          </div>
-        </CardHeader>
+        </div>
       </Card>
 
       {/* My Time with Father */}
@@ -89,14 +91,16 @@ export default function Profile() {
         <CardHeader className="flex flex-row items-start justify-between gap-4">
           <div>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
-              <BookOpen className="w-5 h-5 text-primary" />
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <BookOpen className="w-4 h-4 text-primary" />
+              </div>
               {t('profile.timeWithFather', 'My Time with Father')}
             </CardTitle>
             <p className="text-sm text-muted-foreground mt-1">
               {t('profile.timeWithFatherDesc', 'Your journey of time spent in Scripture')}
             </p>
             {progress && (
-              <p className="text-xs text-primary font-medium mt-2" data-testid="text-total-time">
+              <p className="text-xs text-primary font-semibold mt-2" data-testid="text-total-time">
                 Total: {formatTime(progress.totalScriptureTime || 0)}
               </p>
             )}
@@ -108,7 +112,7 @@ export default function Profile() {
                 variant={viewPeriod === period ? "default" : "outline"}
                 size="sm"
                 onClick={() => setViewPeriod(period)}
-                className="text-xs px-2 py-1 h-7"
+                className="text-xs px-2 py-1"
                 data-testid={`button-view-${period}`}
               >
                 {t(`profile.${period}`)}
@@ -123,7 +127,6 @@ export default function Profile() {
             </div>
           ) : (
             <>
-              {/* Today's chapters progress bar */}
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
@@ -150,18 +153,18 @@ export default function Profile() {
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <BookOpen className="w-8 h-8 text-primary mx-auto mb-2" />
+                <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl text-center">
+                  <BookOpen className="w-7 h-7 text-primary mx-auto mb-2" />
                   <p className="text-2xl font-bold text-foreground">
                     {viewPeriod === 'day' ? `${todayChapters}/5` :
                      viewPeriod === 'week' ? `${weeklyChapters}/35` :
                      viewPeriod === 'month' ? monthlyChapters :
                      yearlyChapters}
                   </p>
-                  <p className="text-sm text-muted-foreground">{t('profile.books')}</p>
+                  <p className="text-xs text-muted-foreground">{t('profile.books')}</p>
                 </div>
-                <div className="p-4 bg-sidebar-accent/50 rounded-xl text-center">
-                  <Clock className="w-8 h-8 text-primary mx-auto mb-2" />
+                <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl text-center">
+                  <Clock className="w-7 h-7 text-primary mx-auto mb-2" />
                   <p className="text-2xl font-bold text-foreground">
                     {formatTime(
                       viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
@@ -170,24 +173,20 @@ export default function Profile() {
                       (progress?.yearlyScriptureTime || 0)
                     )}
                   </p>
-                  <p className="text-sm text-muted-foreground">{t('profile.minutes')}</p>
+                  <p className="text-xs text-muted-foreground">{t('profile.minutes')}</p>
                 </div>
               </div>
-
             </>
           )}
         </CardContent>
       </Card>
 
       <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground">{t('profile.about')}</CardTitle>
-        </CardHeader>
-        <CardContent className="flex items-center gap-4">
-          <img src={logoImage} alt="The Upper Room" className="w-16 h-16 rounded-lg object-cover" />
+        <CardContent className="p-5 flex items-center gap-4">
+          <img src={logoImage} alt="The Upper Room" className="w-14 h-14 rounded-xl object-cover shadow-sm" />
           <div>
-            <p className="font-display text-primary font-bold">{t('profile.tagline')}</p>
-            <p className="text-sm text-muted-foreground mt-1">
+            <p className="font-display text-primary font-bold text-sm">{t('profile.tagline')}</p>
+            <p className="text-xs text-muted-foreground mt-0.5">
               {t('profile.description')}
             </p>
           </div>
@@ -196,7 +195,7 @@ export default function Profile() {
 
       <Button 
         variant="outline" 
-        className="w-full border-destructive/30 text-destructive hover:bg-destructive/10"
+        className="w-full border-destructive/30 text-destructive"
         onClick={() => logout()}
         data-testid="button-profile-logout"
       >

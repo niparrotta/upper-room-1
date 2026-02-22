@@ -13,7 +13,7 @@ import eveningImage from "../assets/images/evening-path.png";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
-  BookOpen, Headphones, Users, Globe,
+  BookOpen, Headphones, Users, Globe, MapPin,
   ArrowRight, CheckCircle, Footprints, Mail, Phone, LogIn, UserPlus, MessageCircle
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
@@ -269,7 +269,7 @@ export default function LandingPage() {
               <div className="space-y-5">
                 {[
                   { step: "1", text: "Open the website and press play" },
-                  { step: "2", text: "Listen while you walk, drive, or rest" },
+                  { step: "2", text: "Listen while you walk, rest, or go about your day" },
                   { step: "3", text: "Come back tomorrow and do it again" },
                 ].map((item) => (
                   <div key={item.step} className="flex items-center gap-4">
@@ -302,11 +302,18 @@ export default function LandingPage() {
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
                 Every evening, communities around the world step outside together to walk and listen to Scripture.
               </p>
-              <a href="/">
-                <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
-                  Enter The Website <ArrowRight className="w-5 h-5" />
-                </Button>
-              </a>
+              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
+                <a href="/">
+                  <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
+                    Enter The Website <ArrowRight className="w-5 h-5" />
+                  </Button>
+                </a>
+                <a href="/events">
+                  <Button size="lg" variant="outline" className="gap-2 px-8" data-testid="button-our-events">
+                    <MapPin className="w-5 h-5" /> Our Events
+                  </Button>
+                </a>
+              </div>
             </div>
           </div>
         </section>

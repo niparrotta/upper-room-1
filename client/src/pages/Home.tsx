@@ -686,14 +686,8 @@ export default function Home() {
         <img 
           src={logoImage} 
           alt={t('common.appName')} 
-          className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-4 object-cover"
+          className="w-20 h-20 mx-auto rounded-2xl shadow-lg mb-4 object-cover"
         />
-        <h2 className="text-lg font-display font-semibold text-foreground mb-1">
-          Jack of All Master of One
-        </h2>
-        <p className="text-sm text-muted-foreground mb-6">
-          {t('landing.appTagline', 'A global community hosting free sunrise walks')}
-        </p>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
           {t('home.todaysReading')}
         </h1>
@@ -782,21 +776,23 @@ export default function Home() {
 
       {/* Encouraging Verses from Today's Reading */}
       {todaysVerses.length > 0 && (
-        <Card className="bg-card border-border">
+        <Card className="bg-primary/5 border-primary/20">
           <CardContent className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-5 h-5 text-primary" />
+              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+                <Sparkles className="w-4 h-4 text-primary" />
+              </div>
               <h3 className="text-lg font-display font-bold text-foreground">
                 {t('home.encouragement', { defaultValue: 'Words of Encouragement' })}
               </h3>
             </div>
             <div className="space-y-4">
               {todaysVerses.map((verse, index) => (
-                <div key={index} className="border-l-2 border-primary/30 pl-4">
+                <div key={index} className="border-l-2 border-primary/40 pl-4 py-1">
                   <p className="text-foreground text-sm leading-relaxed italic mb-1">
                     "{getVerseText(verse, currentLanguage)}"
                   </p>
-                  <p className="text-muted-foreground text-xs font-medium">
+                  <p className="text-primary/70 text-xs font-semibold">
                     — {verse.reference}
                   </p>
                 </div>

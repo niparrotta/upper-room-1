@@ -6,7 +6,8 @@ import { Link } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import type { WalkEvent } from "@shared/schema";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import eveningImage from "../assets/images/evening-path.png";
+import communityImage from "../assets/images/community-walk.png";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -85,7 +86,7 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
   return (
     <div 
       ref={mapRef} 
-      className="w-full h-[400px] rounded-xl overflow-hidden border border-border"
+      className="w-full h-[400px] rounded-2xl overflow-hidden border border-border shadow-lg"
       data-testid="map-events"
     />
   );
@@ -100,11 +101,11 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
       data-testid={`card-event-${event.id}`}
     >
       {event.imageUrl && (
-        <div className="w-full h-48 overflow-hidden">
+        <div className="w-full h-48 overflow-hidden rounded-t-lg">
           <img src={event.imageUrl} alt={event.title} className="w-full h-full object-cover" data-testid={`img-event-${event.id}`} />
         </div>
       )}
-      <CardContent className={event.imageUrl ? "p-5" : "p-5"}>
+      <CardContent className="p-5">
         <div className="flex items-start gap-4">
           {!event.imageUrl && (
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-1">
@@ -137,7 +138,7 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
               </p>
             )}
             {event.facebookLink && (
-              <a href={event.facebookLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary mt-2 hover:underline" data-testid={`link-event-facebook-${event.id}`}>
+              <a href={event.facebookLink} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-sm text-primary mt-2" data-testid={`link-event-facebook-${event.id}`}>
                 {t('events.viewOnFacebook', 'View on Facebook')}
                 <ExternalLink className="w-3 h-3" />
               </a>
@@ -163,56 +164,40 @@ export default function WebsiteHome() {
 
   return (
     <div className="max-w-4xl mx-auto space-y-8">
-      <div className="text-center pt-4">
-        <img 
-          src={logoImage} 
-          alt={t('common.appName')} 
-          className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-6 object-cover"
-          data-testid="img-events-logo"
-        />
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-3" data-testid="text-events-title">
-          {t('events.heroTitle', 'Events')}
-        </h1>
+      {/* Hero banner with image */}
+      <div className="relative rounded-2xl overflow-hidden -mx-2 sm:mx-0">
+        <img src={eveningImage} alt="" className="w-full h-48 sm:h-64 object-cover" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
+        <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 text-center">
+          <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />
+          <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground" data-testid="text-events-title">
+            {t('events.heroTitle', 'Walk With Us')}
+          </h1>
+          <p className="text-sm sm:text-base text-muted-foreground mt-1 max-w-lg mx-auto">
+            Communities around the world stepping outside together at 5:33 PM
+          </p>
+        </div>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <Card className="bg-card border-border">
-          <CardContent className="p-5 text-center">
-            <Footprints className="w-8 h-8 text-primary mx-auto mb-3" />
-            <h3 className="font-display font-bold text-foreground mb-1" data-testid="text-feature-walk">
-              {t('events.walkTitle', '5:33 PM Walks')}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t('events.walkDesc', 'End your day with purpose. Walk with your community in the evening.')}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-card border-border">
-          <CardContent className="p-5 text-center">
-            <Globe className="w-8 h-8 text-primary mx-auto mb-3" />
-            <h3 className="font-display font-bold text-foreground mb-1" data-testid="text-feature-global">
-              {t('events.globalTitle', 'Global Community')}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t('events.globalDesc', 'Communities in cities around the world, walking and reading together.')}
-            </p>
-          </CardContent>
-        </Card>
-        <Card className="bg-card border-border">
-          <CardContent className="p-5 text-center">
-            <Users className="w-8 h-8 text-primary mx-auto mb-3" />
-            <h3 className="font-display font-bold text-foreground mb-1" data-testid="text-feature-fellowship">
-              {t('events.fellowshipTitle', 'Fellowship')}
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              {t('events.fellowshipDesc', 'Build lasting friendships through shared devotion and accountability.')}
-            </p>
-          </CardContent>
-        </Card>
+      {/* Quick info row */}
+      <div className="grid grid-cols-3 gap-3">
+        {[
+          { icon: Footprints, label: "5:33 PM\nDaily Walks" },
+          { icon: Globe, label: "Cities\nWorldwide" },
+          { icon: Users, label: "Open to\nEveryone" },
+        ].map((item, i) => (
+          <div key={i} className="text-center p-4 bg-card border border-border rounded-xl">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+              <item.icon className="w-5 h-5 text-primary" />
+            </div>
+            <p className="text-xs sm:text-sm text-muted-foreground whitespace-pre-line leading-snug">{item.label}</p>
+          </div>
+        ))}
       </div>
 
+      {/* Map + Events */}
       <div>
-        <h2 className="text-2xl font-display font-bold text-foreground mb-4 text-center" data-testid="text-find-walk">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-4" data-testid="text-find-walk">
           {t('events.findWalk', 'Find a Walk Near You')}
         </h2>
 
@@ -224,7 +209,7 @@ export default function WebsiteHome() {
           <div className="space-y-6">
             <EventMap events={activeEvents} onSelectEvent={setSelectedEvent} />
             
-            <div className="space-y-3">
+            <div className="grid gap-4 sm:grid-cols-2">
               {displayedEvents.map(event => (
                 <EventCard 
                   key={event.id} 
@@ -269,6 +254,33 @@ export default function WebsiteHome() {
             </CardContent>
           </Card>
         )}
+      </div>
+
+      {/* Community image section */}
+      <div className="flex flex-col md:flex-row items-center gap-6 bg-card border border-border rounded-2xl p-6">
+        <img
+          src={communityImage}
+          alt="Community walking together"
+          className="w-full md:w-1/2 rounded-xl object-cover aspect-video"
+          data-testid="img-events-community"
+        />
+        <div className="flex-1 text-center md:text-left">
+          <h3 className="text-xl font-display font-bold text-foreground mb-2">
+            Start a Walk in Your City
+          </h3>
+          <p className="text-sm text-muted-foreground mb-4">
+            All you need is a group of friends and a time to meet. Walks happen every evening — rain or shine, summer or winter.
+          </p>
+          <a
+            href="https://wa.me/1234567890"
+            target="_blank"
+            rel="noopener noreferrer"
+          >
+            <Button className="gap-2" data-testid="button-start-walk-contact">
+              Contact Us to Get Started
+            </Button>
+          </a>
+        </div>
       </div>
 
       <div className="text-center py-4 border-t border-border/40">

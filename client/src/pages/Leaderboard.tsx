@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Trophy, Clock, BookOpen, User, Settings, Loader2, Eye, EyeOff } from "lucide-react";
+import { Trophy, BookOpen, User, Settings, Loader2, Eye, EyeOff, Crown } from "lucide-react";
 import type { LeaderboardEntry } from "@shared/schema";
 
 function formatTime(seconds: number): string {
@@ -20,9 +20,11 @@ function formatTime(seconds: number): string {
   return `${minutes}m`;
 }
 
-function getRankLabel(index: number): string {
-  return `#${index + 1}`;
-}
+const rankColors = [
+  "bg-yellow-500 text-white",
+  "bg-gray-400 text-white",
+  "bg-amber-600 text-white",
+];
 
 export default function Leaderboard() {
   const { t } = useTranslation();
@@ -68,15 +70,20 @@ export default function Leaderboard() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
+      {/* Header */}
       <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-3xl font-display font-bold text-primary flex items-center gap-2" data-testid="text-community-title">
-            <Trophy className="w-7 h-7" />
-            {t('community.title', 'Community')}
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {t('community.subtitle', 'See who\'s been spending time with Father')}
-          </p>
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+            <Trophy className="w-5 h-5 text-primary" />
+          </div>
+          <div>
+            <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-title">
+              {t('community.title', 'Community')}
+            </h1>
+            <p className="text-sm text-muted-foreground">
+              {t('community.subtitle', 'See who\'s been spending time with Father')}
+            </p>
+          </div>
         </div>
         {isAuthenticated && (
           <Button
@@ -93,7 +100,7 @@ export default function Leaderboard() {
 
       {/* Settings Panel */}
       {showSettings && (
-        <Card className="bg-card border-border border-primary/30">
+        <Card className="bg-card border-primary/30">
           <CardHeader className="pb-3">
             <CardTitle className="text-base">{t('community.settingsTitle', 'Your Community Settings')}</CardTitle>
           </CardHeader>
@@ -151,10 +158,15 @@ export default function Leaderboard() {
       {/* Join Prompt for non-authenticated */}
       {!isAuthenticated && (
         <Card className="bg-primary/5 border-primary/20">
-          <CardContent className="p-5 text-center">
-            <p className="text-sm text-foreground mb-3">
-              {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
-            </p>
+          <CardContent className="p-5 flex items-center gap-4">
+            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+              <User className="w-5 h-5 text-primary" />
+            </div>
+            <div className="flex-1">
+              <p className="text-sm text-foreground font-medium">
+                {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
+              </p>
+            </div>
             <a href="/api/login">
               <Button size="sm" data-testid="button-signin-leaderboard">
                 {t('nav.signIn', 'Sign In')}
@@ -185,35 +197,33 @@ export default function Leaderboard() {
         <div className="space-y-2">
           {entries.map((entry, index) => {
             const totalTime = entry.totalScriptureTime;
+            const isTop3 = index < 3;
             return (
               <Card
                 key={entry.userId}
-                className={`bg-card border-border ${index < 3 ? 'border-primary/30' : ''}`}
+                className={`bg-card border-border ${isTop3 ? 'border-primary/30' : ''}`}
                 data-testid={`card-leaderboard-${index}`}
               >
-                <CardContent className="p-4 flex items-center gap-4">
-                  <div className={`text-lg font-bold w-10 h-10 rounded-full flex items-center justify-center flex-shrink-0 ${index < 3 ? 'bg-primary text-primary-foreground' : 'bg-muted text-muted-foreground'}`}>
-                    {getRankLabel(index)}
+                <CardContent className="p-4 flex items-center gap-3 sm:gap-4">
+                  <div className={`text-sm font-bold w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${isTop3 ? rankColors[index] : 'bg-muted text-muted-foreground'}`}>
+                    {index === 0 ? <Crown className="w-4 h-4" /> : `#${index + 1}`}
                   </div>
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <User className="w-5 h-5 text-primary" />
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                    <User className="w-4 h-4 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground truncate" data-testid={`text-leaderboard-name-${index}`}>
+                    <p className="font-medium text-foreground truncate text-sm" data-testid={`text-leaderboard-name-${index}`}>
                       {entry.displayName}
                     </p>
-                    <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
-                      <span className="flex items-center gap-1">
-                        <BookOpen className="w-3 h-3" />
-                        {formatTime(entry.totalScriptureTime)}
-                      </span>
+                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
+                      <BookOpen className="w-3 h-3" />
+                      <span>{formatTime(entry.totalScriptureTime)} listening</span>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
-                    <p className="text-lg font-bold text-primary" data-testid={`text-leaderboard-time-${index}`}>
+                    <p className={`text-base font-bold ${isTop3 ? 'text-primary' : 'text-foreground'}`} data-testid={`text-leaderboard-time-${index}`}>
                       {formatTime(totalTime)}
                     </p>
-                    <p className="text-xs text-muted-foreground">total</p>
                   </div>
                 </CardContent>
               </Card>
