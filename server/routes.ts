@@ -657,11 +657,21 @@ export async function registerRoutes(
   // Email Subscription (public)
   app.post('/api/subscribe', async (req, res) => {
     try {
-      const { email, name } = req.body;
+      const { email, name, phone, wantsEmail, wantsWhatsApp } = req.body;
       if (!email || typeof email !== 'string' || !email.includes('@')) {
         return res.status(400).json({ message: "Valid email is required" });
       }
-      const subscriber = await storage.createSubscriber(email.trim().toLowerCase(), name?.trim(), "landing_page");
+      if (!wantsEmail && !wantsWhatsApp) {
+        return res.status(400).json({ message: "Please select at least one contact preference" });
+      }
+      const subscriber = await storage.createSubscriber(
+        email.trim().toLowerCase(),
+        name?.trim(),
+        phone?.trim(),
+        wantsEmail ?? true,
+        wantsWhatsApp ?? false,
+        "landing_page"
+      );
       res.status(201).json({ success: true, subscriber });
     } catch (err: any) {
       if (err?.code === '23505') {

@@ -116,7 +116,7 @@ export interface IStorage {
   deleteWalkEvent(id: number): Promise<void>;
 
   // Email Subscribers
-  createSubscriber(email: string, name?: string, source?: string): Promise<EmailSubscriber>;
+  createSubscriber(email: string, name?: string, phone?: string, wantsEmail?: boolean, wantsWhatsApp?: boolean, source?: string): Promise<EmailSubscriber>;
   getAllSubscribers(): Promise<EmailSubscriber[]>;
   deleteSubscriber(id: number): Promise<void>;
 
@@ -592,9 +592,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Email Subscribers
-  async createSubscriber(email: string, name?: string, source?: string): Promise<EmailSubscriber> {
+  async createSubscriber(email: string, name?: string, phone?: string, wantsEmail?: boolean, wantsWhatsApp?: boolean, source?: string): Promise<EmailSubscriber> {
     const [subscriber] = await db.insert(emailSubscribers)
-      .values({ email, name: name || null, source: source || "landing_page" })
+      .values({
+        email,
+        name: name || null,
+        phone: phone || null,
+        wantsEmail: wantsEmail ?? true,
+        wantsWhatsApp: wantsWhatsApp ?? false,
+        source: source || "landing_page",
+      })
       .returning();
     return subscriber;
   }

@@ -14,7 +14,7 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/events", label: t('nav.events', 'Events'), icon: CalendarDays },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
-    { href: "/leaderboard", label: t('nav.leaderboard', 'Leaderboard'), icon: Trophy },
+    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Trophy },
     { href: "/about", label: t('nav.aboutUs', 'About Us'), icon: Info },
   ];
 

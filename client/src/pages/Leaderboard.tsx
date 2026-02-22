@@ -70,12 +70,12 @@ export default function Leaderboard() {
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-3xl font-display font-bold text-primary flex items-center gap-2" data-testid="text-leaderboard-title">
+          <h1 className="text-3xl font-display font-bold text-primary flex items-center gap-2" data-testid="text-community-title">
             <Trophy className="w-7 h-7" />
-            {t('leaderboard.title', 'Community Leaderboard')}
+            {t('community.title', 'Community')}
           </h1>
           <p className="text-sm text-muted-foreground mt-1">
-            {t('leaderboard.subtitle', 'See who\'s been spending time with Father')}
+            {t('community.subtitle', 'See who\'s been spending time with Father')}
           </p>
         </div>
         {isAuthenticated && (
@@ -86,7 +86,7 @@ export default function Leaderboard() {
             data-testid="button-leaderboard-settings"
           >
             <Settings className="w-4 h-4 mr-1" />
-            {t('leaderboard.mySettings', 'My Settings')}
+            {t('community.mySettings', 'My Settings')}
           </Button>
         )}
       </div>
@@ -95,23 +95,23 @@ export default function Leaderboard() {
       {showSettings && (
         <Card className="bg-card border-border border-primary/30">
           <CardHeader className="pb-3">
-            <CardTitle className="text-base">{t('leaderboard.settingsTitle', 'Your Leaderboard Settings')}</CardTitle>
+            <CardTitle className="text-base">{t('community.settingsTitle', 'Your Community Settings')}</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="display-name">{t('leaderboard.displayName', 'Display Name')}</Label>
+              <Label htmlFor="display-name">{t('community.displayName', 'Display Name')}</Label>
               <Input
                 id="display-name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name on the leaderboard"
+                placeholder="Your name in the community"
                 data-testid="input-display-name"
               />
             </div>
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <EyeOff className="w-4 h-4 text-muted-foreground" />
-                <Label htmlFor="anonymous">{t('leaderboard.stayAnonymous', 'Stay Anonymous')}</Label>
+                <Label htmlFor="anonymous">{t('community.stayAnonymous', 'Stay Anonymous')}</Label>
               </div>
               <Switch
                 id="anonymous"
@@ -123,7 +123,7 @@ export default function Leaderboard() {
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Eye className="w-4 h-4 text-muted-foreground" />
-                <Label htmlFor="show">{t('leaderboard.showOnBoard', 'Show on Leaderboard')}</Label>
+                <Label htmlFor="show">{t('community.showOnBoard', 'Show in Community')}</Label>
               </div>
               <Switch
                 id="show"
@@ -138,7 +138,7 @@ export default function Leaderboard() {
                 disabled={updateSettings.isPending}
                 data-testid="button-save-settings"
               >
-                {updateSettings.isPending ? "Saving..." : t('leaderboard.save', 'Save')}
+                {updateSettings.isPending ? "Saving..." : t('community.save', 'Save')}
               </Button>
               <Button variant="outline" onClick={() => setShowSettings(false)}>
                 {t('common.cancel', 'Cancel')}
@@ -153,7 +153,7 @@ export default function Leaderboard() {
         <Card className="bg-primary/5 border-primary/20">
           <CardContent className="p-5 text-center">
             <p className="text-sm text-foreground mb-3">
-              {t('leaderboard.joinPrompt', 'Sign in to track your time and appear on the leaderboard!')}
+              {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
             </p>
             <a href="/api/login">
               <Button size="sm" data-testid="button-signin-leaderboard">
@@ -174,10 +174,10 @@ export default function Leaderboard() {
           <CardContent className="p-8 text-center">
             <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-foreground font-medium mb-2">
-              {t('leaderboard.empty', 'No one on the leaderboard yet')}
+              {t('community.empty', 'No one in the community yet')}
             </p>
             <p className="text-sm text-muted-foreground">
-              {t('leaderboard.emptyDesc', 'Start listening to Scripture and be the first to join!')}
+              {t('community.emptyDesc', 'Start listening to Scripture and be the first to join!')}
             </p>
           </CardContent>
         </Card>

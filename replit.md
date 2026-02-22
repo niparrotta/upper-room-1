@@ -45,8 +45,8 @@ Preferred communication style: Simple, everyday language.
 - **Read-Along Feature**: Collapsible scripture text panel synchronized with video playback.
 - **Landing Page**: Standalone page at `/landing` (no sidebar) for social media sharing. Includes hero section, feature overview, email sign-up form, WhatsApp contact button, and social media links. Placeholder social links to be updated with real URLs.
 - **My Time with Father**: Automatic scripture listening time tracker in the audio player. Logs listening time every 60 seconds and on pause/stop. Displayed on user Profile page.
-- **Community Leaderboard**: Public page at `/leaderboard` showing top listeners. Users can choose to show real name or stay anonymous. Settings configurable per user.
-- **Email Subscribers**: Landing page email collection with admin management at `/admin` (Subscribers tab).
+- **Community Leaderboard**: Public page at `/leaderboard` (labeled "Community" in navigation) showing top listeners. Users can choose to show real name or stay anonymous. Settings configurable per user.
+- **Email Subscribers**: Landing page sign-up form collects name, email, phone, and preferences for email and/or WhatsApp messages. Admin management at `/admin` (Subscribers tab).
 - **Walk Time**: Default walk event time is 5:33 PM (previously 6:33 AM).
 
 ## External Dependencies

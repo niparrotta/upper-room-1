@@ -17,7 +17,7 @@ import {
   Users, Loader2, 
   Trash2, Mail, Phone, Shield, ShieldCheck,
   ArrowLeft, Mic, MicOff, RotateCcw, CheckCircle, Clock, XCircle, MessageSquare,
-  CalendarDays, Plus, Pencil, MapPin
+  CalendarDays, Plus, Pencil, MapPin, MessageCircle
 } from "lucide-react";
 import { useRef } from "react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
@@ -800,7 +800,7 @@ function SubscribersTab() {
     <div className="space-y-4">
       <div className="flex items-center justify-between">
         <h2 className="text-xl font-display font-bold text-foreground" data-testid="text-subscribers-heading">
-          Email Subscribers ({subscribers?.length || 0})
+          Subscribers ({subscribers?.length || 0})
         </h2>
       </div>
 
@@ -823,10 +823,24 @@ function SubscribersTab() {
                   <p className="font-medium text-foreground">
                     {sub.email}
                   </p>
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground mt-0.5">
+                  {sub.phone && (
+                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
+                      <Phone className="w-3 h-3" /> {sub.phone}
+                    </p>
+                  )}
+                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
                     {sub.name && <span>{sub.name}</span>}
                     <span>{sub.createdAt ? format(new Date(sub.createdAt), 'MMM d, yyyy') : ''}</span>
-                    {sub.source && <Badge variant="outline" className="text-[10px] py-0">{sub.source}</Badge>}
+                    {sub.wantsEmail && (
+                      <Badge variant="outline" className="text-[10px] py-0 gap-1">
+                        <Mail className="w-3 h-3" /> Email
+                      </Badge>
+                    )}
+                    {sub.wantsWhatsApp && (
+                      <Badge variant="outline" className="text-[10px] py-0 gap-1 border-green-600/50 text-green-600">
+                        <MessageCircle className="w-3 h-3" /> WhatsApp
+                      </Badge>
+                    )}
                   </div>
                 </div>
                 <Button

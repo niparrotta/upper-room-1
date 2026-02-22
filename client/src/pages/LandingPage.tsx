@@ -7,9 +7,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Label } from "@/components/ui/label";
 import {
   BookOpen, Headphones, Users, Globe, Trophy, Bell,
-  MessageCircle, ArrowRight, CheckCircle, Footprints, Mail
+  MessageCircle, ArrowRight, CheckCircle, Footprints, Mail, Phone
 } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -18,16 +20,22 @@ export default function LandingPage() {
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [name, setName] = useState("");
+  const [phone, setPhone] = useState("");
+  const [wantsEmail, setWantsEmail] = useState(true);
+  const [wantsWhatsApp, setWantsWhatsApp] = useState(false);
 
   const subscribeMutation = useMutation({
     mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/subscribe", { email, name });
+      const res = await apiRequest("POST", "/api/subscribe", { email, name, phone, wantsEmail, wantsWhatsApp });
       return res.json();
     },
     onSuccess: () => {
       toast({ title: "Welcome to the family!", description: "You've been signed up successfully." });
       setEmail("");
       setName("");
+      setPhone("");
+      setWantsEmail(true);
+      setWantsWhatsApp(false);
     },
     onError: (err: any) => {
       const msg = err?.message || "Something went wrong";
@@ -42,6 +50,10 @@ export default function LandingPage() {
   const handleSubscribe = (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.includes("@")) return;
+    if (!wantsEmail && !wantsWhatsApp) {
+      toast({ title: "Please choose a preference", description: "Select at least email or WhatsApp to stay connected.", variant: "destructive" });
+      return;
+    }
     subscribeMutation.mutate();
   };
 
@@ -63,8 +75,8 @@ export default function LandingPage() {
     },
     {
       icon: Users,
-      title: "Community Leaderboard",
-      desc: "See who's been spending time with Father. Use your real name or stay anonymous — it's your choice.",
+      title: "Community",
+      desc: "See who's been spending time with Father. Use your real name or stay anonymous -- it's your choice.",
     },
     {
       icon: Globe,
@@ -155,7 +167,7 @@ export default function LandingPage() {
             {[
               { step: "1", title: "Open the App", desc: "No sign-up needed to start listening. Jump right into today's reading." },
               { step: "2", title: "Listen & Walk", desc: "Hit play on the audio Bible. Walk, drive, or just sit — let Scripture fill your day." },
-              { step: "3", title: "Track & Grow", desc: "Sign in to track your hours, join the leaderboard, and see your growth over time." },
+              { step: "3", title: "Track & Grow", desc: "Sign in to track your hours, join the community, and see your growth over time." },
             ].map((item) => (
               <div key={item.step} className="text-center">
                 <div className="w-12 h-12 rounded-full bg-primary text-primary-foreground flex items-center justify-center mx-auto mb-3 text-xl font-bold">
@@ -178,10 +190,10 @@ export default function LandingPage() {
                   Stay Connected
                 </h2>
                 <p className="text-sm text-muted-foreground">
-                  Get daily Scripture reminders and community updates straight to your inbox.
+                  Get daily Scripture reminders and community updates. Choose how you'd like to hear from us.
                 </p>
               </div>
-              <form onSubmit={handleSubscribe} className="space-y-3">
+              <form onSubmit={handleSubscribe} className="space-y-4">
                 <Input
                   placeholder="Your name (optional)"
                   value={name}
@@ -196,6 +208,38 @@ export default function LandingPage() {
                   required
                   data-testid="input-subscribe-email"
                 />
+                <Input
+                  type="tel"
+                  placeholder="Phone number (for WhatsApp)"
+                  value={phone}
+                  onChange={(e) => setPhone(e.target.value)}
+                  data-testid="input-subscribe-phone"
+                />
+                <div className="space-y-3 pt-1">
+                  <p className="text-sm font-medium text-foreground">How would you like to hear from us?</p>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="wants-email"
+                      checked={wantsEmail}
+                      onCheckedChange={(checked) => setWantsEmail(checked === true)}
+                      data-testid="checkbox-wants-email"
+                    />
+                    <Label htmlFor="wants-email" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
+                      <Mail className="w-4 h-4" /> Email updates
+                    </Label>
+                  </div>
+                  <div className="flex items-center gap-2">
+                    <Checkbox
+                      id="wants-whatsapp"
+                      checked={wantsWhatsApp}
+                      onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
+                      data-testid="checkbox-wants-whatsapp"
+                    />
+                    <Label htmlFor="wants-whatsapp" className="text-sm text-muted-foreground flex items-center gap-1.5 cursor-pointer">
+                      <Phone className="w-4 h-4" /> WhatsApp messages
+                    </Label>
+                  </div>
+                </div>
                 <Button
                   type="submit"
                   className="w-full gap-2"
