@@ -1,12 +1,15 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
 import { useMutation } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import heroImage from "../assets/images/hero-walking.png";
+import scriptureImage from "../assets/images/scripture-peace.png";
+import communityImage from "../assets/images/community-walk.png";
+import eveningImage from "../assets/images/evening-path.png";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Label } from "@/components/ui/label";
 import {
@@ -55,214 +58,256 @@ export default function LandingPage() {
   };
 
   const socialLinks = [
-    { icon: SiFacebook, label: "Facebook", href: "#", color: "hover:text-blue-500" },
-    { icon: SiInstagram, label: "Instagram", href: "#", color: "hover:text-pink-500" },
-    { icon: SiYoutube, label: "YouTube", href: "#", color: "hover:text-red-500" },
-    { icon: SiTiktok, label: "TikTok", href: "#", color: "hover:text-foreground" },
+    { icon: SiFacebook, label: "Facebook", href: "#" },
+    { icon: SiInstagram, label: "Instagram", href: "#" },
+    { icon: SiYoutube, label: "YouTube", href: "#" },
+    { icon: SiTiktok, label: "TikTok", href: "#" },
   ];
 
   return (
     <div className="min-h-screen bg-background text-foreground">
+
+      {/* Hero with background image + sign-up form */}
+      <section className="relative overflow-hidden">
+        <div className="absolute inset-0">
+          <img src={heroImage} alt="" className="w-full h-full object-cover" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/70 to-background" />
+        </div>
+
+        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-20 sm:pb-16">
+          <div className="flex flex-col lg:flex-row lg:items-center lg:gap-12">
+            <div className="text-center lg:text-left lg:flex-1 mb-8 lg:mb-0">
+              <img
+                src={logoImage}
+                alt="The Upper Room"
+                className="w-16 h-16 sm:w-20 sm:h-20 mx-auto lg:mx-0 rounded-2xl shadow-xl mb-5 object-cover"
+                data-testid="img-landing-logo"
+              />
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-3 leading-tight" data-testid="text-landing-title">
+                The Upper Room
+              </h1>
+              <p className="text-lg sm:text-xl text-foreground font-semibold max-w-md mx-auto lg:mx-0 mb-2" data-testid="text-landing-subtitle">
+                Today is the day you start changing your life.
+              </p>
+              <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto lg:mx-0">
+                Listen to 5 chapters of the Bible every day. Walk with a global community. Completely free.
+              </p>
+            </div>
+
+            {/* Sign-up form — immediately visible */}
+            <div className="w-full max-w-sm mx-auto lg:mx-0 lg:flex-shrink-0">
+              <div className="bg-card/95 backdrop-blur-sm border border-border rounded-2xl p-5 sm:p-6 shadow-2xl">
+                {subscribed ? (
+                  <div className="text-center space-y-4">
+                    <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
+                      <CheckCircle className="w-6 h-6 text-green-500" />
+                    </div>
+                    <div>
+                      <h2 className="text-xl font-display font-bold text-foreground mb-1" data-testid="text-signup-success">
+                        You're in!
+                      </h2>
+                      <p className="text-sm text-muted-foreground">
+                        Welcome to the family.
+                      </p>
+                    </div>
+                    <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 space-y-2.5">
+                      <UserPlus className="w-5 h-5 text-primary mx-auto" />
+                      <p className="text-sm text-muted-foreground">
+                        Create an account to track your progress.
+                      </p>
+                      <a
+                        href="/api/login"
+                        className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                        data-testid="button-create-account"
+                      >
+                        <LogIn className="w-4 h-4" />
+                        Create Free Account
+                      </a>
+                      <button
+                        onClick={() => window.location.href = '/'}
+                        className="text-xs text-muted-foreground hover:text-foreground transition-colors block mx-auto"
+                        data-testid="button-skip-account"
+                      >
+                        Maybe later — start listening
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  <>
+                    <h2 className="text-lg font-display font-bold text-foreground mb-1 text-center" data-testid="text-signup-heading">
+                      Get Daily Reminders
+                    </h2>
+                    <p className="text-xs text-muted-foreground text-center mb-4">
+                      A daily nudge so you never miss your time with God.
+                    </p>
+                    <form onSubmit={handleSubscribe} className="space-y-2.5">
+                      <Input
+                        placeholder="Your name"
+                        value={name}
+                        onChange={(e) => setName(e.target.value)}
+                        className="text-sm"
+                        data-testid="input-subscribe-name"
+                      />
+                      <Input
+                        type="email"
+                        placeholder="Email address"
+                        value={email}
+                        onChange={(e) => setEmail(e.target.value)}
+                        required
+                        className="text-sm"
+                        data-testid="input-subscribe-email"
+                      />
+                      <Input
+                        type="tel"
+                        placeholder="Phone (for WhatsApp)"
+                        value={phone}
+                        onChange={(e) => setPhone(e.target.value)}
+                        className="text-sm"
+                        data-testid="input-subscribe-phone"
+                      />
+                      <div className="flex items-center gap-4 pt-0.5">
+                        <div className="flex items-center gap-1.5">
+                          <Checkbox
+                            id="wants-email"
+                            checked={wantsEmail}
+                            onCheckedChange={(checked) => setWantsEmail(checked === true)}
+                            data-testid="checkbox-wants-email"
+                          />
+                          <Label htmlFor="wants-email" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                            <Mail className="w-3 h-3" /> Email
+                          </Label>
+                        </div>
+                        <div className="flex items-center gap-1.5">
+                          <Checkbox
+                            id="wants-whatsapp"
+                            checked={wantsWhatsApp}
+                            onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
+                            data-testid="checkbox-wants-whatsapp"
+                          />
+                          <Label htmlFor="wants-whatsapp" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
+                            <Phone className="w-3 h-3" /> WhatsApp
+                          </Label>
+                        </div>
+                      </div>
+                      <Button
+                        type="submit"
+                        className="w-full gap-2"
+                        disabled={subscribeMutation.isPending}
+                        data-testid="button-subscribe"
+                      >
+                        {subscribeMutation.isPending ? "Signing up..." : (
+                          <>
+                            <CheckCircle className="w-4 h-4" /> Sign Me Up
+                          </>
+                        )}
+                      </Button>
+                    </form>
+                    <div className="mt-3 text-center">
+                      <a href="/" className="text-xs text-primary hover:underline" data-testid="button-enter-app">
+                        or start listening now →
+                      </a>
+                    </div>
+                  </>
+                )}
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-        {/* Hero — Big, bold, emotional */}
-        <section className="text-center pt-14 pb-6 sm:pt-24 sm:pb-10">
-          <img
-            src={logoImage}
-            alt="The Upper Room"
-            className="w-20 h-20 sm:w-28 sm:h-28 mx-auto rounded-2xl shadow-xl mb-6 object-cover"
-            data-testid="img-landing-logo"
-          />
-          <h1 className="text-4xl sm:text-5xl md:text-6xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
-            The Upper Room
-          </h1>
-          <p className="text-xl sm:text-2xl text-foreground font-medium max-w-xl mx-auto mb-3" data-testid="text-landing-subtitle">
-            Today is the day you start changing your life.
-          </p>
-          <p className="text-base text-muted-foreground max-w-lg mx-auto mb-8">
-            Listen to 5 chapters of the Bible every day. Walk with a global community. Completely free.
-          </p>
-          <a href="/">
-            <Button size="lg" className="gap-2 text-base px-10 shadow-lg" data-testid="button-enter-app">
-              Start Listening Now <ArrowRight className="w-5 h-5" />
-            </Button>
-          </a>
-        </section>
-
-        {/* Quick highlights — minimal, scannable */}
-        <section className="pb-10 sm:pb-14">
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 max-w-2xl mx-auto">
-            {[
-              { icon: BookOpen, label: "240-Day\nReading Plan" },
-              { icon: Headphones, label: "Audio Bible\nwith Lock Screen" },
-              { icon: Users, label: "Global\nCommunity" },
-              { icon: Globe, label: "English, Spanish\n& Italian" },
-            ].map((item, i) => (
-              <div key={i} className="text-center p-4">
-                <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <item.icon className="w-6 h-6 text-primary" />
-                </div>
-                <p className="text-xs sm:text-sm text-muted-foreground whitespace-pre-line leading-snug">{item.label}</p>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        {/* How it works — 3 super simple steps */}
-        <section className="pb-10 sm:pb-14">
-          <div className="bg-card border border-border rounded-2xl p-6 sm:p-8">
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-center text-foreground mb-6">
-              It's Simple
-            </h2>
-            <div className="grid gap-4 sm:grid-cols-3">
-              {[
-                { step: "1", text: "Open the website and press play" },
-                { step: "2", text: "Listen while you walk, drive, or rest" },
-                { step: "3", text: "Come back tomorrow and do it again" },
-              ].map((item) => (
-                <div key={item.step} className="flex items-center gap-3 sm:flex-col sm:text-center">
-                  <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
-                    {item.step}
+        {/* Quick highlights with scripture image */}
+        <section className="py-10 sm:py-14">
+          <div className="flex flex-col md:flex-row items-center gap-8">
+            <div className="w-full md:w-1/2">
+              <img
+                src={scriptureImage}
+                alt="Peaceful scripture reading"
+                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
+                data-testid="img-scripture"
+              />
+            </div>
+            <div className="w-full md:w-1/2 space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
+                Everything you need. Nothing you don't.
+              </h2>
+              <div className="space-y-3">
+                {[
+                  { icon: BookOpen, label: "240-day reading plan — 5 chapters a day" },
+                  { icon: Headphones, label: "Audio Bible with background & lock screen playback" },
+                  { icon: Users, label: "Global community walking together" },
+                  { icon: Globe, label: "Available in English, Spanish & Italian" },
+                ].map((item, i) => (
+                  <div key={i} className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <item.icon className="w-4 h-4 text-primary" />
+                    </div>
+                    <p className="text-sm text-muted-foreground">{item.label}</p>
                   </div>
-                  <p className="text-sm text-muted-foreground">{item.text}</p>
-                </div>
-              ))}
+                ))}
+              </div>
             </div>
           </div>
         </section>
 
-        {/* Sign Up — clean and direct */}
-        <section id="signup" className="pb-10 sm:pb-14">
-          <Card className="bg-card border-border max-w-md mx-auto overflow-hidden">
-            <CardContent className="p-6 sm:p-8">
-              {subscribed ? (
-                <div className="text-center space-y-5">
-                  <div className="w-14 h-14 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
-                    <CheckCircle className="w-7 h-7 text-green-500" />
-                  </div>
-                  <div>
-                    <h2 className="text-2xl font-display font-bold text-foreground mb-2" data-testid="text-signup-success">
-                      You're in!
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      Welcome to the family. You'll start receiving daily updates soon.
-                    </p>
-                  </div>
-                  <div className="bg-primary/10 border border-primary/20 rounded-xl p-5 space-y-3">
-                    <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center mx-auto">
-                      <UserPlus className="w-5 h-5 text-primary" />
+        {/* How it works with community image */}
+        <section className="pb-10 sm:pb-14">
+          <div className="flex flex-col md:flex-row-reverse items-center gap-8">
+            <div className="w-full md:w-1/2">
+              <img
+                src={communityImage}
+                alt="Community walking together"
+                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
+                data-testid="img-community"
+              />
+            </div>
+            <div className="w-full md:w-1/2">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
+                It's Simple
+              </h2>
+              <div className="space-y-5">
+                {[
+                  { step: "1", text: "Open the website and press play" },
+                  { step: "2", text: "Listen while you walk, drive, or rest" },
+                  { step: "3", text: "Come back tomorrow and do it again" },
+                ].map((item) => (
+                  <div key={item.step} className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
+                      {item.step}
                     </div>
-                    <h3 className="text-lg font-semibold text-foreground">One more step</h3>
-                    <p className="text-sm text-muted-foreground">
-                      Create a free account to track your progress and stay connected.
-                    </p>
-                    <a
-                      href="/api/login"
-                      className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium hover:bg-primary/90 transition-colors"
-                      data-testid="button-create-account"
-                    >
-                      <LogIn className="w-4 h-4" />
-                      Create My Free Account
-                    </a>
-                    <button
-                      onClick={() => window.location.href = '/'}
-                      className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                      data-testid="button-skip-account"
-                    >
-                      Maybe later — start listening now
-                    </button>
+                    <p className="text-base text-muted-foreground">{item.text}</p>
                   </div>
-                </div>
-              ) : (
-                <>
-                  <div className="text-center mb-5">
-                    <h2 className="text-xl font-display font-bold text-foreground mb-1" data-testid="text-signup-heading">
-                      Get Daily Reminders
-                    </h2>
-                    <p className="text-sm text-muted-foreground">
-                      We'll send you a nudge each day so you never miss your time with God.
-                    </p>
-                  </div>
-                  <form onSubmit={handleSubscribe} className="space-y-3">
-                    <Input
-                      placeholder="Your name"
-                      value={name}
-                      onChange={(e) => setName(e.target.value)}
-                      data-testid="input-subscribe-name"
-                    />
-                    <Input
-                      type="email"
-                      placeholder="Email address"
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      required
-                      data-testid="input-subscribe-email"
-                    />
-                    <Input
-                      type="tel"
-                      placeholder="Phone (for WhatsApp)"
-                      value={phone}
-                      onChange={(e) => setPhone(e.target.value)}
-                      data-testid="input-subscribe-phone"
-                    />
-                    <div className="flex items-center gap-4 pt-1">
-                      <div className="flex items-center gap-1.5">
-                        <Checkbox
-                          id="wants-email"
-                          checked={wantsEmail}
-                          onCheckedChange={(checked) => setWantsEmail(checked === true)}
-                          data-testid="checkbox-wants-email"
-                        />
-                        <Label htmlFor="wants-email" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                          <Mail className="w-3.5 h-3.5" /> Email
-                        </Label>
-                      </div>
-                      <div className="flex items-center gap-1.5">
-                        <Checkbox
-                          id="wants-whatsapp"
-                          checked={wantsWhatsApp}
-                          onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
-                          data-testid="checkbox-wants-whatsapp"
-                        />
-                        <Label htmlFor="wants-whatsapp" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                          <Phone className="w-3.5 h-3.5" /> WhatsApp
-                        </Label>
-                      </div>
-                    </div>
-                    <Button
-                      type="submit"
-                      className="w-full gap-2"
-                      disabled={subscribeMutation.isPending}
-                      data-testid="button-subscribe"
-                    >
-                      {subscribeMutation.isPending ? "Signing up..." : (
-                        <>
-                          <CheckCircle className="w-4 h-4" /> Sign Me Up
-                        </>
-                      )}
-                    </Button>
-                  </form>
-                </>
-              )}
-            </CardContent>
-          </Card>
+                ))}
+              </div>
+              <a href="/" className="inline-block mt-6">
+                <Button size="lg" className="gap-2" data-testid="button-start-listening">
+                  Start Listening <ArrowRight className="w-5 h-5" />
+                </Button>
+              </a>
+            </div>
+          </div>
         </section>
 
-        {/* 5:33 PM Walk CTA */}
+        {/* 5:33 PM Walk CTA with evening image */}
         <section className="pb-10 sm:pb-14">
-          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-8 sm:p-10 text-center">
-            <Footprints className="w-9 h-9 text-primary mx-auto mb-3" />
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-              Walk With Us at 5:33 PM
-            </h2>
-            <p className="text-sm text-muted-foreground max-w-md mx-auto mb-5">
-              Every evening, communities around the world step outside together to walk and listen to Scripture. Join them.
-            </p>
-            <a href="/">
-              <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
-                Enter The Website <ArrowRight className="w-5 h-5" />
-              </Button>
-            </a>
+          <div className="relative rounded-2xl overflow-hidden">
+            <img src={eveningImage} alt="" className="w-full h-64 sm:h-80 object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
+            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 text-center">
+              <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
+                Walk With Us at 5:33 PM
+              </h2>
+              <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+                Every evening, communities around the world step outside together to walk and listen to Scripture.
+              </p>
+              <a href="/">
+                <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
+                  Enter The Website <ArrowRight className="w-5 h-5" />
+                </Button>
+              </a>
+            </div>
           </div>
         </section>
 
@@ -274,7 +319,7 @@ export default function LandingPage() {
             rel="noopener noreferrer"
             data-testid="link-whatsapp"
           >
-            <Button size="lg" className="gap-2 bg-green-600 hover:bg-green-700 text-white mb-6">
+            <Button size="lg" className="gap-2 bg-green-600 text-white mb-6">
               <MessageCircle className="w-5 h-5" />
               Message Us on WhatsApp
             </Button>
@@ -286,7 +331,7 @@ export default function LandingPage() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className={`text-muted-foreground transition-colors ${link.color}`}
+                className="text-muted-foreground transition-colors"
                 data-testid={`link-social-${link.label.toLowerCase()}`}
               >
                 <link.icon className="w-6 h-6" />
