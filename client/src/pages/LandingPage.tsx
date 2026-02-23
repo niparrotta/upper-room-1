@@ -4,9 +4,10 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import heroImage from "../assets/images/hero-beach-walk.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
 import eveningImage from "../assets/images/evening-path.png";
+import phoneMockup from "../assets/images/phone-mockup.png";
 import {
   BookOpen, Headphones, Users, Globe, MapPin,
-  ArrowRight, Footprints, Mail, LogIn, Play
+  ArrowRight, Footprints, Mail, Play, Share2, Timer, Smartphone
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -193,6 +194,65 @@ export default function LandingPage() {
                   Start Listening <ArrowRight className="w-5 h-5" />
                 </Button>
               </a>
+            </div>
+          </div>
+        </section>
+
+        <section className="pb-10 sm:pb-14">
+          <div className="flex flex-col md:flex-row items-center gap-8">
+            <div className="w-full md:w-1/2">
+              <img
+                src={phoneMockup}
+                alt="Share your listening journey"
+                className="w-full max-w-[280px] mx-auto rounded-2xl shadow-2xl object-cover"
+                data-testid="img-phone-mockup"
+              />
+            </div>
+            <div className="w-full md:w-1/2 space-y-4">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
+                Your Home Base
+              </h2>
+              <p className="text-muted-foreground leading-relaxed">
+                This is where it all comes together. The Upper Room is your daily hub for staying connected to a global community that walks and listens to the Word of God together, every single day.
+              </p>
+              <div className="space-y-4 pt-2">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <BookOpen className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Follow the Global Reading Plan</p>
+                    <p className="text-xs text-muted-foreground">Listen to the same 5 chapters every day alongside the community. Everyone on the same page, moving through scripture together.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Timer className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Track Your Time with FATHER</p>
+                    <p className="text-xs text-muted-foreground">Every minute you spend listening is tracked automatically. Watch your dedication grow as you build a daily rhythm of spending time in HIS presence.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Share2 className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Share Your Journey</p>
+                    <p className="text-xs text-muted-foreground">Generate a beautiful share card with what you are listening to and how much time you have spent with FATHER. Pick a background, add your own photo, and post it straight to your socials.</p>
+                  </div>
+                </div>
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
+                    <Globe className="w-4 h-4 text-primary" />
+                  </div>
+                  <div>
+                    <p className="text-sm font-semibold text-foreground">Available in 3 Languages</p>
+                    <p className="text-xs text-muted-foreground">English, Spanish, and Italian. The website automatically detects your language so you can listen and navigate in what feels like home.</p>
+                  </div>
+                </div>
+              </div>
             </div>
           </div>
         </section>
