@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
@@ -14,8 +15,6 @@ import {
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const WHATSAPP_NUMBER = "18458006491";
-const SUPPORTED_LANGS = ["en", "es", "it"] as const;
-const LANG_LABELS: Record<string, string> = { en: "EN", es: "ES", it: "IT" };
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -59,25 +58,24 @@ export default function LandingPage() {
         </div>
 
         <div className="relative flex justify-end px-4 sm:px-6 pt-4">
-          <div className="flex gap-1 bg-card/60 backdrop-blur-sm rounded-full px-1 py-1 border border-primary/20" data-testid="language-selector">
-            {SUPPORTED_LANGS.map((lang) => (
-              <button
-                key={lang}
-                onClick={() => {
-                  i18n.changeLanguage(lang);
-                  localStorage.setItem("i18nextLng", lang);
-                }}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
-                  i18n.language === lang
-                    ? "bg-primary text-primary-foreground"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-                data-testid={`button-lang-${lang}`}
-              >
-                {LANG_LABELS[lang]}
-              </button>
-            ))}
-          </div>
+          <Select
+            value={i18n.language}
+            onValueChange={(lang) => {
+              i18n.changeLanguage(lang);
+              localStorage.setItem("i18nextLng", lang);
+              document.documentElement.lang = lang;
+            }}
+          >
+            <SelectTrigger className="w-[140px] bg-card/60 backdrop-blur-sm border-primary/20" data-testid="language-selector">
+              <Globe className="w-4 h-4 mr-2 text-primary" />
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="en" data-testid="select-lang-en">English</SelectItem>
+              <SelectItem value="es" data-testid="select-lang-es">Español</SelectItem>
+              <SelectItem value="it" data-testid="select-lang-it">Italiano</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
 
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-10 sm:pt-12 sm:pb-16 text-center">
