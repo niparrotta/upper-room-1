@@ -109,11 +109,11 @@ export default function Leaderboard() {
           <CardContent className="p-0">
             <div className="relative bg-gradient-to-b from-primary/10 to-transparent p-6">
               <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-background/30 border border-primary/10">
-                <svg viewBox="0 0 1000 500" className="w-full h-full opacity-30">
-                  <path d="M150,100 Q200,80 250,90 Q300,70 350,85 Q400,60 450,75 L460,80 Q470,75 480,85 Q500,60 520,80 Q540,70 560,85 Q580,90 600,80 Q620,75 640,90 Q660,70 680,85 Q700,80 720,95 L730,100 Q740,110 720,130 Q710,150 720,170 Q730,190 710,200 Q700,210 710,230 L700,240 Q690,250 680,240 Q670,250 660,240 L650,230 Q640,240 620,235 Q600,230 580,240 Q560,250 540,240 Q520,230 500,240 Q480,250 460,235 Q440,220 420,230 Q400,240 380,230 Q360,220 340,230 Q320,240 300,230 Q280,220 260,230 Q240,240 220,225 Q200,210 180,220 Q160,230 140,220 Q120,210 130,190 Q140,170 130,150 Q120,130 140,110 Z" fill="currentColor" className="text-primary/40" />
-                  <path d="M700,120 Q720,110 740,115 Q760,100 780,110 Q800,95 820,105 Q840,100 860,115 Q880,110 890,125 L895,135 Q900,150 890,170 Q880,190 890,210 Q895,220 880,230 Q870,240 860,230 Q850,240 830,235 Q810,230 790,240 Q770,250 750,240 Q730,230 720,240 Q710,250 700,240 Q690,230 700,210 Q710,190 700,170 Q690,150 700,130 Z" fill="currentColor" className="text-primary/40" />
-                  <path d="M440,250 Q460,240 480,250 Q500,240 520,255 Q540,260 560,250 Q580,240 600,255 Q620,260 630,270 L640,280 Q650,300 640,320 Q630,340 640,360 Q645,370 630,380 Q620,390 600,385 Q580,380 560,385 Q540,390 520,380 Q500,370 480,380 Q460,390 440,375 Q420,360 430,340 Q440,320 430,300 Q420,280 430,260 Z" fill="currentColor" className="text-primary/40" />
-                  <path d="M200,300 Q220,290 240,295 Q260,280 280,290 Q300,280 320,295 Q340,300 350,310 L355,320 Q360,340 350,360 Q340,380 350,400 Q355,410 340,420 Q320,430 300,420 Q280,410 260,420 Q240,430 220,415 Q200,400 210,380 Q220,360 210,340 Q200,320 210,310 Z" fill="currentColor" className="text-primary/40" />
+                <svg viewBox="0 0 1000 500" className="w-full h-full">
+                  <path d="M150,100 Q200,80 250,90 Q300,70 350,85 Q400,60 450,75 L460,80 Q470,75 480,85 Q500,60 520,80 Q540,70 560,85 Q580,90 600,80 Q620,75 640,90 Q660,70 680,85 Q700,80 720,95 L730,100 Q740,110 720,130 Q710,150 720,170 Q730,190 710,200 Q700,210 710,230 L700,240 Q690,250 680,240 Q670,250 660,240 L650,230 Q640,240 620,235 Q600,230 580,240 Q560,250 540,240 Q520,230 500,240 Q480,250 460,235 Q440,220 420,230 Q400,240 380,230 Q360,220 340,230 Q320,240 300,230 Q280,220 260,230 Q240,240 220,225 Q200,210 180,220 Q160,230 140,220 Q120,210 130,190 Q140,170 130,150 Q120,130 140,110 Z" fill="currentColor" className="text-primary/60" />
+                  <path d="M700,120 Q720,110 740,115 Q760,100 780,110 Q800,95 820,105 Q840,100 860,115 Q880,110 890,125 L895,135 Q900,150 890,170 Q880,190 890,210 Q895,220 880,230 Q870,240 860,230 Q850,240 830,235 Q810,230 790,240 Q770,250 750,240 Q730,230 720,240 Q710,250 700,240 Q690,230 700,210 Q710,190 700,170 Q690,150 700,130 Z" fill="currentColor" className="text-primary/60" />
+                  <path d="M440,250 Q460,240 480,250 Q500,240 520,255 Q540,260 560,250 Q580,240 600,255 Q620,260 630,270 L640,280 Q650,300 640,320 Q630,340 640,360 Q645,370 630,380 Q620,390 600,385 Q580,380 560,385 Q540,390 520,380 Q500,370 480,380 Q460,390 440,375 Q420,360 430,340 Q440,320 430,300 Q420,280 430,260 Z" fill="currentColor" className="text-primary/60" />
+                  <path d="M200,300 Q220,290 240,295 Q260,280 280,290 Q300,280 320,295 Q340,300 350,310 L355,320 Q360,340 350,360 Q340,380 350,400 Q355,410 340,420 Q320,430 300,420 Q280,410 260,420 Q240,430 220,415 Q200,400 210,380 Q220,360 210,340 Q200,320 210,310 Z" fill="currentColor" className="text-primary/60" />
                 </svg>
                 {globalStats.listenerLocations.map((loc, i) => {
                   const lat = parseFloat(loc.lat);
@@ -195,7 +195,7 @@ export default function Leaderboard() {
                 id="display-name"
                 value={displayName}
                 onChange={(e) => setDisplayName(e.target.value)}
-                placeholder="Your name in the community"
+                placeholder={t('community.displayNamePlaceholder', 'Your name in the community')}
                 data-testid="input-display-name"
               />
             </div>
@@ -229,7 +229,7 @@ export default function Leaderboard() {
                 disabled={updateSettings.isPending}
                 data-testid="button-save-settings"
               >
-                {updateSettings.isPending ? "Saving..." : t('community.save', 'Save')}
+                {updateSettings.isPending ? t('community.saving', 'Saving...') : t('community.save', 'Save')}
               </Button>
               <Button variant="outline" onClick={() => setShowSettings(false)}>
                 {t('common.cancel', 'Cancel')}

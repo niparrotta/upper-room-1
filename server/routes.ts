@@ -1416,7 +1416,7 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(400).json({ error: 'Invalid chapter number' });
       }
 
-      // Italian uses Bolls.life API (text only - no audio available yet)
+      // Italian uses Bolls.life API for text + WordProject for audio
       if (language === 'it') {
         const result = await bollsBible.getChapterText(bookName, chapterNum);
         
@@ -1424,10 +1424,14 @@ export function registerBibleApiRoutes(app: Express) {
           return res.status(404).json({ error: 'Chapter not found' });
         }
         
+        const bookNumber = bollsBible.getBookNumber(bookName);
+        const italianAudioUrl = bookNumber
+          ? `https://www.wordproaudio.net/bibles/app/audio/10/${bookNumber}/${chapterNum}.mp3`
+          : null;
+        
         const versionInfo = bollsBible.getVersionInfo();
         return res.json({
-          audioUrl: null,
-          audioComingSoon: true,
+          audioUrl: italianAudioUrl,
           textContent: result.text,
           verses: result.verses.map(v => ({
             id: `it-${chapterNum}-${v.verse}`,

@@ -13,13 +13,12 @@ import {
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const WHATSAPP_NUMBER = "18458006491";
-const WHATSAPP_MESSAGE = "Hi! I'd like to join The Upper Room community and receive daily scripture reminders.";
 
 export default function LandingPage() {
   const { t } = useTranslation();
 
   const handleWhatsAppJoin = () => {
-    const encoded = encodeURIComponent(WHATSAPP_MESSAGE);
+    const encoded = encodeURIComponent(t('landing.whatsappMessage'));
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     if (isMobile) {
       window.location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encoded}`;
@@ -68,10 +67,10 @@ export default function LandingPage() {
               "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
             </p>
             <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-james-verse">
-              "Draw near to God and He will draw near to you." — James 4:8
+              "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
             </p>
             <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-romans12-verse">
-              "Be not conformed to this world: but be ye transformed by the renewing of your mind." — Romans 12:2
+              "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
             </p>
           </div>
 
@@ -83,7 +82,7 @@ export default function LandingPage() {
               data-testid="button-whatsapp-join"
             >
               <SiWhatsapp className="w-5 h-5" />
-              Join via WhatsApp
+              {t('landing.joinWhatsApp')}
             </Button>
 
             <a href="/api/login" className="block">
@@ -105,7 +104,7 @@ export default function LandingPage() {
                 data-testid="button-start-listening"
               >
                 <Play className="w-5 h-5" />
-                Start Listening
+                {t('landing.startListening')}
               </Button>
             </a>
 
@@ -138,17 +137,17 @@ export default function LandingPage() {
             </div>
             <div className="w-full md:w-1/2 space-y-4">
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-                Manifestation Starts with Intention
+                {t('landing.manifestationTitle')}
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                The law of attraction is simple: what you focus on each day begins to shape your life. We use these walks and daily listening not to understand every verse, but to dedicate this time to OUR FATHER and intentionally spend time in HIS presence. You do not need a group. Start on your own, press play and spend time with your FATHER today. And if one day you join a walk, beautiful.
+                {t('landing.manifestationDesc')}
               </p>
               <div className="space-y-3 pt-2">
                 {[
-                  { icon: BookOpen, label: "240-day reading plan — 5 chapters a day" },
-                  { icon: Headphones, label: "Audio Bible with background & lock screen playback" },
-                  { icon: Users, label: "Global community walking together" },
-                  { icon: Globe, label: "Available in English, Spanish & Italian" },
+                  { icon: BookOpen, label: t('landing.readingPlanLabel') + " — " + t('landing.readingPlanValue') },
+                  { icon: Headphones, label: t('landing.featureAudioBible') },
+                  { icon: Users, label: t('landing.featureCommunity') },
+                  { icon: Globe, label: t('landing.featureLanguages') },
                 ].map((item, i) => (
                   <div key={i} className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
@@ -174,10 +173,10 @@ export default function LandingPage() {
             </div>
             <div className="w-full md:w-1/2 space-y-4">
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-                Your Home Base
+                {t('landing.yourHomeBase')}
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                This is where it all comes together. The Upper Room is your daily hub for staying connected to a global community that walks and listens to the Word of God together, every single day.
+                {t('landing.yourHomeBaseDesc')}
               </p>
               <div className="space-y-4 pt-2">
                 <div className="flex items-start gap-3">
@@ -185,8 +184,8 @@ export default function LandingPage() {
                     <BookOpen className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Follow the Global Reading Plan</p>
-                    <p className="text-xs text-muted-foreground">Listen to the same 5 chapters every day alongside the community. Everyone on the same page, moving through scripture together.</p>
+                    <p className="text-sm font-semibold text-foreground">{t('landing.followPlan')}</p>
+                    <p className="text-xs text-muted-foreground">{t('landing.followPlanDesc')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -194,8 +193,8 @@ export default function LandingPage() {
                     <Timer className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Track Your Time with FATHER</p>
-                    <p className="text-xs text-muted-foreground">Every minute you spend listening is tracked automatically. Watch your dedication grow as you build a daily rhythm of spending time in HIS presence.</p>
+                    <p className="text-sm font-semibold text-foreground">{t('landing.trackTime')}</p>
+                    <p className="text-xs text-muted-foreground">{t('landing.trackTimeDesc')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -203,8 +202,8 @@ export default function LandingPage() {
                     <Share2 className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Share Your Journey</p>
-                    <p className="text-xs text-muted-foreground">Generate a beautiful share card with what you are listening to and how much time you have spent with FATHER. Pick a background, add your own photo, and post it straight to your socials.</p>
+                    <p className="text-sm font-semibold text-foreground">{t('landing.shareJourney')}</p>
+                    <p className="text-xs text-muted-foreground">{t('landing.shareJourneyDesc')}</p>
                   </div>
                 </div>
                 <div className="flex items-start gap-3">
@@ -212,8 +211,8 @@ export default function LandingPage() {
                     <Globe className="w-4 h-4 text-primary" />
                   </div>
                   <div>
-                    <p className="text-sm font-semibold text-foreground">Available in 3 Languages</p>
-                    <p className="text-xs text-muted-foreground">English, Spanish, and Italian. The website automatically detects your language so you can listen and navigate in what feels like home.</p>
+                    <p className="text-sm font-semibold text-foreground">{t('landing.availableLanguages')}</p>
+                    <p className="text-xs text-muted-foreground">{t('landing.availableLanguagesDesc')}</p>
                   </div>
                 </div>
               </div>
@@ -233,13 +232,13 @@ export default function LandingPage() {
             </div>
             <div className="w-full md:w-1/2">
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
-                It's Simple
+                {t('landing.itsSimple')}
               </h2>
               <div className="space-y-5">
                 {[
-                  { step: "1", text: "Open the website and press play — dedicate this time to FATHER" },
-                  { step: "2", text: "Listen while you walk, rest, or go about your day" },
-                  { step: "3", text: "Come back tomorrow — consistency is the key to manifestation" },
+                  { step: "1", text: t('landing.step1') },
+                  { step: "2", text: t('landing.step2') },
+                  { step: "3", text: t('landing.step3') },
                 ].map((item) => (
                   <div key={item.step} className="flex items-center gap-4">
                     <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
@@ -251,7 +250,7 @@ export default function LandingPage() {
               </div>
               <a href="/" className="inline-block mt-6">
                 <Button size="lg" className="gap-2" data-testid="button-start-listening-bottom">
-                  Start Listening <ArrowRight className="w-5 h-5" />
+                  {t('landing.startListening')} <ArrowRight className="w-5 h-5" />
                 </Button>
               </a>
             </div>
@@ -265,15 +264,15 @@ export default function LandingPage() {
             <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 text-center">
               <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />
               <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-                Walk With Us at 5:33 PM
+                {t('landing.walkWithUs')}
               </h2>
               <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
-                Every evening, communities around the world step outside to spend time with FATHER. Do it on your own, or join a walk — either way, you're drawing near to HIM.
+                {t('landing.walkWithUsDesc')}
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a href="/">
                   <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
-                    Enter The Website <ArrowRight className="w-5 h-5" />
+                    {t('landing.joinTheWalk')} <ArrowRight className="w-5 h-5" />
                   </Button>
                 </a>
                 <a href="/events">
