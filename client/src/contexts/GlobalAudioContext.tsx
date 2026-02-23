@@ -235,6 +235,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const lastLogTimeRef = useRef<number>(0);
   const trackingIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
+  const getAnonymousId = useCallback(() => {
+    let id = localStorage.getItem('upperroom_anon_id');
+    if (!id) {
+      id = `anon-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+      localStorage.setItem('upperroom_anon_id', id);
+    }
+    return id;
+  }, []);
+
   useEffect(() => {
     if (isPlaying && currentTrack) {
       lastLogTimeRef.current = Date.now();
@@ -249,6 +258,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           const body = {
             type: currentTrack.type,
             durationSeconds: elapsed,
+            anonymousId: getAnonymousId(),
             ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
           };
           await fetch('/api/progress', {
@@ -275,6 +285,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             body: JSON.stringify({
               type: currentTrack.type,
               durationSeconds: remaining,
+              anonymousId: getAnonymousId(),
               ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
             }),
           }).catch(() => {});
@@ -286,7 +297,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         trackingIntervalRef.current = null;
       }
     }
-  }, [isPlaying, currentTrack]);
+  }, [isPlaying, currentTrack, getAnonymousId]);
 
   // Set up Media Session action handlers only when scripture audio is playing
   useEffect(() => {

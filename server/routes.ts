@@ -224,14 +224,18 @@ export async function registerRoutes(
     res.json(courses);
   });
 
-  // Progress Tracking
+  // Progress Tracking (authenticated users get their real user ID)
   app.post(api.progress.log.path, async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
-    const user = req.user as any;
-    const userId = user.claims.sub;
-
     try {
       const data = api.progress.log.input.parse(req.body);
+      
+      let userId: string;
+      if (req.isAuthenticated()) {
+        const user = req.user as any;
+        userId = user.claims.sub;
+      } else {
+        userId = (req.body as any).anonymousId || `anon-${req.ip || 'unknown'}`;
+      }
       
       if (data.type === 'scripture') {
         await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds);
