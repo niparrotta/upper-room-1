@@ -61,9 +61,12 @@ export default function LandingPage() {
           <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
             Join a local walk or follow the same daily rhythm online from anywhere in the world.
           </p>
-          <p className="text-sm text-primary italic max-w-md mx-auto mb-8" data-testid="text-landing-faith-hearing">
-            "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
-          </p>
+          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 sm:p-6 max-w-md mx-auto mb-8 text-center">
+            <p className="text-base sm:text-lg font-display font-bold text-primary italic mb-2" data-testid="text-landing-faith-hearing">
+              "{t('info.scriptureQuote3')}"
+            </p>
+            <p className="text-sm text-muted-foreground">— {t('info.scriptureQuote3Ref')}</p>
+          </div>
 
           <div className="max-w-xs mx-auto space-y-3">
             <Button
@@ -138,10 +141,7 @@ export default function LandingPage() {
                 Manifestation Starts with Intention
               </h2>
               <p className="text-muted-foreground leading-relaxed">
-                The law of attraction is simple: what you put your mind to every day, you will begin to manifest. We use these walks and daily listening not to understand every verse, but to dedicate this time to OUR FATHER — to draw near to HIM with intention.
-              </p>
-              <p className="text-muted-foreground leading-relaxed">
-                You don't need a group. Start on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful.
+                The law of attraction is simple: what you focus on each day begins to shape your life. We use these walks and daily listening not to understand every verse, but to dedicate this time to OUR FATHER and intentionally spend time in HIS presence. You do not need a group. Start on your own, press play and spend time with your FATHER today. And if one day you join a walk, beautiful.
               </p>
               <div className="space-y-3 pt-2">
                 {[
@@ -196,6 +196,15 @@ export default function LandingPage() {
                 </Button>
               </a>
             </div>
+          </div>
+        </section>
+
+        <section className="pb-10 sm:pb-14">
+          <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
+            <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-romans12-verse">
+              "And be not conformed to this world: but be ye transformed by the renewing of your mind, that ye may prove what is that good, and acceptable, and perfect, will of God."
+            </p>
+            <p className="text-sm text-muted-foreground">— Romans 12:2</p>
           </div>
         </section>
 
