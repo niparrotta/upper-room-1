@@ -93,6 +93,7 @@ function HomeAudioBiblePlayer({
   bookName, 
   chapter,
   title,
+  fullReference,
   onEnded,
   onTextLoaded,
   autoPlay = false,
@@ -101,6 +102,7 @@ function HomeAudioBiblePlayer({
   bookName: string; 
   chapter: number;
   title: string;
+  fullReference?: string;
   onEnded?: () => void;
   onTextLoaded?: (text: string) => void;
   autoPlay?: boolean;
@@ -156,10 +158,11 @@ function HomeAudioBiblePlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
+        fullReference: fullReference,
       });
       onPlayStarted?.();
     }
-  }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, title, bookName, chapter, t, onPlayStarted]);
+  }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, title, bookName, chapter, fullReference, t, onPlayStarted]);
 
   useEffect(() => {
     if (isThisChapterPlaying && globalAudio.hasEnded) {
@@ -191,6 +194,7 @@ function HomeAudioBiblePlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
+        fullReference: fullReference,
       });
       onPlayStarted?.();
     }
@@ -458,6 +462,7 @@ function DailyReadingPlayer({
             bookName={currentChapter.bookName}
             chapter={currentChapter.chapter}
             title={currentChapter.title}
+            fullReference={readingRef}
             onEnded={goToNext}
             onTextLoaded={setCurrentTextContent}
             autoPlay={isAutoPlaying}

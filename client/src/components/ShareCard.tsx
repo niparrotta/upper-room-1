@@ -2,8 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, Copy, Check } from "lucide-react";
-import { SiWhatsapp, SiX, SiFacebook, SiTiktok, SiInstagram } from "react-icons/si";
+import { Download, Copy, Check, Share2 } from "lucide-react";
 import html2canvas from "html2canvas";
 import shareCardBg from "../assets/images/share-card-bg.png";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
@@ -43,8 +42,8 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
   const displayReading = readingName || t('share.scripture', 'Scripture');
 
   const shareText = readingName
-    ? t('share.shareTextWithTrack', "Today WE are listening to {{track}} in the Upper Room. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
-    : t('share.shareTextNoTrack', "Today WE are in the Upper Room. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { time: timeFormatted, hashtags });
+    ? t('share.shareTextWithTrack', "Today WE are listening to {{track}} in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
+    : t('share.shareTextNoTrack', "Today WE are in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { time: timeFormatted, hashtags });
 
   const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
   const fullShareText = `${shareText}\n${shareUrl}`;
@@ -118,61 +117,28 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
     }
   }, [fullShareText]);
 
-  const shareWithNativeAPI = useCallback(async (): Promise<boolean> => {
-    const file = await generateFile();
-    if (!file) return false;
-    const supported = canNativeShare(file);
-    if (!supported) return false;
-    try {
-      await navigator.share({
-        text: fullShareText,
-        files: [file],
-      });
-      return true;
-    } catch (err: any) {
-      if (err.name === "AbortError") return true;
-      console.error("Native share failed:", err);
-      return false;
-    }
-  }, [generateFile, canNativeShare, fullShareText]);
-
-  const handleShareButton = useCallback(async (platform: string) => {
+  const handleShare = useCallback(async () => {
     if (isMobile()) {
-      const shared = await shareWithNativeAPI();
-      if (shared) return;
-    }
-
-    switch (platform) {
-      case "whatsapp": {
-        const encoded = encodeURIComponent(fullShareText);
-        window.open(`https://wa.me/?text=${encoded}`, "_blank");
-        break;
-      }
-      case "instagram":
-      case "tiktok": {
-        await handleDownload();
-        await handleCopyText();
-        break;
-      }
-      case "facebook": {
-        const url = encodeURIComponent(shareUrl);
-        window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank");
-        break;
-      }
-      case "twitter": {
-        const text = encodeURIComponent(shareText);
-        const url = encodeURIComponent(shareUrl);
-        window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
-        break;
+      const file = await generateFile();
+      if (file && canNativeShare(file)) {
+        try {
+          await navigator.share({
+            text: fullShareText,
+            files: [file],
+          });
+          return;
+        } catch (err: any) {
+          if (err.name === "AbortError") return;
+          console.error("Native share failed:", err);
+        }
       }
     }
-  }, [shareWithNativeAPI, fullShareText, shareUrl, shareText, handleDownload, handleCopyText]);
+    await handleDownload();
+    await handleCopyText();
+  }, [generateFile, canNativeShare, fullShareText, handleDownload, handleCopyText]);
 
-  const listeningLine = readingName
-    ? `${t('share.cardListeningTo', 'Today WE are listening to')} ${displayReading} ${t('share.cardInUpperRoom', 'in the Upper Room')}`
-    : t('share.cardListeningDefault', 'Today WE are in the Upper Room');
-
-  const timeLine = `${t('share.cardTimeSpent', 'So far I have spent')} ${timeFormatted} ${t('share.cardTimeWith', 'with Our FATHER')}`;
+  const goldColor = "#d4af37";
+  const goldGlow = "0 0 12px rgba(212, 175, 55, 0.6), 0 2px 4px rgba(0,0,0,0.5)";
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -244,7 +210,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                     fontFamily: "'Georgia', 'Times New Roman', serif",
                     fontSize: 18,
                     fontWeight: 700,
-                    color: "#d4af37",
+                    color: goldColor,
                     letterSpacing: 3,
                     textTransform: "uppercase",
                     margin: 0,
@@ -258,12 +224,12 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
               <div
                 style={{
                   position: "absolute",
-                  top: 180,
+                  top: 170,
                   left: 20,
                   right: 20,
                   display: "flex",
                   flexDirection: "column",
-                  gap: 16,
+                  gap: 18,
                 }}
               >
                 <div
@@ -271,24 +237,69 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                     background: "rgba(255,255,255,0.1)",
                     backdropFilter: "blur(12px)",
                     borderRadius: 16,
-                    padding: "20px 22px",
+                    padding: "24px 22px",
                     border: "1px solid rgba(212, 175, 55, 0.25)",
                   }}
                 >
-                  <p
-                    style={{
-                      fontFamily: "'Georgia', 'Times New Roman', serif",
-                      fontSize: 17,
-                      fontWeight: 400,
-                      color: "#ffffff",
-                      lineHeight: 1.5,
-                      margin: 0,
-                      textAlign: "center",
-                      textShadow: "0 1px 4px rgba(0,0,0,0.4)",
-                    }}
-                  >
-                    {listeningLine}
-                  </p>
+                  {readingName ? (
+                    <div style={{ textAlign: "center" }}>
+                      <p
+                        style={{
+                          fontFamily: "'Georgia', 'Times New Roman', serif",
+                          fontSize: 15,
+                          fontWeight: 400,
+                          color: "rgba(255,255,255,0.9)",
+                          lineHeight: 1.5,
+                          margin: "0 0 8px 0",
+                          textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                        }}
+                      >
+                        {t('share.cardListeningTo', 'Today WE are listening to')}
+                      </p>
+                      <p
+                        style={{
+                          fontFamily: "'Georgia', 'Times New Roman', serif",
+                          fontSize: 28,
+                          fontWeight: 700,
+                          color: goldColor,
+                          lineHeight: 1.3,
+                          margin: "0 0 8px 0",
+                          textShadow: goldGlow,
+                          letterSpacing: 1,
+                        }}
+                      >
+                        {displayReading}
+                      </p>
+                      <p
+                        style={{
+                          fontFamily: "'Georgia', 'Times New Roman', serif",
+                          fontSize: 15,
+                          fontWeight: 400,
+                          color: "rgba(255,255,255,0.9)",
+                          lineHeight: 1.5,
+                          margin: 0,
+                          textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                        }}
+                      >
+                        {t('share.cardInUpperRoom', 'in the Upper Room Global Community')}
+                      </p>
+                    </div>
+                  ) : (
+                    <p
+                      style={{
+                        fontFamily: "'Georgia', 'Times New Roman', serif",
+                        fontSize: 17,
+                        fontWeight: 400,
+                        color: "#ffffff",
+                        lineHeight: 1.5,
+                        margin: 0,
+                        textAlign: "center",
+                        textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                      }}
+                    >
+                      {t('share.cardListeningDefault', 'Today WE are in the Upper Room Global Community')}
+                    </p>
+                  )}
                 </div>
 
                 <div
@@ -296,24 +307,52 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                     background: "rgba(212, 175, 55, 0.12)",
                     backdropFilter: "blur(12px)",
                     borderRadius: 16,
-                    padding: "20px 22px",
+                    padding: "24px 22px",
                     border: "1px solid rgba(212, 175, 55, 0.3)",
                   }}
                 >
-                  <p
-                    style={{
-                      fontFamily: "'Georgia', 'Times New Roman', serif",
-                      fontSize: 17,
-                      fontWeight: 400,
-                      color: "#ffffff",
-                      lineHeight: 1.5,
-                      margin: 0,
-                      textAlign: "center",
-                      textShadow: "0 1px 4px rgba(0,0,0,0.4)",
-                    }}
-                  >
-                    {timeLine}
-                  </p>
+                  <div style={{ textAlign: "center" }}>
+                    <p
+                      style={{
+                        fontFamily: "'Georgia', 'Times New Roman', serif",
+                        fontSize: 15,
+                        fontWeight: 400,
+                        color: "rgba(255,255,255,0.9)",
+                        lineHeight: 1.5,
+                        margin: "0 0 8px 0",
+                        textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                      }}
+                    >
+                      {t('share.cardTimeSpent', 'So far I have spent')}
+                    </p>
+                    <p
+                      style={{
+                        fontFamily: "'Georgia', 'Times New Roman', serif",
+                        fontSize: 36,
+                        fontWeight: 700,
+                        color: goldColor,
+                        lineHeight: 1.2,
+                        margin: "0 0 8px 0",
+                        textShadow: goldGlow,
+                        letterSpacing: 2,
+                      }}
+                    >
+                      {timeFormatted}
+                    </p>
+                    <p
+                      style={{
+                        fontFamily: "'Georgia', 'Times New Roman', serif",
+                        fontSize: 15,
+                        fontWeight: 400,
+                        color: "rgba(255,255,255,0.9)",
+                        lineHeight: 1.5,
+                        margin: 0,
+                        textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                      }}
+                    >
+                      {t('share.cardTimeWith', 'with Our FATHER')}
+                    </p>
+                  </div>
                 </div>
               </div>
 
@@ -350,6 +389,16 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
             </div>
           </div>
 
+          <Button
+            className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold text-base py-5"
+            onClick={handleShare}
+            disabled={isGenerating}
+            data-testid="button-share-native"
+          >
+            <Share2 className="w-5 h-5 mr-2" />
+            {t('share.shareButton', 'Share')}
+          </Button>
+
           <div className="flex gap-2">
             <Button
               variant="outline"
@@ -361,78 +410,16 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
               <Download className="w-4 h-4 mr-2" />
               {t('share.saveImage', 'Save Image')}
             </Button>
-          </div>
-
-          <div>
-            <p className="text-xs text-muted-foreground mb-2 text-center">{t('share.shareTo', 'Share to')}</p>
-            <div className="grid grid-cols-6 gap-1.5">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={() => handleShareButton("whatsapp")}
-                disabled={isGenerating}
-                data-testid="button-share-whatsapp"
-              >
-                <SiWhatsapp className="w-5 h-5 text-green-500" />
-                <span className="text-[9px]">WhatsApp</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={() => handleShareButton("instagram")}
-                disabled={isGenerating}
-                data-testid="button-share-instagram"
-              >
-                <SiInstagram className="w-5 h-5 text-pink-500" />
-                <span className="text-[9px]">Instagram</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={() => handleShareButton("facebook")}
-                disabled={isGenerating}
-                data-testid="button-share-facebook"
-              >
-                <SiFacebook className="w-5 h-5 text-blue-600" />
-                <span className="text-[9px]">Facebook</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={() => handleShareButton("twitter")}
-                disabled={isGenerating}
-                data-testid="button-share-twitter"
-              >
-                <SiX className="w-5 h-5" />
-                <span className="text-[9px]">X</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={() => handleShareButton("tiktok")}
-                disabled={isGenerating}
-                data-testid="button-share-tiktok"
-              >
-                <SiTiktok className="w-5 h-5" />
-                <span className="text-[9px]">TikTok</span>
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleCopyText}
-                disabled={isGenerating}
-                data-testid="button-share-copy"
-              >
-                {copied ? <Check className="w-5 h-5 text-green-500" /> : <Copy className="w-5 h-5" />}
-                <span className="text-[9px]">{copied ? t('share.copied', 'Copied!') : t('share.copy', 'Copy')}</span>
-              </Button>
-            </div>
+            <Button
+              variant="outline"
+              className="flex-1"
+              onClick={handleCopyText}
+              disabled={isGenerating}
+              data-testid="button-share-copy"
+            >
+              {copied ? <Check className="w-4 h-4 mr-2 text-green-500" /> : <Copy className="w-4 h-4 mr-2" />}
+              {copied ? t('share.copied', 'Copied!') : t('share.copy', 'Copy')}
+            </Button>
           </div>
         </div>
       </DialogContent>

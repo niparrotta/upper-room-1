@@ -124,7 +124,7 @@ export function GlobalMiniPlayer() {
         open={shareOpen}
         onOpenChange={setShareOpen}
         totalTime={userProgress?.totalScriptureTime || 0}
-        readingName={currentTrack?.title}
+        readingName={currentTrack?.fullReference || currentTrack?.title}
       />
     </div>
   );

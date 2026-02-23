@@ -8,6 +8,7 @@ export interface AudioTrack {
   bookName?: string;
   chapter?: number;
   artwork?: string;
+  fullReference?: string;
 }
 
 interface GlobalAudioContextType {
