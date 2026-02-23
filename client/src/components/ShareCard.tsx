@@ -1,86 +1,47 @@
-import { useState, useRef, useCallback, useMemo } from "react";
+import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, X, Camera, Copy, Check } from "lucide-react";
+import { Download, Copy, Check } from "lucide-react";
 import { SiWhatsapp, SiX, SiFacebook, SiTiktok, SiInstagram } from "react-icons/si";
 import html2canvas from "html2canvas";
-import type { AudioTrack } from "@/contexts/GlobalAudioContext";
 import shareCardBg from "../assets/images/share-card-bg.png";
+import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
 interface ShareCardProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  currentTrack: AudioTrack | null;
   totalTime: number;
+  readingName?: string;
 }
-
-const VERSES = [
-  { textKey: "share.verse1", text: '"Draw near to God and He will draw near to you."', refKey: "share.verseRef1", ref: "JAMES 4:8" },
-  { textKey: "share.verse2", text: '"Be still, and know that I am God."', refKey: "share.verseRef2", ref: "PSALM 46:10" },
-  { textKey: "share.verse3", text: '"The Lord is my shepherd; I shall not want."', refKey: "share.verseRef3", ref: "PSALM 23:1" },
-  { textKey: "share.verse4", text: '"I can do all things through Christ which strengtheneth me."', refKey: "share.verseRef4", ref: "PHILIPPIANS 4:13" },
-  { textKey: "share.verse5", text: '"Trust in the Lord with all thine heart."', refKey: "share.verseRef5", ref: "PROVERBS 3:5" },
-  { textKey: "share.verse6", text: '"For where two or three are gathered together in my name, there am I in the midst of them."', refKey: "share.verseRef6", ref: "MATTHEW 18:20" },
-  { textKey: "share.verse7", text: '"The Lord is my light and my salvation; whom shall I fear?"', refKey: "share.verseRef7", ref: "PSALM 27:1" },
-  { textKey: "share.verse8", text: '"And we know that all things work together for good to them that love God."', refKey: "share.verseRef8", ref: "ROMANS 8:28" },
-];
-
-const CARD_GRADIENTS = [
-  "linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)",
-  "linear-gradient(135deg, #2d1b69 0%, #11998e 100%)",
-  "linear-gradient(135deg, #1a1a2e 0%, #4a1942 50%, #1a1a2e 100%)",
-  "linear-gradient(135deg, #0c3547 0%, #1a1a2e 50%, #2d1b69 100%)",
-  "linear-gradient(135deg, #1a1a2e 0%, #1e3a5f 50%, #2e4057 100%)",
-  "linear-gradient(135deg, #1a1a2e 0%, #3d1635 50%, #6b2fa0 100%)",
-  "linear-gradient(135deg, #0d2137 0%, #1a1a2e 50%, #0f4c5c 100%)",
-  "linear-gradient(135deg, #1a1a2e 0%, #2c3e50 50%, #34495e 100%)",
-];
 
 function formatTotalTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
   const mins = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) {
+  if (hours > 0 && mins > 0) {
     return `${hours}h ${mins}m`;
+  }
+  if (hours > 0) {
+    return `${hours}h`;
   }
   return `${mins}m`;
 }
 
-function getRandomIndex(max: number): number {
-  return Math.floor(Math.random() * max);
-}
-
-export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: ShareCardProps) {
+export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareCardProps) {
   const { t } = useTranslation();
-  const [userPhoto, setUserPhoto] = useState<string | null>(null);
   const [isGenerating, setIsGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
   const cardRef = useRef<HTMLDivElement>(null);
-  const fileInputRef = useRef<HTMLInputElement>(null);
 
-  const { verse, gradient } = useMemo(() => {
-    const vIdx = getRandomIndex(VERSES.length);
-    const gIdx = getRandomIndex(CARD_GRADIENTS.length);
-    return { verse: VERSES[vIdx], gradient: CARD_GRADIENTS[gIdx] };
-  }, [open]);
+  const timeFormatted = formatTotalTime(totalTime);
+  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
+  const displayReading = readingName || t('share.scripture', 'Scripture');
 
-  const handlePhotoUpload = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (file) {
-      const reader = new FileReader();
-      reader.onload = (event) => {
-        setUserPhoto(event.target?.result as string);
-      };
-      reader.readAsDataURL(file);
-    }
-  }, []);
+  const shareText = readingName
+    ? t('share.shareTextWithTrack', "I spent {{time}} with FATHER reading {{track}} in the Upper Room\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
+    : t('share.shareTextNoTrack', "I spent {{time}} with FATHER in the Upper Room\n\n{{hashtags}}", { time: timeFormatted, hashtags });
 
-  const removePhoto = useCallback(() => {
-    setUserPhoto(null);
-    if (fileInputRef.current) {
-      fileInputRef.current.value = "";
-    }
-  }, []);
+  const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     if (!cardRef.current) return null;
@@ -118,19 +79,6 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     URL.revokeObjectURL(url);
   }, [generateImage]);
 
-  const trackTitle = currentTrack?.title || t('share.scripture', 'Scripture');
-  const timeFormatted = formatTotalTime(totalTime);
-  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
-
-  const verseText = t(verse.textKey, verse.text);
-  const verseRef = t(verse.refKey, verse.ref);
-
-  const shareText = currentTrack
-    ? t('share.shareTextWithTrack', "Today I'm listening to {{track}} on The Upper Room website and I've spent {{time}} with OUR FATHER so far\n\n{{verse}} - {{verseRef}}\n\n{{hashtags}}", { track: trackTitle, time: timeFormatted, hashtags, verse: verseText, verseRef })
-    : t('share.shareTextNoTrack', "I've spent {{time}} with OUR FATHER on The Upper Room website\n\n{{verse}} - {{verseRef}}\n\n{{hashtags}}", { time: timeFormatted, hashtags, verse: verseText, verseRef });
-
-  const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
-
   const handleCopyText = useCallback(async () => {
     try {
       await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
@@ -148,7 +96,30 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     }
   }, [shareText, shareUrl]);
 
-  const handleWhatsApp = useCallback(() => {
+  const handleNativeShare = useCallback(async () => {
+    const blob = await generateImage();
+    if (!blob) return;
+    const file = new File([blob], "the-upper-room-share.png", { type: "image/png" });
+    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+      try {
+        await navigator.share({
+          text: `${shareText}\n${shareUrl}`,
+          files: [file],
+        });
+        return true;
+      } catch (err: any) {
+        if (err.name !== "AbortError") {
+          console.error("Native share failed:", err);
+        }
+        return false;
+      }
+    }
+    return false;
+  }, [generateImage, shareText, shareUrl]);
+
+  const handleWhatsApp = useCallback(async () => {
+    const shared = await handleNativeShare();
+    if (shared) return;
     const encoded = encodeURIComponent(`${shareText}\n${shareUrl}`);
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     if (isMobile) {
@@ -156,9 +127,40 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     } else {
       window.open(`https://wa.me/?text=${encoded}`, "_blank");
     }
-  }, [shareText, shareUrl]);
+  }, [handleNativeShare, shareText, shareUrl]);
 
-  const handleTwitter = useCallback(() => {
+  const handleInstagram = useCallback(async () => {
+    const shared = await handleNativeShare();
+    if (shared) return;
+    await handleDownload();
+    handleCopyText();
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      setTimeout(() => {
+        window.location.href = "instagram://app";
+      }, 300);
+    }
+  }, [handleNativeShare, handleDownload, handleCopyText]);
+
+  const handleFacebook = useCallback(async () => {
+    const shared = await handleNativeShare();
+    if (shared) return;
+    const url = encodeURIComponent(shareUrl);
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    const webUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
+    if (isMobile) {
+      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const deepLink = isIOS
+        ? `fb://facewebmodal/f?href=${encodeURIComponent(`https://www.facebook.com/sharer/sharer.php?u=${url}`)}`
+        : `intent://share#Intent;scheme=facebook;package=com.facebook.katana;S.android.intent.extra.TEXT=${url};end`;
+      window.location.href = deepLink;
+      setTimeout(() => { window.open(webUrl, "_blank"); }, 800);
+    } else {
+      window.open(webUrl, "_blank");
+    }
+  }, [handleNativeShare, shareUrl]);
+
+  const handleTwitter = useCallback(async () => {
     const text = encodeURIComponent(shareText);
     const url = encodeURIComponent(shareUrl);
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -175,34 +177,9 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
     }
   }, [shareText, shareUrl]);
 
-  const handleFacebook = useCallback(() => {
-    const url = encodeURIComponent(shareUrl);
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const webUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-    if (isMobile) {
-      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const deepLink = isIOS
-        ? `fb://facewebmodal/f?href=${encodeURIComponent(`https://www.facebook.com/sharer/sharer.php?u=${url}`)}`
-        : `intent://share#Intent;scheme=facebook;package=com.facebook.katana;S.android.intent.extra.TEXT=${url};end`;
-      window.location.href = deepLink;
-      setTimeout(() => { window.open(webUrl, "_blank"); }, 800);
-    } else {
-      window.open(webUrl, "_blank");
-    }
-  }, [shareUrl]);
-
-  const handleInstagram = useCallback(async () => {
-    await handleDownload();
-    handleCopyText();
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      setTimeout(() => {
-        window.location.href = "instagram://app";
-      }, 300);
-    }
-  }, [handleDownload, handleCopyText]);
-
   const handleTikTok = useCallback(async () => {
+    const shared = await handleNativeShare();
+    if (shared) return;
     await handleDownload();
     handleCopyText();
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
@@ -211,10 +188,11 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
         window.location.href = "snssdk1233://";
       }, 300);
     }
-  }, [handleDownload, handleCopyText]);
+  }, [handleNativeShare, handleDownload, handleCopyText]);
 
-  const listeningToLabel = t('share.todayImListeningTo', "Today I'm Listening To");
-  const timeWithFatherLabel = t('share.timeIveSpent', "Time I've Spent with OUR FATHER");
+  const mainMessage = readingName
+    ? t('share.cardMessageWithReading', 'I spent {{time}} with FATHER reading {{reading}} in the Upper Room', { time: timeFormatted, reading: displayReading })
+    : t('share.cardMessageNoReading', 'I spent {{time}} with FATHER in the Upper Room', { time: timeFormatted });
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -229,51 +207,24 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               ref={cardRef}
               style={{ width: 400, height: 500, position: "relative", overflow: "hidden", borderRadius: 16 }}
             >
-              {userPhoto ? (
-                <img
-                  src={userPhoto}
-                  alt=""
-                  style={{
-                    position: "absolute",
-                    inset: 0,
-                    width: "100%",
-                    height: "100%",
-                    objectFit: "cover",
-                  }}
-                  crossOrigin="anonymous"
-                />
-              ) : (
-                <>
-                  <img
-                    src={shareCardBg}
-                    alt=""
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      width: "100%",
-                      height: "100%",
-                      objectFit: "cover",
-                    }}
-                    crossOrigin="anonymous"
-                  />
-                  <div
-                    style={{
-                      position: "absolute",
-                      inset: 0,
-                      background: gradient,
-                      opacity: 0.7,
-                    }}
-                  />
-                </>
-              )}
+              <img
+                src={shareCardBg}
+                alt=""
+                style={{
+                  position: "absolute",
+                  inset: 0,
+                  width: "100%",
+                  height: "100%",
+                  objectFit: "cover",
+                }}
+                crossOrigin="anonymous"
+              />
 
               <div
                 style={{
                   position: "absolute",
                   inset: 0,
-                  background: userPhoto
-                    ? "linear-gradient(to bottom, rgba(0,0,0,0.3) 0%, rgba(0,0,0,0.1) 30%, rgba(0,0,0,0.5) 60%, rgba(0,0,0,0.85) 100%)"
-                    : "linear-gradient(to bottom, rgba(0,0,0,0.2) 0%, rgba(0,0,0,0.05) 30%, rgba(0,0,0,0.3) 60%, rgba(0,0,0,0.7) 100%)",
+                  background: "linear-gradient(to bottom, rgba(10,10,30,0.6) 0%, rgba(10,10,30,0.3) 40%, rgba(10,10,30,0.5) 70%, rgba(10,10,30,0.85) 100%)",
                 }}
               />
 
@@ -283,21 +234,36 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                   top: 24,
                   left: 0,
                   right: 0,
-                  textAlign: "center",
+                  display: "flex",
+                  flexDirection: "column",
+                  alignItems: "center",
+                  gap: 8,
                 }}
               >
+                <img
+                  src={logoImage}
+                  alt="The Upper Room"
+                  style={{
+                    width: 56,
+                    height: 56,
+                    borderRadius: 12,
+                    objectFit: "cover",
+                    boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
+                  }}
+                  crossOrigin="anonymous"
+                />
                 <div
                   style={{
                     display: "inline-block",
                     background: "rgba(212, 175, 55, 0.9)",
-                    padding: "6px 20px",
-                    borderRadius: 20,
+                    padding: "4px 16px",
+                    borderRadius: 16,
                   }}
                 >
                   <span
                     style={{
                       fontFamily: "serif",
-                      fontSize: 14,
+                      fontSize: 12,
                       fontWeight: 700,
                       color: "#1a1a2e",
                       letterSpacing: 2,
@@ -312,12 +278,12 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               <div
                 style={{
                   position: "absolute",
-                  top: "42%",
+                  top: "50%",
                   left: 0,
                   right: 0,
                   transform: "translateY(-50%)",
                   textAlign: "center",
-                  padding: "0 24px",
+                  padding: "0 28px",
                 }}
               >
                 <div
@@ -325,40 +291,28 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
                     width: 48,
                     height: 2,
                     background: "rgba(212, 175, 55, 0.8)",
-                    margin: "0 auto 12px",
+                    margin: "0 auto 16px",
                   }}
                 />
                 <p
                   style={{
                     fontFamily: "serif",
-                    fontSize: 15,
-                    fontStyle: "italic",
-                    color: "rgba(255,255,255,0.95)",
-                    lineHeight: 1.5,
-                    margin: "0 0 4px",
-                    textShadow: "0 1px 4px rgba(0,0,0,0.5)",
+                    fontSize: 20,
+                    fontWeight: 700,
+                    color: "#ffffff",
+                    lineHeight: 1.4,
+                    margin: "0 0 8px",
+                    textShadow: "0 2px 6px rgba(0,0,0,0.6)",
                   }}
                 >
-                  {verseText}
-                </p>
-                <p
-                  style={{
-                    fontSize: 11,
-                    color: "rgba(212, 175, 55, 0.9)",
-                    margin: 0,
-                    fontWeight: 600,
-                    letterSpacing: 1,
-                    textShadow: "0 1px 4px rgba(0,0,0,0.5)",
-                  }}
-                >
-                  — {verseRef}
+                  {mainMessage}
                 </p>
                 <div
                   style={{
                     width: 48,
                     height: 2,
                     background: "rgba(212, 175, 55, 0.8)",
-                    margin: "12px auto 0",
+                    margin: "16px auto 0",
                   }}
                 />
               </div>
@@ -366,112 +320,38 @@ export function ShareCard({ open, onOpenChange, currentTrack, totalTime }: Share
               <div
                 style={{
                   position: "absolute",
-                  bottom: 0,
+                  bottom: 24,
                   left: 0,
                   right: 0,
-                  padding: "24px",
+                  textAlign: "center",
+                  padding: "0 24px",
                 }}
               >
-                <div
+                <p
                   style={{
-                    background: "rgba(255,255,255,0.12)",
-                    backdropFilter: "blur(10px)",
-                    borderRadius: 12,
-                    padding: "16px 20px",
-                    border: "1px solid rgba(255,255,255,0.15)",
+                    fontSize: 11,
+                    color: "rgba(212, 175, 55, 0.9)",
+                    margin: "0 0 4px",
+                    fontWeight: 600,
+                    letterSpacing: 1,
                   }}
                 >
-                  <p
-                    style={{
-                      fontSize: 11,
-                      color: "rgba(212, 175, 55, 0.9)",
-                      margin: "0 0 4px",
-                      fontWeight: 600,
-                      letterSpacing: 1,
-                      textTransform: "uppercase",
-                    }}
-                  >
-                    {listeningToLabel}
-                  </p>
-                  <p
-                    data-testid="text-share-track-title"
-                    style={{
-                      fontSize: 18,
-                      fontWeight: 700,
-                      color: "#ffffff",
-                      margin: "0 0 12px",
-                      textShadow: "0 1px 3px rgba(0,0,0,0.3)",
-                    }}
-                  >
-                    {trackTitle}
-                  </p>
-
-                  <div
-                    style={{
-                      display: "flex",
-                      alignItems: "center",
-                      gap: 8,
-                    }}
-                  >
-                    <div
-                      style={{
-                        width: 8,
-                        height: 8,
-                        borderRadius: "50%",
-                        background: "#d4af37",
-                      }}
-                    />
-                    <p
-                      data-testid="text-share-time"
-                      style={{
-                        fontSize: 13,
-                        color: "rgba(255,255,255,0.9)",
-                        margin: 0,
-                      }}
-                    >
-                      {timeWithFatherLabel}:{" "}
-                      <span style={{ fontWeight: 700, color: "#d4af37" }}>
-                        {timeFormatted}
-                      </span>
-                    </p>
-                  </div>
-                </div>
+                  {hashtags}
+                </p>
+                <p
+                  style={{
+                    fontSize: 10,
+                    color: "rgba(255,255,255,0.6)",
+                    margin: 0,
+                  }}
+                >
+                  theupperroom.replit.app
+                </p>
               </div>
             </div>
           </div>
 
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            capture="environment"
-            onChange={handlePhotoUpload}
-            className="hidden"
-            data-testid="input-share-photo-upload"
-          />
-
           <div className="flex gap-2">
-            {userPhoto ? (
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={removePhoto}
-                data-testid="button-remove-photo"
-              >
-                <X className="w-4 h-4 mr-2" />
-                {t('share.removePhoto', 'Remove Photo')}
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                className="flex-1"
-                onClick={() => fileInputRef.current?.click()}
-                data-testid="button-upload-photo"
-              >
-                <Camera className="w-4 h-4 mr-2" />
-                {t('share.useYourPhoto', 'Use Your Photo')}
-              </Button>
-            )}
             <Button
               variant="outline"
               className="flex-1"

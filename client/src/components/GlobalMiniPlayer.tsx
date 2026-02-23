@@ -123,8 +123,8 @@ export function GlobalMiniPlayer() {
       <ShareCard
         open={shareOpen}
         onOpenChange={setShareOpen}
-        currentTrack={currentTrack}
         totalTime={userProgress?.totalScriptureTime || 0}
+        readingName={currentTrack?.title}
       />
     </div>
   );

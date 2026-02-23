@@ -3,7 +3,8 @@ import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
-import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2 } from "lucide-react";
+import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2, Share2 } from "lucide-react";
+import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -27,6 +28,7 @@ export default function Profile() {
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [viewPeriod, setViewPeriod] = useState<ViewPeriod>('day');
+  const [shareOpen, setShareOpen] = useState(false);
 
   if (!isAuthenticated) {
     return (
@@ -100,9 +102,21 @@ export default function Profile() {
               {t('profile.timeWithFatherDesc', 'Your journey of time spent with HIM')}
             </p>
             {progress && (
-              <p className="text-xs text-primary font-semibold mt-2" data-testid="text-total-time">
-                Total: {formatTime(progress.totalScriptureTime || 0)}
-              </p>
+              <div className="flex items-center gap-2 mt-2">
+                <p className="text-xs text-primary font-semibold" data-testid="text-total-time">
+                  Total: {formatTime(progress.totalScriptureTime || 0)}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-6 px-2 text-xs"
+                  onClick={() => setShareOpen(true)}
+                  data-testid="button-profile-share"
+                >
+                  <Share2 className="w-3 h-3 mr-1" />
+                  {t('share.title', 'Share')}
+                </Button>
+              </div>
             )}
           </div>
           <div className="flex gap-1 flex-wrap">
@@ -224,6 +238,12 @@ export default function Profile() {
           {t('nav.signOut')}
         </Button>
       </div>
+
+      <ShareCard
+        open={shareOpen}
+        onOpenChange={setShareOpen}
+        totalTime={progress?.totalScriptureTime || 0}
+      />
     </div>
   );
 }
