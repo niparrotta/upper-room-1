@@ -16,7 +16,6 @@ import {
   ArrowLeft, MessageSquare,
   CalendarDays, Plus, Pencil, MapPin, MessageCircle
 } from "lucide-react";
-import { useRef } from "react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -46,7 +45,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
-type Tab = "users" | "events" | "subscribers";
+type Tab = "community" | "events";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -503,8 +502,15 @@ function EventsTab() {
   );
 }
 
-function UsersTab() {
-  const { data: users, isLoading } = useAdminUsers();
+type CommunityMember = 
+  | { type: "user"; id: string; name: string; email: string | null; phone: string | null; profileImageUrl: string | null; isAdmin: boolean; createdAt: string }
+  | { type: "subscriber"; id: number; name: string; email: string; phone: string | null; wantsEmail: boolean; wantsWhatsApp: boolean; createdAt: string };
+
+function CommunityTab() {
+  const { data: users, isLoading: usersLoading } = useAdminUsers();
+  const { data: subscribers, isLoading: subscribersLoading } = useQuery<EmailSubscriber[]>({
+    queryKey: ["/api/admin/subscribers"],
+  });
   const updateUser = useUpdateAdminUser();
   const sendMessage = useSendAdminMessage();
   const { toast } = useToast();
@@ -513,12 +519,60 @@ function UsersTab() {
   const [messageSubject, setMessageSubject] = useState("");
   const [messageContent, setMessageContent] = useState("");
 
+  const deleteMutation = useMutation({
+    mutationFn: async (id: number) => {
+      await apiRequest("DELETE", `/api/admin/subscribers/${id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/subscribers"] });
+    },
+  });
+
+  const isLoading = usersLoading || subscribersLoading;
+
+  const members: CommunityMember[] = [];
+
+  if (users) {
+    for (const u of users) {
+      members.push({
+        type: "user",
+        id: u.id,
+        name: [u.firstName, u.lastName].filter(Boolean).join(" ") || "Unknown",
+        email: u.email,
+        phone: u.phoneNumber,
+        profileImageUrl: u.profileImageUrl,
+        isAdmin: u.isAdmin || false,
+        createdAt: u.createdAt ? new Date(u.createdAt).toISOString() : new Date().toISOString(),
+      });
+    }
+  }
+
+  if (subscribers) {
+    const userEmails = new Set((users || []).map(u => u.email?.toLowerCase()).filter(Boolean));
+    for (const s of subscribers) {
+      if (!userEmails.has(s.email.toLowerCase())) {
+        members.push({
+          type: "subscriber",
+          id: s.id,
+          name: s.name || "",
+          email: s.email,
+          phone: s.phone,
+          wantsEmail: s.wantsEmail ?? true,
+          wantsWhatsApp: s.wantsWhatsApp ?? false,
+          createdAt: s.createdAt ? new Date(s.createdAt).toISOString() : new Date().toISOString(),
+        });
+      }
+    }
+  }
+
+  members.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
   const toggleAdmin = async (userId: string, currentStatus: boolean) => {
     try {
       await updateUser.mutateAsync({ id: userId, data: { isAdmin: !currentStatus } });
-      toast({ title: `User ${!currentStatus ? "promoted to" : "removed from"} admin` });
+      toast({ title: `Member ${!currentStatus ? "promoted to" : "removed from"} admin` });
     } catch {
-      toast({ title: "Failed to update user", variant: "destructive" });
+      toast({ title: "Failed to update member", variant: "destructive" });
     }
   };
 
@@ -548,21 +602,27 @@ function UsersTab() {
     );
   }
 
+  const userCount = users?.length || 0;
+  const subCount = subscribers?.length || 0;
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
-        <h2 className="text-xl font-display font-bold">User Accounts ({users?.length || 0})</h2>
+        <div>
+          <h2 className="text-xl font-display font-bold">Community ({members.length})</h2>
+          <p className="text-sm text-muted-foreground">{userCount} signed in, {subCount} from landing page</p>
+        </div>
       </div>
 
-      <div className="grid gap-4">
-        {users?.map((user) => (
-          <Card key={user.id} className="bg-card border-border">
+      <div className="grid gap-3">
+        {members.map((member) => (
+          <Card key={`${member.type}-${member.id}`} className="bg-card border-border" data-testid={`card-member-${member.type}-${member.id}`}>
             <CardContent className="p-4">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4 flex-1">
                   <div className="w-12 h-12 rounded-full bg-sidebar-accent flex items-center justify-center">
-                    {user.profileImageUrl ? (
-                      <img src={user.profileImageUrl} alt="" className="w-full h-full rounded-full object-cover" />
+                    {member.type === "user" && member.profileImageUrl ? (
+                      <img src={member.profileImageUrl} alt="" className="w-full h-full rounded-full object-cover" />
                     ) : (
                       <Users className="w-6 h-6 text-muted-foreground" />
                     )}
@@ -570,9 +630,18 @@ function UsersTab() {
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 flex-wrap">
                       <p className="font-medium text-foreground truncate">
-                        {user.firstName} {user.lastName}
+                        {member.name || member.email}
                       </p>
-                      {user.isAdmin && (
+                      {member.type === "user" ? (
+                        <Badge variant="secondary" className="text-xs">
+                          Signed In
+                        </Badge>
+                      ) : (
+                        <Badge variant="outline" className="text-xs">
+                          Landing Page
+                        </Badge>
+                      )}
+                      {member.type === "user" && member.isAdmin && (
                         <Badge variant="secondary" className="text-xs">
                           <ShieldCheck className="w-3 h-3 mr-1" />
                           Admin
@@ -580,56 +649,94 @@ function UsersTab() {
                       )}
                     </div>
                     <div className="flex items-center gap-4 text-sm text-muted-foreground">
-                      {user.email && (
+                      {member.email && (
                         <span className="flex items-center gap-1">
                           <Mail className="w-3 h-3" />
-                          {user.email}
+                          {member.email}
                         </span>
                       )}
-                      {user.phoneNumber && (
+                      {member.phone && (
                         <span className="flex items-center gap-1">
                           <Phone className="w-3 h-3" />
-                          {user.phoneNumber}
+                          {member.phone}
                         </span>
                       )}
                     </div>
-                    <p className="text-xs text-muted-foreground mt-1">
-                      Joined {format(new Date(user.createdAt!), "MMM d, yyyy")}
-                    </p>
+                    <div className="flex items-center gap-2 mt-1 flex-wrap">
+                      <span className="text-xs text-muted-foreground">
+                        Joined {format(new Date(member.createdAt), "MMM d, yyyy")}
+                      </span>
+                      {member.type === "subscriber" && member.wantsEmail && (
+                        <Badge variant="outline" className="text-[10px] py-0 gap-1">
+                          <Mail className="w-3 h-3" /> Email
+                        </Badge>
+                      )}
+                      {member.type === "subscriber" && member.wantsWhatsApp && (
+                        <Badge variant="outline" className="text-[10px] py-0 gap-1 border-green-600/50 text-green-600">
+                          <MessageCircle className="w-3 h-3" /> WhatsApp
+                        </Badge>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div className="flex items-center gap-2 flex-wrap">
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => {
-                      setSelectedUser(user);
-                      setMessageOpen(true);
-                    }}
-                    data-testid={`button-message-user-${user.id}`}
-                  >
-                    <MessageSquare className="w-4 h-4" />
-                  </Button>
-                  <Button
-                    variant={user.isAdmin ? "destructive" : "outline"}
-                    size="sm"
-                    onClick={() => toggleAdmin(user.id, user.isAdmin || false)}
-                    disabled={updateUser.isPending}
-                    data-testid={`button-toggle-admin-${user.id}`}
-                  >
-                    <Shield className="w-4 h-4" />
-                  </Button>
+                  {member.type === "user" && (
+                    <>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setSelectedUser({ id: member.id, firstName: member.name });
+                          setMessageOpen(true);
+                        }}
+                        data-testid={`button-message-member-${member.id}`}
+                      >
+                        <MessageSquare className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant={member.isAdmin ? "destructive" : "outline"}
+                        size="sm"
+                        onClick={() => toggleAdmin(member.id, member.isAdmin)}
+                        disabled={updateUser.isPending}
+                        data-testid={`button-toggle-admin-${member.id}`}
+                      >
+                        <Shield className="w-4 h-4" />
+                      </Button>
+                    </>
+                  )}
+                  {member.type === "subscriber" && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      onClick={() => deleteMutation.mutate(member.id)}
+                      disabled={deleteMutation.isPending}
+                      data-testid={`button-delete-member-${member.id}`}
+                    >
+                      <Trash2 className="w-4 h-4 text-destructive" />
+                    </Button>
+                  )}
                 </div>
               </div>
             </CardContent>
           </Card>
         ))}
+        {members.length === 0 && (
+          <Card className="bg-card border-border">
+            <CardContent className="p-8 text-center">
+              <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+              <p className="text-foreground font-medium">No community members yet</p>
+              <p className="text-sm text-muted-foreground mt-1">
+                Share your landing page to start growing your community
+              </p>
+            </CardContent>
+          </Card>
+        )}
       </div>
 
       <Dialog open={messageOpen} onOpenChange={setMessageOpen}>
         <DialogContent>
           <DialogHeader>
-            <DialogTitle>Send Message to {selectedUser?.firstName} {selectedUser?.lastName}</DialogTitle>
+            <DialogTitle>Send Message to {selectedUser?.firstName}</DialogTitle>
           </DialogHeader>
           <div className="space-y-4">
             <div>
@@ -670,96 +777,9 @@ function UsersTab() {
   );
 }
 
-function SubscribersTab() {
-  const { data: subscribers, isLoading } = useQuery<EmailSubscriber[]>({
-    queryKey: ["/api/admin/subscribers"],
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest("DELETE", `/api/admin/subscribers/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/admin/subscribers"] });
-    },
-  });
-
-  if (isLoading) {
-    return (
-      <div className="flex justify-center py-12">
-        <Loader2 className="w-8 h-8 animate-spin text-primary" />
-      </div>
-    );
-  }
-
-  return (
-    <div className="space-y-4">
-      <div className="flex items-center justify-between">
-        <h2 className="text-xl font-display font-bold text-foreground" data-testid="text-subscribers-heading">
-          Subscribers ({subscribers?.length || 0})
-        </h2>
-      </div>
-
-      {!subscribers || subscribers.length === 0 ? (
-        <Card className="bg-card border-border">
-          <CardContent className="p-8 text-center">
-            <Mail className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-            <p className="text-foreground font-medium">No subscribers yet</p>
-            <p className="text-sm text-muted-foreground mt-1">
-              Share your landing page to start collecting emails
-            </p>
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-2">
-          {subscribers.map((sub) => (
-            <Card key={sub.id} className="bg-card border-border" data-testid={`card-subscriber-${sub.id}`}>
-              <CardContent className="p-4 flex items-center justify-between">
-                <div>
-                  <p className="font-medium text-foreground">
-                    {sub.email}
-                  </p>
-                  {sub.phone && (
-                    <p className="text-xs text-muted-foreground flex items-center gap-1 mt-0.5">
-                      <Phone className="w-3 h-3" /> {sub.phone}
-                    </p>
-                  )}
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground mt-1 flex-wrap">
-                    {sub.name && <span>{sub.name}</span>}
-                    <span>{sub.createdAt ? format(new Date(sub.createdAt), 'MMM d, yyyy') : ''}</span>
-                    {sub.wantsEmail && (
-                      <Badge variant="outline" className="text-[10px] py-0 gap-1">
-                        <Mail className="w-3 h-3" /> Email
-                      </Badge>
-                    )}
-                    {sub.wantsWhatsApp && (
-                      <Badge variant="outline" className="text-[10px] py-0 gap-1 border-green-600/50 text-green-600">
-                        <MessageCircle className="w-3 h-3" /> WhatsApp
-                      </Badge>
-                    )}
-                  </div>
-                </div>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => deleteMutation.mutate(sub.id)}
-                  disabled={deleteMutation.isPending}
-                  data-testid={`button-delete-subscriber-${sub.id}`}
-                >
-                  <Trash2 className="w-4 h-4 text-destructive" />
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function Admin() {
   const { data: user, isLoading } = useCurrentUser();
-  const [activeTab, setActiveTab] = useState<Tab>("users");
+  const [activeTab, setActiveTab] = useState<Tab>("community");
 
   if (isLoading) {
     return (
@@ -774,9 +794,8 @@ export default function Admin() {
   }
 
   const tabs = [
-    { id: "users" as Tab, label: "Users", icon: Users },
+    { id: "community" as Tab, label: "Community", icon: Users },
     { id: "events" as Tab, label: "Events", icon: CalendarDays },
-    { id: "subscribers" as Tab, label: "Subscribers", icon: Mail },
   ];
 
   return (
@@ -789,7 +808,7 @@ export default function Admin() {
         </Link>
         <div>
           <h1 className="text-3xl font-display font-bold text-primary">Admin Panel</h1>
-          <p className="text-muted-foreground">Manage your app content and users</p>
+          <p className="text-muted-foreground">Manage your community and events</p>
         </div>
       </div>
 
@@ -809,9 +828,8 @@ export default function Admin() {
       </div>
 
       <div className="py-4">
-        {activeTab === "users" && <UsersTab />}
+        {activeTab === "community" && <CommunityTab />}
         {activeTab === "events" && <EventsTab />}
-        {activeTab === "subscribers" && <SubscribersTab />}
       </div>
     </div>
   );

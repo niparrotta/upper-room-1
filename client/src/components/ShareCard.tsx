@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, Copy, Check } from "lucide-react";
+import { Download, Copy, Check, Share2 } from "lucide-react";
 import { SiWhatsapp, SiX, SiFacebook, SiTiktok, SiInstagram } from "react-icons/si";
 import html2canvas from "html2canvas";
 import shareCardBg from "../assets/images/share-card-bg.png";
@@ -27,6 +27,8 @@ function formatTotalTime(seconds: number): string {
   return `${mins}m`;
 }
 
+const isMobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+
 export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareCardProps) {
   const { t } = useTranslation();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -42,6 +44,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
     : t('share.shareTextNoTrack', "I spent {{time}} with FATHER in the Upper Room\n\n{{hashtags}}", { time: timeFormatted, hashtags });
 
   const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
+  const fullShareText = `${shareText}\n${shareUrl}`;
 
   const generateImage = useCallback(async (): Promise<Blob | null> => {
     if (!cardRef.current) return null;
@@ -66,6 +69,22 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
     }
   }, []);
 
+  const generateFile = useCallback(async (): Promise<File | null> => {
+    const blob = await generateImage();
+    if (!blob) return null;
+    return new File([blob], "the-upper-room-share.png", { type: "image/png" });
+  }, [generateImage]);
+
+  const canNativeShare = useCallback((file: File): boolean => {
+    try {
+      if (!navigator.share) return false;
+      if (typeof navigator.canShare !== "function") return false;
+      return navigator.canShare({ files: [file] });
+    } catch {
+      return false;
+    }
+  }, []);
+
   const handleDownload = useCallback(async () => {
     const blob = await generateImage();
     if (!blob) return;
@@ -81,12 +100,12 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
 
   const handleCopyText = useCallback(async () => {
     try {
-      await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+      await navigator.clipboard.writeText(fullShareText);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
       const textarea = document.createElement("textarea");
-      textarea.value = `${shareText}\n${shareUrl}`;
+      textarea.value = fullShareText;
       document.body.appendChild(textarea);
       textarea.select();
       document.execCommand("copy");
@@ -94,101 +113,57 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     }
-  }, [shareText, shareUrl]);
+  }, [fullShareText]);
 
-  const handleNativeShare = useCallback(async () => {
-    const blob = await generateImage();
-    if (!blob) return;
-    const file = new File([blob], "the-upper-room-share.png", { type: "image/png" });
-    if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
-      try {
-        await navigator.share({
-          text: `${shareText}\n${shareUrl}`,
-          files: [file],
-        });
-        return true;
-      } catch (err: any) {
-        if (err.name !== "AbortError") {
-          console.error("Native share failed:", err);
-        }
-        return false;
+  const shareWithNativeAPI = useCallback(async (): Promise<boolean> => {
+    const file = await generateFile();
+    if (!file) return false;
+    const supported = canNativeShare(file);
+    if (!supported) return false;
+    try {
+      await navigator.share({
+        text: fullShareText,
+        files: [file],
+      });
+      return true;
+    } catch (err: any) {
+      if (err.name === "AbortError") return true;
+      console.error("Native share failed:", err);
+      return false;
+    }
+  }, [generateFile, canNativeShare, fullShareText]);
+
+  const handleShareButton = useCallback(async (platform: string) => {
+    if (isMobile()) {
+      const shared = await shareWithNativeAPI();
+      if (shared) return;
+    }
+
+    switch (platform) {
+      case "whatsapp": {
+        const encoded = encodeURIComponent(fullShareText);
+        window.open(`https://wa.me/?text=${encoded}`, "_blank");
+        break;
+      }
+      case "instagram":
+      case "tiktok": {
+        await handleDownload();
+        await handleCopyText();
+        break;
+      }
+      case "facebook": {
+        const url = encodeURIComponent(shareUrl);
+        window.open(`https://www.facebook.com/sharer/sharer.php?u=${url}`, "_blank");
+        break;
+      }
+      case "twitter": {
+        const text = encodeURIComponent(shareText);
+        const url = encodeURIComponent(shareUrl);
+        window.open(`https://twitter.com/intent/tweet?text=${text}&url=${url}`, "_blank");
+        break;
       }
     }
-    return false;
-  }, [generateImage, shareText, shareUrl]);
-
-  const handleWhatsApp = useCallback(async () => {
-    const shared = await handleNativeShare();
-    if (shared) return;
-    const encoded = encodeURIComponent(`${shareText}\n${shareUrl}`);
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      window.location.href = `whatsapp://send?text=${encoded}`;
-    } else {
-      window.open(`https://wa.me/?text=${encoded}`, "_blank");
-    }
-  }, [handleNativeShare, shareText, shareUrl]);
-
-  const handleInstagram = useCallback(async () => {
-    const shared = await handleNativeShare();
-    if (shared) return;
-    await handleDownload();
-    handleCopyText();
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      setTimeout(() => {
-        window.location.href = "instagram://app";
-      }, 300);
-    }
-  }, [handleNativeShare, handleDownload, handleCopyText]);
-
-  const handleFacebook = useCallback(async () => {
-    const shared = await handleNativeShare();
-    if (shared) return;
-    const url = encodeURIComponent(shareUrl);
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const webUrl = `https://www.facebook.com/sharer/sharer.php?u=${url}`;
-    if (isMobile) {
-      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const deepLink = isIOS
-        ? `fb://facewebmodal/f?href=${encodeURIComponent(`https://www.facebook.com/sharer/sharer.php?u=${url}`)}`
-        : `intent://share#Intent;scheme=facebook;package=com.facebook.katana;S.android.intent.extra.TEXT=${url};end`;
-      window.location.href = deepLink;
-      setTimeout(() => { window.open(webUrl, "_blank"); }, 800);
-    } else {
-      window.open(webUrl, "_blank");
-    }
-  }, [handleNativeShare, shareUrl]);
-
-  const handleTwitter = useCallback(async () => {
-    const text = encodeURIComponent(shareText);
-    const url = encodeURIComponent(shareUrl);
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    const webUrl = `https://twitter.com/intent/tweet?text=${text}&url=${url}`;
-    if (isMobile) {
-      const isIOS = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-      const deepLink = isIOS
-        ? `twitter://post?message=${text}`
-        : `intent://post?message=${text}#Intent;scheme=twitter;package=com.twitter.android;end`;
-      window.location.href = deepLink;
-      setTimeout(() => { window.open(webUrl, "_blank"); }, 800);
-    } else {
-      window.open(webUrl, "_blank");
-    }
-  }, [shareText, shareUrl]);
-
-  const handleTikTok = useCallback(async () => {
-    const shared = await handleNativeShare();
-    if (shared) return;
-    await handleDownload();
-    handleCopyText();
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      setTimeout(() => {
-        window.location.href = "snssdk1233://";
-      }, 300);
-    }
-  }, [handleNativeShare, handleDownload, handleCopyText]);
+  }, [shareWithNativeAPI, fullShareText, shareUrl, shareText, handleDownload, handleCopyText]);
 
   const mainMessage = readingName
     ? t('share.cardMessageWithReading', 'I spent {{time}} with FATHER reading {{reading}} in the Upper Room', { time: timeFormatted, reading: displayReading })
@@ -371,7 +346,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 variant="outline"
                 size="sm"
                 className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleWhatsApp}
+                onClick={() => handleShareButton("whatsapp")}
                 disabled={isGenerating}
                 data-testid="button-share-whatsapp"
               >
@@ -382,7 +357,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 variant="outline"
                 size="sm"
                 className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleInstagram}
+                onClick={() => handleShareButton("instagram")}
                 disabled={isGenerating}
                 data-testid="button-share-instagram"
               >
@@ -393,7 +368,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 variant="outline"
                 size="sm"
                 className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleFacebook}
+                onClick={() => handleShareButton("facebook")}
                 disabled={isGenerating}
                 data-testid="button-share-facebook"
               >
@@ -404,7 +379,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 variant="outline"
                 size="sm"
                 className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleTwitter}
+                onClick={() => handleShareButton("twitter")}
                 disabled={isGenerating}
                 data-testid="button-share-twitter"
               >
@@ -415,7 +390,7 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 variant="outline"
                 size="sm"
                 className="flex flex-col items-center gap-1 h-auto py-2 px-1"
-                onClick={handleTikTok}
+                onClick={() => handleShareButton("tiktok")}
                 disabled={isGenerating}
                 data-testid="button-share-tiktok"
               >
