@@ -704,7 +704,7 @@ export default function Home() {
 
       {/* Today's Reading Preview - Clickable to open Community Reading */}
       <Card 
-        className="bg-card border-border cursor-pointer transition-all overflow-hidden"
+        className="bg-card/80 backdrop-blur-sm border-primary/20 cursor-pointer transition-all overflow-hidden hover:border-primary/40 shadow-xl"
         onClick={() => {
           if (staticReading) {
             setShowPlayer(true);
@@ -713,21 +713,26 @@ export default function Home() {
         data-testid="card-todays-reading"
       >
         {staticReading && (
-          <div className="relative w-full h-40 overflow-hidden">
+          <div className="relative w-full h-48 overflow-hidden">
             <img
               src={getBookImage(staticReading.readings[0]?.book || '')}
               alt={staticReading.readings[0]?.book || ''}
               className="w-full h-full object-cover"
               data-testid="img-book-hero"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-transparent" />
-            <div className="absolute bottom-3 left-4 right-4">
-              <h2 className="text-xl font-display font-bold text-white mb-1 drop-shadow-md">
+            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+            <div className="absolute bottom-4 left-5 right-5">
+              <h2 className="text-2xl font-display font-bold text-white mb-1 drop-shadow-lg">
                 {staticReadingTitle}
               </h2>
               <p className="text-white/80 text-sm drop-shadow-md">
                 {t('home.chaptersToday', { count: staticChapterCount })}
               </p>
+            </div>
+            <div className="absolute top-4 right-4">
+              <div className="bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
+                {t('home.pressPlay', 'Press Play')}
+              </div>
             </div>
           </div>
         )}
@@ -736,6 +741,7 @@ export default function Home() {
             <Button
               variant="ghost"
               size="icon"
+              className="rounded-full hover:bg-primary/10"
               onClick={(e) => {
                 e.stopPropagation();
                 setViewingDay(displayDay - 1);
@@ -746,13 +752,13 @@ export default function Home() {
               <ChevronLeft className="w-5 h-5" />
             </Button>
             <div className="flex flex-col items-center gap-1">
-              <Badge variant="secondary">{t('home.dayNumber', { day: dayNumber })}</Badge>
+              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">{t('home.dayNumber', { day: dayNumber })}</Badge>
               <span className="text-xs text-muted-foreground">{planTitle}</span>
               {!isViewingToday && (
                 <Button 
                   variant="ghost"
                   size="sm"
-                  className="text-xs h-auto py-1 px-2"
+                  className="text-xs h-auto py-1 px-2 text-primary"
                   onClick={(e) => {
                     e.stopPropagation();
                     setViewingDay(null);
@@ -766,6 +772,7 @@ export default function Home() {
             <Button
               variant="ghost"
               size="icon"
+              className="rounded-full hover:bg-primary/10"
               onClick={(e) => {
                 e.stopPropagation();
                 setViewingDay(displayDay + 1);
@@ -781,10 +788,10 @@ export default function Home() {
 
       {/* Encouraging Verses from Today's Reading */}
       {todaysVerses.length > 0 && (
-        <Card className="bg-primary/5 border-primary/20">
+        <Card className="bg-card/60 backdrop-blur-sm border-primary/20 shadow-lg">
           <CardContent className="p-6">
             <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
+              <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
                 <Sparkles className="w-4 h-4 text-primary" />
               </div>
               <h3 className="text-lg font-display font-bold text-foreground">

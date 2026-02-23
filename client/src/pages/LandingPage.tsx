@@ -5,6 +5,7 @@ import heroImage from "../assets/images/hero-beach-walk.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
 import eveningImage from "../assets/images/evening-path.png";
 import phoneMockup from "../assets/images/phone-mockup.png";
+import communityPath from "../assets/images/community-path.png";
 import {
   BookOpen, Headphones, Users, Globe, MapPin,
   ArrowRight, Footprints, Mail, Play, Share2, Timer, Smartphone
@@ -165,8 +166,8 @@ export default function LandingPage() {
           <div className="flex flex-col md:flex-row-reverse items-center gap-8">
             <div className="w-full md:w-1/2">
               <img
-                src={heroImage}
-                alt="Community walking on the beach"
+                src={communityPath}
+                alt="Community walking together"
                 className="w-full rounded-2xl shadow-lg object-cover aspect-video"
                 data-testid="img-community"
               />

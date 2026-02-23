@@ -22,6 +22,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { Loader2, LogIn, BookOpen, X } from "lucide-react";
 import { useState } from "react";
 import i18n from "@/lib/i18n";
+import bgStars from "@assets/bible-stars.jpg";
 
 interface UserSettings {
   onboardingComplete?: boolean;
@@ -56,7 +57,16 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   return (
-    <div className="min-h-screen bg-background text-foreground font-sans">
+    <div className="min-h-screen text-foreground font-sans relative">
+      <div
+        className="fixed inset-0 -z-10"
+        style={{
+          backgroundImage: `url(${bgStars})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center",
+        }}
+      />
+      <div className="fixed inset-0 -z-10 bg-background/90" />
       <Navigation />
       <main className="md:pl-64 min-h-screen">
         <div className="container mx-auto p-6 pt-16 md:pt-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
