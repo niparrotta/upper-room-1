@@ -1,4 +1,5 @@
 import { useTranslation } from "react-i18next";
+import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
@@ -13,9 +14,20 @@ import {
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const WHATSAPP_NUMBER = "18458006491";
+const SUPPORTED_LANGS = ["en", "es", "it"] as const;
+const LANG_LABELS: Record<string, string> = { en: "EN", es: "ES", it: "IT" };
 
 export default function LandingPage() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const langParam = params.get("lang");
+    if (langParam && SUPPORTED_LANGS.includes(langParam as any) && langParam !== i18n.language) {
+      i18n.changeLanguage(langParam);
+      localStorage.setItem("i18nextLng", langParam);
+    }
+  }, []);
 
   const handleWhatsAppJoin = () => {
     const encoded = encodeURIComponent(t('landing.whatsappMessage'));
@@ -46,7 +58,29 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/70 to-background" />
         </div>
 
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-20 sm:pb-16 text-center">
+        <div className="relative flex justify-end px-4 sm:px-6 pt-4">
+          <div className="flex gap-1 bg-card/60 backdrop-blur-sm rounded-full px-1 py-1 border border-primary/20" data-testid="language-selector">
+            {SUPPORTED_LANGS.map((lang) => (
+              <button
+                key={lang}
+                onClick={() => {
+                  i18n.changeLanguage(lang);
+                  localStorage.setItem("i18nextLng", lang);
+                }}
+                className={`px-3 py-1 rounded-full text-xs font-semibold transition-all ${
+                  i18n.language === lang
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground"
+                }`}
+                data-testid={`button-lang-${lang}`}
+              >
+                {LANG_LABELS[lang]}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-10 sm:pt-12 sm:pb-16 text-center">
           <img
             src={logoImage}
             alt="The Upper Room"
