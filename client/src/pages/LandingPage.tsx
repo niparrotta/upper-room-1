@@ -89,10 +89,10 @@ export default function LandingPage() {
             The Upper Room
           </h1>
           <p className="text-lg sm:text-xl text-foreground font-semibold max-w-lg mx-auto mb-3" data-testid="text-landing-subtitle">
-            A worldwide community walking and listening to the Word of God.
+            {t('landing.heroSubtitle')}
           </p>
           <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
-            Join a local walk or follow the same daily rhythm online from anywhere in the world.
+            {t('landing.heroDescription')}
           </p>
           <div className="max-w-lg mx-auto mb-8 space-y-1.5 text-center">
             <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-landing-faith-hearing">
