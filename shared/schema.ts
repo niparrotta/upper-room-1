@@ -292,6 +292,8 @@ export type LeaderboardEntry = {
 export type GlobalListenerStats = {
   listenersToday: number;
   totalTimeToday: number;
+  totalListenersAllTime: number;
+  totalTimeAllTime: number;
   countriesCount: number;
   listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];
 };

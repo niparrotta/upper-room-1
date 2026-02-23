@@ -140,8 +140,12 @@ export default function Leaderboard() {
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Users className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-2xl font-display font-bold text-foreground">{globalStats.listenersToday}</p>
-                  <p className="text-xs text-muted-foreground">{t('community.listenersToday', 'Listening Today')}</p>
+                  <p className="text-2xl font-display font-bold text-foreground">
+                    {globalStats.listenersToday > 0 ? globalStats.listenersToday : globalStats.totalListenersAllTime}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {globalStats.listenersToday > 0 ? t('community.listenersToday', 'Listening Today') : t('community.listenersTotal', 'Listeners')}
+                  </p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
@@ -154,8 +158,12 @@ export default function Leaderboard() {
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Clock className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-2xl font-display font-bold text-foreground">{formatTime(globalStats.totalTimeToday)}</p>
-                  <p className="text-xs text-muted-foreground">{t('community.totalToday', 'Total Today')}</p>
+                  <p className="text-2xl font-display font-bold text-foreground">
+                    {globalStats.totalTimeToday > 0 ? formatTime(globalStats.totalTimeToday) : formatTime(globalStats.totalTimeAllTime)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {globalStats.totalTimeToday > 0 ? t('community.totalToday', 'Total Today') : t('community.totalTime', 'Total Time')}
+                  </p>
                 </div>
               </div>
 

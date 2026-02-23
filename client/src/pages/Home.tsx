@@ -714,7 +714,10 @@ export default function Home() {
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
+              {globalStats.listenersToday > 0
+                ? `${globalStats.listenersToday} ${t('home.listeningToday', 'listening today')}`
+                : `${globalStats.totalListenersAllTime} ${t('home.listenersWorldwide', 'listeners worldwide')}`
+              }
             </span>
           </div>
           <div className="w-px h-4 bg-border" />

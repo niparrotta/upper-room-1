@@ -496,6 +496,11 @@ export class DatabaseStorage implements IStorage {
     }).from(scriptureProgress)
       .where(gte(scriptureProgress.completedAt, todayStart));
 
+    const [allTimeStats] = await db.select({
+      uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
+      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress);
+
     const activeEvents = await db.select({
       country: walkEvents.country,
       city: walkEvents.city,
@@ -526,6 +531,8 @@ export class DatabaseStorage implements IStorage {
     return {
       listenersToday: Number(todayStats.uniqueListeners) || 0,
       totalTimeToday: Number(todayStats.totalTime) || 0,
+      totalListenersAllTime: Number(allTimeStats.uniqueListeners) || 0,
+      totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
       countriesCount: countrySet.size || 1,
       listenerLocations: Array.from(locationMap.values()),
     };
