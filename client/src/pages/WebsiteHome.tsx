@@ -279,7 +279,7 @@ export default function WebsiteHome() {
             What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.
           </p>
           <a
-            href="https://wa.me/1234567890"
+            href="https://wa.me/18458006491"
             target="_blank"
             rel="noopener noreferrer"
           >

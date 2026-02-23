@@ -1,60 +1,33 @@
-import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { useToast } from "@/hooks/use-toast";
-import { useMutation } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-walking.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
 import communityImage from "../assets/images/community-walk.png";
 import eveningImage from "../assets/images/evening-path.png";
-import { Checkbox } from "@/components/ui/checkbox";
-import { Label } from "@/components/ui/label";
 import {
   BookOpen, Headphones, Users, Globe, MapPin,
-  ArrowRight, CheckCircle, Footprints, Mail, Phone, LogIn, UserPlus, MessageCircle
+  ArrowRight, Footprints, Mail, LogIn, MessageCircle
 } from "lucide-react";
-import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
+import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
+
+const WHATSAPP_NUMBER = "18458006491";
+const WHATSAPP_MESSAGE = "Hi! I'd like to join The Upper Room community and receive daily scripture reminders.";
 
 export default function LandingPage() {
   const { t } = useTranslation();
-  const { toast } = useToast();
-  const [email, setEmail] = useState("");
-  const [name, setName] = useState("");
-  const [phone, setPhone] = useState("");
-  const [wantsEmail, setWantsEmail] = useState(true);
-  const [wantsWhatsApp, setWantsWhatsApp] = useState(true);
-  const [subscribed, setSubscribed] = useState(false);
 
-  const subscribeMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/subscribe", { email, name, phone, wantsEmail, wantsWhatsApp });
-      return res.json();
-    },
-    onSuccess: () => {
-      toast({ title: "Welcome to the family!", description: "You've been signed up successfully." });
-      setSubscribed(true);
-    },
-    onError: (err: any) => {
-      const msg = err?.message || "Something went wrong";
-      if (msg.includes("already subscribed")) {
-        toast({ title: "Already subscribed", description: "This email is already on our list!" });
-      } else {
-        toast({ title: "Error", description: msg, variant: "destructive" });
-      }
-    },
-  });
-
-  const handleSubscribe = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!email.includes("@")) return;
-    if (!wantsEmail && !wantsWhatsApp) {
-      toast({ title: "Please choose a preference", description: "Select at least email or WhatsApp to stay connected.", variant: "destructive" });
-      return;
+  const handleWhatsAppJoin = () => {
+    const encoded = encodeURIComponent(WHATSAPP_MESSAGE);
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      window.location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encoded}`;
+      setTimeout(() => {
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
+      }, 800);
+    } else {
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
     }
-    subscribeMutation.mutate();
   };
 
   const socialLinks = [
@@ -94,126 +67,64 @@ export default function LandingPage() {
               </p>
             </div>
 
-            {/* Sign-up form — immediately visible */}
+            {/* Join section */}
             <div className="w-full max-w-sm mx-auto lg:mx-0 lg:flex-shrink-0">
               <div className="bg-card/95 backdrop-blur-sm border border-border rounded-2xl p-5 sm:p-6 shadow-2xl">
-                {subscribed ? (
-                  <div className="text-center space-y-4">
-                    <div className="w-12 h-12 rounded-full bg-green-500/20 flex items-center justify-center mx-auto">
-                      <CheckCircle className="w-6 h-6 text-green-500" />
+                <h2 className="text-lg font-display font-bold text-foreground mb-1 text-center" data-testid="text-signup-heading">
+                  Join The Community
+                </h2>
+                <p className="text-xs text-muted-foreground text-center mb-5">
+                  Send us a message on WhatsApp to get daily scripture reminders and join the family.
+                </p>
+
+                <div className="space-y-3">
+                  <Button
+                    onClick={handleWhatsAppJoin}
+                    className="w-full gap-2 bg-[#25D366] text-white"
+                    size="lg"
+                    data-testid="button-whatsapp-join"
+                  >
+                    <SiWhatsapp className="w-5 h-5" /> Join via WhatsApp
+                  </Button>
+
+                  <div className="relative my-3">
+                    <div className="absolute inset-0 flex items-center">
+                      <div className="w-full border-t border-border" />
                     </div>
-                    <div>
-                      <h2 className="text-xl font-display font-bold text-foreground mb-1" data-testid="text-signup-success">
-                        You're in!
-                      </h2>
-                      <p className="text-sm text-muted-foreground">
-                        Welcome to the family.
-                      </p>
-                    </div>
-                    <div className="bg-primary/10 border border-primary/20 rounded-xl p-4 space-y-2.5">
-                      <UserPlus className="w-5 h-5 text-primary mx-auto" />
-                      <p className="text-sm text-muted-foreground">
-                        Create an account to track your progress.
-                      </p>
-                      <a
-                        href="/api/login"
-                        className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
-                        data-testid="button-create-account"
-                      >
-                        <LogIn className="w-4 h-4" />
-                        Create Free Account
-                      </a>
-                      <button
-                        onClick={() => window.location.href = '/'}
-                        className="text-xs text-muted-foreground hover:text-foreground transition-colors block mx-auto"
-                        data-testid="button-skip-account"
-                      >
-                        Maybe later — start listening
-                      </button>
+                    <div className="relative flex justify-center text-xs">
+                      <span className="bg-card px-2 text-muted-foreground">or</span>
                     </div>
                   </div>
-                ) : (
-                  <>
-                    <h2 className="text-lg font-display font-bold text-foreground mb-1 text-center" data-testid="text-signup-heading">
-                      Get Daily Reminders
-                    </h2>
-                    <p className="text-xs text-muted-foreground text-center mb-4">
-                      A daily nudge so you never miss your time with FATHER.
-                    </p>
-                    <form onSubmit={handleSubscribe} className="space-y-2.5">
-                      <Input
-                        placeholder="Your name"
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        className="text-sm"
-                        data-testid="input-subscribe-name"
-                      />
-                      <Input
-                        type="email"
-                        placeholder="Email address"
-                        value={email}
-                        onChange={(e) => setEmail(e.target.value)}
-                        required
-                        className="text-sm"
-                        data-testid="input-subscribe-email"
-                      />
-                      <Input
-                        type="tel"
-                        placeholder="Phone (for WhatsApp)"
-                        value={phone}
-                        onChange={(e) => setPhone(e.target.value)}
-                        className="text-sm"
-                        data-testid="input-subscribe-phone"
-                      />
-                      <div className="flex items-center gap-4 pt-0.5">
-                        <div className="flex items-center gap-1.5">
-                          <Checkbox
-                            id="wants-email"
-                            checked={wantsEmail}
-                            onCheckedChange={(checked) => setWantsEmail(checked === true)}
-                            data-testid="checkbox-wants-email"
-                          />
-                          <Label htmlFor="wants-email" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                            <Mail className="w-3 h-3" /> Email
-                          </Label>
-                        </div>
-                        <div className="flex items-center gap-1.5">
-                          <Checkbox
-                            id="wants-whatsapp"
-                            checked={wantsWhatsApp}
-                            onCheckedChange={(checked) => setWantsWhatsApp(checked === true)}
-                            data-testid="checkbox-wants-whatsapp"
-                          />
-                          <Label htmlFor="wants-whatsapp" className="text-xs text-muted-foreground flex items-center gap-1 cursor-pointer">
-                            <Phone className="w-3 h-3" /> WhatsApp
-                          </Label>
-                        </div>
-                      </div>
-                      <Button
-                        type="submit"
-                        className="w-full gap-2"
-                        disabled={subscribeMutation.isPending}
-                        data-testid="button-subscribe"
-                      >
-                        {subscribeMutation.isPending ? "Signing up..." : (
-                          <>
-                            <CheckCircle className="w-4 h-4" /> Sign Me Up
-                          </>
-                        )}
-                      </Button>
-                    </form>
-                    <div className="mt-3 space-y-2 text-center">
-                      <a href="/events" className="block">
-                        <Button variant="outline" className="w-full gap-2" data-testid="button-events-hero">
-                          <MapPin className="w-4 h-4" /> Our Events
-                        </Button>
-                      </a>
-                      <a href="/" className="text-xs text-primary hover:underline" data-testid="button-enter-app">
-                        or start listening now →
-                      </a>
+
+                  <div className="bg-primary/5 border border-primary/15 rounded-xl p-4 space-y-2.5">
+                    <div className="flex items-center gap-2 justify-center">
+                      <Mail className="w-4 h-4 text-primary" />
+                      <p className="text-sm font-medium text-foreground">Sign in with email</p>
                     </div>
-                  </>
-                )}
+                    <p className="text-xs text-muted-foreground text-center">
+                      Track your listening time, see your progress, and receive daily scripture by email.
+                    </p>
+                    <a
+                      href="/api/login"
+                      className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                      data-testid="button-email-signin"
+                    >
+                      <LogIn className="w-4 h-4" />
+                      Sign In
+                    </a>
+                  </div>
+
+                  <div className="pt-1 space-y-2 text-center">
+                    <a href="/events" className="block">
+                      <Button variant="outline" className="w-full gap-2" data-testid="button-events-hero">
+                        <MapPin className="w-4 h-4" /> Our Events
+                      </Button>
+                    </a>
+                    <a href="/" className="text-xs text-primary hover:underline" data-testid="button-enter-app">
+                      or start listening now →
+                    </a>
+                  </div>
+                </div>
               </div>
             </div>
           </div>
@@ -338,17 +249,15 @@ export default function LandingPage() {
 
         {/* Social + WhatsApp */}
         <section className="pb-10 sm:pb-14 text-center">
-          <a
-            href="https://wa.me/1234567890"
-            target="_blank"
-            rel="noopener noreferrer"
+          <Button
+            size="lg"
+            className="gap-2 bg-[#25D366] text-white mb-6"
+            onClick={handleWhatsAppJoin}
             data-testid="link-whatsapp"
           >
-            <Button size="lg" className="gap-2 bg-green-600 text-white mb-6">
-              <MessageCircle className="w-5 h-5" />
-              Message Us on WhatsApp
-            </Button>
-          </a>
+            <MessageCircle className="w-5 h-5" />
+            Message Us on WhatsApp
+          </Button>
           <div className="flex items-center justify-center gap-6">
             {socialLinks.map((link) => (
               <a
