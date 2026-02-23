@@ -1,13 +1,12 @@
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
-import heroImage from "../assets/images/hero-walking.png";
+import heroImage from "../assets/images/hero-beach-walk.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
-import communityImage from "../assets/images/community-walk.png";
 import eveningImage from "../assets/images/evening-path.png";
 import {
   BookOpen, Headphones, Users, Globe, MapPin,
-  ArrowRight, Footprints, Mail, LogIn, MessageCircle
+  ArrowRight, Footprints, Mail, LogIn, Play
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -40,103 +39,83 @@ export default function LandingPage() {
   return (
     <div className="min-h-screen bg-background text-foreground">
 
-      {/* Hero with background image + sign-up form */}
       <section className="relative overflow-hidden">
         <div className="absolute inset-0">
           <img src={heroImage} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/80 via-background/70 to-background" />
+          <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/70 to-background" />
         </div>
 
-        <div className="relative max-w-4xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-20 sm:pb-16">
-          <div className="flex flex-col lg:flex-row lg:items-center lg:gap-12">
-            <div className="text-center lg:text-left lg:flex-1 mb-8 lg:mb-0">
-              <img
-                src={logoImage}
-                alt="The Upper Room"
-                className="w-16 h-16 sm:w-20 sm:h-20 mx-auto lg:mx-0 rounded-2xl shadow-xl mb-5 object-cover"
-                data-testid="img-landing-logo"
-              />
-              <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-3 leading-tight" data-testid="text-landing-title">
-                The Upper Room
-              </h1>
-              <p className="text-lg sm:text-xl text-foreground font-semibold max-w-md mx-auto lg:mx-0 mb-2" data-testid="text-landing-subtitle">
-                What you put your mind to every day, you will begin to manifest.
-              </p>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto lg:mx-0 mb-3">
-                Dedicate time to OUR FATHER daily — listen to 5 chapters of the Bible, walk with a global community. Completely free.
-              </p>
-              <p className="text-sm text-primary italic max-w-md mx-auto lg:mx-0" data-testid="text-landing-faith-hearing">
-                "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
-              </p>
-            </div>
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-12 pb-10 sm:pt-20 sm:pb-16 text-center">
+          <img
+            src={logoImage}
+            alt="The Upper Room"
+            className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl shadow-xl mb-5 object-cover"
+            data-testid="img-landing-logo"
+          />
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
+            The Upper Room
+          </h1>
+          <p className="text-lg sm:text-xl text-foreground font-semibold max-w-lg mx-auto mb-3" data-testid="text-landing-subtitle">
+            We organize walks all over the globe while listening to the Word of God.
+          </p>
+          <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
+            Our purpose is guiding people in relationship while creating a space to have a relationship with OUR FATHER. Completely free.
+          </p>
+          <p className="text-sm text-primary italic max-w-md mx-auto mb-8" data-testid="text-landing-faith-hearing">
+            "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
+          </p>
 
-            {/* Join section */}
-            <div className="w-full max-w-sm mx-auto lg:mx-0 lg:flex-shrink-0">
-              <div className="bg-card/95 backdrop-blur-sm border border-border rounded-2xl p-5 sm:p-6 shadow-2xl">
-                <h2 className="text-lg font-display font-bold text-foreground mb-1 text-center" data-testid="text-signup-heading">
-                  Join The Community
-                </h2>
-                <p className="text-xs text-muted-foreground text-center mb-5">
-                  Send us a message on WhatsApp to get daily scripture reminders and join the family.
-                </p>
+          <div className="max-w-xs mx-auto space-y-3">
+            <Button
+              onClick={handleWhatsAppJoin}
+              className="w-full gap-2 bg-[#25D366] hover:bg-[#20bd5a] text-white py-5 text-base font-semibold rounded-xl shadow-lg"
+              size="lg"
+              data-testid="button-whatsapp-join"
+            >
+              <SiWhatsapp className="w-5 h-5" />
+              Join via WhatsApp
+            </Button>
 
-                <div className="space-y-3">
-                  <Button
-                    onClick={handleWhatsAppJoin}
-                    className="w-full gap-2 bg-[#25D366] text-white"
-                    size="lg"
-                    data-testid="button-whatsapp-join"
-                  >
-                    <SiWhatsapp className="w-5 h-5" /> Join via WhatsApp
-                  </Button>
+            <a href="/api/login" className="block">
+              <Button
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"
+                size="lg"
+                data-testid="button-email-signin"
+              >
+                <Mail className="w-5 h-5" />
+                Sign In with Email
+              </Button>
+            </a>
 
-                  <div className="relative my-3">
-                    <div className="absolute inset-0 flex items-center">
-                      <div className="w-full border-t border-border" />
-                    </div>
-                    <div className="relative flex justify-center text-xs">
-                      <span className="bg-card px-2 text-muted-foreground">or</span>
-                    </div>
-                  </div>
+            <a href="/" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-primary/30 hover:bg-primary/10"
+                size="lg"
+                data-testid="button-start-listening"
+              >
+                <Play className="w-5 h-5" />
+                Start Listening
+              </Button>
+            </a>
 
-                  <div className="bg-primary/5 border border-primary/15 rounded-xl p-4 space-y-2.5">
-                    <div className="flex items-center gap-2 justify-center">
-                      <Mail className="w-4 h-4 text-primary" />
-                      <p className="text-sm font-medium text-foreground">Sign in with email</p>
-                    </div>
-                    <p className="text-xs text-muted-foreground text-center">
-                      Track your listening time, see your progress, and receive daily scripture by email.
-                    </p>
-                    <a
-                      href="/api/login"
-                      className="inline-flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground px-4 py-2.5 rounded-lg text-sm font-medium transition-colors"
-                      data-testid="button-email-signin"
-                    >
-                      <LogIn className="w-4 h-4" />
-                      Sign In
-                    </a>
-                  </div>
-
-                  <div className="pt-1 space-y-2 text-center">
-                    <a href="/events" className="block">
-                      <Button variant="outline" className="w-full gap-2" data-testid="button-events-hero">
-                        <MapPin className="w-4 h-4" /> Our Events
-                      </Button>
-                    </a>
-                    <a href="/" className="text-xs text-primary hover:underline" data-testid="button-enter-app">
-                      or start listening now →
-                    </a>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <a href="/events" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-border hover:bg-muted"
+                size="lg"
+                data-testid="button-events-hero"
+              >
+                <MapPin className="w-5 h-5" />
+                Our Events
+              </Button>
+            </a>
           </div>
         </div>
       </section>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-        {/* The Philosophy — Manifestation & Law of Attraction */}
         <section className="py-10 sm:py-14">
           <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 mb-10 text-center">
             <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-james-verse">
@@ -183,13 +162,12 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* How it works with community image */}
         <section className="pb-10 sm:pb-14">
           <div className="flex flex-col md:flex-row-reverse items-center gap-8">
             <div className="w-full md:w-1/2">
               <img
-                src={communityImage}
-                alt="Community walking together"
+                src={heroImage}
+                alt="Community walking on the beach"
                 className="w-full rounded-2xl shadow-lg object-cover aspect-video"
                 data-testid="img-community"
               />
@@ -213,7 +191,7 @@ export default function LandingPage() {
                 ))}
               </div>
               <a href="/" className="inline-block mt-6">
-                <Button size="lg" className="gap-2" data-testid="button-start-listening">
+                <Button size="lg" className="gap-2" data-testid="button-start-listening-bottom">
                   Start Listening <ArrowRight className="w-5 h-5" />
                 </Button>
               </a>
@@ -221,7 +199,6 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* 5:33 PM Walk CTA with evening image */}
         <section className="pb-10 sm:pb-14">
           <div className="relative rounded-2xl overflow-hidden">
             <img src={eveningImage} alt="" className="w-full h-64 sm:h-80 object-cover" />
@@ -250,17 +227,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        {/* Social + WhatsApp */}
         <section className="pb-10 sm:pb-14 text-center">
-          <Button
-            size="lg"
-            className="gap-2 bg-[#25D366] text-white mb-6"
-            onClick={handleWhatsAppJoin}
-            data-testid="link-whatsapp"
-          >
-            <MessageCircle className="w-5 h-5" />
-            Message Us on WhatsApp
-          </Button>
           <div className="flex items-center justify-center gap-6">
             {socialLinks.map((link) => (
               <a
@@ -268,7 +235,7 @@ export default function LandingPage() {
                 href={link.href}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="text-muted-foreground transition-colors"
+                className="text-muted-foreground hover:text-primary transition-colors"
                 data-testid={`link-social-${link.label.toLowerCase()}`}
               >
                 <link.icon className="w-6 h-6" />
