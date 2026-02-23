@@ -56,10 +56,10 @@ export default function LandingPage() {
             The Upper Room
           </h1>
           <p className="text-lg sm:text-xl text-foreground font-semibold max-w-lg mx-auto mb-3" data-testid="text-landing-subtitle">
-            We organize walks all over the globe while listening to the Word of God.
+            A worldwide community walking and listening to the Word of God.
           </p>
           <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
-            Our purpose is guiding people in relationship while creating a space to have a relationship with OUR FATHER. Completely free.
+            Join a local walk or follow the same daily rhythm online from anywhere in the world.
           </p>
           <p className="text-sm text-primary italic max-w-md mx-auto mb-8" data-testid="text-landing-faith-hearing">
             "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
