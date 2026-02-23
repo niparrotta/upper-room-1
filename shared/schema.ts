@@ -73,6 +73,10 @@ export const scriptureProgress = pgTable("scripture_progress", {
   userId: text("user_id").notNull(),
   chapter: text("chapter").notNull(),
   durationSeconds: integer("duration_seconds").notNull(),
+  country: text("country"),
+  city: text("city"),
+  latitude: text("latitude"),
+  longitude: text("longitude"),
   completedAt: timestamp("completed_at").defaultNow(),
 });
 
@@ -295,6 +299,7 @@ export type GlobalListenerStats = {
   totalListenersAllTime: number;
   totalTimeAllTime: number;
   countriesCount: number;
+  countriesToday: number;
   listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];
 };
 

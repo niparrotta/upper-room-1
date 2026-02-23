@@ -224,6 +224,40 @@ export async function registerRoutes(
     res.json(courses);
   });
 
+  // IP geolocation cache to avoid excessive API calls
+  const geoCache = new Map<string, { country: string; city: string; lat: string; lng: string; expiry: number }>();
+
+  async function getGeoFromIp(ip: string): Promise<{ country: string; city: string; lat: string; lng: string } | null> {
+    if (!ip || ip === '127.0.0.1' || ip === '::1' || ip === '::ffff:127.0.0.1') return null;
+    
+    const cached = geoCache.get(ip);
+    if (cached && cached.expiry > Date.now()) {
+      return { country: cached.country, city: cached.city, lat: cached.lat, lng: cached.lng };
+    }
+
+    try {
+      const cleanIp = ip.replace('::ffff:', '');
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 3000);
+      const res = await fetch(`http://ip-api.com/json/${cleanIp}?fields=status,country,city,lat,lon`, { signal: controller.signal });
+      clearTimeout(timeout);
+      const data = await res.json();
+      if (data.status === 'success' && data.country) {
+        const result = {
+          country: data.country,
+          city: data.city || data.country,
+          lat: String(data.lat || '0'),
+          lng: String(data.lon || '0'),
+        };
+        geoCache.set(ip, { ...result, expiry: Date.now() + 3600000 });
+        return result;
+      }
+    } catch {
+      // Silent fail - don't block progress logging
+    }
+    return null;
+  }
+
   // Progress Tracking (authenticated users get their real user ID)
   app.post(api.progress.log.path, async (req, res) => {
     try {
@@ -236,9 +270,12 @@ export async function registerRoutes(
       } else {
         userId = (req.body as any).anonymousId || `anon-${req.ip || 'unknown'}`;
       }
+
+      const clientIp = req.headers['x-forwarded-for']?.toString().split(',')[0]?.trim() || req.ip || '';
+      const geo = await getGeoFromIp(clientIp);
       
       if (data.type === 'scripture') {
-        await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds);
+        await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
       }
       
       res.status(201).json({ success: true });

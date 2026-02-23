@@ -708,25 +708,26 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Global Listener Counter */}
+      {/* Global Listener Counter - Today only */}
       {globalStats && (
         <div className="flex items-center justify-center gap-6 py-3 px-4 rounded-xl bg-card/50 backdrop-blur-sm border border-primary/15" data-testid="card-global-listeners">
           <div className="flex items-center gap-2">
             <Globe className="w-4 h-4 text-primary" />
             <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listenersToday > 0
-                ? `${globalStats.listenersToday} ${t('home.listeningToday', 'listening today')}`
-                : `${globalStats.totalListenersAllTime} ${t('home.listenersWorldwide', 'listeners worldwide')}`
-              }
+              {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
             </span>
           </div>
-          <div className="w-px h-4 bg-border" />
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-foreground" data-testid="text-countries-count">
-              {globalStats.countriesCount} {globalStats.countriesCount === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
-            </span>
-          </div>
+          {globalStats.countriesToday > 0 && (
+            <>
+              <div className="w-px h-4 bg-border" />
+              <div className="flex items-center gap-2">
+                <Users className="w-4 h-4 text-primary" />
+                <span className="text-sm font-medium text-foreground" data-testid="text-countries-count">
+                  {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+                </span>
+              </div>
+            </>
+          )}
         </div>
       )}
 

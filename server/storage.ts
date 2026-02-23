@@ -33,7 +33,7 @@ export interface IStorage {
   createCourse(course: typeof courses.$inferInsert): Promise<Course>;
 
   // Progress Tracking
-  logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress>;
+  logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress>;
   getUserProgress(userId: string): Promise<UserProgress>;
 
   // Users (Admin)
@@ -148,11 +148,15 @@ export class DatabaseStorage implements IStorage {
     return newCourse;
   }
 
-  async logScriptureProgress(userId: string, chapter: string, durationSeconds: number): Promise<ScriptureProgress> {
+  async logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress> {
     const [progress] = await db.insert(scriptureProgress).values({
       userId,
       chapter,
-      durationSeconds
+      durationSeconds,
+      ...(country ? { country } : {}),
+      ...(city ? { city } : {}),
+      ...(lat ? { latitude: lat } : {}),
+      ...(lng ? { longitude: lng } : {}),
     }).returning();
     return progress;
   }
@@ -501,26 +505,37 @@ export class DatabaseStorage implements IStorage {
       totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress);
 
-    const activeEvents = await db.select({
-      country: walkEvents.country,
-      city: walkEvents.city,
-      lat: walkEvents.latitude,
-      lng: walkEvents.longitude,
-    }).from(walkEvents)
-      .where(eq(walkEvents.isActive, true));
+    const todayCountries = await db.select({
+      country: scriptureProgress.country,
+    }).from(scriptureProgress)
+      .where(and(
+        gte(scriptureProgress.completedAt, todayStart),
+        sql`${scriptureProgress.country} IS NOT NULL`
+      ));
+    const todayCountrySet = new Set(todayCountries.map(r => r.country).filter(Boolean));
+
+    const allLocations = await db.select({
+      country: scriptureProgress.country,
+      city: scriptureProgress.city,
+      lat: scriptureProgress.latitude,
+      lng: scriptureProgress.longitude,
+    }).from(scriptureProgress)
+      .where(sql`${scriptureProgress.country} IS NOT NULL`);
 
     const locationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
-    const countrySet = new Set<string>();
+    const allCountrySet = new Set<string>();
 
-    for (const event of activeEvents) {
-      const key = `${event.city}-${event.country}`;
-      countrySet.add(event.country);
+    for (const row of allLocations) {
+      if (!row.country) continue;
+      allCountrySet.add(row.country);
+      const city = row.city || row.country;
+      const key = `${city}-${row.country}`;
       if (!locationMap.has(key)) {
         locationMap.set(key, {
-          country: event.country,
-          city: event.city,
-          lat: event.lat || '0',
-          lng: event.lng || '0',
+          country: row.country,
+          city: city,
+          lat: row.lat || '0',
+          lng: row.lng || '0',
           count: 1
         });
       } else {
@@ -533,7 +548,8 @@ export class DatabaseStorage implements IStorage {
       totalTimeToday: Number(todayStats.totalTime) || 0,
       totalListenersAllTime: Number(allTimeStats.uniqueListeners) || 0,
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
-      countriesCount: countrySet.size || 1,
+      countriesCount: allCountrySet.size,
+      countriesToday: todayCountrySet.size,
       listenerLocations: Array.from(locationMap.values()),
     };
   }

@@ -118,7 +118,7 @@ export default function Leaderboard() {
                 {globalStats.listenerLocations.map((loc, i) => {
                   const lat = parseFloat(loc.lat);
                   const lng = parseFloat(loc.lng);
-                  if (isNaN(lat) || isNaN(lng)) return null;
+                  if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) return null;
                   const x = ((lng + 180) / 360) * 100;
                   const y = ((90 - lat) / 180) * 100;
                   return (
@@ -141,10 +141,10 @@ export default function Leaderboard() {
                     <Users className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {globalStats.listenersToday > 0 ? globalStats.listenersToday : globalStats.totalListenersAllTime}
+                    {globalStats.totalListenersAllTime}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {globalStats.listenersToday > 0 ? t('community.listenersToday', 'Listening Today') : t('community.listenersTotal', 'Listeners')}
+                    {t('community.listenersTotal', 'Total Listeners')}
                   </p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">
@@ -159,10 +159,10 @@ export default function Leaderboard() {
                     <Clock className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {globalStats.totalTimeToday > 0 ? formatTime(globalStats.totalTimeToday) : formatTime(globalStats.totalTimeAllTime)}
+                    {formatTime(globalStats.totalTimeAllTime)}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {globalStats.totalTimeToday > 0 ? t('community.totalToday', 'Total Today') : t('community.totalTime', 'Total Time')}
+                    {t('community.totalTime', 'Total Time')}
                   </p>
                 </div>
               </div>
