@@ -1430,8 +1430,9 @@ export function registerBibleApiRoutes(app: Express) {
           : null;
         
         const versionInfo = bollsBible.getVersionInfo();
+        const proxiedItalianAudioUrl = italianAudioUrl ? `/api/audio-proxy?url=${encodeURIComponent(italianAudioUrl)}` : null;
         return res.json({
-          audioUrl: italianAudioUrl,
+          audioUrl: proxiedItalianAudioUrl,
           textContent: result.text,
           verses: result.verses.map(v => ({
             id: `it-${chapterNum}-${v.verse}`,
@@ -1501,7 +1502,7 @@ export function registerBibleApiRoutes(app: Express) {
       }
 
       // Validate URL is from allowed domains
-      const allowedDomains = ['2-us.com', 'audio.'];
+      const allowedDomains = ['2-us.com', 'audio.', 'wordproaudio.net'];
       const urlObj = new URL(audioUrl);
       const isAllowed = allowedDomains.some(domain => urlObj.hostname.includes(domain));
       
