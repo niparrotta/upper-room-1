@@ -490,6 +490,9 @@ export default function Library() {
         <div>
           <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
           <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
+          <p className="text-sm text-primary italic mt-2" data-testid="text-faith-by-hearing">
+            "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
+          </p>
         </div>
         <div className="flex gap-2 flex-wrap">
           <Link href="/reading-library" data-testid="link-digital-bible">

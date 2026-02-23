@@ -36,6 +36,14 @@ export default function AboutUs() {
         <p className="text-sm text-muted-foreground">— James 4:8</p>
       </div>
 
+      {/* Romans 10:17 Verse */}
+      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
+        <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-about-faith-hearing">
+          "{t('info.scriptureQuote3')}"
+        </p>
+        <p className="text-sm text-muted-foreground">— {t('info.scriptureQuote3Ref')}</p>
+      </div>
+
       <Card className="bg-card border-border">
         <CardContent className="p-6">
           <div className="flex items-start gap-4">

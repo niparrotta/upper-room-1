@@ -62,8 +62,11 @@ export default function LandingPage() {
               <p className="text-lg sm:text-xl text-foreground font-semibold max-w-md mx-auto lg:mx-0 mb-2" data-testid="text-landing-subtitle">
                 What you put your mind to every day, you will begin to manifest.
               </p>
-              <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto lg:mx-0">
+              <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto lg:mx-0 mb-3">
                 Dedicate time to OUR FATHER daily — listen to 5 chapters of the Bible, walk with a global community. Completely free.
+              </p>
+              <p className="text-sm text-primary italic max-w-md mx-auto lg:mx-0" data-testid="text-landing-faith-hearing">
+                "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
               </p>
             </div>
 
