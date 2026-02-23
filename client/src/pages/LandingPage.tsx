@@ -61,25 +61,16 @@ export default function LandingPage() {
           <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
             Join a local walk or follow the same daily rhythm online from anywhere in the world.
           </p>
-          <div className="max-w-md mx-auto mb-8 space-y-3">
-            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 sm:p-5 text-center">
-              <p className="text-sm sm:text-base font-display font-bold text-primary italic mb-1" data-testid="text-landing-faith-hearing">
-                "{t('info.scriptureQuote3')}"
-              </p>
-              <p className="text-xs text-muted-foreground">— {t('info.scriptureQuote3Ref')}</p>
-            </div>
-            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 sm:p-5 text-center">
-              <p className="text-sm sm:text-base font-display font-bold text-primary italic mb-1" data-testid="text-james-verse">
-                "Draw near to God and He will draw near to you."
-              </p>
-              <p className="text-xs text-muted-foreground">— James 4:8</p>
-            </div>
-            <div className="bg-primary/5 border border-primary/20 rounded-2xl p-4 sm:p-5 text-center">
-              <p className="text-sm sm:text-base font-display font-bold text-primary italic mb-1" data-testid="text-romans12-verse">
-                "Be not conformed to this world: but be ye transformed by the renewing of your mind."
-              </p>
-              <p className="text-xs text-muted-foreground">— Romans 12:2</p>
-            </div>
+          <div className="max-w-lg mx-auto mb-8 space-y-1.5 text-center">
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-landing-faith-hearing">
+              "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
+            </p>
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-james-verse">
+              "Draw near to God and He will draw near to you." — James 4:8
+            </p>
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-romans12-verse">
+              "Be not conformed to this world: but be ye transformed by the renewing of your mind." — Romans 12:2
+            </p>
           </div>
 
           <div className="max-w-xs mx-auto space-y-3">
