@@ -2,7 +2,7 @@ import { useState, useRef, useCallback } from "react";
 import { useTranslation } from "react-i18next";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
-import { Download, Copy, Check, Share2 } from "lucide-react";
+import { Download, Copy, Check } from "lucide-react";
 import { SiWhatsapp, SiX, SiFacebook, SiTiktok, SiInstagram } from "react-icons/si";
 import html2canvas from "html2canvas";
 import shareCardBg from "../assets/images/share-card-bg.png";
@@ -29,6 +29,9 @@ function formatTotalTime(seconds: number): string {
 
 const isMobile = () => /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
+const CARD_W = 360;
+const CARD_H = 640;
+
 export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareCardProps) {
   const { t } = useTranslation();
   const [isGenerating, setIsGenerating] = useState(false);
@@ -40,8 +43,8 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
   const displayReading = readingName || t('share.scripture', 'Scripture');
 
   const shareText = readingName
-    ? t('share.shareTextWithTrack', "I spent {{time}} with FATHER reading {{track}} in the Upper Room\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
-    : t('share.shareTextNoTrack', "I spent {{time}} with FATHER in the Upper Room\n\n{{hashtags}}", { time: timeFormatted, hashtags });
+    ? t('share.shareTextWithTrack', "Today WE are listening to {{track}} in the Upper Room. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
+    : t('share.shareTextNoTrack', "Today WE are in the Upper Room. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { time: timeFormatted, hashtags });
 
   const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
   const fullShareText = `${shareText}\n${shareUrl}`;
@@ -55,8 +58,8 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
         useCORS: true,
         allowTaint: true,
         backgroundColor: null,
-        width: 400,
-        height: 500,
+        width: CARD_W,
+        height: CARD_H,
       });
       return new Promise((resolve) => {
         canvas.toBlob((blob) => resolve(blob), "image/png", 1.0);
@@ -165,13 +168,15 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
     }
   }, [shareWithNativeAPI, fullShareText, shareUrl, shareText, handleDownload, handleCopyText]);
 
-  const mainMessage = readingName
-    ? t('share.cardMessageWithReading', 'I spent {{time}} with FATHER reading {{reading}} in the Upper Room', { time: timeFormatted, reading: displayReading })
-    : t('share.cardMessageNoReading', 'I spent {{time}} with FATHER in the Upper Room', { time: timeFormatted });
+  const listeningLine = readingName
+    ? `${t('share.cardListeningTo', 'Today WE are listening to')} ${displayReading} ${t('share.cardInUpperRoom', 'in the Upper Room')}`
+    : t('share.cardListeningDefault', 'Today WE are in the Upper Room');
+
+  const timeLine = `${t('share.cardTimeSpent', 'So far I have spent')} ${timeFormatted} ${t('share.cardTimeWith', 'with Our FATHER')}`;
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-md bg-card border-border max-h-[90vh] overflow-y-auto">
+      <DialogContent className="sm:max-w-[420px] bg-card border-border max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-foreground">{t('share.title', 'Share Your Journey')}</DialogTitle>
         </DialogHeader>
@@ -180,7 +185,13 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
           <div className="flex justify-center">
             <div
               ref={cardRef}
-              style={{ width: 400, height: 500, position: "relative", overflow: "hidden", borderRadius: 16 }}
+              style={{
+                width: CARD_W,
+                height: CARD_H,
+                position: "relative",
+                overflow: "hidden",
+                borderRadius: 24,
+              }}
             >
               <img
                 src={shareCardBg}
@@ -199,128 +210,141 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                 style={{
                   position: "absolute",
                   inset: 0,
-                  background: "linear-gradient(to bottom, rgba(10,10,30,0.6) 0%, rgba(10,10,30,0.3) 40%, rgba(10,10,30,0.5) 70%, rgba(10,10,30,0.85) 100%)",
+                  background: "linear-gradient(to bottom, rgba(10,10,30,0.55) 0%, rgba(10,10,30,0.25) 35%, rgba(10,10,30,0.4) 60%, rgba(10,10,30,0.8) 100%)",
                 }}
               />
 
               <div
                 style={{
                   position: "absolute",
-                  top: 24,
+                  top: 28,
                   left: 0,
                   right: 0,
                   display: "flex",
                   flexDirection: "column",
                   alignItems: "center",
-                  gap: 8,
+                  gap: 10,
                 }}
               >
                 <img
                   src={logoImage}
                   alt="The Upper Room"
                   style={{
-                    width: 56,
-                    height: 56,
-                    borderRadius: 12,
+                    width: 60,
+                    height: 60,
+                    borderRadius: 14,
                     objectFit: "cover",
-                    boxShadow: "0 2px 8px rgba(0,0,0,0.4)",
+                    boxShadow: "0 4px 12px rgba(0,0,0,0.4)",
+                    border: "2px solid rgba(212, 175, 55, 0.5)",
                   }}
                   crossOrigin="anonymous"
                 />
-                <div
+                <p
                   style={{
-                    display: "inline-block",
-                    background: "rgba(212, 175, 55, 0.9)",
-                    padding: "4px 16px",
-                    borderRadius: 16,
+                    fontFamily: "'Georgia', 'Times New Roman', serif",
+                    fontSize: 18,
+                    fontWeight: 700,
+                    color: "#d4af37",
+                    letterSpacing: 3,
+                    textTransform: "uppercase",
+                    margin: 0,
+                    textShadow: "0 2px 8px rgba(0,0,0,0.5)",
                   }}
                 >
-                  <span
+                  The Upper Room
+                </p>
+              </div>
+
+              <div
+                style={{
+                  position: "absolute",
+                  top: 180,
+                  left: 20,
+                  right: 20,
+                  display: "flex",
+                  flexDirection: "column",
+                  gap: 16,
+                }}
+              >
+                <div
+                  style={{
+                    background: "rgba(255,255,255,0.1)",
+                    backdropFilter: "blur(12px)",
+                    borderRadius: 16,
+                    padding: "20px 22px",
+                    border: "1px solid rgba(212, 175, 55, 0.25)",
+                  }}
+                >
+                  <p
                     style={{
-                      fontFamily: "serif",
-                      fontSize: 12,
-                      fontWeight: 700,
-                      color: "#1a1a2e",
-                      letterSpacing: 2,
-                      textTransform: "uppercase",
+                      fontFamily: "'Georgia', 'Times New Roman', serif",
+                      fontSize: 17,
+                      fontWeight: 400,
+                      color: "#ffffff",
+                      lineHeight: 1.5,
+                      margin: 0,
+                      textAlign: "center",
+                      textShadow: "0 1px 4px rgba(0,0,0,0.4)",
                     }}
                   >
-                    The Upper Room
-                  </span>
+                    {listeningLine}
+                  </p>
+                </div>
+
+                <div
+                  style={{
+                    background: "rgba(212, 175, 55, 0.12)",
+                    backdropFilter: "blur(12px)",
+                    borderRadius: 16,
+                    padding: "20px 22px",
+                    border: "1px solid rgba(212, 175, 55, 0.3)",
+                  }}
+                >
+                  <p
+                    style={{
+                      fontFamily: "'Georgia', 'Times New Roman', serif",
+                      fontSize: 17,
+                      fontWeight: 400,
+                      color: "#ffffff",
+                      lineHeight: 1.5,
+                      margin: 0,
+                      textAlign: "center",
+                      textShadow: "0 1px 4px rgba(0,0,0,0.4)",
+                    }}
+                  >
+                    {timeLine}
+                  </p>
                 </div>
               </div>
 
               <div
                 style={{
                   position: "absolute",
-                  top: "50%",
-                  left: 0,
-                  right: 0,
-                  transform: "translateY(-50%)",
-                  textAlign: "center",
-                  padding: "0 28px",
-                }}
-              >
-                <div
-                  style={{
-                    width: 48,
-                    height: 2,
-                    background: "rgba(212, 175, 55, 0.8)",
-                    margin: "0 auto 16px",
-                  }}
-                />
-                <p
-                  style={{
-                    fontFamily: "serif",
-                    fontSize: 20,
-                    fontWeight: 700,
-                    color: "#ffffff",
-                    lineHeight: 1.4,
-                    margin: "0 0 8px",
-                    textShadow: "0 2px 6px rgba(0,0,0,0.6)",
-                  }}
-                >
-                  {mainMessage}
-                </p>
-                <div
-                  style={{
-                    width: 48,
-                    height: 2,
-                    background: "rgba(212, 175, 55, 0.8)",
-                    margin: "16px auto 0",
-                  }}
-                />
-              </div>
-
-              <div
-                style={{
-                  position: "absolute",
-                  bottom: 24,
+                  bottom: 28,
                   left: 0,
                   right: 0,
                   textAlign: "center",
                   padding: "0 24px",
                 }}
               >
+                <div
+                  style={{
+                    width: 40,
+                    height: 2,
+                    background: "rgba(212, 175, 55, 0.6)",
+                    margin: "0 auto 10px",
+                  }}
+                />
                 <p
                   style={{
                     fontSize: 11,
-                    color: "rgba(212, 175, 55, 0.9)",
-                    margin: "0 0 4px",
+                    color: "rgba(212, 175, 55, 0.85)",
+                    margin: 0,
                     fontWeight: 600,
                     letterSpacing: 1,
                   }}
                 >
                   {hashtags}
-                </p>
-                <p
-                  style={{
-                    fontSize: 10,
-                    color: "rgba(255,255,255,0.6)",
-                    margin: 0,
-                  }}
-                >
-                  theupperroom.replit.app
                 </p>
               </div>
             </div>
