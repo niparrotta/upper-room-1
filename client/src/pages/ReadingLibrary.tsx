@@ -154,6 +154,7 @@ function ChapterReadingView({
           <Button
             variant="outline"
             size="sm"
+            className="bg-card/70 backdrop-blur-sm"
             onClick={onPrevious}
             disabled={!hasPrevious}
             data-testid="button-previous-chapter"
@@ -164,6 +165,7 @@ function ChapterReadingView({
           <Button
             variant="outline"
             size="sm"
+            className="bg-card/70 backdrop-blur-sm"
             onClick={onNext}
             disabled={!hasNext}
             data-testid="button-next-chapter"
@@ -174,7 +176,7 @@ function ChapterReadingView({
         </div>
       </div>
 
-      <Card className="bg-card border-border">
+      <Card className="bg-card/80 backdrop-blur-sm border-primary/20 shadow-xl">
         <CardContent className="p-6">
           <h1 className="text-2xl font-display font-bold text-foreground mb-6">
             {bibleChapter?.reference || `${book} ${chapter}`}
@@ -212,7 +214,7 @@ function ChapterReadingView({
         <Link href={`/library?book=${encodeURIComponent(book)}&chapter=${chapter}`}>
           <Button 
             variant="outline" 
-            className="gap-2"
+            className="gap-2 bg-card/70 backdrop-blur-sm shadow-md"
             data-testid="button-listen-audio"
           >
             <Headphones className="w-4 h-4" />
@@ -225,6 +227,7 @@ function ChapterReadingView({
       <div className="flex items-center justify-between pt-4">
         <Button
           variant="outline"
+          className="bg-card/70 backdrop-blur-sm"
           onClick={onPrevious}
           disabled={!hasPrevious}
           data-testid="button-previous-chapter-bottom"
@@ -233,6 +236,7 @@ function ChapterReadingView({
           {t('bible.previousChapter')}
         </Button>
         <Button
+          className="bg-card/70 backdrop-blur-sm"
           onClick={onNext}
           disabled={!hasNext}
           data-testid="button-next-chapter-bottom"
@@ -292,6 +296,7 @@ function BookView({ book, bookId, totalChapters, onBack, onSelectChapter, setCha
             key={chapter.id}
             variant="outline"
             size="lg"
+            className="bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
             onClick={() => handleSelectChapter(chapter.number, chapter.id)}
             data-testid={`button-chapter-${chapter.number}`}
           >
@@ -459,7 +464,7 @@ export default function ReadingLibrary() {
         <Button
           variant={activeTestament === "Old Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("Old Testament")}
-          className="flex-1"
+          className="flex-1 shadow-md"
           data-testid="button-old-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -468,7 +473,7 @@ export default function ReadingLibrary() {
         <Button
           variant={activeTestament === "New Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("New Testament")}
-          className="flex-1"
+          className="flex-1 shadow-md"
           data-testid="button-new-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -482,7 +487,7 @@ export default function ReadingLibrary() {
           placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10"
+          className="pl-10 bg-card/70 backdrop-blur-sm border-primary/15"
           data-testid="input-search-books"
         />
       </div>
@@ -499,9 +504,9 @@ export default function ReadingLibrary() {
               className="w-full text-left"
               data-testid={`button-book-${book.name.replace(/\s+/g, '-').toLowerCase()}`}
             >
-              <Card className="bg-card border-border hover-elevate cursor-pointer">
+              <Card className="bg-card/70 backdrop-blur-sm border-primary/15 hover:border-primary/40 transition-all shadow-md hover:shadow-lg cursor-pointer">
                 <CardContent className="p-4 flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
                     <Book className="w-5 h-5 text-primary" />
                   </div>
                   <div className="flex-1 min-w-0">

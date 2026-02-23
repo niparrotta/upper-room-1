@@ -11,7 +11,7 @@ Preferred communication style: Simple, everyday language.
 ### Core Technologies
 - **Frontend**: React 18 with TypeScript, Wouter for routing, TanStack React Query for state management, Tailwind CSS with shadcn/ui components, Vite for building.
 - **Backend**: Express.js with TypeScript, Drizzle ORM with PostgreSQL, Replit Auth for authentication (Passport.js), connect-pg-simple for session storage.
-- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings.
+- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings, Global Listener Stats.
 - **Admin Panel**: Unified "Community" tab merges signed-in users and landing page subscribers into one view. "Events" tab for walk event management.
 
 ### Frontend Features
@@ -46,7 +46,9 @@ Preferred communication style: Simple, everyday language.
 - **Read-Along Feature**: Collapsible scripture text panel synchronized with video playback.
 - **Landing Page**: Standalone page at `/landing` (no sidebar) for social media sharing. Includes hero section, feature overview, email sign-up form, WhatsApp contact button, and social media links. Placeholder social links to be updated with real URLs.
 - **My Time with Father**: Automatic scripture listening time tracker in the audio player. Logs listening time every 60 seconds and on pause/stop. Displayed on user Profile page.
-- **Community Leaderboard**: Public page at `/leaderboard` (labeled "Community" in navigation) showing top listeners. Users can choose to show real name or stay anonymous. Settings configurable per user.
+- **Global Listener Stats**: Real-time counter showing how many people are listening today worldwide. Displayed on Today's Reading page and Community page. Uses scripture_progress table for today's unique listeners and walk events for location data.
+- **Community Leaderboard**: Public page at `/leaderboard` (labeled "Community" in navigation) showing top listeners with world map showing listener locations, global counter stats, and location tags. Users can choose to show real name or stay anonymous. Settings configurable per user.
+- **Visual Theme**: All app pages have a subtle starfield background image with dark overlay. Cards use backdrop-blur-sm with translucent backgrounds (bg-card/70) and gold-tinted borders (border-primary/15) for a cohesive visual style.
 - **Email Subscribers**: Landing page sign-up form collects name, email, phone, and preferences for email and/or WhatsApp messages. Admin management at `/admin` (Subscribers tab).
 - **Walk Time**: Default walk event time is 5:33 PM (previously 6:33 AM).
 

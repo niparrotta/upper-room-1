@@ -620,6 +620,17 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
+  // Global listener stats (public)
+  app.get('/api/stats/global', async (req, res) => {
+    try {
+      const stats = await storage.getGlobalListenerStats();
+      res.json(stats);
+    } catch (err) {
+      console.error('Global stats error:', err);
+      res.status(500).json({ message: "Failed to fetch global stats" });
+    }
+  });
+
   // Leaderboard (public)
   app.get('/api/leaderboard', async (req, res) => {
     try {

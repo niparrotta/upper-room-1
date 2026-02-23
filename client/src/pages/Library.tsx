@@ -17,7 +17,7 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
 
   return (
     <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
-      <Card className="bg-card border-border">
+      <Card className="bg-card/70 backdrop-blur-sm border-primary/15 shadow-md">
         <CollapsibleTrigger asChild>
           <button className="w-full" data-testid="button-toggle-read-along">
             <CardContent className="p-4 flex items-center justify-between">
@@ -206,7 +206,7 @@ function SingleChapterPlayer({
 
       {/* Audio Player */}
       {isFetching ? (
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
           <CardContent className="p-8 flex flex-col items-center justify-center">
             <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
             <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
@@ -214,7 +214,7 @@ function SingleChapterPlayer({
           </CardContent>
         </Card>
       ) : error || !chapterData?.audioUrl ? (
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
           <CardContent className="p-8 flex flex-col items-center justify-center">
             <BookOpen className="w-12 h-12 text-muted-foreground mb-4" />
             {chapterData?.audioComingSoon ? (
@@ -228,7 +228,7 @@ function SingleChapterPlayer({
           </CardContent>
         </Card>
       ) : (
-        <Card className="bg-card border-border overflow-hidden">
+        <Card className="bg-card/80 backdrop-blur-sm border-primary/20 overflow-hidden shadow-xl">
           <CardContent className="p-6">
             <div className="flex items-center gap-3">
               <Button 
@@ -311,7 +311,7 @@ function SingleChapterPlayer({
           variant="outline"
           onClick={() => onSelectChapter(chapter - 1)}
           disabled={chapter <= 1}
-          className="flex-1"
+          className="flex-1 bg-card/70 backdrop-blur-sm"
           data-testid="button-previous-chapter"
         >
           <ChevronLeft className="w-4 h-4 mr-2" />
@@ -324,7 +324,7 @@ function SingleChapterPlayer({
           variant="outline"
           onClick={() => onSelectChapter(chapter + 1)}
           disabled={chapter >= totalChapters}
-          className="flex-1"
+          className="flex-1 bg-card/70 backdrop-blur-sm"
           data-testid="button-next-chapter"
         >
           {t('bible.nextChapter', 'Next')}
@@ -341,7 +341,7 @@ function SingleChapterPlayer({
       )}
 
       {/* Chapter Navigation */}
-      <Card className="bg-card border-border">
+      <Card className="bg-card/70 backdrop-blur-sm border-primary/15 shadow-md">
         <CardContent className="p-4">
           <h3 className="font-display font-bold text-foreground mb-3">{t('bible.selectChapter', 'Select Chapter')}</h3>
           <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
@@ -351,6 +351,7 @@ function SingleChapterPlayer({
                 variant={ch === chapter ? "default" : "outline"}
                 size="sm"
                 onClick={() => onSelectChapter(ch)}
+                className={ch !== chapter ? "bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40" : ""}
                 data-testid={`button-chapter-${ch}`}
               >
                 {ch}
@@ -393,6 +394,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
             key={chapter}
             variant="outline"
             onClick={() => onSelectChapter(chapter)}
+            className="bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
             data-testid={`button-chapter-${chapter}`}
           >
             {chapter}
@@ -515,7 +517,7 @@ export default function Library() {
         <Button
           variant={activeTestament === "Old Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("Old Testament")}
-          className="flex-1"
+          className="flex-1 shadow-md"
           data-testid="button-old-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -524,7 +526,7 @@ export default function Library() {
         <Button
           variant={activeTestament === "New Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("New Testament")}
-          className="flex-1"
+          className="flex-1 shadow-md"
           data-testid="button-new-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -540,14 +542,14 @@ export default function Library() {
           placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 h-12 text-base"
+          className="pl-10 h-12 text-base bg-card/70 backdrop-blur-sm border-primary/15"
           data-testid="input-search-books"
         />
       </div>
 
       {/* Books Grid */}
       <section>
-        <h2 className="text-lg font-display font-bold text-foreground mb-4 flex items-center gap-2">
+        <h2 className="text-lg font-display font-bold text-foreground mb-4 flex items-center gap-2 drop-shadow-sm">
           <Book className="w-5 h-5 text-primary" />
           {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks(activeTestament).length} {t('bible.books')})
         </h2>
@@ -559,7 +561,7 @@ export default function Library() {
               className="text-left"
               data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
             >
-              <Card className="bg-card border-border hover-elevate h-full">
+              <Card className="bg-card/70 backdrop-blur-sm border-primary/15 hover:border-primary/40 transition-all shadow-md hover:shadow-lg h-full">
                 <CardContent className="p-4">
                   <h3 className="font-medium text-foreground truncate">{t(`bibleBooks.${book.name}`, book.name)}</h3>
                   <p className="text-xs text-muted-foreground">{book.totalChapters} {t('bible.chapters')}</p>

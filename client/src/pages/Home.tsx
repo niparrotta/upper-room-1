@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, Volume2, ChevronLeft } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, Volume2, ChevronLeft, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -15,6 +15,7 @@ import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN } from "@/lib/readingPlan";
@@ -569,6 +570,11 @@ export default function Home() {
   const [downloadedCount, setDownloadedCount] = useState(0);
   const [viewingDay, setViewingDay] = useState<number | null>(null);
 
+  const { data: globalStats } = useQuery<GlobalListenerStats>({
+    queryKey: ['/api/stats/global'],
+    refetchInterval: 60000,
+  });
+
   const isLoading = legacyLoading || planLoading;
 
   const currentDay = getCurrentReadingDay();
@@ -701,6 +707,25 @@ export default function Home() {
           <span className="text-sm font-medium">{format(new Date(), "MMMM do, yyyy")}</span>
         </div>
       </div>
+
+      {/* Global Listener Counter */}
+      {globalStats && (
+        <div className="flex items-center justify-center gap-6 py-3 px-4 rounded-xl bg-card/50 backdrop-blur-sm border border-primary/15" data-testid="card-global-listeners">
+          <div className="flex items-center gap-2">
+            <Globe className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
+              {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
+            </span>
+          </div>
+          <div className="w-px h-4 bg-border" />
+          <div className="flex items-center gap-2">
+            <Users className="w-4 h-4 text-primary" />
+            <span className="text-sm font-medium text-foreground" data-testid="text-countries-count">
+              {globalStats.countriesCount} {globalStats.countriesCount === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+            </span>
+          </div>
+        </div>
+      )}
 
       {/* Today's Reading Preview - Clickable to open Community Reading */}
       <Card 

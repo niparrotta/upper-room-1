@@ -289,6 +289,13 @@ export type LeaderboardEntry = {
   totalScriptureTime: number;
 };
 
+export type GlobalListenerStats = {
+  listenersToday: number;
+  totalTimeToday: number;
+  countriesCount: number;
+  listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];
+};
+
 export type CreateMessageRequest = {
   content: string;
 };

@@ -9,7 +9,7 @@ import {
   type Video, type AdminMessage, type UserProgress, type User,
   type UserSettings,
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
-  type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry
+  type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -95,6 +95,9 @@ export interface IStorage {
   getLeaderboardSettings(userId: string): Promise<LeaderboardSettings | undefined>;
   upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
   getLeaderboard(): Promise<LeaderboardEntry[]>;
+
+  // Global Stats
+  getGlobalListenerStats(): Promise<GlobalListenerStats>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -481,6 +484,51 @@ export class DatabaseStorage implements IStorage {
 
     entries.sort((a, b) => b.totalScriptureTime - a.totalScriptureTime);
     return entries;
+  }
+
+  async getGlobalListenerStats(): Promise<GlobalListenerStats> {
+    const todayStart = new Date();
+    todayStart.setHours(0, 0, 0, 0);
+
+    const [todayStats] = await db.select({
+      uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
+      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress)
+      .where(gte(scriptureProgress.completedAt, todayStart));
+
+    const activeEvents = await db.select({
+      country: walkEvents.country,
+      city: walkEvents.city,
+      lat: walkEvents.latitude,
+      lng: walkEvents.longitude,
+    }).from(walkEvents)
+      .where(eq(walkEvents.isActive, true));
+
+    const locationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
+    const countrySet = new Set<string>();
+
+    for (const event of activeEvents) {
+      const key = `${event.city}-${event.country}`;
+      countrySet.add(event.country);
+      if (!locationMap.has(key)) {
+        locationMap.set(key, {
+          country: event.country,
+          city: event.city,
+          lat: event.lat || '0',
+          lng: event.lng || '0',
+          count: 1
+        });
+      } else {
+        locationMap.get(key)!.count++;
+      }
+    }
+
+    return {
+      listenersToday: Number(todayStats.uniqueListeners) || 0,
+      totalTimeToday: Number(todayStats.totalTime) || 0,
+      countriesCount: countrySet.size || 1,
+      listenerLocations: Array.from(locationMap.values()),
+    };
   }
 }
 
