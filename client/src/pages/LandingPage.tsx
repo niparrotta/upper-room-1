@@ -163,43 +163,6 @@ export default function LandingPage() {
         </section>
 
         <section className="pb-10 sm:pb-14">
-          <div className="flex flex-col md:flex-row-reverse items-center gap-8">
-            <div className="w-full md:w-1/2">
-              <img
-                src={communityPath}
-                alt="Community walking together"
-                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
-                data-testid="img-community"
-              />
-            </div>
-            <div className="w-full md:w-1/2">
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
-                It's Simple
-              </h2>
-              <div className="space-y-5">
-                {[
-                  { step: "1", text: "Open the website and press play — dedicate this time to FATHER" },
-                  { step: "2", text: "Listen while you walk, rest, or go about your day" },
-                  { step: "3", text: "Come back tomorrow — consistency is the key to manifestation" },
-                ].map((item) => (
-                  <div key={item.step} className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
-                      {item.step}
-                    </div>
-                    <p className="text-base text-muted-foreground">{item.text}</p>
-                  </div>
-                ))}
-              </div>
-              <a href="/" className="inline-block mt-6">
-                <Button size="lg" className="gap-2" data-testid="button-start-listening-bottom">
-                  Start Listening <ArrowRight className="w-5 h-5" />
-                </Button>
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <section className="pb-10 sm:pb-14">
           <div className="flex flex-col md:flex-row items-center gap-8">
             <div className="w-full md:w-1/2">
               <img
@@ -254,6 +217,43 @@ export default function LandingPage() {
                   </div>
                 </div>
               </div>
+            </div>
+          </div>
+        </section>
+
+        <section className="pb-10 sm:pb-14">
+          <div className="flex flex-col md:flex-row-reverse items-center gap-8">
+            <div className="w-full md:w-1/2">
+              <img
+                src={communityPath}
+                alt="Community walking together"
+                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
+                data-testid="img-community"
+              />
+            </div>
+            <div className="w-full md:w-1/2">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
+                It's Simple
+              </h2>
+              <div className="space-y-5">
+                {[
+                  { step: "1", text: "Open the website and press play — dedicate this time to FATHER" },
+                  { step: "2", text: "Listen while you walk, rest, or go about your day" },
+                  { step: "3", text: "Come back tomorrow — consistency is the key to manifestation" },
+                ].map((item) => (
+                  <div key={item.step} className="flex items-center gap-4">
+                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
+                      {item.step}
+                    </div>
+                    <p className="text-base text-muted-foreground">{item.text}</p>
+                  </div>
+                ))}
+              </div>
+              <a href="/" className="inline-block mt-6">
+                <Button size="lg" className="gap-2" data-testid="button-start-listening-bottom">
+                  Start Listening <ArrowRight className="w-5 h-5" />
+                </Button>
+              </a>
             </div>
           </div>
         </section>
