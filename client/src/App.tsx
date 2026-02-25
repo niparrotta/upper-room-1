@@ -22,6 +22,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { Loader2, LogIn, BookOpen, X } from "lucide-react";
 import { useState } from "react";
 import i18n from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
+import { apiRequest } from "@/lib/queryClient";
 import bgStars from "@assets/bible-stars.jpg";
 
 interface UserSettings {
@@ -32,6 +34,7 @@ interface UserSettings {
 
 function AppLayout({ children }: { children: React.ReactNode }) {
   const { isAuthenticated } = useAuth();
+  const { t } = useTranslation();
 
   const { data: settings } = useQuery<UserSettings>({
     queryKey: ['/api/user/settings'],
@@ -39,7 +42,11 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   });
 
   useEffect(() => {
-    if (settings?.language && settings.language !== i18n.language) {
+    if (!settings) return;
+    const clientLang = i18n.language?.split('-')[0] || 'en';
+    if ((!settings.language || settings.language === 'en') && clientLang !== 'en') {
+      apiRequest('PATCH', '/api/user/settings', { language: clientLang }).catch(() => {});
+    } else if (settings.language && settings.language !== clientLang) {
       i18n.changeLanguage(settings.language);
       localStorage.setItem('i18nextLng', settings.language);
       document.documentElement.lang = settings.language;
@@ -71,21 +78,21 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       <main className="md:pl-64 min-h-screen">
         <div className="container mx-auto p-6 pt-16 md:pt-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
           {!isAuthenticated && !bannerDismissed && (
-            <div className="mb-4 bg-primary/10 border border-primary/20 rounded-xl p-4 flex items-center gap-3 relative" data-testid="banner-sign-in">
+            <div className="mb-4 bg-gradient-to-r from-primary/15 to-primary/5 border border-primary/25 rounded-xl p-4 flex items-center gap-3 relative shadow-sm" data-testid="banner-sign-in">
               <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
                 <BookOpen className="w-5 h-5 text-primary" />
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-sm font-medium text-foreground">Join our daily readings</p>
-                <p className="text-xs text-muted-foreground">Sign in to track your progress and stay connected with the community.</p>
+                <p className="text-sm font-semibold text-foreground">{t('banner.joinDaily')}</p>
+                <p className="text-xs text-muted-foreground">{t('banner.joinDescription')}</p>
               </div>
               <a
                 href="/api/login"
-                className="flex-shrink-0 inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-3 py-1.5 rounded-lg text-xs font-medium hover:bg-primary/90 transition-colors"
+                className="flex-shrink-0 inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors shadow-md"
                 data-testid="banner-sign-in-button"
               >
-                <LogIn className="w-3.5 h-3.5" />
-                Sign In
+                <LogIn className="w-4 h-4" />
+                {t('banner.signIn')}
               </a>
               <button
                 onClick={dismissBanner}

@@ -31,7 +31,7 @@ export default function AboutUs() {
       {/* James 4:8 Feature Verse */}
       <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
         <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-about-verse">
-          "Draw near to God and He will draw near to you."
+          {t('about.drawNear')}
         </p>
         <p className="text-sm text-muted-foreground">— James 4:8</p>
       </div>

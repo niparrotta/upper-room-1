@@ -11,7 +11,13 @@ const resources = {
         profile: "Profile",
         signOut: "Sign Out",
         todaysReading: "Today's Reading",
-        audioBible: "Audio Bible"
+        audioBible: "Audio Bible",
+        events: "Events",
+        community: "Community",
+        myTimeWithFather: "My Time with FATHER",
+        settings: "Settings",
+        signIn: "Sign In",
+        home: "Home"
       },
       home: {
         title: "Today's Scripture",
@@ -247,6 +253,8 @@ const resources = {
       community: {
         title: "Community",
         subtitle: "See who's been spending time with FATHER",
+        heading: "Community",
+        encourageSubtitle: "Encourage one another and build each other up.",
         mySettings: "My Settings",
         settingsTitle: "Your Community Settings",
         displayName: "Display Name",
@@ -265,7 +273,29 @@ const resources = {
         scriptureTime: "Scripture Time",
         rank: "Rank",
         anonymous: "Anonymous Listener",
-        noListeners: "No listeners yet. Be the first!"
+        noListeners: "No listeners yet. Be the first!",
+        listening: "listening",
+        messagePlaceholder: "Type an encouraging message..."
+      },
+      banner: {
+        joinDaily: "Join our daily readings",
+        joinDescription: "Sign in to track your progress and stay connected with the community.",
+        signIn: "Sign In"
+      },
+      events: {
+        drawNear: "Draw near to FATHER and HE will draw near to you",
+        walksDescription: "These walks are about dedicating time to OUR FATHER — not to understand every verse, but to spend intentional time with HIM. You can start on your own today. And if one day you join a walk, beautiful.",
+        dailyWalks: "5:33 PM\nDaily Walks",
+        citiesWorldwide: "Cities\nWorldwide",
+        openToEveryone: "Open to\nEveryone",
+        startWalkTitle: "Start a Walk in Your City",
+        startWalkDesc: "What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.",
+        contactUs: "Contact Us to Get Started",
+        dayAt: "s at"
+      },
+      time: {
+        hours: "h",
+        minutes: "m"
       },
       landing: {
         appName: "The Upper Room",
@@ -318,7 +348,26 @@ const resources = {
         subscribe: "Subscribe",
         subscribing: "Subscribing...",
         subscribed: "You're in! Welcome to the community.",
-        whatsappMessage: "Hi! I'd like to join The Upper Room community and receive daily scripture reminders."
+        whatsappMessage: "Hi! I'd like to join The Upper Room community and receive daily scripture reminders.",
+        signInWithEmail: "Sign In with Email"
+      },
+      about: {
+        drawNear: "\"Draw near to God and He will draw near to you.\""
+      },
+      home2: {
+        retrievingWord: "Retrieving today's word...",
+        readingUnavailable: "Reading Unavailable",
+        readingUnavailableDesc: "We couldn't load today's reading. Please check back later.",
+        chapters: "chapters"
+      },
+      profile2: {
+        total: "Total:",
+        todaysChapters: "Today's Chapters",
+        thisWeeksChapters: "This Week's Chapters",
+        thisMonthsChapters: "This Month's Chapters",
+        thisYearsChapters: "This Year's Chapters",
+        completed: "completed",
+        chapters: "chapters"
       },
       bibleBooks: {
         oldTestament: "Old Testament",
@@ -400,7 +449,13 @@ const resources = {
         profile: "Perfil",
         signOut: "Cerrar Sesión",
         todaysReading: "Lectura de Hoy",
-        audioBible: "Biblia en Audio"
+        audioBible: "Biblia en Audio",
+        events: "Eventos",
+        community: "Comunidad",
+        myTimeWithFather: "Mi Tiempo con el PADRE",
+        settings: "Configuración",
+        signIn: "Iniciar Sesión",
+        home: "Inicio"
       },
       home: {
         title: "Escritura de Hoy",
@@ -636,6 +691,8 @@ const resources = {
       community: {
         title: "Comunidad",
         subtitle: "Mira quién ha pasado tiempo con el PADRE",
+        heading: "Comunidad",
+        encourageSubtitle: "Anímense unos a otros y edifíquense mutuamente.",
         mySettings: "Mis Ajustes",
         settingsTitle: "Tus Ajustes de Comunidad",
         displayName: "Nombre para Mostrar",
@@ -654,7 +711,29 @@ const resources = {
         scriptureTime: "Tiempo de Escritura",
         rank: "Rango",
         anonymous: "Oyente Anónimo",
-        noListeners: "Aún no hay oyentes. ¡Sé el primero!"
+        noListeners: "Aún no hay oyentes. ¡Sé el primero!",
+        listening: "escuchando",
+        messagePlaceholder: "Escribe un mensaje de aliento..."
+      },
+      banner: {
+        joinDaily: "Únete a nuestras lecturas diarias",
+        joinDescription: "Inicia sesión para seguir tu progreso y mantenerte conectado con la comunidad.",
+        signIn: "Iniciar Sesión"
+      },
+      events: {
+        drawNear: "Acércate al PADRE y ÉL se acercará a ti",
+        walksDescription: "Estas caminatas son para dedicar tiempo a NUESTRO PADRE — no para entender cada versículo, sino para pasar tiempo intencional con ÉL. Puedes empezar solo hoy. Y si un día te unes a una caminata, hermoso.",
+        dailyWalks: "5:33 PM\nCaminatas Diarias",
+        citiesWorldwide: "Ciudades\nen el Mundo",
+        openToEveryone: "Abierto a\nTodos",
+        startWalkTitle: "Comienza una Caminata en Tu Ciudad",
+        startWalkDesc: "Lo que pones en tu mente cada día, comenzarás a manifestar. Solo necesitas la intención de pasar tiempo con el PADRE. Empieza solo, reúne a algunos amigos y caminen juntos — llueva o haga sol, verano o invierno.",
+        contactUs: "Contáctanos para Comenzar",
+        dayAt: "s a las"
+      },
+      time: {
+        hours: "h",
+        minutes: "m"
       },
       landing: {
         appName: "The Upper Room",
@@ -707,7 +786,26 @@ const resources = {
         subscribe: "Suscribirse",
         subscribing: "Suscribiendo...",
         subscribed: "¡Estás dentro! Bienvenido a la comunidad.",
-        whatsappMessage: "¡Hola! Me gustaría unirme a la comunidad de The Upper Room y recibir recordatorios diarios de escritura."
+        whatsappMessage: "¡Hola! Me gustaría unirme a la comunidad de The Upper Room y recibir recordatorios diarios de escritura.",
+        signInWithEmail: "Iniciar Sesión con Correo"
+      },
+      about: {
+        drawNear: "\"Acercaos a Dios, y Él se acercará a vosotros.\""
+      },
+      home2: {
+        retrievingWord: "Obteniendo la palabra de hoy...",
+        readingUnavailable: "Lectura No Disponible",
+        readingUnavailableDesc: "No pudimos cargar la lectura de hoy. Por favor, vuelve más tarde.",
+        chapters: "capítulos"
+      },
+      profile2: {
+        total: "Total:",
+        todaysChapters: "Capítulos de Hoy",
+        thisWeeksChapters: "Capítulos de Esta Semana",
+        thisMonthsChapters: "Capítulos de Este Mes",
+        thisYearsChapters: "Capítulos de Este Año",
+        completed: "completados",
+        chapters: "capítulos"
       },
       bibleBooks: {
         oldTestament: "Antiguo Testamento",
@@ -789,7 +887,13 @@ const resources = {
         profile: "Profilo",
         signOut: "Esci",
         todaysReading: "Lettura di Oggi",
-        audioBible: "Bibbia Audio"
+        audioBible: "Bibbia Audio",
+        events: "Eventi",
+        community: "Comunità",
+        myTimeWithFather: "Il Mio Tempo con il PADRE",
+        settings: "Impostazioni",
+        signIn: "Accedi",
+        home: "Home"
       },
       home: {
         title: "Scrittura di Oggi",
@@ -1025,6 +1129,8 @@ const resources = {
       community: {
         title: "Comunità",
         subtitle: "Guarda chi ha trascorso tempo con il PADRE",
+        heading: "Comunità",
+        encourageSubtitle: "Incoraggiatevi a vicenda e edificatevi gli uni gli altri.",
         mySettings: "Le Mie Impostazioni",
         settingsTitle: "Le Tue Impostazioni della Comunità",
         displayName: "Nome Visualizzato",
@@ -1043,7 +1149,29 @@ const resources = {
         scriptureTime: "Tempo di Scrittura",
         rank: "Posizione",
         anonymous: "Ascoltatore Anonimo",
-        noListeners: "Nessun ascoltatore ancora. Sii il primo!"
+        noListeners: "Nessun ascoltatore ancora. Sii il primo!",
+        listening: "in ascolto",
+        messagePlaceholder: "Scrivi un messaggio di incoraggiamento..."
+      },
+      banner: {
+        joinDaily: "Unisciti alle nostre letture quotidiane",
+        joinDescription: "Accedi per monitorare i tuoi progressi e rimanere connesso con la comunità.",
+        signIn: "Accedi"
+      },
+      events: {
+        drawNear: "Avvicinati al PADRE e LUI si avvicinerà a te",
+        walksDescription: "Queste passeggiate sono per dedicare tempo al NOSTRO PADRE — non per capire ogni versetto, ma per trascorrere tempo intenzionale con LUI. Puoi iniziare da solo oggi. E se un giorno ti unisci a una passeggiata, bellissimo.",
+        dailyWalks: "17:33\nPasseggiate Quotidiane",
+        citiesWorldwide: "Città\nnel Mondo",
+        openToEveryone: "Aperto a\nTutti",
+        startWalkTitle: "Inizia una Passeggiata nella Tua Città",
+        startWalkDesc: "Ciò che metti nella tua mente ogni giorno, inizierai a manifestare. Hai solo bisogno dell'intenzione di trascorrere tempo con il PADRE. Inizia da solo, riunisci alcuni amici e camminate insieme — pioggia o sole, estate o inverno.",
+        contactUs: "Contattaci per Iniziare",
+        dayAt: " alle"
+      },
+      time: {
+        hours: "h",
+        minutes: "m"
       },
       landing: {
         appName: "The Upper Room",
@@ -1096,7 +1224,26 @@ const resources = {
         subscribe: "Iscriviti",
         subscribing: "Iscrizione...",
         subscribed: "Ci sei! Benvenuto nella comunità.",
-        whatsappMessage: "Ciao! Vorrei unirmi alla comunità di The Upper Room e ricevere promemoria quotidiani delle scritture."
+        whatsappMessage: "Ciao! Vorrei unirmi alla comunità di The Upper Room e ricevere promemoria quotidiani delle scritture.",
+        signInWithEmail: "Accedi con Email"
+      },
+      about: {
+        drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinerà a voi.\""
+      },
+      home2: {
+        retrievingWord: "Recupero della parola di oggi...",
+        readingUnavailable: "Lettura Non Disponibile",
+        readingUnavailableDesc: "Non siamo riusciti a caricare la lettura di oggi. Per favore riprova più tardi.",
+        chapters: "capitoli"
+      },
+      profile2: {
+        total: "Totale:",
+        todaysChapters: "Capitoli di Oggi",
+        thisWeeksChapters: "Capitoli di Questa Settimana",
+        thisMonthsChapters: "Capitoli di Questo Mese",
+        thisYearsChapters: "Capitoli di Quest'Anno",
+        completed: "completati",
+        chapters: "capitoli"
       },
       bibleBooks: {
         oldTestament: "Antico Testamento",
@@ -1184,9 +1331,11 @@ i18n
       escapeValue: false
     },
     detection: {
-      order: ['localStorage', 'navigator', 'htmlTag'],
+      order: ['querystring', 'localStorage', 'navigator', 'htmlTag'],
+      lookupQuerystring: 'lang',
       caches: ['localStorage'],
-      lookupLocalStorage: 'i18nextLng'
+      lookupLocalStorage: 'i18nextLng',
+      cleanCode: true
     }
   });
 

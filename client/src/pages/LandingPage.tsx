@@ -131,7 +131,7 @@ export default function LandingPage() {
                 data-testid="button-email-signin"
               >
                 <Mail className="w-5 h-5" />
-                Sign In with Email
+                {t('landing.signInWithEmail')}
               </Button>
             </a>
 

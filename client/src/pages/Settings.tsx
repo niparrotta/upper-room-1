@@ -363,7 +363,7 @@ export default function Settings() {
               )}
               <div>
                 <p className="text-sm font-medium text-foreground">
-                  {isOnline ? t('settings.offlineReady') : 'Offline Mode'}
+                  {isOnline ? t('settings.offlineReady') : t('settings.offlineMode', 'Offline Mode')}
                 </p>
                 <p className="text-xs text-muted-foreground">
                   {t('settings.storageUsed')}: {formattedCacheSize} ({cacheStatus?.itemCount || 0} {t('settings.itemsCached')})

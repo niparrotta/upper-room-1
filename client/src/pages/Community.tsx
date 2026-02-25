@@ -5,8 +5,10 @@ import { Send, MessageCircle, User, Loader2, Users } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
 import { useAuth } from "@/hooks/use-auth";
+import { useTranslation } from "react-i18next";
 
 export default function Community() {
+  const { t } = useTranslation();
   const { data: messages, isLoading } = useMessages();
   const sendMutation = useSendMessage();
   const [content, setContent] = useState("");
@@ -39,8 +41,8 @@ export default function Community() {
             <Users className="w-5 h-5 text-primary" />
           </div>
           <div>
-            <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-heading">Community</h1>
-            <p className="text-sm text-muted-foreground">Encourage one another and build each other up.</p>
+            <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-heading">{t('community.heading')}</h1>
+            <p className="text-sm text-muted-foreground">{t('community.encourageSubtitle')}</p>
           </div>
         </div>
       </div>
@@ -96,7 +98,7 @@ export default function Community() {
              <Input
                value={content}
                onChange={(e) => setContent(e.target.value)}
-               placeholder="Type an encouraging message..."
+               placeholder={t('community.messagePlaceholder')}
                className="flex-1 bg-background border-border/60 rounded-xl"
                disabled={sendMutation.isPending}
                data-testid="input-community-message"

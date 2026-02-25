@@ -19,8 +19,9 @@ class AuthStorage implements IAuthStorage {
   }
 
   async upsertUser(userData: UpsertUser): Promise<User> {
-    // Check if this email should be auto-granted admin access
     const isAdminEmail = userData.email && ADMIN_EMAILS.includes(userData.email.toLowerCase());
+    
+    const existingUser = await this.getUser(userData.id);
     
     const [user] = await db
       .insert(users)
@@ -32,11 +33,18 @@ class AuthStorage implements IAuthStorage {
         target: users.id,
         set: {
           ...userData,
-          isAdmin: isAdminEmail || undefined, // Only set if admin email, otherwise keep existing
+          isAdmin: isAdminEmail || undefined,
           updatedAt: new Date(),
         },
       })
       .returning();
+    
+    if (!existingUser) {
+      console.log(`[AUTH] New user registered: ${user.id} (${user.email || 'no email'})`);
+    } else {
+      console.log(`[AUTH] Returning user signed in: ${user.id} (${user.email || 'no email'})`);
+    }
+    
     return user;
   }
 }

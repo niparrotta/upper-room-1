@@ -656,7 +656,7 @@ export default function Home() {
     return (
       <div className="flex flex-col items-center justify-center h-full min-h-[50vh]">
         <Loader2 className="w-8 h-8 text-primary animate-spin mb-4" />
-        <p className="text-muted-foreground animate-pulse">Retrieving today's word...</p>
+        <p className="text-muted-foreground animate-pulse">{t('home2.retrievingWord')}</p>
       </div>
     );
   }
@@ -667,8 +667,8 @@ export default function Home() {
         <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center mb-4">
           <Book className="w-8 h-8 text-destructive/60" />
         </div>
-        <h2 className="text-2xl font-display font-bold text-foreground mb-2">Reading Unavailable</h2>
-        <p className="text-muted-foreground max-w-md">We couldn't load today's reading. Please check back later.</p>
+        <h2 className="text-2xl font-display font-bold text-foreground mb-2">{t('home2.readingUnavailable')}</h2>
+        <p className="text-muted-foreground max-w-md">{t('home2.readingUnavailableDesc')}</p>
       </div>
     );
   }
@@ -870,7 +870,7 @@ export default function Home() {
                   </h3>
                   <p className="text-sm text-muted-foreground">
                     {isDownloading 
-                      ? `${downloadedCount}/${downloadableUrls.length} chapters`
+                      ? `${downloadedCount}/${downloadableUrls.length} ${t('home2.chapters')}`
                       : allCached 
                         ? t('home.readyOffline')
                         : t('home.chaptersSaved', { cached: cachedCount, total: downloadableUrls.length })

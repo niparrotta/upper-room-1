@@ -13,13 +13,13 @@ import { Link } from "wouter";
 
 type ViewPeriod = 'day' | 'week' | 'month' | 'year';
 
-function formatTime(seconds: number): string {
+function formatTime(seconds: number, t: (key: string) => string): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return `${hours}${t('time.hours')} ${minutes}${t('time.minutes')}`;
   }
-  return `${minutes}m`;
+  return `${minutes}${t('time.minutes')}`;
 }
 
 export default function Profile() {
@@ -104,7 +104,7 @@ export default function Profile() {
             {progress && (
               <div className="flex items-center gap-2 mt-2">
                 <p className="text-xs text-primary font-semibold" data-testid="text-total-time">
-                  Total: {formatTime(progress.totalScriptureTime || 0)}
+                  {t('profile2.total')} {formatTime(progress.totalScriptureTime || 0, t)}
                 </p>
                 <Button
                   variant="outline"
@@ -144,15 +144,15 @@ export default function Profile() {
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span className="text-muted-foreground">
-                    {viewPeriod === 'day' ? "Today's Chapters" : 
-                     viewPeriod === 'week' ? "This Week's Chapters" :
-                     viewPeriod === 'month' ? "This Month's Chapters" : "This Year's Chapters"}
+                    {viewPeriod === 'day' ? t('profile2.todaysChapters') : 
+                     viewPeriod === 'week' ? t('profile2.thisWeeksChapters') :
+                     viewPeriod === 'month' ? t('profile2.thisMonthsChapters') : t('profile2.thisYearsChapters')}
                   </span>
                   <span className="text-foreground font-medium">
-                    {viewPeriod === 'day' ? `${todayChapters} / 5 completed` :
-                     viewPeriod === 'week' ? `${weeklyChapters} / 35 completed` :
-                     viewPeriod === 'month' ? `${monthlyChapters} chapters` :
-                     `${yearlyChapters} chapters`}
+                    {viewPeriod === 'day' ? `${todayChapters} / 5 ${t('profile2.completed')}` :
+                     viewPeriod === 'week' ? `${weeklyChapters} / 35 ${t('profile2.completed')}` :
+                     viewPeriod === 'month' ? `${monthlyChapters} ${t('profile2.chapters')}` :
+                     `${yearlyChapters} ${t('profile2.chapters')}`}
                   </span>
                 </div>
                 <Progress 
@@ -184,7 +184,8 @@ export default function Profile() {
                       viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
                       viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) :
                       viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) :
-                      (progress?.yearlyScriptureTime || 0)
+                      (progress?.yearlyScriptureTime || 0),
+                      t
                     )}
                   </p>
                   <p className="text-xs text-muted-foreground">{t('profile.minutes')}</p>

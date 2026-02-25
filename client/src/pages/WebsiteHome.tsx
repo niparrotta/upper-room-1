@@ -12,6 +12,7 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEvent: (event: WalkEvent) => void }) {
+  const { t } = useTranslation();
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
 
@@ -68,7 +69,7 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
         <div style="min-width:160px;font-family:system-ui,sans-serif;">
           <strong style="font-size:14px;">${event.city}, ${event.country}</strong><br/>
           ${event.title && event.title !== `${event.city}, ${event.country}` ? `<span style="color:#666;font-size:12px;">${event.title}</span><br/>` : ''}
-          ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}s at ${event.startTime || '5:33 PM'}</span>` : ''}
+          ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}${t('events.dayAt')} ${event.startTime || '5:33 PM'}</span>` : ''}
         </div>
       `);
 
@@ -81,7 +82,7 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
       );
       map.fitBounds(bounds, { padding: [50, 50], maxZoom: 6 });
     }
-  }, [events, onSelectEvent]);
+  }, [events, onSelectEvent, t]);
 
   return (
     <div 
@@ -166,7 +167,7 @@ export default function WebsiteHome() {
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Hero banner with image */}
       <div className="relative rounded-2xl overflow-hidden -mx-2 sm:mx-0">
-        <img src={eveningImage} alt="" className="w-full h-48 sm:h-64 object-cover" />
+        <img src={eveningImage} alt={t('events.heroTitle')} className="w-full h-48 sm:h-64 object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 text-center">
           <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />
@@ -174,7 +175,7 @@ export default function WebsiteHome() {
             {t('events.heroTitle', 'Walk With Us')}
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground mt-1 max-w-lg mx-auto">
-            Draw near to FATHER and HE will draw near to you
+            {t('events.drawNear')}
           </p>
         </div>
       </div>
@@ -182,16 +183,16 @@ export default function WebsiteHome() {
       {/* Encouragement card */}
       <div className="bg-primary/5 border border-primary/20 rounded-2xl p-5 sm:p-6 text-center">
         <p className="text-sm sm:text-base text-foreground leading-relaxed">
-          These walks are about dedicating time to OUR FATHER — not to understand every verse, but to spend intentional time with HIM. You can start on your own today. And if one day you join a walk, beautiful.
+          {t('events.walksDescription')}
         </p>
       </div>
 
       {/* Quick info row */}
       <div className="grid grid-cols-3 gap-3">
         {[
-          { icon: Footprints, label: "5:33 PM\nDaily Walks" },
-          { icon: Globe, label: "Cities\nWorldwide" },
-          { icon: Users, label: "Open to\nEveryone" },
+          { icon: Footprints, label: t('events.dailyWalks') },
+          { icon: Globe, label: t('events.citiesWorldwide') },
+          { icon: Users, label: t('events.openToEveryone') },
         ].map((item, i) => (
           <div key={i} className="text-center p-4 bg-card border border-border rounded-xl">
             <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
@@ -267,16 +268,16 @@ export default function WebsiteHome() {
       <div className="flex flex-col md:flex-row items-center gap-6 bg-card border border-border rounded-2xl p-6">
         <img
           src={communityImage}
-          alt="Community walking together"
+          alt={t('events.startWalkTitle')}
           className="w-full md:w-1/2 rounded-xl object-cover aspect-video"
           data-testid="img-events-community"
         />
         <div className="flex-1 text-center md:text-left">
           <h3 className="text-xl font-display font-bold text-foreground mb-2">
-            Start a Walk in Your City
+            {t('events.startWalkTitle')}
           </h3>
           <p className="text-sm text-muted-foreground mb-4">
-            What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.
+            {t('events.startWalkDesc')}
           </p>
           <a
             href="https://wa.me/18458006491"
@@ -284,7 +285,7 @@ export default function WebsiteHome() {
             rel="noopener noreferrer"
           >
             <Button className="gap-2" data-testid="button-start-walk-contact">
-              Contact Us to Get Started
+              {t('events.contactUs')}
             </Button>
           </a>
         </div>

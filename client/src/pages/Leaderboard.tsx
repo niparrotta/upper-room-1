@@ -13,13 +13,13 @@ import type { LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-function formatTime(seconds: number): string {
+function formatTime(seconds: number, t: (key: string, fallback?: string) => string): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   if (hours > 0) {
-    return `${hours}h ${minutes}m`;
+    return `${hours}${t('time.hours')} ${minutes}${t('time.minutes')}`;
   }
-  return `${minutes}m`;
+  return `${minutes}${t('time.minutes')}`;
 }
 
 const rankColors = [
@@ -216,7 +216,7 @@ export default function Leaderboard() {
                     <Clock className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {formatTime(globalStats.totalTimeAllTime)}
+                    {formatTime(globalStats.totalTimeAllTime, t)}
                   </p>
                   <p className="text-xs text-muted-foreground">
                     {t('community.totalTime', 'Total Time')}
@@ -358,12 +358,12 @@ export default function Leaderboard() {
                     </p>
                     <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
                       <BookOpen className="w-3 h-3" />
-                      <span>{formatTime(entry.totalScriptureTime)} listening</span>
+                      <span>{formatTime(entry.totalScriptureTime, t)} {t('community.listening')}</span>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">
                     <p className={`text-base font-bold ${isTop3 ? 'text-primary' : 'text-foreground'}`} data-testid={`text-leaderboard-time-${index}`}>
-                      {formatTime(totalTime)}
+                      {formatTime(totalTime, t)}
                     </p>
                   </div>
                 </CardContent>
