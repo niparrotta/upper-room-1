@@ -100,10 +100,18 @@ export async function setupAuth(app: Express) {
     tokens: client.TokenEndpointResponse & client.TokenEndpointResponseHelpers,
     verified: passport.AuthenticateCallback
   ) => {
-    const user = {};
-    updateUserSession(user, tokens);
-    await upsertUser(tokens.claims());
-    verified(null, user);
+    try {
+      const user = {};
+      updateUserSession(user, tokens);
+      const claims = tokens.claims();
+      console.log(`[AUTH] Login attempt for user: ${claims["sub"]} (${claims["email"] || "no email"})`);
+      await upsertUser(claims);
+      console.log(`[AUTH] Login successful for user: ${claims["sub"]}`);
+      verified(null, user);
+    } catch (err) {
+      console.error(`[AUTH] Login FAILED during upsert:`, err);
+      verified(err as Error);
+    }
   };
 
   // Keep track of registered strategies
