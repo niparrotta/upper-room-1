@@ -11,6 +11,33 @@ import communityImage from "../assets/images/community-walk.png";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+const DAY_KEYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
+const ALL_DAY_NAMES: Record<string, string[]> = {
+  en: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'],
+  es: ['Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado', 'Domingo'],
+  it: ['Lunedi', 'Martedi', 'Mercoledi', 'Giovedi', 'Venerdi', 'Sabato', 'Domenica'],
+};
+
+function translateDayOfWeek(day: string, t: (key: string, fallback?: string) => string): string {
+  if (!day) return day;
+  const normalized = day.trim().toLowerCase().replace(/[ìíèéàáòóùú]/g, c => {
+    const map: Record<string, string> = { 'ì': 'i', 'í': 'i', 'è': 'e', 'é': 'e', 'à': 'a', 'á': 'a', 'ò': 'o', 'ó': 'o', 'ù': 'u', 'ú': 'u' };
+    return map[c] || c;
+  });
+  for (const lang of Object.keys(ALL_DAY_NAMES)) {
+    const idx = ALL_DAY_NAMES[lang].findIndex(d => 
+      d.toLowerCase().replace(/[ìíèéàáòóùú]/g, c => {
+        const map: Record<string, string> = { 'ì': 'i', 'í': 'i', 'è': 'e', 'é': 'e', 'à': 'a', 'á': 'a', 'ò': 'o', 'ó': 'o', 'ù': 'u', 'ú': 'u' };
+        return map[c] || c;
+      }) === normalized
+    );
+    if (idx !== -1) {
+      return t(`events.days.${DAY_KEYS[idx]}`, DAY_KEYS[idx]);
+    }
+  }
+  return day;
+}
+
 function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEvent: (event: WalkEvent) => void }) {
   const { t } = useTranslation();
   const mapRef = useRef<HTMLDivElement>(null);
@@ -69,7 +96,7 @@ function EventMap({ events, onSelectEvent }: { events: WalkEvent[]; onSelectEven
         <div style="min-width:160px;font-family:system-ui,sans-serif;">
           <strong style="font-size:14px;">${event.city}, ${event.country}</strong><br/>
           ${event.title && event.title !== `${event.city}, ${event.country}` ? `<span style="color:#666;font-size:12px;">${event.title}</span><br/>` : ''}
-          ${event.dayOfWeek ? `<span style="font-size:12px;">${event.dayOfWeek}${t('events.dayAt')} ${event.startTime || '5:33 PM'}</span>` : ''}
+          ${event.dayOfWeek ? `<span style="font-size:12px;">${translateDayOfWeek(event.dayOfWeek, t)}${t('events.dayAt')} ${event.startTime || '5:33 PM'}</span>` : ''}
         </div>
       `);
 
@@ -123,7 +150,7 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
             {event.dayOfWeek && (
               <div className="flex items-center gap-2 mt-2 text-sm text-foreground">
                 <Clock className="w-4 h-4 text-primary" />
-                <span>{event.dayOfWeek}s {t('events.at', 'at')} {event.startTime || '5:33 PM'}</span>
+                <span>{translateDayOfWeek(event.dayOfWeek, t)}s {t('events.at', 'at')} {event.startTime || '5:33 PM'}</span>
               </div>
             )}
             {event.address && (
@@ -152,12 +179,18 @@ function EventCard({ event, isHighlighted }: { event: WalkEvent; isHighlighted: 
 }
 
 export default function WebsiteHome() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [selectedEvent, setSelectedEvent] = useState<WalkEvent | null>(null);
   const [showAllEvents, setShowAllEvents] = useState(false);
+  const currentLang = i18n.language?.substring(0, 2) || 'en';
 
   const { data: events, isLoading } = useQuery<WalkEvent[]>({
-    queryKey: ['/api/events'],
+    queryKey: ['/api/events', currentLang],
+    queryFn: async () => {
+      const res = await fetch(`/api/events?lang=${currentLang}`);
+      if (!res.ok) throw new Error('Failed to fetch events');
+      return res.json();
+    },
   });
 
   const activeEvents = events || [];

@@ -291,7 +291,16 @@ const resources = {
         startWalkTitle: "Start a Walk in Your City",
         startWalkDesc: "What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.",
         contactUs: "Contact Us to Get Started",
-        dayAt: "s at"
+        dayAt: "s at",
+        days: {
+          Monday: "Monday",
+          Tuesday: "Tuesday",
+          Wednesday: "Wednesday",
+          Thursday: "Thursday",
+          Friday: "Friday",
+          Saturday: "Saturday",
+          Sunday: "Sunday"
+        }
       },
       time: {
         hours: "h",
@@ -729,7 +738,16 @@ const resources = {
         startWalkTitle: "Comienza una Caminata en Tu Ciudad",
         startWalkDesc: "Lo que pones en tu mente cada día, comenzarás a manifestar. Solo necesitas la intención de pasar tiempo con el PADRE. Empieza solo, reúne a algunos amigos y caminen juntos — llueva o haga sol, verano o invierno.",
         contactUs: "Contáctanos para Comenzar",
-        dayAt: "s a las"
+        dayAt: "s a las",
+        days: {
+          Monday: "Lunes",
+          Tuesday: "Martes",
+          Wednesday: "Miércoles",
+          Thursday: "Jueves",
+          Friday: "Viernes",
+          Saturday: "Sábado",
+          Sunday: "Domingo"
+        }
       },
       time: {
         hours: "h",
@@ -1167,7 +1185,16 @@ const resources = {
         startWalkTitle: "Inizia una Passeggiata nella Tua Città",
         startWalkDesc: "Ciò che metti nella tua mente ogni giorno, inizierai a manifestare. Hai solo bisogno dell'intenzione di trascorrere tempo con il PADRE. Inizia da solo, riunisci alcuni amici e camminate insieme — pioggia o sole, estate o inverno.",
         contactUs: "Contattaci per Iniziare",
-        dayAt: " alle"
+        dayAt: " alle",
+        days: {
+          Monday: "Lunedi",
+          Tuesday: "Martedi",
+          Wednesday: "Mercoledi",
+          Thursday: "Giovedi",
+          Friday: "Venerdi",
+          Saturday: "Sabato",
+          Sunday: "Domenica"
+        }
       },
       time: {
         hours: "h",

@@ -51,6 +51,8 @@ Preferred communication style: Simple, everyday language.
 - **Visual Theme**: All app pages have a subtle starfield background image with dark overlay. Cards use backdrop-blur-sm with translucent backgrounds (bg-card/70) and gold-tinted borders (border-primary/15) for a cohesive visual style.
 - **Email Subscribers**: Landing page sign-up form collects name, email, phone, and preferences for email and/or WhatsApp messages. Admin management at `/admin` (Subscribers tab).
 - **Walk Time**: Default walk event time is 5:33 PM (previously 6:33 AM).
+- **Event Translation**: Events scraped from Facebook are automatically translated to the user's selected language (EN/ES/IT). Server-side AI translation for title and description with in-memory caching. Day-of-week names translated client-side via i18n mappings. API: `GET /api/events?lang=es|it|en`.
+- **Reading Plan**: 234-day plan (was 240), Genesis to Revelation, starting Dec 16, 2025, ending Aug 6, 2026.
 
 ## External Dependencies
 

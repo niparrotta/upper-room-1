@@ -410,10 +410,67 @@ export async function registerRoutes(
     res.json({ success: true });
   });
 
-  // Public Events Route (no auth required)
+  const eventTranslationCache = new Map<string, { title: string; description: string }>();
+
+  async function translateEventFields(event: { id: number; title: string; description: string | null }, lang: string): Promise<{ title: string; description: string | null }> {
+    if (lang === 'en') return { title: event.title, description: event.description };
+    if (!event.title && !event.description) return { title: event.title, description: event.description };
+
+    const cacheKey = `${event.id}-${lang}`;
+    const cached = eventTranslationCache.get(cacheKey);
+    if (cached) return { title: cached.title, description: cached.description || event.description };
+
+    try {
+      const langName = lang === 'es' ? 'Spanish' : lang === 'it' ? 'Italian' : 'English';
+      const textToTranslate = [
+        event.title ? `TITLE: ${event.title}` : '',
+        event.description ? `DESCRIPTION: ${event.description}` : ''
+      ].filter(Boolean).join('\n');
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          {
+            role: "system",
+            content: `You are a translator. Translate the following text to ${langName}. Keep the TITLE: and DESCRIPTION: labels exactly as they are. Only translate the text after each label. Keep proper nouns, place names, and "FATHER" (referring to God) as-is. Return only the translated text with labels.`
+          },
+          { role: "user", content: textToTranslate }
+        ],
+        temperature: 0.3,
+        max_tokens: 500,
+      });
+
+      const result = completion.choices[0]?.message?.content || '';
+      const titleMatch = result.match(/TITLE:\s*(.*?)(?:\n|$)/);
+      const descMatch = result.match(/DESCRIPTION:\s*([\s\S]*?)$/);
+
+      const translatedTitle = titleMatch?.[1]?.trim() || event.title;
+      const translatedDesc = descMatch?.[1]?.trim() || event.description;
+
+      eventTranslationCache.set(cacheKey, { title: translatedTitle, description: translatedDesc || '' });
+      return { title: translatedTitle, description: translatedDesc };
+    } catch (err) {
+      console.error('[Translation] Error translating event:', err);
+      return { title: event.title, description: event.description };
+    }
+  }
+
   app.get(api.publicEvents.list.path, async (req, res) => {
+    const lang = (req.query.lang as string) || 'en';
     const events = await storage.getActiveWalkEvents();
-    res.json(events);
+
+    if (lang === 'en') {
+      return res.json(events);
+    }
+
+    const translatedEvents = await Promise.all(
+      events.map(async (event) => {
+        const translated = await translateEventFields(event, lang);
+        return { ...event, title: translated.title, description: translated.description };
+      })
+    );
+
+    res.json(translatedEvents);
   });
 
   async function geocodeCityLookup(city: string, country: string): Promise<{ lat: string; lon: string } | null> {
