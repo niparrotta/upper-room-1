@@ -7,6 +7,7 @@ import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
 import { authStorage } from "./storage";
+import { storage } from "../../storage";
 
 const getOidcConfig = memoize(
   async () => {
@@ -58,6 +59,21 @@ async function upsertUser(claims: any) {
     lastName: claims["last_name"],
     profileImageUrl: claims["profile_image_url"],
   });
+
+  const userId = claims["sub"];
+  try {
+    const existing = await storage.getLeaderboardSettings(userId);
+    if (!existing) {
+      const displayName = [claims["first_name"], claims["last_name"]].filter(Boolean).join(" ") || "Walker";
+      await storage.upsertLeaderboardSettings(userId, {
+        displayName,
+        showOnLeaderboard: true,
+        isAnonymous: false,
+      });
+    }
+  } catch (err) {
+    console.error("Failed to create leaderboard settings on login:", err);
+  }
 }
 
 export async function setupAuth(app: Express) {

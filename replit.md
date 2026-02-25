@@ -12,7 +12,7 @@ Preferred communication style: Simple, everyday language.
 - **Frontend**: React 18 with TypeScript, Wouter for routing, TanStack React Query for state management, Tailwind CSS with shadcn/ui components, Vite for building.
 - **Backend**: Express.js with TypeScript, Drizzle ORM with PostgreSQL, Replit Auth for authentication (Passport.js), connect-pg-simple for session storage.
 - **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings, Global Listener Stats.
-- **Admin Panel**: Unified "Community" tab merges signed-in users and landing page subscribers into one view. "Events" tab for walk event management.
+- **Admin Panel**: Unified "Community" tab merges signed-in users and landing page subscribers into one view. "Events" tab for walk event management. "AI Agent" tab for AI-assisted message composition and broadcast.
 
 ### Frontend Features
 - Component-based architecture with public routes (no sign-in required for main pages).

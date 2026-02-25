@@ -95,6 +95,7 @@ export interface IStorage {
   getLeaderboardSettings(userId: string): Promise<LeaderboardSettings | undefined>;
   upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
   getLeaderboard(): Promise<LeaderboardEntry[]>;
+  backfillLeaderboardSettings(): Promise<number>;
 
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
@@ -490,15 +491,36 @@ export class DatabaseStorage implements IStorage {
     return entries;
   }
 
+  async backfillLeaderboardSettings(): Promise<number> {
+    const allUsers = await db.select().from(users);
+    const existingSettings = await db.select({ userId: leaderboardSettings.userId }).from(leaderboardSettings);
+    const existingUserIds = new Set(existingSettings.map(s => s.userId));
+
+    let count = 0;
+    for (const user of allUsers) {
+      if (!existingUserIds.has(user.id)) {
+        const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Walker";
+        await db.insert(leaderboardSettings)
+          .values({
+            userId: user.id,
+            displayName,
+            showOnLeaderboard: true,
+            isAnonymous: false,
+          });
+        count++;
+      }
+    }
+    return count;
+  }
+
   async getGlobalListenerStats(): Promise<GlobalListenerStats> {
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
+    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
 
     const [todayStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
       totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress)
-      .where(gte(scriptureProgress.completedAt, todayStart));
+      .where(gte(scriptureProgress.completedAt, last24h));
 
     const [allTimeStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
@@ -509,7 +531,7 @@ export class DatabaseStorage implements IStorage {
       country: scriptureProgress.country,
     }).from(scriptureProgress)
       .where(and(
-        gte(scriptureProgress.completedAt, todayStart),
+        gte(scriptureProgress.completedAt, last24h),
         sql`${scriptureProgress.country} IS NOT NULL`
       ));
     const todayCountrySet = new Set(todayCountries.map(r => r.country).filter(Boolean));

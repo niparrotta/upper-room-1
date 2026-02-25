@@ -204,3 +204,21 @@ export function useDeleteEvent() {
     },
   });
 }
+
+export function useAICompose() {
+  return useMutation({
+    mutationFn: async (data: { prompt: string; recipientName?: string }) => {
+      const response = await apiRequest("POST", "/api/admin/ai-compose", data);
+      return response.json() as Promise<{ subject: string; content: string }>;
+    },
+  });
+}
+
+export function useBroadcastMessage() {
+  return useMutation({
+    mutationFn: async (data: { subject: string; content: string }) => {
+      const response = await apiRequest("POST", "/api/admin/messages/broadcast", data);
+      return response.json() as Promise<{ sent: number; total: number }>;
+    },
+  });
+}

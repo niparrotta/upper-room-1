@@ -149,6 +149,11 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
   
+  // Backfill leaderboard settings for existing users
+  storage.backfillLeaderboardSettings().then(count => {
+    if (count > 0) console.log(`[startup] Backfilled leaderboard settings for ${count} users`);
+  }).catch(err => console.error("[startup] Leaderboard backfill error:", err));
+
   // Register Integration Routes
   registerChatRoutes(app);
   
@@ -723,7 +728,95 @@ export async function registerRoutes(
     }
   });
 
-  // YouTube oEmbed endpoint to fetch video info
+  // AI Agent: Compose message
+  app.post('/api/admin/ai-compose', requireAdmin, async (req, res) => {
+    try {
+      const { prompt, recipientName } = req.body;
+      if (!prompt || typeof prompt !== 'string') {
+        return res.status(400).json({ message: "Prompt is required" });
+      }
+
+      const openai = new OpenAI({
+        apiKey: process.env.AI_INTEGRATIONS_OPENAI_API_KEY,
+        baseURL: process.env.AI_INTEGRATIONS_OPENAI_BASE_URL,
+      });
+
+      const systemPrompt = `You are a message composer for "The Upper Room" — a spiritual community website centered on daily scripture walks at 5:33 PM. 
+
+Write warm, encouraging messages in the voice of this community. Follow these rules:
+- Always capitalize "FATHER" when referring to God
+- Never use emojis
+- Reference scripture when appropriate
+- Include relevant hashtags at the end: #FatherFirst #TheUpperRoom #UpperRoomCommunity
+- Keep the tone spiritual, warm, and inviting
+- Messages should encourage walking with FATHER, listening to scripture, and being part of the community
+- Never use the word "drive" — use "walk", "rest", or "go about your day" instead
+- This is a website, never call it an app
+
+Return your response as JSON with exactly two fields: "subject" (a short subject line) and "content" (the full message body). Return only the JSON, no markdown formatting.`;
+
+      const userPrompt = recipientName 
+        ? `Write a message to ${recipientName}. Instructions: ${prompt}`
+        : `Write a message. Instructions: ${prompt}`;
+
+      const completion = await openai.chat.completions.create({
+        model: "gpt-4o-mini",
+        messages: [
+          { role: "system", content: systemPrompt },
+          { role: "user", content: userPrompt },
+        ],
+        max_tokens: 1024,
+      });
+
+      const responseText = completion.choices[0]?.message?.content || '';
+      try {
+        const cleaned = responseText.replace(/```json\n?|\n?```/g, '').trim();
+        const parsed = JSON.parse(cleaned);
+        res.json({ 
+          subject: parsed.subject || "A Word from The Upper Room", 
+          content: parsed.content || responseText 
+        });
+      } catch {
+        const lines = responseText.split('\n').filter(l => l.trim());
+        const subject = lines[0]?.substring(0, 100) || "A Word from The Upper Room";
+        res.json({ subject, content: responseText });
+      }
+    } catch (err) {
+      console.error('AI compose error:', err);
+      res.status(500).json({ message: "Failed to generate message" });
+    }
+  });
+
+  // Admin: Broadcast message to all users
+  app.post('/api/admin/messages/broadcast', requireAdmin, async (req, res) => {
+    try {
+      const { subject, content } = req.body;
+      if (!subject || !content) {
+        return res.status(400).json({ message: "Subject and content are required" });
+      }
+
+      const user = req.user as any;
+      const adminId = user.claims.sub;
+      const allUsers = await storage.getAllUsers();
+      
+      let sent = 0;
+      for (const u of allUsers) {
+        if (u.id !== adminId) {
+          try {
+            await storage.sendAdminMessage(adminId, u.id, subject, content);
+            sent++;
+          } catch (e) {
+            console.error(`Failed to send broadcast to ${u.id}:`, e);
+          }
+        }
+      }
+
+      res.json({ sent, total: allUsers.length - 1 });
+    } catch (err) {
+      console.error('Broadcast error:', err);
+      res.status(500).json({ message: "Failed to broadcast message" });
+    }
+  });
 
   // YouTube oEmbed endpoint to fetch video info
   app.get('/api/youtube-info', requireAdmin, async (req, res) => {

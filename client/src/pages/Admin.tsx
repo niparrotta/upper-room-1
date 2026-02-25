@@ -8,13 +8,16 @@ import {
   useCreateEvent,
   useUpdateEvent,
   useDeleteEvent,
+  useAICompose,
+  useBroadcastMessage,
 } from "@/hooks/use-admin";
 import { Redirect } from "wouter";
 import { 
   Users, Loader2, 
   Trash2, Mail, Phone, Shield, ShieldCheck,
   ArrowLeft, MessageSquare,
-  CalendarDays, Plus, Pencil, MapPin, MessageCircle
+  CalendarDays, Plus, Pencil, MapPin, MessageCircle,
+  Bot, Send, Sparkles, Copy, Check
 } from "lucide-react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -31,6 +34,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
+  DialogDescription,
   DialogTrigger,
   DialogFooter,
 } from "@/components/ui/dialog";
@@ -45,7 +49,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
-type Tab = "community" | "events";
+type Tab = "community" | "events" | "ai-agent";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -777,6 +781,229 @@ function CommunityTab() {
   );
 }
 
+function AIAgentTab() {
+  const { data: users } = useAdminUsers();
+  const { data: subscribers } = useQuery<EmailSubscriber[]>({
+    queryKey: ["/api/admin/subscribers"],
+  });
+  const aiCompose = useAICompose();
+  const sendMessage = useSendAdminMessage();
+  const broadcastMessage = useBroadcastMessage();
+  const { toast } = useToast();
+
+  const [recipient, setRecipient] = useState<string>("all");
+  const [prompt, setPrompt] = useState("");
+  const [subject, setSubject] = useState("");
+  const [content, setContent] = useState("");
+  const [showConfirmBroadcast, setShowConfirmBroadcast] = useState(false);
+  const [copied, setCopied] = useState(false);
+
+  const allMembers: Array<{ id: string; name: string; type: "user" | "subscriber" }> = [];
+  if (users) {
+    for (const u of users) {
+      allMembers.push({
+        id: u.id,
+        name: [u.firstName, u.lastName].filter(Boolean).join(" ") || u.email || "Unknown",
+        type: "user",
+      });
+    }
+  }
+  if (subscribers) {
+    const userEmails = new Set((users || []).map(u => u.email?.toLowerCase()).filter(Boolean));
+    for (const s of subscribers) {
+      if (!userEmails.has(s.email.toLowerCase())) {
+        allMembers.push({
+          id: String(s.id),
+          name: s.name || s.email,
+          type: "subscriber",
+        });
+      }
+    }
+  }
+
+  const selectedMember = allMembers.find(m => m.id === recipient);
+  const isSubscriber = selectedMember?.type === "subscriber";
+  const isBroadcast = recipient === "all";
+
+  const handleGenerate = async () => {
+    if (!prompt.trim()) return;
+    try {
+      const result = await aiCompose.mutateAsync({
+        prompt: prompt.trim(),
+        recipientName: selectedMember?.name,
+      });
+      setSubject(result.subject);
+      setContent(result.content);
+    } catch {
+      toast({ title: "Failed to generate message", variant: "destructive" });
+    }
+  };
+
+  const handleSend = async () => {
+    if (!subject.trim() || !content.trim()) {
+      toast({ title: "Subject and content are required", variant: "destructive" });
+      return;
+    }
+
+    if (isBroadcast) {
+      setShowConfirmBroadcast(true);
+      return;
+    }
+
+    if (isSubscriber) {
+      try {
+        await navigator.clipboard.writeText(`Subject: ${subject}\n\n${content}`);
+        setCopied(true);
+        setTimeout(() => setCopied(false), 2000);
+        toast({ title: "Message copied to clipboard for sending via email or WhatsApp" });
+      } catch {
+        toast({ title: "Could not copy to clipboard. Please select and copy the message manually.", variant: "destructive" });
+      }
+      return;
+    }
+
+    try {
+      await sendMessage.mutateAsync({ toUserId: recipient, subject, content });
+      toast({ title: "Message sent successfully" });
+      setSubject("");
+      setContent("");
+      setPrompt("");
+    } catch {
+      toast({ title: "Failed to send message", variant: "destructive" });
+    }
+  };
+
+  const handleBroadcast = async () => {
+    setShowConfirmBroadcast(false);
+    try {
+      const result = await broadcastMessage.mutateAsync({ subject, content });
+      toast({ title: `Message sent to ${result.sent} users` });
+      setSubject("");
+      setContent("");
+      setPrompt("");
+    } catch {
+      toast({ title: "Failed to broadcast message", variant: "destructive" });
+    }
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h2 className="text-xl font-display font-bold" data-testid="text-ai-agent-title">AI Agent</h2>
+        <p className="text-sm text-muted-foreground">Compose and send AI-assisted messages to your community</p>
+      </div>
+
+      <Card className="bg-card border-border">
+        <CardContent className="p-6 space-y-4">
+          <div className="space-y-2">
+            <Label>Recipient</Label>
+            <Select value={recipient} onValueChange={setRecipient}>
+              <SelectTrigger data-testid="select-ai-recipient">
+                <SelectValue placeholder="Select recipient" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="all">All Users (Broadcast)</SelectItem>
+                {allMembers.map((m) => (
+                  <SelectItem key={m.id} value={m.id}>
+                    {m.name} {m.type === "subscriber" ? "(Landing Page)" : ""}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          </div>
+
+          <div className="space-y-2">
+            <Label>What would you like to say?</Label>
+            <Textarea
+              placeholder="e.g., Write an encouraging message about walking with FATHER at 5:33 PM..."
+              value={prompt}
+              onChange={(e) => setPrompt(e.target.value)}
+              rows={3}
+              data-testid="input-ai-prompt"
+            />
+            <Button
+              onClick={handleGenerate}
+              disabled={!prompt.trim() || aiCompose.isPending}
+              className="w-full"
+              data-testid="button-ai-generate"
+            >
+              {aiCompose.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin mr-2" />
+              ) : (
+                <Sparkles className="w-4 h-4 mr-2" />
+              )}
+              {aiCompose.isPending ? "Generating..." : "Generate Message"}
+            </Button>
+          </div>
+
+          {(subject || content) && (
+            <div className="space-y-4 border-t border-border pt-4">
+              <div className="space-y-2">
+                <Label>Subject</Label>
+                <Input
+                  value={subject}
+                  onChange={(e) => setSubject(e.target.value)}
+                  data-testid="input-ai-subject"
+                />
+              </div>
+              <div className="space-y-2">
+                <Label>Message</Label>
+                <Textarea
+                  value={content}
+                  onChange={(e) => setContent(e.target.value)}
+                  rows={8}
+                  data-testid="input-ai-content"
+                />
+              </div>
+              <div className="flex gap-2">
+                <Button
+                  onClick={handleSend}
+                  disabled={sendMessage.isPending || broadcastMessage.isPending}
+                  className="flex-1"
+                  data-testid="button-ai-send"
+                >
+                  {(sendMessage.isPending || broadcastMessage.isPending) ? (
+                    <Loader2 className="w-4 h-4 animate-spin mr-2" />
+                  ) : isSubscriber ? (
+                    <Copy className="w-4 h-4 mr-2" />
+                  ) : (
+                    <Send className="w-4 h-4 mr-2" />
+                  )}
+                  {isSubscriber
+                    ? (copied ? "Copied" : "Copy to Clipboard")
+                    : isBroadcast
+                    ? "Broadcast to All"
+                    : "Send Message"}
+                </Button>
+              </div>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      <Dialog open={showConfirmBroadcast} onOpenChange={setShowConfirmBroadcast}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Confirm Broadcast</DialogTitle>
+            <DialogDescription>
+              This will send the message to all {users?.length || 0} signed-in users. Are you sure?
+            </DialogDescription>
+          </DialogHeader>
+          <DialogFooter>
+            <Button variant="ghost" onClick={() => setShowConfirmBroadcast(false)} data-testid="button-cancel-broadcast">
+              Cancel
+            </Button>
+            <Button onClick={handleBroadcast} data-testid="button-confirm-broadcast">
+              <Send className="w-4 h-4 mr-2" />
+              Send to All
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+    </div>
+  );
+}
+
 export default function Admin() {
   const { data: user, isLoading } = useCurrentUser();
   const [activeTab, setActiveTab] = useState<Tab>("community");
@@ -796,6 +1023,7 @@ export default function Admin() {
   const tabs = [
     { id: "community" as Tab, label: "Community", icon: Users },
     { id: "events" as Tab, label: "Events", icon: CalendarDays },
+    { id: "ai-agent" as Tab, label: "AI Agent", icon: Bot },
   ];
 
   return (
@@ -830,6 +1058,7 @@ export default function Admin() {
       <div className="py-4">
         {activeTab === "community" && <CommunityTab />}
         {activeTab === "events" && <EventsTab />}
+        {activeTab === "ai-agent" && <AIAgentTab />}
       </div>
     </div>
   );
