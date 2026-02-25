@@ -479,9 +479,8 @@ export class DatabaseStorage implements IStorage {
     const userIdsWithTime = new Set(usersWithTime.filter(u => Number(u.total) > 0).map(u => u.userId));
     const timeMap = new Map(usersWithTime.map(u => [u.userId, Number(u.total)]));
 
-    const realUsers = await db.select({ id: users.id }).from(users)
-      .where(sql`${users.email} NOT LIKE '%@example.com' AND ${users.email} NOT LIKE '%@test.com'`);
-    const realUserIds = new Set(realUsers.map(u => u.id));
+    const allUsers = await db.select().from(users);
+    const userMap = new Map(allUsers.map(u => [u.id, u]));
 
     const allSettings = await db.select().from(leaderboardSettings)
       .where(eq(leaderboardSettings.showOnLeaderboard, true));
@@ -489,11 +488,17 @@ export class DatabaseStorage implements IStorage {
     const entries: LeaderboardEntry[] = [];
     for (const s of allSettings) {
       if (!userIdsWithTime.has(s.userId)) continue;
-      if (!realUserIds.has(s.userId)) continue;
+
+      const user = userMap.get(s.userId);
+      let name = s.displayName;
+      if (!name || name === "Walker") {
+        const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : "";
+        name = fullName || s.displayName || "Walker";
+      }
 
       entries.push({
         userId: s.userId,
-        displayName: s.isAnonymous ? "Anonymous Walker" : (s.displayName || "Walker"),
+        displayName: s.isAnonymous ? "Anonymous Walker" : name,
         isAnonymous: s.isAnonymous ?? false,
         totalScriptureTime: timeMap.get(s.userId) || 0,
       });
