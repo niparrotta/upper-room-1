@@ -62,13 +62,17 @@ async function upsertUser(claims: any) {
 
   const userId = claims["sub"];
   try {
+    const realName = [claims["first_name"], claims["last_name"]].filter(Boolean).join(" ") || "";
     const existing = await storage.getLeaderboardSettings(userId);
     if (!existing) {
-      const displayName = [claims["first_name"], claims["last_name"]].filter(Boolean).join(" ") || "Walker";
       await storage.upsertLeaderboardSettings(userId, {
-        displayName,
+        displayName: realName || "Walker",
         showOnLeaderboard: true,
         isAnonymous: false,
+      });
+    } else if (realName && (!existing.displayName || existing.displayName === "Walker")) {
+      await storage.upsertLeaderboardSettings(userId, {
+        displayName: realName,
       });
     }
   } catch (err) {

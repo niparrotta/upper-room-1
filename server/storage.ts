@@ -485,9 +485,12 @@ export class DatabaseStorage implements IStorage {
     const allSettings = await db.select().from(leaderboardSettings)
       .where(eq(leaderboardSettings.showOnLeaderboard, true));
 
+    const registeredUserIds = new Set(allUsers.map(u => u.id));
+
     const entries: LeaderboardEntry[] = [];
     for (const s of allSettings) {
       if (!userIdsWithTime.has(s.userId)) continue;
+      if (!registeredUserIds.has(s.userId)) continue;
 
       const user = userMap.get(s.userId);
       let name = s.displayName;
@@ -510,20 +513,27 @@ export class DatabaseStorage implements IStorage {
 
   async backfillLeaderboardSettings(): Promise<number> {
     const allUsers = await db.select().from(users);
-    const existingSettings = await db.select({ userId: leaderboardSettings.userId }).from(leaderboardSettings);
-    const existingUserIds = new Set(existingSettings.map(s => s.userId));
+    const existingSettings = await db.select().from(leaderboardSettings);
+    const existingMap = new Map(existingSettings.map(s => [s.userId, s]));
 
     let count = 0;
     for (const user of allUsers) {
-      if (!existingUserIds.has(user.id)) {
-        const displayName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "Walker";
+      const existing = existingMap.get(user.id);
+      const realName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "";
+
+      if (!existing) {
         await db.insert(leaderboardSettings)
           .values({
             userId: user.id,
-            displayName,
+            displayName: realName || "Walker",
             showOnLeaderboard: true,
             isAnonymous: false,
           });
+        count++;
+      } else if (realName && (!existing.displayName || existing.displayName === "Walker")) {
+        await db.update(leaderboardSettings)
+          .set({ displayName: realName })
+          .where(eq(leaderboardSettings.userId, user.id));
         count++;
       }
     }
