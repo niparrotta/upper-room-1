@@ -19,12 +19,14 @@ import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, LogIn, BookOpen, X } from "lucide-react";
+import { Loader2, LogIn, BookOpen, X, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import bgStars from "@assets/bible-stars.jpg";
+
+const WHATSAPP_NUMBER = "18458006491";
 
 interface UserSettings {
   onboardingComplete?: boolean;
@@ -63,6 +65,29 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     sessionStorage.setItem('signInBannerDismissed', 'true');
   };
 
+  const [whatsappDismissed, setWhatsappDismissed] = useState(() => {
+    return localStorage.getItem('whatsappBannerDismissed') === 'true';
+  });
+
+  const dismissWhatsapp = () => {
+    setWhatsappDismissed(true);
+    localStorage.setItem('whatsappBannerDismissed', 'true');
+  };
+
+  const handleWhatsAppJoin = () => {
+    const encoded = encodeURIComponent(t('landing.whatsappMessage'));
+    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
+    if (isMobile) {
+      window.location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encoded}`;
+      setTimeout(() => {
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
+      }, 800);
+    } else {
+      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
+    }
+    dismissWhatsapp();
+  };
+
   return (
     <div className="min-h-screen text-foreground font-sans relative">
       <div
@@ -98,6 +123,40 @@ function AppLayout({ children }: { children: React.ReactNode }) {
                 onClick={dismissBanner}
                 className="absolute top-2 right-2 text-muted-foreground hover:text-foreground p-1 rounded-md"
                 data-testid="banner-dismiss"
+              >
+                <X className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          )}
+          {isAuthenticated && !whatsappDismissed && (
+            <div className="mb-4 bg-gradient-to-r from-[#25D366]/15 to-[#25D366]/5 border border-[#25D366]/25 rounded-xl p-4 flex items-center gap-3 relative shadow-sm" data-testid="banner-whatsapp">
+              <div className="w-10 h-10 rounded-full bg-[#25D366]/20 flex items-center justify-center flex-shrink-0">
+                <MessageCircle className="w-5 h-5 text-[#25D366]" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground">{t('banner.whatsappTitle')}</p>
+                <p className="text-xs text-muted-foreground">{t('banner.whatsappDescription')}</p>
+              </div>
+              <div className="flex items-center gap-2 flex-shrink-0">
+                <button
+                  onClick={handleWhatsAppJoin}
+                  className="inline-flex items-center gap-1.5 bg-[#25D366] text-white px-4 py-2 rounded-lg text-sm font-semibold hover:bg-[#20bd5a] transition-colors shadow-md"
+                  data-testid="banner-whatsapp-join"
+                >
+                  {t('banner.whatsappJoin')}
+                </button>
+                <button
+                  onClick={dismissWhatsapp}
+                  className="text-xs text-muted-foreground hover:text-foreground px-2 py-1"
+                  data-testid="banner-whatsapp-dismiss"
+                >
+                  {t('banner.whatsappDismiss')}
+                </button>
+              </div>
+              <button
+                onClick={dismissWhatsapp}
+                className="absolute top-2 right-2 text-muted-foreground hover:text-foreground p-1 rounded-md"
+                data-testid="banner-whatsapp-close"
               >
                 <X className="w-3.5 h-3.5" />
               </button>

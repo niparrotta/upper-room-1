@@ -3,7 +3,7 @@ import App from "./App";
 import "./index.css";
 
 // Force clear ALL caches and update service worker - one-time nuclear cache bust
-const CACHE_BUST_VERSION = 'v3';
+const CACHE_BUST_VERSION = 'v4';
 const cacheKey = 'cache-bust-done';
 const storedVersion = localStorage.getItem(cacheKey);
 

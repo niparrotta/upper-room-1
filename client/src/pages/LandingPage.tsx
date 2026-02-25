@@ -13,7 +13,6 @@ import {
 } from "lucide-react";
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
-const WHATSAPP_NUMBER = "18458006491";
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
 
 export default function LandingPage() {
@@ -28,18 +27,6 @@ export default function LandingPage() {
     }
   }, []);
 
-  const handleWhatsAppJoin = () => {
-    const encoded = encodeURIComponent(t('landing.whatsappMessage'));
-    const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-    if (isMobile) {
-      window.location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encoded}`;
-      setTimeout(() => {
-        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
-      }, 800);
-    } else {
-      window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encoded}`, "_blank");
-    }
-  };
 
   const socialLinks = [
     { icon: SiFacebook, label: "Facebook", href: "#" },
@@ -114,16 +101,6 @@ export default function LandingPage() {
           </div>
 
           <div className="max-w-xs mx-auto space-y-3">
-            <Button
-              onClick={handleWhatsAppJoin}
-              className="w-full gap-2 bg-[#25D366] hover:bg-[#20bd5a] text-white py-5 text-base font-semibold rounded-xl shadow-lg"
-              size="lg"
-              data-testid="button-whatsapp-join"
-            >
-              <SiWhatsapp className="w-5 h-5" />
-              {t('landing.joinWhatsApp')}
-            </Button>
-
             <a href="/api/login" className="block">
               <Button
                 className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"

@@ -15,7 +15,10 @@ export function serveStatic(app: Express) {
     // Allow caching for hashed assets, but not for HTML
     setHeaders: (res, filePath) => {
       if (filePath.endsWith('.html')) {
-        // Never cache HTML - always fetch fresh to get latest JS bundles
+        res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
+        res.setHeader('Pragma', 'no-cache');
+        res.setHeader('Expires', '0');
+      } else if (filePath.endsWith('sw.js')) {
         res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
         res.setHeader('Pragma', 'no-cache');
         res.setHeader('Expires', '0');

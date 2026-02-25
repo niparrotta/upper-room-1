@@ -280,7 +280,11 @@ const resources = {
       banner: {
         joinDaily: "Join our daily readings",
         joinDescription: "Sign in to track your progress and stay connected with the community.",
-        signIn: "Sign In"
+        signIn: "Sign In",
+        whatsappTitle: "Get daily scripture reminders on WhatsApp",
+        whatsappDescription: "Join our WhatsApp community for daily reading updates and encouragement.",
+        whatsappJoin: "Join WhatsApp",
+        whatsappDismiss: "No thanks"
       },
       events: {
         drawNear: "Draw near to FATHER and HE will draw near to you",
@@ -727,7 +731,11 @@ const resources = {
       banner: {
         joinDaily: "Únete a nuestras lecturas diarias",
         joinDescription: "Inicia sesión para seguir tu progreso y mantenerte conectado con la comunidad.",
-        signIn: "Iniciar Sesión"
+        signIn: "Iniciar Sesión",
+        whatsappTitle: "Recibe recordatorios diarios de escritura por WhatsApp",
+        whatsappDescription: "Únete a nuestra comunidad de WhatsApp para actualizaciones diarias de lectura y aliento.",
+        whatsappJoin: "Unirse a WhatsApp",
+        whatsappDismiss: "No, gracias"
       },
       events: {
         drawNear: "Acércate al PADRE y ÉL se acercará a ti",
@@ -1174,7 +1182,11 @@ const resources = {
       banner: {
         joinDaily: "Unisciti alle nostre letture quotidiane",
         joinDescription: "Accedi per monitorare i tuoi progressi e rimanere connesso con la comunità.",
-        signIn: "Accedi"
+        signIn: "Accedi",
+        whatsappTitle: "Ricevi promemoria quotidiani delle scritture su WhatsApp",
+        whatsappDescription: "Unisciti alla nostra comunità WhatsApp per aggiornamenti quotidiani di lettura e incoraggiamento.",
+        whatsappJoin: "Unisciti a WhatsApp",
+        whatsappDismiss: "No, grazie"
       },
       events: {
         drawNear: "Avvicinati al PADRE e LUI si avvicinerà a te",
