@@ -51,8 +51,16 @@ function updateUserSession(
   user.expires_at = user.claims?.exp;
 }
 
+function deriveDisplayName(claims: any): string {
+  const fullName = [claims["first_name"], claims["last_name"]].filter(Boolean).join(" ");
+  if (fullName) return fullName;
+  const email = claims["email"];
+  if (email && email.includes("@")) return email.split("@")[0];
+  return "Walker";
+}
+
 async function upsertUser(claims: any) {
-  await authStorage.upsertUser({
+  const user = await authStorage.upsertUser({
     id: claims["sub"],
     email: claims["email"],
     firstName: claims["first_name"],
@@ -61,18 +69,18 @@ async function upsertUser(claims: any) {
   });
 
   const userId = claims["sub"];
+  const displayName = deriveDisplayName(claims);
   try {
-    const realName = [claims["first_name"], claims["last_name"]].filter(Boolean).join(" ") || "";
     const existing = await storage.getLeaderboardSettings(userId);
     if (!existing) {
       await storage.upsertLeaderboardSettings(userId, {
-        displayName: realName || "Walker",
+        displayName,
         showOnLeaderboard: true,
         isAnonymous: false,
       });
-    } else if (realName && (!existing.displayName || existing.displayName === "Walker")) {
+    } else if (displayName !== "Walker" && (!existing.displayName || existing.displayName === "Walker")) {
       await storage.upsertLeaderboardSettings(userId, {
-        displayName: realName,
+        displayName,
       });
     }
   } catch (err) {

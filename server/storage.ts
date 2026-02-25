@@ -470,45 +470,42 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
-    const usersWithTime = await db.select({
-      userId: scriptureProgress.userId,
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress)
-      .groupBy(scriptureProgress.userId);
+    const results = await db.select({
+      userId: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+      displayName: leaderboardSettings.displayName,
+      isAnonymous: leaderboardSettings.isAnonymous,
+      totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+    })
+      .from(users)
+      .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
+      .innerJoin(scriptureProgress, eq(users.id, scriptureProgress.userId))
+      .where(eq(leaderboardSettings.showOnLeaderboard, true))
+      .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
+      .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
+      .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`);
 
-    const userIdsWithTime = new Set(usersWithTime.filter(u => Number(u.total) > 0).map(u => u.userId));
-    const timeMap = new Map(usersWithTime.map(u => [u.userId, Number(u.total)]));
-
-    const allUsers = await db.select().from(users);
-    const userMap = new Map(allUsers.map(u => [u.id, u]));
-
-    const allSettings = await db.select().from(leaderboardSettings)
-      .where(eq(leaderboardSettings.showOnLeaderboard, true));
-
-    const registeredUserIds = new Set(allUsers.map(u => u.id));
-
-    const entries: LeaderboardEntry[] = [];
-    for (const s of allSettings) {
-      if (!userIdsWithTime.has(s.userId)) continue;
-      if (!registeredUserIds.has(s.userId)) continue;
-
-      const user = userMap.get(s.userId);
-      let name = s.displayName;
+    return results.map(r => {
+      let name = r.displayName;
       if (!name || name === "Walker") {
-        const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(" ") : "";
-        name = fullName || s.displayName || "Walker";
+        const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ");
+        if (fullName) {
+          name = fullName;
+        } else if (r.email && r.email.includes("@")) {
+          name = r.email.split("@")[0];
+        } else {
+          name = "Walker";
+        }
       }
-
-      entries.push({
-        userId: s.userId,
-        displayName: s.isAnonymous ? "Anonymous Walker" : name,
-        isAnonymous: s.isAnonymous ?? false,
-        totalScriptureTime: timeMap.get(s.userId) || 0,
-      });
-    }
-
-    entries.sort((a, b) => b.totalScriptureTime - a.totalScriptureTime);
-    return entries;
+      return {
+        userId: r.userId,
+        displayName: r.isAnonymous ? "Anonymous Walker" : name,
+        isAnonymous: r.isAnonymous ?? false,
+        totalScriptureTime: Number(r.totalTime),
+      };
+    });
   }
 
   async backfillLeaderboardSettings(): Promise<number> {
@@ -519,20 +516,22 @@ export class DatabaseStorage implements IStorage {
     let count = 0;
     for (const user of allUsers) {
       const existing = existingMap.get(user.id);
-      const realName = [user.firstName, user.lastName].filter(Boolean).join(" ") || "";
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+      const emailName = user.email && user.email.includes("@") ? user.email.split("@")[0] : "";
+      const displayName = fullName || emailName || "Walker";
 
       if (!existing) {
         await db.insert(leaderboardSettings)
           .values({
             userId: user.id,
-            displayName: realName || "Walker",
+            displayName,
             showOnLeaderboard: true,
             isAnonymous: false,
           });
         count++;
-      } else if (realName && (!existing.displayName || existing.displayName === "Walker")) {
+      } else if (displayName !== "Walker" && (!existing.displayName || existing.displayName === "Walker")) {
         await db.update(leaderboardSettings)
-          .set({ displayName: realName })
+          .set({ displayName })
           .where(eq(leaderboardSettings.userId, user.id));
         count++;
       }
