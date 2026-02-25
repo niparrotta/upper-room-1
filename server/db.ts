@@ -12,3 +12,12 @@ if (!process.env.DATABASE_URL) {
 
 export const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 export const db = drizzle(pool, { schema });
+
+pool.query(`
+  ALTER TABLE users DROP CONSTRAINT IF EXISTS users_email_unique;
+  ALTER TABLE users DROP CONSTRAINT IF EXISTS users_email_key;
+`).then(() => {
+  console.log("[db] Email unique constraint removed (if existed)");
+}).catch((err) => {
+  console.error("[db] Failed to drop email constraint:", err);
+});

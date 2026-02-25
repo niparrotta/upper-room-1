@@ -23,29 +23,34 @@ class AuthStorage implements IAuthStorage {
     
     const existingUser = await this.getUser(userData.id);
     
-    const [user] = await db
-      .insert(users)
-      .values({
-        ...userData,
-        isAdmin: isAdminEmail || userData.isAdmin,
-      })
-      .onConflictDoUpdate({
-        target: users.id,
-        set: {
+    try {
+      const [user] = await db
+        .insert(users)
+        .values({
           ...userData,
-          isAdmin: isAdminEmail || undefined,
-          updatedAt: new Date(),
-        },
-      })
-      .returning();
-    
-    if (!existingUser) {
-      console.log(`[AUTH] New user registered: ${user.id} (${user.email || 'no email'})`);
-    } else {
-      console.log(`[AUTH] Returning user signed in: ${user.id} (${user.email || 'no email'})`);
+          isAdmin: isAdminEmail || userData.isAdmin,
+        })
+        .onConflictDoUpdate({
+          target: users.id,
+          set: {
+            ...userData,
+            isAdmin: isAdminEmail || undefined,
+            updatedAt: new Date(),
+          },
+        })
+        .returning();
+      
+      if (!existingUser) {
+        console.log(`[AUTH] New user registered: ${user.id} (${user.email || 'no email'})`);
+      } else {
+        console.log(`[AUTH] Returning user signed in: ${user.id} (${user.email || 'no email'})`);
+      }
+      
+      return user;
+    } catch (err) {
+      console.error(`[AUTH] Database error during upsert for user ${userData.id} (${userData.email || 'no email'}):`, err);
+      throw err;
     }
-    
-    return user;
   }
 }
 
