@@ -20,6 +20,19 @@ export function useUpdateAdminUser() {
   });
 }
 
+export function useDeleteAdminUser() {
+  return useMutation({
+    mutationFn: async (id: string) => {
+      const response = await apiRequest("DELETE", `/api/admin/users/${id}`);
+      return response.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["/api/admin/users"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
+    },
+  });
+}
+
 export function useElevenLabsVoices() {
   return useQuery<Array<{ voice_id: string; name: string }>>({
     queryKey: ["/api/admin/elevenlabs/voices"],

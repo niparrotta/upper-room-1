@@ -3,6 +3,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import {
   useAdminUsers,
   useUpdateAdminUser,
+  useDeleteAdminUser,
   useSendAdminMessage,
   useAdminEvents,
   useCreateEvent,
@@ -516,6 +517,7 @@ function CommunityTab() {
     queryKey: ["/api/admin/subscribers"],
   });
   const updateUser = useUpdateAdminUser();
+  const deleteUser = useDeleteAdminUser();
   const sendMessage = useSendAdminMessage();
   const { toast } = useToast();
   const [selectedUser, setSelectedUser] = useState<any>(null);
@@ -705,6 +707,22 @@ function CommunityTab() {
                         data-testid={`button-toggle-admin-${member.id}`}
                       >
                         <Shield className="w-4 h-4" />
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        onClick={() => {
+                          if (confirm(`Are you sure you want to delete ${member.name || member.email}? This will remove all their data.`)) {
+                            deleteUser.mutate(member.id, {
+                              onSuccess: () => toast({ title: "User deleted" }),
+                              onError: () => toast({ title: "Failed to delete user", variant: "destructive" }),
+                            });
+                          }
+                        }}
+                        disabled={deleteUser.isPending}
+                        data-testid={`button-delete-user-${member.id}`}
+                      >
+                        <Trash2 className="w-4 h-4 text-destructive" />
                       </Button>
                     </>
                   )}

@@ -255,6 +255,7 @@ export class DatabaseStorage implements IStorage {
     await db.delete(communityMessages).where(eq(communityMessages.userId, userId));
     await db.delete(adminMessages).where(eq(adminMessages.toUserId, userId));
     await db.delete(userSettings).where(eq(userSettings.userId, userId));
+    await db.delete(leaderboardSettings).where(eq(leaderboardSettings.userId, userId));
     await db.delete(profiles).where(eq(profiles.userId, userId));
     await db.delete(sessions).where(sql`sess::jsonb->'passport'->>'user' = ${userId}`);
     await db.delete(users).where(eq(users.id, userId));

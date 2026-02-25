@@ -361,6 +361,16 @@ export async function registerRoutes(
   });
 
 
+  app.delete('/api/admin/users/:id', requireAdmin, async (req, res) => {
+    try {
+      await storage.deleteUserAccount(req.params.id);
+      res.json({ message: "User deleted" });
+    } catch (err) {
+      console.error("Failed to delete user:", err);
+      res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
   // Admin Videos Routes
   app.get(api.admin.videos.list.path, requireAdmin, async (req, res) => {
     const videos = await storage.getVideos();
