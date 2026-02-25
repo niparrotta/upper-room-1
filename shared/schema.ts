@@ -298,6 +298,7 @@ export type GlobalListenerStats = {
   totalTimeToday: number;
   totalListenersAllTime: number;
   totalTimeAllTime: number;
+  totalMembers: number;
   countriesCount: number;
   countriesToday: number;
   listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];

@@ -592,11 +592,14 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    const allUsers = await db.select({ id: users.id }).from(users);
+
     return {
       listenersToday: Number(todayStats.uniqueListeners) || 0,
       totalTimeToday: Number(todayStats.totalTime) || 0,
       totalListenersAllTime: Number(allTimeStats.uniqueListeners) || 0,
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
+      totalMembers: allUsers.length,
       countriesCount: allCountrySet.size,
       countriesToday: todayCountrySet.size,
       listenerLocations: Array.from(locationMap.values()),
