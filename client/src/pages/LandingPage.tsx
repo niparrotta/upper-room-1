@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import scriptureImage from "../assets/images/scripture-peace.png";
@@ -15,6 +14,7 @@ import {
 import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const WHATSAPP_NUMBER = "18458006491";
+const SUPPORTED_LANGS = ["en", "es", "it"] as const;
 
 export default function LandingPage() {
   const { t, i18n } = useTranslation();
@@ -57,25 +57,32 @@ export default function LandingPage() {
           <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/70 to-background" />
         </div>
 
-        <div className="relative flex justify-end px-4 sm:px-6 pt-4">
-          <Select
-            value={i18n.language}
-            onValueChange={(lang) => {
-              i18n.changeLanguage(lang);
-              localStorage.setItem("i18nextLng", lang);
-              document.documentElement.lang = lang;
-            }}
-          >
-            <SelectTrigger className="w-[140px] bg-card/60 backdrop-blur-sm border-primary/20" data-testid="language-selector">
-              <Globe className="w-4 h-4 mr-2 text-primary" />
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="en" data-testid="select-lang-en">English</SelectItem>
-              <SelectItem value="es" data-testid="select-lang-es">Español</SelectItem>
-              <SelectItem value="it" data-testid="select-lang-it">Italiano</SelectItem>
-            </SelectContent>
-          </Select>
+        <div className="relative flex flex-col items-center px-4 sm:px-6 pt-6 sm:pt-8">
+          <p className="text-sm text-muted-foreground mb-3 font-medium tracking-wide uppercase">
+            Choose Your Language / Elige tu idioma / Scegli la lingua
+          </p>
+          <div className="flex gap-3" data-testid="language-selector">
+            {SUPPORTED_LANGS.map((lang) => (
+              <Button
+                key={lang}
+                variant={i18n.language === lang ? "default" : "outline"}
+                size="lg"
+                className={`px-5 py-2.5 text-base font-semibold rounded-xl transition-all ${
+                  i18n.language === lang
+                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/30 scale-105"
+                    : "bg-card/60 backdrop-blur-sm border-primary/30 hover:bg-primary/20 hover:border-primary/50"
+                }`}
+                onClick={() => {
+                  i18n.changeLanguage(lang);
+                  localStorage.setItem("i18nextLng", lang);
+                  document.documentElement.lang = lang;
+                }}
+                data-testid={`select-lang-${lang}`}
+              >
+                {lang === "en" ? "English" : lang === "es" ? "Español" : "Italiano"}
+              </Button>
+            ))}
+          </div>
         </div>
 
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-10 sm:pt-12 sm:pb-16 text-center">
