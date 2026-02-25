@@ -109,19 +109,13 @@ export default function Leaderboard() {
           <CardContent className="p-0">
             <div className="relative bg-gradient-to-b from-primary/10 to-transparent p-6">
               <div className="relative w-full aspect-[2/1] rounded-xl overflow-hidden bg-background/30 border border-primary/10">
-                <svg viewBox="0 0 1000 500" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
-                  {/* North America */}
-                  <path d="M120,60 L160,55 L200,65 L230,58 L250,70 L260,90 L270,85 L290,95 L280,110 L270,120 L260,115 L250,125 L255,140 L265,150 L260,165 L250,175 L240,180 L235,195 L225,210 L210,215 L195,210 L180,215 L170,225 L160,230 L150,225 L145,215 L140,220 L130,225 L120,215 L115,200 L110,180 L105,160 L100,140 L95,120 L100,100 L110,80 Z" fill="currentColor" className="text-primary/40" />
-                  {/* South America */}
-                  <path d="M200,250 L220,245 L240,250 L255,260 L265,275 L270,295 L275,315 L270,335 L265,355 L255,370 L245,385 L230,395 L220,400 L210,395 L200,380 L195,360 L190,340 L185,320 L183,300 L185,280 L190,265 Z" fill="currentColor" className="text-primary/40" />
-                  {/* Europe */}
-                  <path d="M440,65 L460,60 L480,65 L500,58 L520,65 L530,75 L535,90 L530,100 L520,110 L510,115 L500,120 L490,125 L480,120 L470,115 L460,120 L450,115 L445,100 L440,85 Z" fill="currentColor" className="text-primary/40" />
-                  {/* Africa */}
-                  <path d="M450,140 L470,135 L490,140 L510,145 L525,155 L535,170 L540,190 L542,210 L540,235 L535,260 L525,280 L510,295 L495,305 L480,310 L465,305 L455,295 L445,280 L440,260 L438,235 L440,210 L442,190 L445,170 L448,155 Z" fill="currentColor" className="text-primary/40" />
-                  {/* Asia */}
-                  <path d="M550,50 L580,45 L620,50 L660,45 L700,55 L740,50 L780,60 L810,55 L840,65 L860,80 L870,100 L865,120 L855,135 L840,145 L820,150 L800,155 L780,160 L760,155 L740,160 L720,155 L700,160 L680,155 L660,150 L640,155 L620,150 L600,145 L580,140 L565,130 L555,115 L548,95 L545,75 Z" fill="currentColor" className="text-primary/40" />
-                  {/* Australia */}
-                  <path d="M770,280 L800,275 L830,280 L855,290 L870,305 L875,320 L870,340 L855,350 L835,355 L815,352 L795,345 L780,335 L770,320 L768,300 Z" fill="currentColor" className="text-primary/40" />
+                <svg viewBox="0 0 2000 1000" className="w-full h-full" preserveAspectRatio="xMidYMid meet">
+                  <path d="M165,135 L185,120 L210,110 L240,105 L270,100 L310,95 L340,100 L370,90 L400,85 L430,90 L460,85 L480,95 L500,90 L520,100 L530,95 L540,110 L535,125 L525,140 L515,150 L520,165 L530,175 L540,185 L535,200 L525,210 L530,225 L540,240 L550,250 L555,265 L545,275 L530,280 L520,290 L510,300 L500,310 L490,315 L475,310 L460,305 L445,310 L435,320 L420,330 L410,340 L395,345 L380,350 L370,355 L355,350 L340,345 L330,340 L315,335 L300,330 L285,325 L275,315 L265,305 L255,295 L248,280 L242,265 L238,250 L235,235 L230,220 L225,210 L218,200 L210,190 L200,180 L190,170 L180,160 L170,150 Z" fill="currentColor" className="text-primary/30" />
+                  <path d="M460,380 L475,370 L490,365 L510,370 L525,380 L535,395 L542,410 L548,430 L550,450 L548,470 L545,490 L540,510 L530,530 L520,550 L510,570 L500,585 L488,600 L475,615 L462,625 L448,635 L438,640 L425,638 L415,630 L408,618 L402,605 L398,590 L395,570 L393,550 L392,530 L395,510 L398,490 L405,470 L412,455 L420,440 L430,425 L440,410 L450,395 Z" fill="currentColor" className="text-primary/30" />
+                  <path d="M870,115 L890,105 L910,100 L930,95 L955,100 L975,95 L1000,100 L1020,95 L1040,105 L1055,100 L1070,110 L1080,120 L1085,135 L1080,150 L1072,160 L1060,168 L1050,175 L1035,180 L1020,185 L1005,178 L990,172 L975,178 L960,185 L948,180 L935,175 L925,168 L915,175 L905,180 L892,175 L882,168 L875,155 L870,140 Z" fill="currentColor" className="text-primary/30" />
+                  <path d="M890,200 L910,195 L930,200 L950,195 L970,205 L985,215 L998,230 L1008,248 L1015,268 L1018,290 L1018,315 L1015,338 L1008,358 L998,375 L985,390 L970,402 L955,412 L940,418 L925,420 L910,418 L898,412 L888,402 L878,388 L872,372 L868,355 L865,335 L865,315 L868,292 L872,272 L878,252 L885,235 L888,218 Z" fill="currentColor" className="text-primary/30" />
+                  <path d="M1090,80 L1120,75 L1160,70 L1200,65 L1240,70 L1280,65 L1320,72 L1360,68 L1400,75 L1440,70 L1480,78 L1510,85 L1540,80 L1570,88 L1600,82 L1625,92 L1640,105 L1650,120 L1655,138 L1650,155 L1640,170 L1625,180 L1608,188 L1590,195 L1570,200 L1548,205 L1525,210 L1505,215 L1488,220 L1470,218 L1450,215 L1430,220 L1410,225 L1390,228 L1370,225 L1350,220 L1330,218 L1310,222 L1290,225 L1270,222 L1250,218 L1228,215 L1208,218 L1188,222 L1170,218 L1150,212 L1135,205 L1118,195 L1105,182 L1095,168 L1090,152 L1088,135 L1088,118 L1090,100 Z" fill="currentColor" className="text-primary/30" />
+                  <path d="M1500,420 L1530,410 L1565,405 L1600,410 L1632,420 L1655,438 L1672,458 L1680,480 L1678,505 L1668,525 L1652,542 L1632,555 L1608,562 L1582,565 L1558,560 L1535,550 L1518,535 L1505,515 L1498,495 L1495,472 L1496,450 Z" fill="currentColor" className="text-primary/30" />
                 </svg>
                 {globalStats.listenerLocations.map((loc, i) => {
                   const lat = parseFloat(loc.lat);
@@ -177,10 +171,10 @@ export default function Leaderboard() {
 
               {globalStats.listenerLocations.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                  {globalStats.listenerLocations.map((loc, i) => (
+                  {[...new Set(globalStats.listenerLocations.map(loc => loc.country).filter(Boolean))].map((country, i) => (
                     <span key={i} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-1 rounded-full" data-testid={`location-tag-${i}`}>
                       <MapPin className="w-3 h-3" />
-                      {loc.city}, {loc.country}
+                      {country}
                     </span>
                   ))}
                 </div>

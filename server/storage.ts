@@ -479,12 +479,17 @@ export class DatabaseStorage implements IStorage {
     const userIdsWithTime = new Set(usersWithTime.filter(u => Number(u.total) > 0).map(u => u.userId));
     const timeMap = new Map(usersWithTime.map(u => [u.userId, Number(u.total)]));
 
+    const realUsers = await db.select({ id: users.id }).from(users)
+      .where(sql`${users.email} NOT LIKE '%@example.com' AND ${users.email} NOT LIKE '%@test.com'`);
+    const realUserIds = new Set(realUsers.map(u => u.id));
+
     const allSettings = await db.select().from(leaderboardSettings)
       .where(eq(leaderboardSettings.showOnLeaderboard, true));
 
     const entries: LeaderboardEntry[] = [];
     for (const s of allSettings) {
       if (!userIdsWithTime.has(s.userId)) continue;
+      if (!realUserIds.has(s.userId)) continue;
 
       entries.push({
         userId: s.userId,
