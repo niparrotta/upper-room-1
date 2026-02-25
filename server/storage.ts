@@ -470,20 +470,27 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
+    const usersWithTime = await db.select({
+      userId: scriptureProgress.userId,
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress)
+      .groupBy(scriptureProgress.userId);
+
+    const userIdsWithTime = new Set(usersWithTime.filter(u => Number(u.total) > 0).map(u => u.userId));
+    const timeMap = new Map(usersWithTime.map(u => [u.userId, Number(u.total)]));
+
     const allSettings = await db.select().from(leaderboardSettings)
       .where(eq(leaderboardSettings.showOnLeaderboard, true));
 
     const entries: LeaderboardEntry[] = [];
     for (const s of allSettings) {
-      const [scrTotal] = await db.select({
-        total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-      }).from(scriptureProgress).where(eq(scriptureProgress.userId, s.userId));
+      if (!userIdsWithTime.has(s.userId)) continue;
 
       entries.push({
         userId: s.userId,
         displayName: s.isAnonymous ? "Anonymous Walker" : (s.displayName || "Walker"),
         isAnonymous: s.isAnonymous ?? false,
-        totalScriptureTime: Number(scrTotal.total),
+        totalScriptureTime: timeMap.get(s.userId) || 0,
       });
     }
 
