@@ -150,8 +150,14 @@ export async function registerRoutes(
   registerAuthRoutes(app);
   
   // Backfill leaderboard settings for existing users
-  storage.backfillLeaderboardSettings().then(count => {
+  storage.backfillLeaderboardSettings().then(async count => {
     if (count > 0) console.log(`[startup] Backfilled leaderboard settings for ${count} users`);
+    try {
+      const allUsers = await storage.getAllUsers();
+      const leaderboard = await storage.getLeaderboard();
+      const stats = await storage.getGlobalListenerStats();
+      console.log(`[startup] Community stats: ${allUsers.length} registered users, ${leaderboard.length} on leaderboard, ${stats.totalListenersAllTime} total listeners (incl. anonymous), ${stats.countriesCount} countries`);
+    } catch (e) { /* ignore */ }
   }).catch(err => console.error("[startup] Leaderboard backfill error:", err));
 
   // Register Integration Routes
