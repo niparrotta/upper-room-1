@@ -24,11 +24,11 @@ export default function Landing() {
           </h1>
 
           <p className="text-lg text-primary font-medium mb-2 animate-fade-in-up" style={{ animationDelay: '0.15s' }}>
-            {t('landing.appMotto', 'Jack of All, Master of One')}
+            {t('landing.appMotto', 'The Upper Room')}
           </p>
           
           <p className="text-muted-foreground max-w-md mx-auto mb-12 leading-relaxed font-serif animate-fade-in-up" style={{ animationDelay: '0.2s' }}>
-            {t('landing.appTagline', 'A global community hosting free sunrise walks')}
+            {t('landing.appTagline', 'Building strong relationships with God, ourselves, and others through daily time in the Word')}
           </p>
           
           <div className="flex flex-col sm:flex-row sm:flex-wrap items-center justify-center gap-4 animate-fade-in-up" style={{ animationDelay: '0.3s' }}>

@@ -21,10 +21,10 @@ export default function AboutUs() {
           {t('about.title', 'About The Upper Room')}
         </h1>
         <p className="text-lg text-primary font-medium mb-1">
-          {t('landing.appMotto', 'Jack of All, Master of One')}
+          {t('landing.appMotto', 'The Upper Room')}
         </p>
         <p className="text-muted-foreground max-w-md mx-auto leading-relaxed">
-          A global community dedicating daily time to OUR FATHER
+          Building strong relationships with God, ourselves, and others through daily time in the Word
         </p>
       </div>
 
@@ -55,10 +55,10 @@ export default function AboutUs() {
                 {t('about.missionTitle', 'Our Mission')}
               </h2>
               <p className="text-muted-foreground leading-relaxed mb-3">
-                The Upper Room is built on the principle of manifestation and the law of attraction — what you put your mind to every day, you will begin to manifest. We use these walks and daily Scripture listening not to understand every verse, but to dedicate this time to OUR FATHER with intention.
+                The Upper Room helps people build strong relationships with God, themselves, and others through daily time in the Word. We believe that spending intentional time with FATHER every day transforms how you see yourself, how you connect with others, and how you walk through life.
               </p>
               <p className="text-muted-foreground leading-relaxed">
-                You don't need to join a group to start. Begin on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful. This website is our free tool for the journey — providing audio Bible readings, a 240-day community reading plan, and everything you need to draw near to HIM.
+                You don't need to join a group to start. Begin on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful. This website is our free tool for the journey — providing audio Bible readings, a community reading plan, and everything you need to draw near to HIM.
               </p>
             </div>
           </div>
