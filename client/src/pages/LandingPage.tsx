@@ -97,52 +97,24 @@ export default function LandingPage() {
             className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl shadow-xl mb-4 object-cover"
             data-testid="img-landing-logo"
           />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-8 leading-tight" data-testid="text-landing-title">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
             The Upper Room
           </h1>
-
-          <div className="max-w-xs mx-auto space-y-3">
-            <a href="/api/login" className="block">
-              <Button
-                className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"
-                size="lg"
-                data-testid="button-email-signin"
-              >
-                <Mail className="w-5 h-5" />
-                {t('landing.signInWithEmail')}
-              </Button>
-            </a>
-
-            <a href="/" className="block">
-              <Button
-                variant="outline"
-                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-primary/30 hover:bg-primary/10"
-                size="lg"
-                data-testid="button-start-listening"
-              >
-                <Play className="w-5 h-5" />
-                {t('landing.startListening')}
-              </Button>
-            </a>
-
-            <a href="/events" className="block">
-              <Button
-                variant="outline"
-                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-border hover:bg-muted"
-                size="lg"
-                data-testid="button-events-hero"
-              >
-                <MapPin className="w-5 h-5" />
-                Our Events
-              </Button>
-            </a>
-          </div>
         </div>
       </section>
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-        <section className="py-10 sm:py-14">
+        <section className="py-10 sm:py-14 text-center">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-4 max-w-xl mx-auto leading-snug" data-testid="text-how-we-build-title">
+            {t('landing.howWeBuildTitle')}
+          </h2>
+          <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed text-base sm:text-lg" data-testid="text-how-we-build-desc">
+            {t('landing.howWeBuildDesc')}
+          </p>
+        </section>
+
+        <section className="pb-10 sm:pb-14">
           <div className="flex flex-col md:flex-row items-center gap-8">
             <div className="w-full md:w-1/2">
               <img
@@ -265,12 +237,44 @@ export default function LandingPage() {
                   </div>
                 ))}
               </div>
-              <a href="/" className="inline-block mt-6">
-                <Button size="lg" className="gap-2" data-testid="button-start-listening-bottom">
-                  {t('landing.startListening')} <ArrowRight className="w-5 h-5" />
-                </Button>
-              </a>
             </div>
+          </div>
+        </section>
+
+        <section className="pb-10 sm:pb-14 text-center">
+          <div className="max-w-xs mx-auto space-y-3">
+            <a href="/api/login" className="block">
+              <Button
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"
+                size="lg"
+                data-testid="button-email-signin"
+              >
+                <Mail className="w-5 h-5" />
+                {t('landing.signInWithEmail')}
+              </Button>
+            </a>
+            <a href="/" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-primary/30 hover:bg-primary/10"
+                size="lg"
+                data-testid="button-start-listening"
+              >
+                <Play className="w-5 h-5" />
+                {t('landing.startListening')}
+              </Button>
+            </a>
+            <a href="/events" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-border hover:bg-muted"
+                size="lg"
+                data-testid="button-events-hero"
+              >
+                <MapPin className="w-5 h-5" />
+                {t('landing.ourEvents')}
+              </Button>
+            </a>
           </div>
         </section>
 
@@ -294,7 +298,7 @@ export default function LandingPage() {
                 </a>
                 <a href="/events">
                   <Button size="lg" variant="outline" className="gap-2 px-8" data-testid="button-our-events">
-                    <MapPin className="w-5 h-5" /> Our Events
+                    <MapPin className="w-5 h-5" /> {t('landing.ourEvents')}
                   </Button>
                 </a>
               </div>
@@ -324,13 +328,13 @@ export default function LandingPage() {
             #FatherFirst #TheUpperRoom #UpperRoomCommunity
           </p>
           <p className="text-xs text-muted-foreground mt-1">
-            {t('share.hashtagReminder', 'Share your journey with these hashtags')}
+            {t('share.hashtagReminder')}
           </p>
         </section>
 
         <footer className="border-t border-border/40 py-6 text-center">
           <p className="text-xs text-muted-foreground">
-            The Upper Room — Completely free. No ads. No subscriptions. Just fellowship.
+            {t('landing.footerTagline')}
           </p>
         </footer>
       </div>
