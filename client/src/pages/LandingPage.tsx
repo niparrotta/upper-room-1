@@ -3,8 +3,8 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import bibleFieldImg from "@assets/bible-field.jpg";
-import bibleSunriseImg from "@assets/bible-sunrise.jpg";
+import bibleMountainImg from "@assets/bible-mountain.jpg";
+import bibleScrollImg from "@assets/bible-scroll.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
@@ -104,7 +104,7 @@ export default function LandingPage() {
 
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
-        <PhotoBreak src={bibleFieldImg} alt="Open field" />
+        <PhotoBreak src={bibleMountainImg} alt="Mountain view" />
 
         <section className="py-14 sm:py-16 text-center relative" data-testid="section-intro">
           <GlowOrb className="w-48 h-48 bg-primary/30 -right-24 top-0" />
@@ -119,7 +119,7 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <PhotoBreak src={bibleSunriseImg} alt="Sunrise" />
+        <PhotoBreak src={bibleScrollImg} alt="Scripture scroll" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-1">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
