@@ -4,7 +4,6 @@ import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import bibleMountainImg from "@assets/bible-mountain.jpg";
-import bibleScrollImg from "@assets/bible-scroll.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
@@ -93,11 +92,11 @@ export default function LandingPage() {
               data-testid="img-landing-logo"
             />
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-5 leading-tight" data-testid="text-landing-title">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
             The Upper Room
           </h1>
-          <p className="text-base sm:text-lg text-muted-foreground max-w-md mx-auto leading-relaxed" data-testid="text-landing-subtitle">
-            {t('landing.heroSubtitle')}
+          <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed" data-testid="text-landing-subtitle">
+            {t('landing.howWeBuildAnswer')}
           </p>
         </div>
       </section>
@@ -105,21 +104,6 @@ export default function LandingPage() {
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
         <PhotoBreak src={bibleMountainImg} alt="Mountain view" />
-
-        <section className="py-14 sm:py-16 text-center relative" data-testid="section-intro">
-          <GlowOrb className="w-48 h-48 bg-primary/30 -right-24 top-0" />
-          <p className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-foreground leading-snug mb-4" data-testid="text-how-we-build-title">
-            {t('landing.howWeBuildTitle')}
-          </p>
-          <p className="text-lg sm:text-xl text-primary font-semibold mb-6" data-testid="text-how-we-build-answer-short">
-            {t('landing.howWeBuildTitle2')}
-          </p>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto" data-testid="text-how-we-build-desc">
-            {t('landing.howWeBuildAnswer')}
-          </p>
-        </section>
-
-        <PhotoBreak src={bibleScrollImg} alt="Scripture scroll" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-1">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
