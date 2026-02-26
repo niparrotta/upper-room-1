@@ -3,7 +3,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import bibleMountainImg from "@assets/bible-mountain.jpg";
+import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
@@ -96,14 +96,14 @@ export default function LandingPage() {
             The Upper Room
           </h1>
           <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed" data-testid="text-landing-subtitle">
-            {t('landing.howWeBuildAnswer')}
+            {t('landing.heroSubtitle')}
           </p>
         </div>
       </section>
 
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
-        <PhotoBreak src={bibleMountainImg} alt="Mountain view" />
+        <PhotoBreak src={bibleCityImg} alt="Ancient city" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-1">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
