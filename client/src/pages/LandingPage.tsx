@@ -98,10 +98,7 @@ export default function LandingPage() {
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-6 leading-tight" data-testid="text-how-we-build-answer">
               {t('landing.howWeBuildAnswer')}
             </h2>
-            <div className="w-16 h-0.5 bg-primary/40 mx-auto mb-6" />
-            <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed text-base sm:text-lg" data-testid="text-how-we-build-desc">
-              {t('landing.howWeBuildDesc')}
-            </p>
+            <div className="w-16 h-0.5 bg-primary/40 mx-auto" />
           </div>
         </section>
 
