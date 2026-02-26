@@ -562,11 +562,19 @@ export class DatabaseStorage implements IStorage {
       midnightLocal = new Date(Date.now() - 24 * 60 * 60 * 1000);
     }
 
+    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+
     const [todayStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
       totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress)
       .where(gte(scriptureProgress.completedAt, midnightLocal));
+
+    const [stats24h] = await db.select({
+      uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
+      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress)
+      .where(gte(scriptureProgress.completedAt, last24h));
 
     const [allTimeStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
@@ -581,6 +589,15 @@ export class DatabaseStorage implements IStorage {
         sql`${scriptureProgress.country} IS NOT NULL`
       ));
     const todayCountrySet = new Set(todayCountries.map(r => r.country).filter(Boolean));
+
+    const countries24hRows = await db.select({
+      country: scriptureProgress.country,
+    }).from(scriptureProgress)
+      .where(and(
+        gte(scriptureProgress.completedAt, last24h),
+        sql`${scriptureProgress.country} IS NOT NULL`
+      ));
+    const countries24hSet = new Set(countries24hRows.map(r => r.country).filter(Boolean));
 
     const allLocations = await db.select({
       country: scriptureProgress.country,
@@ -616,11 +633,14 @@ export class DatabaseStorage implements IStorage {
     return {
       listenersToday: Number(todayStats.uniqueListeners) || 0,
       totalTimeToday: Number(todayStats.totalTime) || 0,
+      listeners24h: Number(stats24h.uniqueListeners) || 0,
+      totalTime24h: Number(stats24h.totalTime) || 0,
       totalListenersAllTime: Number(allTimeStats.uniqueListeners) || 0,
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
       totalMembers: allUsers.length,
       countriesCount: allCountrySet.size,
       countriesToday: todayCountrySet.size,
+      countries24h: countries24hSet.size,
       listenerLocations: Array.from(locationMap.values()),
     };
   }

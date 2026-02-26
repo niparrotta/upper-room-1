@@ -711,25 +711,44 @@ export default function Home() {
         </div>
       </div>
 
-      {/* Global Listener Counter - Today only */}
       {globalStats && (
-        <div className="flex items-center justify-center gap-6 py-3 px-4 rounded-xl bg-card/50 backdrop-blur-sm border border-primary/15" data-testid="card-global-listeners">
-          <div className="flex items-center gap-2">
-            <Globe className="w-4 h-4 text-primary" />
-            <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
-            </span>
+        <div className="flex flex-col gap-2" data-testid="card-global-listeners">
+          <div className="flex items-center justify-center gap-6 py-3 px-4 rounded-xl bg-card/50 backdrop-blur-sm border border-primary/15">
+            <div className="flex items-center gap-2">
+              <Globe className="w-4 h-4 text-primary" />
+              <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
+                {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
+              </span>
+            </div>
+            {globalStats.countriesToday > 0 && (
+              <>
+                <div className="w-px h-4 bg-border" />
+                <div className="flex items-center gap-2">
+                  <Users className="w-4 h-4 text-primary" />
+                  <span className="text-sm font-medium text-foreground" data-testid="text-countries-today">
+                    {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+                  </span>
+                </div>
+              </>
+            )}
           </div>
-          {globalStats.countriesToday > 0 && (
-            <>
-              <div className="w-px h-4 bg-border" />
+          {globalStats.listeners24h > globalStats.listenersToday && (
+            <div className="flex items-center justify-center gap-6 py-2 px-4 rounded-xl bg-card/30 backdrop-blur-sm border border-border/30">
               <div className="flex items-center gap-2">
-                <Users className="w-4 h-4 text-primary" />
-                <span className="text-sm font-medium text-foreground" data-testid="text-countries-count">
-                  {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
+                <span className="text-xs text-muted-foreground" data-testid="text-listeners-24h">
+                  {globalStats.listeners24h} {t('home.listening24h', 'in the last 24 hours')}
                 </span>
               </div>
-            </>
+              {globalStats.countries24h > 0 && (
+                <>
+                  <div className="w-px h-3 bg-border/50" />
+                  <span className="text-xs text-muted-foreground" data-testid="text-countries-24h">
+                    {globalStats.countries24h} {globalStats.countries24h === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+                  </span>
+                </>
+              )}
+            </div>
           )}
         </div>
       )}
