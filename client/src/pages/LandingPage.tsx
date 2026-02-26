@@ -3,6 +3,11 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
+import bibleFieldImg from "@assets/bible-field.jpg";
+import bibleSunriseImg from "@assets/bible-sunrise.jpg";
+import bibleWaterImg from "@assets/bible-water.jpg";
+import bibleGardenImg from "@assets/bible-garden.jpg";
+import bibleStarsImg from "@assets/bible-stars.jpg";
 import { MapPin, Mail, Headphones, Clock, Users, BookOpen, Heart, Footprints } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -12,12 +17,11 @@ function GlowOrb({ className }: { className: string }) {
   return <div className={`absolute rounded-full blur-3xl opacity-20 pointer-events-none ${className}`} />;
 }
 
-function SectionDivider() {
+function PhotoBreak({ src, alt }: { src: string; alt: string }) {
   return (
-    <div className="flex items-center justify-center gap-3 py-2">
-      <div className="w-8 h-px bg-primary/20" />
-      <div className="w-1.5 h-1.5 rounded-full bg-primary/30" />
-      <div className="w-8 h-px bg-primary/20" />
+    <div className="relative rounded-2xl overflow-hidden my-2">
+      <img src={src} alt={alt} className="w-full h-36 sm:h-44 object-cover" />
+      <div className="absolute inset-0 bg-gradient-to-b from-background/30 via-transparent to-background/30" />
     </div>
   );
 }
@@ -79,7 +83,7 @@ export default function LandingPage() {
           </div>
         </div>
 
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-12 sm:pt-14 sm:pb-20 text-center">
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center">
           <div className="relative inline-block mb-5">
             <div className="absolute -inset-3 bg-primary/10 rounded-3xl blur-xl" />
             <img
@@ -100,7 +104,9 @@ export default function LandingPage() {
 
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
-        <section className="py-16 sm:py-20 text-center relative" data-testid="section-intro">
+        <PhotoBreak src={bibleFieldImg} alt="Open field" />
+
+        <section className="py-14 sm:py-16 text-center relative" data-testid="section-intro">
           <GlowOrb className="w-48 h-48 bg-primary/30 -right-24 top-0" />
           <p className="text-xl sm:text-2xl md:text-3xl font-display font-bold text-foreground leading-snug mb-4" data-testid="text-how-we-build-title">
             {t('landing.howWeBuildTitle')}
@@ -113,9 +119,9 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <SectionDivider />
+        <PhotoBreak src={bibleSunriseImg} alt="Sunrise" />
 
-        <section className="py-16 sm:py-20 text-center" data-testid="section-1">
+        <section className="py-14 sm:py-16 text-center" data-testid="section-1">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
             {t('landing.s1Headline')}
           </h2>
@@ -124,20 +130,18 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <SectionDivider />
-
-        <section className="py-16 sm:py-20 relative" data-testid="section-2">
+        <section className="py-14 sm:py-16 relative" data-testid="section-2">
           <GlowOrb className="w-56 h-56 bg-primary/20 -left-28 top-1/3" />
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-12 text-center">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-10 text-center">
             {t('landing.s2Headline')}
           </h2>
-          <div className="space-y-8">
+          <div className="space-y-6">
             {[
               { icon: Heart, title: t('landing.s2PresenceTitle'), text: t('landing.s2PresenceText') },
               { icon: Clock, title: t('landing.s2TimeTitle'), text: t('landing.s2TimeText') },
               { icon: Footprints, title: t('landing.s2ConsistencyTitle'), text: t('landing.s2ConsistencyText') },
             ].map((block) => (
-              <div key={block.title} className="flex gap-4 items-start">
+              <div key={block.title} className="flex gap-4 items-start p-4 rounded-xl bg-card/30 backdrop-blur-sm border border-primary/8">
                 <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
                   <block.icon className="w-5 h-5 text-primary" />
                 </div>
@@ -154,17 +158,17 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <SectionDivider />
+        <PhotoBreak src={bibleWaterImg} alt="Still waters" />
 
-        <section className="py-16 sm:py-20 relative" data-testid="section-3">
+        <section className="py-14 sm:py-16 relative" data-testid="section-3">
           <GlowOrb className="w-40 h-40 bg-primary/25 -right-20 bottom-10" />
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 text-center">
             {t('landing.s3Headline')}
           </h2>
-          <p className="text-sm text-muted-foreground text-center mb-12 max-w-md mx-auto">
+          <p className="text-sm text-muted-foreground text-center mb-10 max-w-md mx-auto">
             {t('landing.s3Subheadline')}
           </p>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             {[
               { icon: Users, title: t('landing.s3ProfileTitle'), text: t('landing.s3ProfileText') },
               { icon: BookOpen, title: t('landing.s3RhythmTitle'), text: t('landing.s3RhythmText') },
@@ -188,9 +192,9 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <SectionDivider />
+        <PhotoBreak src={bibleGardenImg} alt="Garden path" />
 
-        <section className="py-16 sm:py-20 text-center" data-testid="section-4">
+        <section className="py-14 sm:py-16 text-center" data-testid="section-4">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-10">
             {t('landing.s4Headline')}
           </h2>
@@ -199,7 +203,7 @@ export default function LandingPage() {
               { step: "1", text: t('landing.s4Step1') },
               { step: "2", text: t('landing.s4Step2') },
               { step: "3", text: t('landing.s4Step3') },
-            ].map((item, i) => (
+            ].map((item) => (
               <div key={item.step} className="flex items-start gap-3.5">
                 <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold flex-shrink-0">
                   {item.step}
@@ -207,9 +211,6 @@ export default function LandingPage() {
                 <p className="text-sm text-muted-foreground leading-relaxed pt-1">
                   {item.text}
                 </p>
-                {i < 2 && (
-                  <div className="absolute left-[19px] top-[36px] w-px h-3 bg-primary/15" />
-                )}
               </div>
             ))}
           </div>
@@ -218,9 +219,9 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <SectionDivider />
+        <PhotoBreak src={bibleStarsImg} alt="Night sky" />
 
-        <section className="py-16 sm:py-20 relative" data-testid="section-5">
+        <section className="py-14 sm:py-16 relative" data-testid="section-5">
           <GlowOrb className="w-64 h-64 bg-primary/30 left-1/2 -translate-x-1/2 top-0" />
           <div className="relative text-center">
             <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
@@ -270,20 +271,6 @@ export default function LandingPage() {
         </section>
 
         <section className="pb-8">
-          <div className="relative rounded-2xl overflow-hidden mb-8">
-            <img
-              src={heroImage}
-              alt="Walk with us"
-              className="w-full h-48 sm:h-56 object-cover"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/40 to-transparent" />
-            <div className="absolute bottom-4 left-0 right-0 text-center">
-              <p className="text-xs text-primary/70 font-medium tracking-wider uppercase">
-                5:33 PM
-              </p>
-            </div>
-          </div>
-
           <div className="flex items-center justify-center gap-5 mb-5">
             {socialLinks.map((link) => (
               <a
