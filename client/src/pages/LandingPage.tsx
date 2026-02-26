@@ -73,30 +73,18 @@ export default function LandingPage() {
         </div>
 
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-10 sm:pt-12 sm:pb-16 text-center">
-          <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed" data-testid="text-landing-subtitle">
-            {t('landing.heroSubtitle')}
-          </p>
-          <div className="max-w-lg mx-auto mb-8 space-y-1.5 text-center">
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-landing-faith-hearing">
-              "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
-            </p>
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-james-verse">
-              "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
-            </p>
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-romans12-verse">
-              "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
-            </p>
-          </div>
-
           <img
             src={logoImage}
             alt="The Upper Room"
-            className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl shadow-xl mb-4 object-cover"
+            className="w-20 h-20 sm:w-24 sm:h-24 mx-auto rounded-2xl shadow-xl mb-4 object-cover"
             data-testid="img-landing-logo"
           />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-6 leading-tight" data-testid="text-landing-title">
             The Upper Room
           </h1>
+          <p className="text-lg sm:text-xl md:text-2xl text-muted-foreground max-w-xl mx-auto leading-relaxed" data-testid="text-landing-subtitle">
+            {t('landing.heroSubtitle')}
+          </p>
         </div>
       </section>
 
@@ -321,6 +309,20 @@ export default function LandingPage() {
           <p className="text-xs text-muted-foreground mt-1">
             {t('share.hashtagReminder')}
           </p>
+        </section>
+
+        <section className="pb-8 text-center">
+          <div className="max-w-lg mx-auto space-y-1.5">
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-landing-faith-hearing">
+              "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
+            </p>
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-james-verse">
+              "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
+            </p>
+            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-romans12-verse">
+              "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
+            </p>
+          </div>
         </section>
 
         <footer className="border-t border-border/40 py-6 text-center">
