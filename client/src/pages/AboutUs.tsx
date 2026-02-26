@@ -72,7 +72,7 @@ export default function AboutUs() {
               <BookOpen className="w-5 h-5 text-primary" />
             </div>
             <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-reading-plan">
-              {t('about.readingPlanTitle', '240-Day Reading Plan')}
+              {t('about.readingPlanTitle', '234-Day Reading Plan')}
             </h3>
             <p className="text-sm text-muted-foreground leading-relaxed">
               A community reading plan with 5 chapters daily. Audio playback automatically advances through each chapter so you can listen hands-free — dedicating your time to FATHER.

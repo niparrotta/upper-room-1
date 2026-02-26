@@ -9,9 +9,9 @@ import phoneMockup from "../assets/images/phone-mockup.png";
 import communityPath from "../assets/images/community-path.png";
 import {
   BookOpen, Headphones, Users, Globe, MapPin,
-  ArrowRight, Footprints, Mail, Play, Share2, Timer, Smartphone
+  Footprints, Mail, Play, Share2, Timer
 } from "lucide-react";
-import { SiWhatsapp, SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
+import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
 
@@ -29,10 +29,10 @@ export default function LandingPage() {
 
 
   const socialLinks = [
-    { icon: SiFacebook, label: "Facebook", href: "#" },
-    { icon: SiInstagram, label: "Instagram", href: "#" },
-    { icon: SiYoutube, label: "YouTube", href: "#" },
-    { icon: SiTiktok, label: "TikTok", href: "#" },
+    { icon: SiFacebook, label: "Facebook", href: "https://www.facebook.com/profile.php?id=61588075568599" },
+    { icon: SiInstagram, label: "Instagram", href: "https://www.instagram.com/theupperroom.sa" },
+    { icon: SiYoutube, label: "YouTube", href: "https://youtube.com/@theupperroomchannel" },
+    { icon: SiTiktok, label: "TikTok", href: "https://www.tiktok.com/@upperroom.sa" },
   ];
 
   return (
@@ -105,13 +105,19 @@ export default function LandingPage() {
 
       <div className="max-w-4xl mx-auto px-4 sm:px-6">
 
-        <section className="py-10 sm:py-14 text-center">
-          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-4 max-w-xl mx-auto leading-snug" data-testid="text-how-we-build-title">
-            {t('landing.howWeBuildTitle')}
-          </h2>
-          <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed text-base sm:text-lg" data-testid="text-how-we-build-desc">
-            {t('landing.howWeBuildDesc')}
-          </p>
+        <section className="py-12 sm:py-16 text-center">
+          <div className="max-w-2xl mx-auto">
+            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide uppercase mb-3" data-testid="text-how-we-build-title">
+              {t('landing.howWeBuildTitle')}
+            </p>
+            <h2 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-6 leading-tight" data-testid="text-how-we-build-answer">
+              {t('landing.howWeBuildAnswer')}
+            </h2>
+            <div className="w-16 h-0.5 bg-primary/40 mx-auto mb-6" />
+            <p className="text-muted-foreground max-w-lg mx-auto leading-relaxed text-base sm:text-lg" data-testid="text-how-we-build-desc">
+              {t('landing.howWeBuildDesc')}
+            </p>
+          </div>
         </section>
 
         <section className="pb-10 sm:pb-14">
@@ -280,28 +286,16 @@ export default function LandingPage() {
 
         <section className="pb-10 sm:pb-14">
           <div className="relative rounded-2xl overflow-hidden">
-            <img src={eveningImage} alt="" className="w-full h-64 sm:h-80 object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background via-background/60 to-transparent" />
-            <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-10 text-center">
-              <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />
+            <img src={eveningImage} alt="" className="w-full min-h-[20rem] sm:min-h-[24rem] object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/60 to-transparent" />
+            <div className="absolute inset-0 flex flex-col items-center justify-end p-6 sm:p-10 text-center">
+              <Footprints className="w-8 h-8 text-primary mb-2" />
               <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
                 {t('landing.walkWithUs')}
               </h2>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto mb-4">
+              <p className="text-sm text-muted-foreground max-w-md mx-auto">
                 {t('landing.walkWithUsDesc')}
               </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3">
-                <a href="/">
-                  <Button size="lg" className="gap-2 px-8" data-testid="button-enter-app-bottom">
-                    {t('landing.joinTheWalk')} <ArrowRight className="w-5 h-5" />
-                  </Button>
-                </a>
-                <a href="/events">
-                  <Button size="lg" variant="outline" className="gap-2 px-8" data-testid="button-our-events">
-                    <MapPin className="w-5 h-5" /> {t('landing.ourEvents')}
-                  </Button>
-                </a>
-              </div>
             </div>
           </div>
         </section>
