@@ -1,0 +1,138 @@
+We are editing the landing page for upperroomlearning.com/landing.
+
+CRITICAL:
+Do NOT change the FIRST HERO SECTION at the top of the page.
+Delete EVERYTHING below the hero section and rebuild the rest of the landing page using the sections below in this exact order.
+
+Design requirements:
+- Clean, minimal, modern layout
+- Calm spacing and large readable typography
+- Keep the same fonts and colors used in the hero section
+- Max content width around 900–1100px and centered
+- Use 3 columns on desktop and stacked layout on mobile where relevant
+- Buttons should appear ONLY in the final section
+
+================================================
+SECTION 1
+================================================
+Headline:
+Where better relationships begin
+
+Body:
+Every relationship in life is built the same way.
+Through presence. Through time. Through consistency.
+
+Most of us were never taught how to slow down, be present, and truly connect.
+This space exists to help you practice that daily — starting with God and naturally flowing into every relationship in your life.
+
+================================================
+SECTION 2
+================================================
+Headline:
+How the daily practice works
+
+3 BLOCKS (3 columns desktop / stacked mobile)
+
+Block 1 Title:
+Presence
+Block 1 Text:
+Each day we create a small moment to slow down and give our attention to God.
+No pressure to understand everything. No pressure to ask for anything.
+Just space to be present and listen.
+
+Block 2 Title:
+Time
+Block 2 Text:
+Time is the most precious thing we have.
+We dedicate an average of 33 intentional minutes each day to be with Him.
+Real connection is built in small daily moments.
+Small moments with intention and purpose shape how we think, respond, and relate.
+
+Block 3 Title:
+Consistency
+Block 3 Text:
+Relationships grow through repetition.
+Returning day after day builds trust, depth, and emotional stability over time.
+
+================================================
+SECTION 3
+================================================
+Headline:
+What you get inside The Upper Room
+
+Subheadline:
+A personal practice, a shared global rhythm, and guided space to help you show up differently in every relationship.
+
+3 BLOCKS
+
+Block 1 Title:
+Your profile and global community
+Block 1 Text:
+Create your own profile and track the time you spend listening each day.
+See people around the world following the same chapters and building the same daily habit.
+Your consistency becomes visible over time as you grow alongside a global community.
+
+Block 2 Title:
+A global scripture rhythm
+Block 2 Text:
+Every day, people around the world follow the same chapters together.
+You are not doing this alone. You are part of a shared daily rhythm.
+
+Block 3 Title:
+Guided walks and held space
+Block 3 Text:
+Join organized walks where we guide the pace and hold calm space.
+We walk, breathe, listen, and slow down so you can give God your quiet presence.
+
+Small centered text under the blocks:
+We are not only here to ask God for things.
+We are learning to give Him our time, attention, and silent presence.
+
+================================================
+SECTION 4
+================================================
+Headline:
+How to begin
+
+Step 1:
+Press play and listen to the daily chapters.
+
+Step 2:
+Slow down and give God your presence while walking, breathing, and listening.
+
+Step 3:
+Return each day and let consistency build the relationship over time.
+
+Small line under steps:
+Simple. Sustainable. Transformational over time.
+
+================================================
+SECTION 5 (FINAL CTA)
+================================================
+Headline:
+Start your daily relationship practice today
+
+Body:
+Create your free account and begin building a daily relationship with God alongside people around the world.
+
+Primary Button:
+Create Free Account
+
+Secondary Button:
+Find a Walk
+
+Small text under buttons:
+Free. Takes less than a minute.
+
+================================================
+IMPORTANT
+================================================
+Remove and do NOT recreate old sections such as:
+- What You Get
+- Your Free Home Base
+- It’s Simple
+- Walk With Us
+- Any extra buttons or feature lists
+
+The page should now be:
+Hero section (unchanged) + Sections 1–5 above.

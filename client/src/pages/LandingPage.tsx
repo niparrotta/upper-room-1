@@ -3,14 +3,7 @@ import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import scriptureImage from "../assets/images/scripture-peace.png";
-import eveningImage from "../assets/images/evening-path.png";
-import phoneMockup from "../assets/images/phone-mockup.png";
-import communityPath from "../assets/images/community-path.png";
-import {
-  BookOpen, Headphones, Users, Globe, MapPin,
-  Footprints, Mail, Play, Share2, Timer
-} from "lucide-react";
+import { MapPin, Mail } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
@@ -26,7 +19,6 @@ export default function LandingPage() {
       localStorage.setItem("i18nextLng", langParam);
     }
   }, []);
-
 
   const socialLinks = [
     { icon: SiFacebook, label: "Facebook", href: "https://www.facebook.com/profile.php?id=61588075568599" },
@@ -87,205 +79,150 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+      <div className="max-w-[1050px] mx-auto px-6 sm:px-8">
 
-        <section className="py-12 sm:py-16 text-center">
-          <div className="max-w-2xl mx-auto">
-            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide mb-1" data-testid="text-how-we-build-title">
-              {t('landing.howWeBuildTitle')}
+        <section className="py-16 sm:py-20 text-center" data-testid="section-1">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-8 leading-tight">
+            {t('landing.s1Headline')}
+          </h2>
+          <div className="max-w-2xl mx-auto space-y-5">
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+              {t('landing.s1Body1')}
             </p>
-            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide mb-3" data-testid="text-how-we-build-title2">
-              {t('landing.howWeBuildTitle2')}
+            <p className="text-lg sm:text-xl text-primary font-semibold">
+              {t('landing.s1Body2')}
             </p>
-            <h2 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-6 leading-tight" data-testid="text-how-we-build-answer">
-              {t('landing.howWeBuildAnswer')}
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+              {t('landing.s1Body3')}
+            </p>
+            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
+              {t('landing.s1Body4')}
+            </p>
+          </div>
+        </section>
+
+        <div className="w-16 h-px bg-primary/20 mx-auto" />
+
+        <section className="py-16 sm:py-20" data-testid="section-2">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-12 text-center leading-tight">
+            {t('landing.s2Headline')}
+          </h2>
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+            {[
+              { title: t('landing.s2PresenceTitle'), text: t('landing.s2PresenceText') },
+              { title: t('landing.s2TimeTitle'), text: t('landing.s2TimeText') },
+              { title: t('landing.s2ConsistencyTitle'), text: t('landing.s2ConsistencyText') },
+            ].map((block) => (
+              <div key={block.title} className="text-center md:text-left">
+                <h3 className="text-xl sm:text-2xl font-display font-bold text-primary mb-3">
+                  {block.title}
+                </h3>
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                  {block.text}
+                </p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <div className="w-16 h-px bg-primary/20 mx-auto" />
+
+        <section className="py-16 sm:py-20" data-testid="section-3">
+          <div className="text-center mb-12">
+            <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-4 leading-tight">
+              {t('landing.s3Headline')}
             </h2>
-            <div className="w-16 h-0.5 bg-primary/40 mx-auto" />
+            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
+              {t('landing.s3Subheadline')}
+            </p>
           </div>
-        </section>
-
-        <section className="pb-10 sm:pb-14">
-          <div className="flex flex-col md:flex-row items-center gap-8">
-            <div className="w-full md:w-1/2">
-              <img
-                src={scriptureImage}
-                alt="Peaceful scripture reading"
-                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
-                data-testid="img-scripture"
-              />
-            </div>
-            <div className="w-full md:w-1/2 space-y-4">
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-                {t('landing.manifestationTitle')}
-              </h2>
-              <p className="text-muted-foreground leading-relaxed">
-                {t('landing.manifestationDesc')}
-              </p>
-              <div className="space-y-3 pt-2">
-                {[
-                  { icon: BookOpen, label: t('landing.readingPlanLabel') + " — " + t('landing.readingPlanValue') },
-                  { icon: Headphones, label: t('landing.featureAudioBible') },
-                  { icon: Users, label: t('landing.featureCommunity') },
-                  { icon: Globe, label: t('landing.featureLanguages') },
-                ].map((item, i) => (
-                  <div key={i} className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <item.icon className="w-4 h-4 text-primary" />
-                    </div>
-                    <p className="text-sm text-muted-foreground">{item.label}</p>
-                  </div>
-                ))}
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 mb-10">
+            {[
+              { title: t('landing.s3ProfileTitle'), text: t('landing.s3ProfileText') },
+              { title: t('landing.s3RhythmTitle'), text: t('landing.s3RhythmText') },
+              { title: t('landing.s3WalksTitle'), text: t('landing.s3WalksText') },
+            ].map((block) => (
+              <div key={block.title} className="text-center md:text-left">
+                <h3 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
+                  {block.title}
+                </h3>
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                  {block.text}
+                </p>
               </div>
-            </div>
+            ))}
           </div>
+          <p className="text-sm sm:text-base text-primary/80 italic text-center max-w-xl mx-auto leading-relaxed">
+            {t('landing.s3FootNote')}
+          </p>
         </section>
 
-        <section className="pb-10 sm:pb-14">
-          <div className="flex flex-col md:flex-row items-center gap-8">
-            <div className="w-full md:w-1/2">
-              <img
-                src={phoneMockup}
-                alt="Share your listening journey"
-                className="w-full max-w-[280px] mx-auto rounded-2xl shadow-2xl object-cover"
-                data-testid="img-phone-mockup"
-              />
-            </div>
-            <div className="w-full md:w-1/2 space-y-4">
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground">
-                {t('landing.yourHomeBase')}
-              </h2>
-              <p className="text-muted-foreground leading-relaxed">
-                {t('landing.yourHomeBaseDesc')}
-              </p>
-              <div className="space-y-4 pt-2">
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <BookOpen className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{t('landing.followPlan')}</p>
-                    <p className="text-xs text-muted-foreground">{t('landing.followPlanDesc')}</p>
-                  </div>
+        <div className="w-16 h-px bg-primary/20 mx-auto" />
+
+        <section className="py-16 sm:py-20 text-center" data-testid="section-4">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-10 leading-tight">
+            {t('landing.s4Headline')}
+          </h2>
+          <div className="max-w-xl mx-auto space-y-6">
+            {[
+              { step: "1", text: t('landing.s4Step1') },
+              { step: "2", text: t('landing.s4Step2') },
+              { step: "3", text: t('landing.s4Step3') },
+            ].map((item) => (
+              <div key={item.step} className="flex items-start gap-4 text-left">
+                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">
+                  {item.step}
                 </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Timer className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{t('landing.trackTime')}</p>
-                    <p className="text-xs text-muted-foreground">{t('landing.trackTimeDesc')}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Share2 className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{t('landing.shareJourney')}</p>
-                    <p className="text-xs text-muted-foreground">{t('landing.shareJourneyDesc')}</p>
-                  </div>
-                </div>
-                <div className="flex items-start gap-3">
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 mt-0.5">
-                    <Globe className="w-4 h-4 text-primary" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground">{t('landing.availableLanguages')}</p>
-                    <p className="text-xs text-muted-foreground">{t('landing.availableLanguagesDesc')}</p>
-                  </div>
-                </div>
+                <p className="text-base sm:text-lg text-muted-foreground leading-relaxed pt-1.5">
+                  {item.text}
+                </p>
               </div>
-            </div>
+            ))}
           </div>
+          <p className="text-sm text-primary/70 italic mt-8">
+            {t('landing.s4FootNote')}
+          </p>
         </section>
 
-        <section className="pb-10 sm:pb-14">
-          <div className="flex flex-col md:flex-row-reverse items-center gap-8">
-            <div className="w-full md:w-1/2">
-              <img
-                src={communityPath}
-                alt="Community walking together"
-                className="w-full rounded-2xl shadow-lg object-cover aspect-video"
-                data-testid="img-community"
-              />
-            </div>
-            <div className="w-full md:w-1/2">
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
-                {t('landing.itsSimple')}
-              </h2>
-              <div className="space-y-5">
-                {[
-                  { step: "1", text: t('landing.step1') },
-                  { step: "2", text: t('landing.step2') },
-                  { step: "3", text: t('landing.step3') },
-                ].map((item) => (
-                  <div key={item.step} className="flex items-center gap-4">
-                    <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
-                      {item.step}
-                    </div>
-                    <p className="text-base text-muted-foreground">{item.text}</p>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-        </section>
+        <div className="w-16 h-px bg-primary/20 mx-auto" />
 
-        <section className="pb-10 sm:pb-14 text-center">
+        <section className="py-16 sm:py-20 text-center" data-testid="section-5">
+          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-4 leading-tight">
+            {t('landing.s5Headline')}
+          </h2>
+          <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed">
+            {t('landing.s5Body')}
+          </p>
           <div className="max-w-xs mx-auto space-y-3">
             <a href="/api/login" className="block">
               <Button
                 className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"
                 size="lg"
-                data-testid="button-email-signin"
+                data-testid="button-create-account"
               >
                 <Mail className="w-5 h-5" />
-                {t('landing.signInWithEmail')}
-              </Button>
-            </a>
-            <a href="/" className="block">
-              <Button
-                variant="outline"
-                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-primary/30 hover:bg-primary/10"
-                size="lg"
-                data-testid="button-start-listening"
-              >
-                <Play className="w-5 h-5" />
-                {t('landing.startListening')}
+                {t('landing.s5PrimaryBtn')}
               </Button>
             </a>
             <a href="/events" className="block">
               <Button
                 variant="outline"
-                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-border hover:bg-muted"
+                className="w-full gap-2 py-5 text-base font-semibold rounded-xl border-primary/30"
                 size="lg"
-                data-testid="button-events-hero"
+                data-testid="button-find-walk"
               >
                 <MapPin className="w-5 h-5" />
-                {t('landing.ourEvents')}
+                {t('landing.s5SecondaryBtn')}
               </Button>
             </a>
           </div>
+          <p className="text-xs text-muted-foreground mt-4">
+            {t('landing.s5SmallText')}
+          </p>
         </section>
 
-        <section className="pb-10 sm:pb-14">
-          <div className="relative rounded-2xl overflow-hidden">
-            <img src={eveningImage} alt="" className="w-full min-h-[20rem] sm:min-h-[24rem] object-cover" />
-            <div className="absolute inset-0 bg-gradient-to-t from-background/95 via-background/60 to-transparent" />
-            <div className="absolute inset-0 flex flex-col items-center justify-end p-6 sm:p-10 text-center">
-              <Footprints className="w-8 h-8 text-primary mb-2" />
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2">
-                {t('landing.walkWithUs')}
-              </h2>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                {t('landing.walkWithUsDesc')}
-              </p>
-            </div>
-          </div>
-        </section>
-
-        <section className="pb-10 sm:pb-14 text-center">
-          <div className="flex items-center justify-center gap-6">
+        <section className="pb-10 text-center">
+          <div className="flex items-center justify-center gap-6 mb-6">
             {socialLinks.map((link) => (
               <a
                 key={link.label}
@@ -299,13 +236,10 @@ export default function LandingPage() {
               </a>
             ))}
           </div>
-        </section>
-
-        <section className="pb-6 text-center">
-          <p className="text-sm text-primary/80 font-semibold tracking-wide" data-testid="text-hashtags-landing">
+          <p className="text-sm text-primary/80 font-semibold tracking-wide mb-1" data-testid="text-hashtags-landing">
             #FatherFirst #TheUpperRoom #UpperRoomCommunity
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="text-xs text-muted-foreground">
             {t('share.hashtagReminder')}
           </p>
         </section>
@@ -326,7 +260,7 @@ export default function LandingPage() {
 
         <footer className="border-t border-border/40 py-6 text-center">
           <p className="text-xs text-muted-foreground">
-            {t('landing.footerTagline')}
+            The Upper Room
           </p>
         </footer>
       </div>
