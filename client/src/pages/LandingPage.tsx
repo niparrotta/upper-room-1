@@ -73,19 +73,10 @@ export default function LandingPage() {
         </div>
 
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-6 pb-10 sm:pt-12 sm:pb-16 text-center">
-          <img
-            src={logoImage}
-            alt="The Upper Room"
-            className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl shadow-xl mb-5 object-cover"
-            data-testid="img-landing-logo"
-          />
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
-            The Upper Room
-          </h1>
-          <p className="text-lg sm:text-xl text-foreground font-semibold max-w-lg mx-auto mb-3" data-testid="text-landing-subtitle">
+          <p className="text-xl sm:text-2xl md:text-3xl text-foreground font-bold max-w-xl mx-auto mb-4 leading-snug" data-testid="text-landing-subtitle">
             {t('landing.heroSubtitle')}
           </p>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-lg mx-auto mb-4">
+          <p className="text-base sm:text-lg text-muted-foreground max-w-lg mx-auto mb-6 leading-relaxed">
             {t('landing.heroDescription')}
           </p>
           <div className="max-w-lg mx-auto mb-8 space-y-1.5 text-center">
@@ -99,6 +90,16 @@ export default function LandingPage() {
               "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
             </p>
           </div>
+
+          <img
+            src={logoImage}
+            alt="The Upper Room"
+            className="w-16 h-16 sm:w-20 sm:h-20 mx-auto rounded-2xl shadow-xl mb-4 object-cover"
+            data-testid="img-landing-logo"
+          />
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-8 leading-tight" data-testid="text-landing-title">
+            The Upper Room
+          </h1>
 
           <div className="max-w-xs mx-auto space-y-3">
             <a href="/api/login" className="block">
