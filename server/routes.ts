@@ -30,8 +30,24 @@ function broadcastStats(stats: any) {
 
 async function broadcastUpdatedStats() {
   try {
-    const stats = await storage.getGlobalListenerStats();
-    broadcastStats(stats);
+    const tzSet = new Set<string | undefined>();
+    for (const client of statsClients) {
+      tzSet.add((client as any).__tz);
+    }
+    const statsCache = new Map<string, any>();
+    for (const tz of tzSet) {
+      const key = tz || '__default';
+      statsCache.set(key, await storage.getGlobalListenerStats(tz));
+    }
+    for (const client of statsClients) {
+      try {
+        const key = (client as any).__tz || '__default';
+        const stats = statsCache.get(key);
+        client.write(`data: ${JSON.stringify(stats)}\n\n`);
+      } catch {
+        statsClients.delete(client);
+      }
+    }
   } catch (err) {
     console.error('Failed to broadcast stats:', err);
   }
@@ -763,6 +779,7 @@ export async function registerRoutes(
   });
 
   app.get('/api/stats/stream', async (req, res) => {
+    const tz = (req.query.tz as string) || undefined;
     res.writeHead(200, {
       'Content-Type': 'text/event-stream',
       'Cache-Control': 'no-cache',
@@ -770,9 +787,10 @@ export async function registerRoutes(
       'X-Accel-Buffering': 'no',
     });
     res.write(':\n\n');
+    (res as any).__tz = tz;
     statsClients.add(res);
     try {
-      const stats = await storage.getGlobalListenerStats();
+      const stats = await storage.getGlobalListenerStats(tz);
       res.write(`data: ${JSON.stringify(stats)}\n\n`);
     } catch {}
     req.on('close', () => {
@@ -783,7 +801,8 @@ export async function registerRoutes(
   // Global listener stats (public)
   app.get('/api/stats/global', async (req, res) => {
     try {
-      const stats = await storage.getGlobalListenerStats();
+      const tz = (req.query.tz as string) || undefined;
+      const stats = await storage.getGlobalListenerStats(tz);
       res.json(stats);
     } catch (err) {
       console.error('Global stats error:', err);

@@ -540,14 +540,33 @@ export class DatabaseStorage implements IStorage {
     return count;
   }
 
-  async getGlobalListenerStats(): Promise<GlobalListenerStats> {
-    const last24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
+  async getGlobalListenerStats(timezone?: string): Promise<GlobalListenerStats> {
+    let midnightLocal: Date;
+    try {
+      if (timezone) {
+        const now = new Date();
+        const nowInTz = new Intl.DateTimeFormat('en-US', {
+          timeZone: timezone,
+          hour: 'numeric', minute: 'numeric', second: 'numeric',
+          hour12: false,
+        }).formatToParts(now);
+        const h = parseInt(nowInTz.find(p => p.type === 'hour')!.value);
+        const m = parseInt(nowInTz.find(p => p.type === 'minute')!.value);
+        const s = parseInt(nowInTz.find(p => p.type === 'second')!.value);
+        const secondsSinceMidnight = h * 3600 + m * 60 + s;
+        midnightLocal = new Date(now.getTime() - secondsSinceMidnight * 1000);
+      } else {
+        midnightLocal = new Date(Date.now() - 24 * 60 * 60 * 1000);
+      }
+    } catch {
+      midnightLocal = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    }
 
     const [todayStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
       totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress)
-      .where(gte(scriptureProgress.completedAt, last24h));
+      .where(gte(scriptureProgress.completedAt, midnightLocal));
 
     const [allTimeStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
@@ -558,7 +577,7 @@ export class DatabaseStorage implements IStorage {
       country: scriptureProgress.country,
     }).from(scriptureProgress)
       .where(and(
-        gte(scriptureProgress.completedAt, last24h),
+        gte(scriptureProgress.completedAt, midnightLocal),
         sql`${scriptureProgress.country} IS NOT NULL`
       ));
     const todayCountrySet = new Set(todayCountries.map(r => r.country).filter(Boolean));

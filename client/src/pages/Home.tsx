@@ -14,7 +14,7 @@ import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
-import { useLiveStats } from "@/hooks/use-live-stats";
+import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
@@ -573,6 +573,7 @@ export default function Home() {
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ['/api/stats/global'],
+    queryFn: () => fetch(`/api/stats/global?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
     refetchInterval: 120000,
   });
   useLiveStats();
