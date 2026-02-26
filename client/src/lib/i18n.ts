@@ -354,7 +354,13 @@ const resources = {
         s5Body: "Create your free account and begin building a daily relationship with God alongside people around the world.",
         s5PrimaryBtn: "Create Free Account",
         s5SecondaryBtn: "Find a Walk",
-        s5SmallText: "Free. Takes less than a minute."
+        s5SmallText: "Free. Takes less than a minute.",
+        howWeBuildTitle: "How do we build relationships?",
+        howWeBuildTitle2: "With presence. With time. With consistency.",
+        howWeBuildAnswer: "The Upper Room is a daily space where we guide people in building healthier relationships with God, themselves, and others through scripture.",
+        ourEvents: "Our Events",
+        footerTagline: "Completely free. No ads. No subscriptions. Just fellowship.",
+        startListeningDesc: "Jump into today's chapters"
       },
       about: {
         drawNear: "\"Draw near to God and He will draw near to you.\""
@@ -797,7 +803,13 @@ const resources = {
         s5Body: "Crea tu cuenta gratuita y comienza a construir una relacion diaria con Dios junto a personas de todo el mundo.",
         s5PrimaryBtn: "Crear Cuenta Gratuita",
         s5SecondaryBtn: "Encuentra una Caminata",
-        s5SmallText: "Gratis. Toma menos de un minuto."
+        s5SmallText: "Gratis. Toma menos de un minuto.",
+        howWeBuildTitle: "Como construimos relaciones?",
+        howWeBuildTitle2: "Con presencia. Con tiempo. Con consistencia.",
+        howWeBuildAnswer: "The Upper Room es un espacio diario donde guiamos a las personas a construir relaciones mas saludables con Dios, consigo mismas y con los demas a traves de las escrituras.",
+        ourEvents: "Nuestros Eventos",
+        footerTagline: "Completamente gratis. Sin anuncios. Sin suscripciones. Solo comunion.",
+        startListeningDesc: "Sumate a los capitulos de hoy"
       },
       about: {
         drawNear: "\"Acercaos a Dios, y Él se acercará a vosotros.\""
@@ -1240,7 +1252,13 @@ const resources = {
         s5Body: "Crea il tuo account gratuito e inizia a costruire una relazione quotidiana con Dio insieme a persone di tutto il mondo.",
         s5PrimaryBtn: "Crea Account Gratuito",
         s5SecondaryBtn: "Trova una Passeggiata",
-        s5SmallText: "Gratuito. Ci vuole meno di un minuto."
+        s5SmallText: "Gratuito. Ci vuole meno di un minuto.",
+        howWeBuildTitle: "Come costruiamo le relazioni?",
+        howWeBuildTitle2: "Con la presenza. Con il tempo. Con la costanza.",
+        howWeBuildAnswer: "The Upper Room e uno spazio quotidiano dove guidiamo le persone a costruire relazioni piu sane con Dio, se stessi e gli altri attraverso le scritture.",
+        ourEvents: "I Nostri Eventi",
+        footerTagline: "Completamente gratuito. Nessuna pubblicita. Nessun abbonamento. Solo comunione.",
+        startListeningDesc: "Unisciti ai capitoli di oggi"
       },
       about: {
         drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinerà a voi.\""
