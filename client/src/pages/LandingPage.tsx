@@ -92,8 +92,11 @@ export default function LandingPage() {
 
         <section className="py-12 sm:py-16 text-center">
           <div className="max-w-2xl mx-auto">
-            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide uppercase mb-3" data-testid="text-how-we-build-title">
+            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide mb-1" data-testid="text-how-we-build-title">
               {t('landing.howWeBuildTitle')}
+            </p>
+            <p className="text-lg sm:text-xl text-muted-foreground font-medium tracking-wide mb-3" data-testid="text-how-we-build-title2">
+              {t('landing.howWeBuildTitle2')}
             </p>
             <h2 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-6 leading-tight" data-testid="text-how-we-build-answer">
               {t('landing.howWeBuildAnswer')}
