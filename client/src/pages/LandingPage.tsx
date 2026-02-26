@@ -79,45 +79,37 @@ export default function LandingPage() {
         </div>
       </section>
 
-      <div className="max-w-[1050px] mx-auto px-6 sm:px-8">
+      <div className="max-w-[700px] mx-auto px-6 sm:px-8">
 
-        <section className="py-16 sm:py-20 text-center" data-testid="section-1">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-8 leading-tight">
+        <section className="py-20 sm:py-24 text-center" data-testid="section-1">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-6">
             {t('landing.s1Headline')}
           </h2>
-          <div className="max-w-2xl mx-auto space-y-5">
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {t('landing.s1Body1')}
-            </p>
-            <p className="text-lg sm:text-xl text-primary font-semibold">
-              {t('landing.s1Body2')}
-            </p>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {t('landing.s1Body3')}
-            </p>
-            <p className="text-base sm:text-lg text-muted-foreground leading-relaxed">
-              {t('landing.s1Body4')}
-            </p>
-          </div>
+          <p className="text-primary font-semibold text-lg sm:text-xl mb-6">
+            {t('landing.s1Body2')}
+          </p>
+          <p className="text-muted-foreground leading-relaxed">
+            {t('landing.s1Body4')}
+          </p>
         </section>
 
-        <div className="w-16 h-px bg-primary/20 mx-auto" />
+        <div className="w-12 h-px bg-primary/20 mx-auto" />
 
-        <section className="py-16 sm:py-20" data-testid="section-2">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-12 text-center leading-tight">
+        <section className="py-20 sm:py-24" data-testid="section-2">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-14 text-center">
             {t('landing.s2Headline')}
           </h2>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10">
+          <div className="space-y-12">
             {[
               { title: t('landing.s2PresenceTitle'), text: t('landing.s2PresenceText') },
               { title: t('landing.s2TimeTitle'), text: t('landing.s2TimeText') },
               { title: t('landing.s2ConsistencyTitle'), text: t('landing.s2ConsistencyText') },
             ].map((block) => (
-              <div key={block.title} className="text-center md:text-left">
-                <h3 className="text-xl sm:text-2xl font-display font-bold text-primary mb-3">
+              <div key={block.title} className="text-center">
+                <h3 className="text-xl font-display font-bold text-primary mb-2">
                   {block.title}
                 </h3>
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto">
                   {block.text}
                 </p>
               </div>
@@ -125,75 +117,73 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <div className="w-16 h-px bg-primary/20 mx-auto" />
+        <div className="w-12 h-px bg-primary/20 mx-auto" />
 
-        <section className="py-16 sm:py-20" data-testid="section-3">
-          <div className="text-center mb-12">
-            <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-4 leading-tight">
-              {t('landing.s3Headline')}
-            </h2>
-            <p className="text-base sm:text-lg text-muted-foreground max-w-2xl mx-auto leading-relaxed">
-              {t('landing.s3Subheadline')}
-            </p>
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-10 mb-10">
+        <section className="py-20 sm:py-24" data-testid="section-3">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-3 text-center">
+            {t('landing.s3Headline')}
+          </h2>
+          <p className="text-muted-foreground text-center mb-14 max-w-lg mx-auto">
+            {t('landing.s3Subheadline')}
+          </p>
+          <div className="space-y-12">
             {[
               { title: t('landing.s3ProfileTitle'), text: t('landing.s3ProfileText') },
               { title: t('landing.s3RhythmTitle'), text: t('landing.s3RhythmText') },
               { title: t('landing.s3WalksTitle'), text: t('landing.s3WalksText') },
             ].map((block) => (
-              <div key={block.title} className="text-center md:text-left">
-                <h3 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
+              <div key={block.title} className="text-center">
+                <h3 className="text-xl font-display font-bold text-foreground mb-2">
                   {block.title}
                 </h3>
-                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed">
+                <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto">
                   {block.text}
                 </p>
               </div>
             ))}
           </div>
-          <p className="text-sm sm:text-base text-primary/80 italic text-center max-w-xl mx-auto leading-relaxed">
+          <p className="text-sm text-primary/70 italic text-center mt-14 max-w-md mx-auto leading-relaxed">
             {t('landing.s3FootNote')}
           </p>
         </section>
 
-        <div className="w-16 h-px bg-primary/20 mx-auto" />
+        <div className="w-12 h-px bg-primary/20 mx-auto" />
 
-        <section className="py-16 sm:py-20 text-center" data-testid="section-4">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-10 leading-tight">
+        <section className="py-20 sm:py-24 text-center" data-testid="section-4">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-10">
             {t('landing.s4Headline')}
           </h2>
-          <div className="max-w-xl mx-auto space-y-6">
+          <div className="max-w-md mx-auto space-y-6 text-left">
             {[
               { step: "1", text: t('landing.s4Step1') },
               { step: "2", text: t('landing.s4Step2') },
               { step: "3", text: t('landing.s4Step3') },
             ].map((item) => (
-              <div key={item.step} className="flex items-start gap-4 text-left">
-                <div className="w-10 h-10 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0 mt-0.5">
+              <div key={item.step} className="flex items-start gap-4">
+                <div className="w-9 h-9 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-sm font-bold flex-shrink-0">
                   {item.step}
                 </div>
-                <p className="text-base sm:text-lg text-muted-foreground leading-relaxed pt-1.5">
+                <p className="text-muted-foreground leading-relaxed pt-1">
                   {item.text}
                 </p>
               </div>
             ))}
           </div>
-          <p className="text-sm text-primary/70 italic mt-8">
+          <p className="text-sm text-primary/60 italic mt-8">
             {t('landing.s4FootNote')}
           </p>
         </section>
 
-        <div className="w-16 h-px bg-primary/20 mx-auto" />
+        <div className="w-12 h-px bg-primary/20 mx-auto" />
 
-        <section className="py-16 sm:py-20 text-center" data-testid="section-5">
-          <h2 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-foreground mb-4 leading-tight">
+        <section className="py-20 sm:py-24 text-center" data-testid="section-5">
+          <h2 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-3">
             {t('landing.s5Headline')}
           </h2>
-          <p className="text-base sm:text-lg text-muted-foreground max-w-xl mx-auto mb-8 leading-relaxed">
+          <p className="text-muted-foreground mb-8 max-w-md mx-auto">
             {t('landing.s5Body')}
           </p>
-          <div className="max-w-xs mx-auto space-y-3">
+          <div className="max-w-[280px] mx-auto space-y-3">
             <a href="/api/login" className="block">
               <Button
                 className="w-full gap-2 py-5 text-base font-semibold rounded-xl shadow-lg"
@@ -221,45 +211,38 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <section className="pb-10 text-center">
-          <div className="flex items-center justify-center gap-6 mb-6">
-            {socialLinks.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="text-muted-foreground hover:text-primary transition-colors"
-                data-testid={`link-social-${link.label.toLowerCase()}`}
-              >
-                <link.icon className="w-6 h-6" />
-              </a>
-            ))}
-          </div>
-          <p className="text-sm text-primary/80 font-semibold tracking-wide mb-1" data-testid="text-hashtags-landing">
+        <div className="flex items-center justify-center gap-6 pb-6">
+          {socialLinks.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-muted-foreground hover:text-primary transition-colors"
+              data-testid={`link-social-${link.label.toLowerCase()}`}
+            >
+              <link.icon className="w-5 h-5" />
+            </a>
+          ))}
+        </div>
+
+        <div className="pb-6 text-center">
+          <p className="text-xs text-primary/60 font-medium tracking-wider" data-testid="text-hashtags-landing">
             #FatherFirst #TheUpperRoom #UpperRoomCommunity
           </p>
-          <p className="text-xs text-muted-foreground">
-            {t('share.hashtagReminder')}
+        </div>
+
+        <div className="pb-6 text-center space-y-1">
+          <p className="text-xs text-primary/50 italic" data-testid="text-james-verse">
+            "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
           </p>
-        </section>
+          <p className="text-xs text-primary/50 italic" data-testid="text-romans12-verse">
+            "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
+          </p>
+        </div>
 
-        <section className="pb-8 text-center">
-          <div className="max-w-lg mx-auto space-y-1.5">
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-landing-faith-hearing">
-              "{t('info.scriptureQuote3')}" — {t('info.scriptureQuote3Ref')}
-            </p>
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-james-verse">
-              "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
-            </p>
-            <p className="text-xs sm:text-sm text-primary/80 italic" data-testid="text-romans12-verse">
-              "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
-            </p>
-          </div>
-        </section>
-
-        <footer className="border-t border-border/40 py-6 text-center">
-          <p className="text-xs text-muted-foreground">
+        <footer className="border-t border-border/20 py-6 text-center">
+          <p className="text-xs text-muted-foreground/60">
             The Upper Room
           </p>
         </footer>
