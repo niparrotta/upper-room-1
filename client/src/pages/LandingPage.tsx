@@ -36,15 +36,14 @@ export default function LandingPage() {
   ];
 
   return (
-    <div className="min-h-screen bg-background text-foreground">
+    <div className="min-h-screen text-foreground relative">
+      <div className="fixed inset-0 -z-10">
+        <img src={heroImage} alt="" className="w-full h-full object-cover" />
+        <div className="absolute inset-0 bg-background/80" />
+      </div>
 
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0">
-          <img src={heroImage} alt="" className="w-full h-full object-cover" />
-          <div className="absolute inset-0 bg-gradient-to-b from-background/85 via-background/70 to-background" />
-        </div>
-
-        <div className="relative flex flex-col items-center px-4 sm:px-6 pt-6 sm:pt-8">
+      <section className="relative">
+        <div className="flex flex-col items-center px-4 sm:px-6 pt-6 sm:pt-8">
           <p className="text-sm text-muted-foreground mb-3 font-medium tracking-wide uppercase">
             Choose Your Language / Elige tu idioma / Scegli la lingua
           </p>
