@@ -15,6 +15,28 @@ import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 
+const statsClients = new Set<import("express").Response>();
+
+function broadcastStats(stats: any) {
+  const data = `data: ${JSON.stringify(stats)}\n\n`;
+  for (const client of statsClients) {
+    try {
+      client.write(data);
+    } catch {
+      statsClients.delete(client);
+    }
+  }
+}
+
+async function broadcastUpdatedStats() {
+  try {
+    const stats = await storage.getGlobalListenerStats();
+    broadcastStats(stats);
+  } catch (err) {
+    console.error('Failed to broadcast stats:', err);
+  }
+}
+
 // Helper to get bucket name from environment
 function getObjectStorageBucketName(): string {
   const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
@@ -287,6 +309,7 @@ export async function registerRoutes(
       
       if (data.type === 'scripture') {
         await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
+        broadcastUpdatedStats();
       }
       
       res.status(201).json({ success: true });
@@ -737,6 +760,24 @@ export async function registerRoutes(
   app.delete('/api/admin/subscribers/:id', requireAdmin, async (req, res) => {
     await storage.deleteSubscriber(Number(req.params.id));
     res.json({ success: true });
+  });
+
+  app.get('/api/stats/stream', async (req, res) => {
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    });
+    res.write(':\n\n');
+    statsClients.add(res);
+    try {
+      const stats = await storage.getGlobalListenerStats();
+      res.write(`data: ${JSON.stringify(stats)}\n\n`);
+    } catch {}
+    req.on('close', () => {
+      statsClients.delete(res);
+    });
   });
 
   // Global listener stats (public)

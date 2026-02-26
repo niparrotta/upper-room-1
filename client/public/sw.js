@@ -9,7 +9,8 @@ const NO_CACHE_API_PATHS = [
   '/api/meditations',
   '/api/voice-meditations',
   '/api/stats',
-  '/api/leaderboard'
+  '/api/leaderboard',
+  '/api/stats/stream'
 ];
 
 // IMPORTANT: Do NOT cache '/' (HTML) - it must always fetch fresh to get latest JS bundles

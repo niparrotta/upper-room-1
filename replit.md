@@ -27,7 +27,8 @@ Preferred communication style: Simple, everyday language.
 - RESTful API design.
 - Storage interface pattern for database operations.
 - Modular integration system.
-- SSE support for streaming AI responses.
+- SSE support for streaming AI responses and live stats updates.
+- Real-time global listener stats via `/api/stats/stream` SSE endpoint; broadcasts updated stats to all connected clients whenever scripture progress is logged.
 
 ### Admin Panel
 - Comprehensive admin interface at `/admin` for `isAdmin` users.

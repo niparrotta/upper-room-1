@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { useLiveStats } from "@/hooks/use-live-stats";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -122,8 +123,9 @@ export default function Leaderboard() {
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ["/api/stats/global"],
-    refetchInterval: 60000,
+    refetchInterval: 120000,
   });
+  useLiveStats();
 
   const { data: mySettings } = useQuery({
     queryKey: ["/api/leaderboard/settings"],
