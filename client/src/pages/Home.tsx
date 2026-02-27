@@ -631,15 +631,29 @@ export default function Home() {
   }, [currentChapterIndex, currentInlineChapter?.title]);
 
   const goToNextChapter = useCallback(() => {
+    const completedChapter = inlineChapters[currentChapterIndex];
     if (currentChapterIndex < inlineChapters.length - 1) {
+      const remaining = inlineChapters.length - 1 - currentChapterIndex;
+      if (completedChapter) {
+        toast({
+          description: t('home.chapterCompleteToast', {
+            name: `${translateBook(completedChapter.bookName)} ${completedChapter.chapter}`,
+            remaining,
+          }),
+          duration: 3000,
+        });
+      }
       setCurrentChapterIndex(i => i + 1);
     } else if (isAuthenticated) {
       setTodayCompleted(true);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
-      setShowListeningModal(true);
+      setTodayCompleted(true);
+      setTimeout(() => {
+        setShowListeningModal(true);
+      }, 2000);
     }
-  }, [currentChapterIndex, inlineChapters.length, isAuthenticated]);
+  }, [currentChapterIndex, inlineChapters, isAuthenticated, t, toast, translateBook]);
 
   const goToPrevChapter = useCallback(() => {
     if (currentChapterIndex > 0) {
@@ -740,7 +754,7 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {!isAuthenticated && (
+      {!isAuthenticated && !hasStartedPlaying && (
         <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
           <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
           {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
@@ -759,7 +773,7 @@ export default function Home() {
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
           {t('home.todaysReading')}
         </h1>
-        {!isAuthenticated && (
+        {!isAuthenticated && !hasStartedPlaying && (
           <>
             <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
               {t('home.subtitle')}
@@ -875,6 +889,13 @@ export default function Home() {
                   {t('home.chaptersToday', { count: staticChapterCount })}
                 </p>
               </div>
+            ) : todayCompleted && !isAuthenticated ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+                <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                  {t('home.todaysListeningComplete')}
+                </h2>
+              </div>
             ) : currentInlineChapter && (
               <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
                 <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
@@ -982,7 +1003,13 @@ export default function Home() {
         </div>
       )}
 
-      {!isAuthenticated && (
+      {!isAuthenticated && hasStartedPlaying && !todayCompleted && (
+        <p className="text-center text-xs text-muted-foreground/60" data-testid="text-part-of-listening">
+          {t('home.partOfListening')}
+        </p>
+      )}
+
+      {!isAuthenticated && !hasStartedPlaying && (
         <div className="space-y-3">
           <p className="text-center text-xs text-primary/70 font-medium" data-testid="text-day-of-journey">
             {t('home.dayOfJourney', { day: dayNumber })}
@@ -996,13 +1023,13 @@ export default function Home() {
         </div>
       )}
 
-      {!isAuthenticated && (
+      {!isAuthenticated && !hasStartedPlaying && (
         <div className="py-4">
           <PresenceExplanationBlock />
         </div>
       )}
 
-      {hasStartedPlaying && currentInlineChapter && (
+      {hasStartedPlaying && currentInlineChapter && !todayCompleted && (
         <div className="space-y-4">
           <div className="flex flex-wrap justify-center gap-2">
             {inlineChapters.map((ch, i) => (
