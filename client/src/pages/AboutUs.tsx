@@ -1,6 +1,7 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { getLoginUrl } from "@/lib/auth-utils";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import bibleCityImg from "@assets/bible-city.jpg";
@@ -246,7 +247,7 @@ export default function AboutUs() {
             {t('landing.s5Body')}
           </p>
           <div className="max-w-[260px] mx-auto space-y-2.5">
-            <a href="/api/login" className="block">
+            <a href={getLoginUrl()} className="block">
               <Button
                 className="w-full gap-2 py-4 text-sm font-semibold rounded-full shadow-lg shadow-primary/20"
                 size="lg"

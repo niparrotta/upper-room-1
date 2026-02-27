@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Switch, Route, Redirect } from "wouter";
+import { getLoginUrl } from "@/lib/auth-utils";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -112,7 +113,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
                 <p className="text-xs text-muted-foreground">{t('banner.joinDescription')}</p>
               </div>
               <a
-                href="/api/login"
+                href={getLoginUrl()}
                 className="flex-shrink-0 inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors shadow-md"
                 data-testid="banner-sign-in-button"
               >

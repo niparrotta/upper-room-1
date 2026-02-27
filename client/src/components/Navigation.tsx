@@ -1,6 +1,7 @@
 import { Link, useLocation } from "wouter";
 import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info, LogIn, Trophy } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
+import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
@@ -103,7 +104,7 @@ export function Navigation() {
             </>
           ) : (
             <a 
-              href="/api/login"
+              href={getLoginUrl()}
               className="flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               data-testid="nav-link-signin"
             >
@@ -177,7 +178,7 @@ export function Navigation() {
               <span className="text-[9px] font-medium">{t('profile.title')}</span>
             </Link>
           ) : (
-            <a href="/api/login" className="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors text-muted-foreground" data-testid="nav-mobile-signin">
+            <a href={getLoginUrl()} className="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors text-muted-foreground" data-testid="nav-mobile-signin">
               <LogIn className="w-5 h-5" />
               <span className="text-[9px] font-medium">{t('nav.signIn', 'Sign In')}</span>
             </a>

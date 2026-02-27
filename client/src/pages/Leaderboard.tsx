@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { getLoginUrl } from "@/lib/auth-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
@@ -311,7 +312,7 @@ export default function Leaderboard() {
                 {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
               </p>
             </div>
-            <a href="/api/login">
+            <a href={getLoginUrl()}>
               <Button size="sm" data-testid="button-signin-leaderboard">
                 {t('nav.signIn', 'Sign In')}
               </Button>

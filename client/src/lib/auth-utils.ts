@@ -12,6 +12,11 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
     });
   }
   setTimeout(() => {
-    window.location.href = "/api/login";
+    window.location.href = getLoginUrl();
   }, 500);
+}
+
+export function getLoginUrl() {
+  const returnTo = encodeURIComponent(window.location.pathname);
+  return `/api/login?returnTo=${returnTo}`;
 }

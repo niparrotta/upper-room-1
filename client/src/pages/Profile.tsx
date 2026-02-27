@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
+import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2, Share2 } from "lucide-react";
@@ -38,7 +39,7 @@ export default function Profile() {
         </div>
         <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
         <p className="text-muted-foreground text-center max-w-sm">{t('profile.signInPrompt', 'Sign in to view your profile and track your progress.')}</p>
-        <a href="/api/login">
+        <a href={getLoginUrl()}>
           <Button data-testid="button-signin-profile">{t('nav.signIn', 'Sign In')}</Button>
         </a>
       </div>
