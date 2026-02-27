@@ -26,14 +26,31 @@ export function ListeningCompleteModal({ open, onOpenChange }: ListeningComplete
             <p className="text-foreground/80 font-medium">{t('listeningComplete.line5')}</p>
           </div>
 
-          <Button
-            onClick={() => onOpenChange(false)}
-            className="w-full"
-            variant="default"
-            data-testid="button-listening-complete-close"
-          >
-            {t('listeningComplete.close')}
-          </Button>
+          <div className="space-y-3">
+            <Button
+              onClick={() => onOpenChange(false)}
+              className="w-full"
+              variant="default"
+              data-testid="button-listening-complete-close"
+            >
+              {t('listeningComplete.close')}
+            </Button>
+
+            <a
+              href="https://wa.me/18458006491?text=I%20want%20daily%20reminders"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="block"
+            >
+              <Button
+                variant="ghost"
+                className="w-full text-xs text-muted-foreground hover:text-primary"
+                data-testid="button-listening-complete-reminders"
+              >
+                {t('listeningComplete.reminders')}
+              </Button>
+            </a>
+          </div>
         </div>
       </DialogContent>
     </Dialog>

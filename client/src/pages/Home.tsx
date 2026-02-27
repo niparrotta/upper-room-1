@@ -742,9 +742,12 @@ export default function Home() {
           <Calendar className="w-3.5 h-3.5" />
           <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-3" data-testid="text-home-title">
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
           {t('home.todaysReading')}
         </h1>
+        <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-3" data-testid="text-home-subtitle">
+          {t('home.subtitle')}
+        </p>
         <div className="flex items-center justify-between gap-4 px-2">
           <Button
             variant="ghost"

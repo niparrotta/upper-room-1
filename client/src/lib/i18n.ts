@@ -66,6 +66,7 @@ const resources = {
         downloadFailed: "Download failed",
         someChaptersNotDownloaded: "Some chapters could not be downloaded",
         day: "Day {{day}}",
+        subtitle: "Your space to quiet your mind, quiet your heart, sit still and give your presence to our FATHER.",
         communityReading: "Community Reading",
         todaysReadingTitle: "Today's Reading",
         encouragement: "Words of Encouragement",
@@ -86,6 +87,7 @@ const resources = {
         line4: "Presence becomes clarity.",
         line5: "Clarity changes how you live.",
         close: "Come back tomorrow",
+        reminders: "Get daily reminders",
         whatIsThis: "What is this?"
       },
       social: {
@@ -553,6 +555,7 @@ const resources = {
         downloadFailed: "Descarga fallida",
         someChaptersNotDownloaded: "Algunos capítulos no se pudieron descargar",
         day: "Día {{day}}",
+        subtitle: "Tu espacio para aquietar tu mente, aquietar tu coraz\u00f3n, sentarte en silencio y darle tu presencia a nuestro PADRE.",
         communityReading: "Lectura Comunitaria",
         todaysReadingTitle: "Lectura de Hoy",
         encouragement: "Palabras de Aliento",
@@ -573,6 +576,7 @@ const resources = {
         line4: "La presencia se convierte en claridad.",
         line5: "La claridad cambia c\u00f3mo vives.",
         close: "Vuelve ma\u00f1ana",
+        reminders: "Recibir recordatorios diarios",
         whatIsThis: "\u00bfQu\u00e9 es esto?"
       },
       social: {
@@ -1040,6 +1044,7 @@ const resources = {
         downloadFailed: "Download fallito",
         someChaptersNotDownloaded: "Alcuni capitoli non sono stati scaricati",
         day: "Giorno {{day}}",
+        subtitle: "Il tuo spazio per quietare la mente, quietare il cuore, restare in silenzio e dare la tua presenza al nostro PADRE.",
         communityReading: "Lettura Comunitaria",
         todaysReadingTitle: "Lettura di Oggi",
         encouragement: "Parole di Incoraggiamento",
@@ -1060,6 +1065,7 @@ const resources = {
         line4: "La presenza diventa chiarezza.",
         line5: "La chiarezza cambia il modo in cui vivi.",
         close: "Torna domani",
+        reminders: "Ricevi promemoria giornalieri",
         whatIsThis: "Che cos'\u00e8 questo?"
       },
       social: {
