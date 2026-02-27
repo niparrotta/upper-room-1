@@ -8,7 +8,7 @@ import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
-import { MapPin, Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
+import { MapPin, Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users, Play, Library, CalendarDays, Trophy, Info } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
