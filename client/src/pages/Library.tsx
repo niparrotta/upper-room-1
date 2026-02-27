@@ -1,8 +1,9 @@
-import { useState, useEffect, useRef } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, BookMarked } from "lucide-react";
+import { useState, useEffect, useRef, useMemo } from "react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, BookMarked, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { Progress } from "@/components/ui/progress";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -11,6 +12,7 @@ import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
+import type { BookProgress as BookProgressType } from "@shared/schema";
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
   const [isOpen, setIsOpen] = useState(false);
@@ -81,13 +83,15 @@ function SingleChapterPlayer({
   chapter,
   totalChapters,
   onSelectChapter,
-  onBack
+  onBack,
+  completedChapters
 }: { 
   bookName: string; 
   chapter: number;
   totalChapters: number;
   onSelectChapter: (chapter: number) => void;
   onBack: () => void;
+  completedChapters: Set<number>;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
@@ -368,18 +372,32 @@ function SingleChapterPlayer({
         <CardContent className="p-4">
           <h3 className="font-display font-bold text-foreground mb-3">{t('bible.selectChapter', 'Select Chapter')}</h3>
           <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
-            {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => (
-              <Button
-                key={ch}
-                variant={ch === chapter ? "default" : "outline"}
-                size="sm"
-                onClick={() => onSelectChapter(ch)}
-                className={ch !== chapter ? "bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40" : ""}
-                data-testid={`button-chapter-${ch}`}
-              >
-                {ch}
-              </Button>
-            ))}
+            {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
+              const isComplete = completedChapters.has(ch);
+              const isCurrent = ch === chapter;
+              return (
+                <Button
+                  key={ch}
+                  variant={isCurrent ? "default" : "outline"}
+                  size="sm"
+                  onClick={() => onSelectChapter(ch)}
+                  className={isCurrent
+                    ? ""
+                    : isComplete
+                      ? "bg-primary/15 border-primary/40 text-primary hover:bg-primary/25"
+                      : "bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
+                  }
+                  data-testid={`button-chapter-${ch}`}
+                >
+                  {isComplete && !isCurrent ? (
+                    <span className="flex items-center gap-0.5">
+                      {ch}
+                      <CheckCircle2 className="w-3 h-3 ml-0.5" />
+                    </span>
+                  ) : ch}
+                </Button>
+              );
+            })}
           </div>
         </CardContent>
       </Card>
@@ -387,13 +405,16 @@ function SingleChapterPlayer({
   );
 }
 
-function BookView({ book, totalChapters, onBack, onSelectChapter }: { 
+function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapters }: { 
   book: string; 
   totalChapters: number; 
   onBack: () => void;
   onSelectChapter: (chapter: number) => void;
+  completedChapters: Set<number>;
 }) {
   const { t } = useTranslation();
+  const completedCount = completedChapters.size;
+  const progressPercent = totalChapters > 0 ? Math.round((completedCount / totalChapters) * 100) : 0;
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
@@ -409,20 +430,40 @@ function BookView({ book, totalChapters, onBack, onSelectChapter }: {
       <header>
         <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t(`bibleBooks.${book}`, book)}</h1>
         <p className="text-muted-foreground mt-2">{totalChapters} {t('bible.chapters')} • {t('bible.selectChapter', 'Select a chapter')}</p>
+        {completedCount > 0 && (
+          <div className="mt-3">
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-xs text-muted-foreground">{completedCount} / {totalChapters}</span>
+              <span className="text-xs font-medium text-primary">{progressPercent}%</span>
+            </div>
+            <Progress value={progressPercent} className="h-1.5" />
+          </div>
+        )}
       </header>
 
       <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
-        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => (
-          <Button
-            key={chapter}
-            variant="outline"
-            onClick={() => onSelectChapter(chapter)}
-            className="bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
-            data-testid={`button-chapter-${chapter}`}
-          >
-            {chapter}
-          </Button>
-        ))}
+        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((chapter) => {
+          const isComplete = completedChapters.has(chapter);
+          return (
+            <Button
+              key={chapter}
+              variant="outline"
+              onClick={() => onSelectChapter(chapter)}
+              className={isComplete
+                ? "bg-primary/15 border-primary/40 text-primary hover:bg-primary/25"
+                : "bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
+              }
+              data-testid={`button-chapter-${chapter}`}
+            >
+              {isComplete ? (
+                <span className="flex items-center gap-0.5">
+                  {chapter}
+                  <CheckCircle2 className="w-3 h-3 ml-0.5" />
+                </span>
+              ) : chapter}
+            </Button>
+          );
+        })}
       </div>
     </div>
   );
@@ -439,6 +480,27 @@ export default function Library() {
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const globalAudio = useGlobalAudio();
   const userNavigatedBack = useRef(false);
+  const { isAuthenticated } = useAuth();
+
+  const { data: bookProgressData } = useQuery<BookProgressType[]>({
+    queryKey: ['/api/progress/books'],
+    enabled: isAuthenticated,
+  });
+
+  const bookProgressMap = useMemo(() => {
+    const map = new Map<string, BookProgressType>();
+    if (bookProgressData) {
+      for (const bp of bookProgressData) {
+        map.set(bp.bookName, bp);
+      }
+    }
+    return map;
+  }, [bookProgressData]);
+
+  const getCompletedChaptersSet = (bookName: string): Set<number> => {
+    const bp = bookProgressMap.get(bookName);
+    return bp ? new Set(bp.completedChapters) : new Set();
+  };
 
   const currentPlayingScripture = globalAudio.currentTrack?.type === 'scripture' 
     ? { bookName: globalAudio.currentTrack.bookName, chapter: globalAudio.currentTrack.chapter }
@@ -494,6 +556,7 @@ export default function Library() {
         totalChapters={selectedBook.totalChapters}
         onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
         onBack={() => { userNavigatedBack.current = true; setSelectedChapter(null); }}
+        completedChapters={getCompletedChaptersSet(selectedBook.name)}
       />
     );
   }
@@ -505,6 +568,7 @@ export default function Library() {
         totalChapters={selectedBook.totalChapters}
         onBack={() => { userNavigatedBack.current = true; setSelectedBook(null); }}
         onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
+        completedChapters={getCompletedChaptersSet(selectedBook.name)}
       />
     );
   }
@@ -577,21 +641,44 @@ export default function Library() {
           {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks(activeTestament).length} {t('bible.books')})
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-          {filteredBooks(activeTestament).map((book) => (
-            <button
-              key={book.name}
-              onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); }}
-              className="text-left"
-              data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
-            >
-              <Card className="bg-card/70 backdrop-blur-sm border-primary/15 hover:border-primary/40 transition-all shadow-md hover:shadow-lg h-full">
-                <CardContent className="p-4">
-                  <h3 className="font-medium text-foreground truncate">{t(`bibleBooks.${book.name}`, book.name)}</h3>
-                  <p className="text-xs text-muted-foreground">{book.totalChapters} {t('bible.chapters')}</p>
-                </CardContent>
-              </Card>
-            </button>
-          ))}
+          {filteredBooks(activeTestament).map((book) => {
+            const bp = bookProgressMap.get(book.name);
+            const completed = bp ? bp.completedChapters.length : 0;
+            const pct = bp ? bp.percentComplete : 0;
+            const isComplete = completed >= book.totalChapters && completed > 0;
+            const inProgress = completed > 0 && !isComplete;
+            return (
+              <button
+                key={book.name}
+                onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); }}
+                className="text-left"
+                data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
+              >
+                <Card className={`backdrop-blur-sm transition-all shadow-md hover:shadow-lg h-full ${
+                  isComplete
+                    ? "bg-primary/10 border-primary/50 shadow-primary/10"
+                    : "bg-card/70 border-primary/15 hover:border-primary/40"
+                }`}>
+                  <CardContent className="p-4">
+                    <div className="flex items-start justify-between gap-1">
+                      <h3 className="font-medium text-foreground truncate">{t(`bibleBooks.${book.name}`, book.name)}</h3>
+                      {isComplete && <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {book.totalChapters} {t('bible.chapters')}
+                      {inProgress && ` \u00B7 ${completed}/${book.totalChapters}`}
+                    </p>
+                    {inProgress && (
+                      <Progress value={pct} className="h-1 mt-2" />
+                    )}
+                    {isComplete && (
+                      <p className="text-[10px] text-primary font-medium mt-2">{t('bible.completed', 'Completed')}</p>
+                    )}
+                  </CardContent>
+                </Card>
+              </button>
+            );
+          })}
         </div>
       </section>
     </div>

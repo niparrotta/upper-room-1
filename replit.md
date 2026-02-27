@@ -35,7 +35,10 @@ Preferred communication style: Simple, everyday language.
 - Features include user management, video management, user messaging, and email subscriber management.
 
 ### Key Features
-- **Progress Tracking / Profile Page**: Simplified "journey view" profile. Three sections: (1) "Your time with God" hero stat showing total listening hours/minutes, streak, and share button; (2) "Your journey through scripture" with single whole-Bible progress bar (X of 1,189 chapters); (3) "Continue where you left off" showing current book/chapter with continue button. No daily/weekly metric cards or period toggles.
+- **Progress Tracking / Profile Page**: "Journey Dashboard" profile. Three sections: (1) Hero summary with 3 stats (Chapters Completed X/1189, Books Completed X/66, Time with God) + share button; (2) "Continue where you left off" card with resume button linking to Audio Bible at saved book/chapter; (3) "Your Bible Progress" single progress bar with motivational message. No daily/weekly metric cards or period toggles.
+- **Chapter Completion Tracking**: Authenticated users get automatic chapter completion tracking. Chapters are marked complete when audio ends naturally or user has listened past 90% and pauses. Stored in `chapter_completions` table (userId, bookName, chapter). Book progress computed from completions. Displayed on Profile page as a Bible Progress section with per-book progress bars.
+- **Playback State Persistence**: Authenticated users' playback position (bookName, chapter, timeSeconds) is saved to `playback_state` table every 5 seconds and on pause. When returning to a chapter, audio resumes from saved position.
+- **Audio Bible Progress Indicators**: Book cards show progress state: not started (outline only), in progress (gold progress bar + chapter count), completed (gold border + checkmark + "Completed" label). Chapter tiles show completion state with checkmarks for completed chapters.
 - **Authentication**: Optional sign-in via Replit's OpenID Connect, with session persistence in PostgreSQL. All main app pages are publicly accessible without sign-in. Sign-in enables progress tracking, profile, and admin features.
 - **Push Notifications**: Customizable daily reminders for scripture and meditation via service worker.
 - **Community Reading Plan**: A 240-day Bible reading plan with auto-play of 5 chapters daily.

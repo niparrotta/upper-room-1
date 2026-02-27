@@ -1,0 +1,139 @@
+PROFILE CLEANUP + AUDIO BIBLE REDESIGN + GLOBAL PROGRESS TRACKING
+We are now upgrading the authenticated user experience across Profile and Audio Bible.
+The current UI feels cluttered, confusing, and not motivational. We need to simplify, unify, and make progress visually satisfying.
+This is NOT just visual. This includes real data tracking.
+PART 1 — GLOBAL LISTENING PROGRESS SYSTEM (FOUNDATION)
+We must create a single source of truth for listening progress.
+Create userListeningProgress model:
+Store per user:
+completedChapters[] (array of chapter IDs)
+completedBooks[] (auto-calculated when all chapters complete)
+totalMinutesListened
+totalChaptersCompleted
+totalBooksCompleted
+lastPlayedChapter
+lastPlaybackPosition (seconds)
+Update this automatically when:
+• A chapter reaches 95 percent playback OR audio onEnded fires
+• Save playback position every 10 seconds during playback
+When user returns to any chapter:
+Resume from lastPlaybackPosition.
+When a chapter finishes:
+Mark chapter complete.
+When all chapters in a book are complete:
+Mark book complete.
+This tracking must work from BOTH:
+Today’s Reading
+Audio Bible player
+One system shared across the app.
+PART 2 — PROFILE PAGE COMPLETE REDESIGN
+Current profile is confusing and redundant.
+We are replacing it with a clean “Journey Dashboard”.
+Remove:
+“25 / 5 books”
+Duplicate stats
+Confusing Today's Chapters progress bar
+Create 3 simple sections only:
+SECTION 1 — HERO SUMMARY CARD
+Title:
+Your Listening Journey
+Show ONLY 3 stats:
+Chapters Completed
+Books Completed
+Time With God
+Example layout:
+Chapters completed
+/ 1189
+Books completed
+/ 66
+Time with God
+XX hours
+Clean. Centered. Motivational.
+SECTION 2 — CONTINUE LISTENING CARD
+If lastPlayedChapter exists:
+Show card:
+Continue where you left off
+Display:
+Book name
+Chapter number
+Resume button
+Button action:
+Open player and resume from saved timestamp.
+This becomes the most important action on profile.
+SECTION 3 — GLOBAL PROGRESS BAR
+Title:
+Your Bible Progress
+One large horizontal progress bar:
+% of total chapters completed
+Under it:
+Small text:
+“You are building a daily habit through presence.”
+No extra cards. No grids. No clutter.
+Profile page ends here.
+Minimal. Clear. Motivational.
+PART 3 — AUDIO BIBLE PAGE COMPLETE REDESIGN
+Goal: Turn Audio Bible into a VISUAL PROGRESS TRACKER.
+Current experience feels like a static library.
+We want it to feel like a journey map.
+AUDIO BIBLE BOOK GRID CHANGES
+Each book card must now show progress.
+For each book card compute:
+completedChapters / totalChapters
+Add progress ring or bar to each book card.
+States:
+NOT STARTED
+Outline only
+IN PROGRESS
+Gold progress bar at bottom of card
+COMPLETED BOOK
+Gold border + subtle glow
+Add small label on completed books:
+Completed ✓
+This creates a visual reward loop.
+CHAPTER GRID REDESIGN (INSIDE BOOK)
+Chapter tiles must now be progress-aware.
+Each chapter tile state:
+Not started → outlined tile
+In progress → half gold fill
+Completed → full gold tile + checkmark
+This is critical.
+Users must SEE their journey visually.
+PART 4 — AUDIO PLAYER REDESIGN (MAJOR)
+Current player feels bulky and clunky.
+Replace with a modern sticky mini-player system.
+Create two player modes:
+FULL PLAYER (when inside chapter page)
+MINI PLAYER (persistent bottom bar across app)
+MINI PLAYER (NEW GLOBAL FEATURE)
+When audio is playing and user navigates:
+Show sticky bottom mini-player across entire app.
+Mini player shows:
+Book + Chapter
+Play / Pause
+Progress bar
+Expand button
+Tapping expands to full player.
+This keeps listening persistent everywhere.
+FULL PLAYER CLEANUP
+Remove:
+Large empty spacing
+Bulky container
+New layout order:
+Book Title
+Chapter Title
+Slim progress bar
+Play / Pause / Skip controls
+Next chapter button
+Clean. Compact. Focused.
+PART 5 — AUTO NEXT CHAPTER (CRITICAL)
+When a chapter ends:
+Auto play next chapter.
+Show small toast:
+Chapter complete • starting next chapter
+This encourages long listening sessions.
+GOAL
+Profile becomes a simple motivational dashboard.
+Audio Bible becomes a visual progress tracker.
+Listening progress is saved globally and resumes automatically.
+The player feels modern and persistent across the app.
+This is a major UX upgrade and must be implemented fully.
