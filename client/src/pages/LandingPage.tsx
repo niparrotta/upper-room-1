@@ -103,6 +103,59 @@ export default function LandingPage() {
 
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
+        <section className="py-14 sm:py-16 text-center" data-testid="section-how-we-build">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto">
+            {t('landing.howWeBuildTitle')}
+          </h2>
+          <p className="text-lg sm:text-xl font-display font-bold text-primary mb-6">
+            {t('landing.howWeBuildTitle2')}
+          </p>
+          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto">
+            {t('landing.howWeBuildAnswer')}
+          </p>
+        </section>
+
+        <PhotoBreak src={bibleCityImg} alt="Ancient city" />
+
+        <section className="py-14 sm:py-16 text-center" data-testid="section-about">
+          <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 sm:p-6 mb-10 max-w-lg mx-auto">
+            <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
+              {t('about.drawNear')}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">-- James 4:8</p>
+          </div>
+
+          <div className="space-y-6 text-left max-w-lg mx-auto">
+            <div>
+              <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-mission">
+                {t('about.missionTitle', 'Our Mission')}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('about.missionParagraph')}
+              </p>
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-habit">
+                {t('about.habitTitle', 'The Daily Habit')}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('about.habitParagraph')}
+              </p>
+            </div>
+            <div>
+              <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-walks">
+                {t('about.walksTitle', 'Local Walks')}
+              </h2>
+              <p className="text-sm text-muted-foreground leading-relaxed">
+                {t('about.walksParagraph')}
+              </p>
+            </div>
+          </div>
+          <p className="text-xs text-primary/50 italic mt-6" data-testid="text-about-proverbs">
+            {t('about.proverbsLine')}
+          </p>
+        </section>
+
         <PhotoBreak src={bibleCityImg} alt="Ancient city" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-1">
@@ -211,47 +264,50 @@ export default function LandingPage() {
             <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
               {t('landing.s5Headline')}
             </h2>
-            <p className="text-sm text-muted-foreground mb-8 max-w-sm mx-auto">
+            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
               {t('landing.s5Body')}
             </p>
-            <div className="max-w-[260px] mx-auto space-y-2.5">
-              <a href="/api/login" className="block">
-                <Button
-                  className="w-full gap-2 py-4 text-sm font-semibold rounded-full shadow-lg shadow-primary/20"
-                  size="lg"
-                  data-testid="button-create-account"
-                >
-                  <Mail className="w-4 h-4" />
-                  {t('landing.s5PrimaryBtn')}
-                </Button>
-              </a>
-              <a href="/" className="block">
-                <Button
-                  variant="outline"
-                  className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
-                  size="lg"
-                  data-testid="button-start-listening"
-                >
-                  <Headphones className="w-4 h-4" />
-                  {t('landing.startListening')}
-                </Button>
-              </a>
-              <a href="/events" className="block">
-                <Button
-                  variant="outline"
-                  className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
-                  size="lg"
-                  data-testid="button-find-walk"
-                >
-                  <MapPin className="w-4 h-4" />
-                  {t('landing.ourEvents')}
-                </Button>
-              </a>
-            </div>
-            <p className="text-xs text-muted-foreground/60 mt-4">
-              {t('landing.s5SmallText')}
-            </p>
           </div>
+        </section>
+
+        <section className="py-10 sm:py-14 text-center" data-testid="section-cta">
+          <div className="max-w-[260px] mx-auto space-y-2.5">
+            <a href="/api/login" className="block">
+              <Button
+                className="w-full gap-2 py-4 text-sm font-semibold rounded-full shadow-lg shadow-primary/20"
+                size="lg"
+                data-testid="button-create-account"
+              >
+                <Mail className="w-4 h-4" />
+                {t('landing.s5PrimaryBtn')}
+              </Button>
+            </a>
+            <a href="/" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
+                size="lg"
+                data-testid="button-start-listening"
+              >
+                <Headphones className="w-4 h-4" />
+                {t('landing.startListening')}
+              </Button>
+            </a>
+            <a href="/events" className="block">
+              <Button
+                variant="outline"
+                className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
+                size="lg"
+                data-testid="button-find-walk"
+              >
+                <MapPin className="w-4 h-4" />
+                {t('landing.ourEvents')}
+              </Button>
+            </a>
+          </div>
+          <p className="text-xs text-muted-foreground/60 mt-4">
+            {t('landing.s5SmallText')}
+          </p>
         </section>
 
         <section className="pb-8">

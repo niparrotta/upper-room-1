@@ -12,7 +12,6 @@ import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import WebsiteHome from "@/pages/WebsiteHome";
-import AboutUs from "@/pages/AboutUs";
 import LandingPage from "@/pages/LandingPage";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
@@ -227,7 +226,7 @@ function Router() {
         <AppLayout><Leaderboard /></AppLayout>
       </Route>
       <Route path="/about">
-        <AppLayout><AboutUs /></AppLayout>
+        <Redirect to="/landing" />
       </Route>
       <Route path="/landing">
         <LandingPage />
