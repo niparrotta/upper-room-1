@@ -25,7 +25,7 @@ function PhotoBreak({ src, alt }: { src: string; alt: string }) {
   );
 }
 
-export default function LandingPage() {
+export default function AboutUs() {
   const { t, i18n } = useTranslation();
 
   useEffect(() => {
@@ -89,13 +89,13 @@ export default function LandingPage() {
               src={logoImage}
               alt="The Upper Room"
               className="relative w-20 h-20 sm:w-24 sm:h-24 rounded-2xl shadow-2xl object-cover ring-2 ring-primary/20"
-              data-testid="img-landing-logo"
+              data-testid="img-about-logo"
             />
           </div>
-          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-landing-title">
+          <h1 className="text-3xl sm:text-4xl md:text-5xl font-display font-bold text-primary mb-4 leading-tight" data-testid="text-about-title">
             The Upper Room
           </h1>
-          <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed" data-testid="text-landing-subtitle">
+          <p className="text-sm sm:text-base text-muted-foreground max-w-md mx-auto leading-relaxed" data-testid="text-about-subtitle">
             {t('landing.heroSubtitle')}
           </p>
         </div>
@@ -156,7 +156,7 @@ export default function LandingPage() {
           </p>
         </section>
 
-        <PhotoBreak src={bibleCityImg} alt="Ancient city" />
+        <PhotoBreak src={bibleWaterImg} alt="Still waters" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-1">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
@@ -195,7 +195,7 @@ export default function LandingPage() {
           </div>
         </section>
 
-        <PhotoBreak src={bibleWaterImg} alt="Still waters" />
+        <PhotoBreak src={bibleGardenImg} alt="Garden path" />
 
         <section className="py-14 sm:py-16 relative" data-testid="section-3">
           <GlowOrb className="w-40 h-40 bg-primary/25 -right-20 bottom-10" />
@@ -228,8 +228,6 @@ export default function LandingPage() {
             {t('landing.s3FootNote')}
           </p>
         </section>
-
-        <PhotoBreak src={bibleGardenImg} alt="Garden path" />
 
         <section className="py-14 sm:py-16 text-center" data-testid="section-4">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-10">
@@ -327,17 +325,17 @@ export default function LandingPage() {
           </div>
 
           <div className="text-center mb-4">
-            <p className="text-xs text-primary/50 font-medium tracking-widest" data-testid="text-hashtags-landing">
+            <p className="text-xs text-primary/50 font-medium tracking-widest" data-testid="text-hashtags-about">
               #FatherFirst #TheUpperRoom #UpperRoomCommunity
             </p>
           </div>
 
           <div className="text-center space-y-1 mb-6">
             <p className="text-[11px] text-primary/40 italic" data-testid="text-james-verse">
-              "{t('landing.heroQuote1')}" — {t('landing.heroQuote1Ref')}
+              "{t('landing.heroQuote1')}" -- {t('landing.heroQuote1Ref')}
             </p>
             <p className="text-[11px] text-primary/40 italic" data-testid="text-romans12-verse">
-              "{t('landing.heroQuote2')}" — {t('landing.heroQuote2Ref')}
+              "{t('landing.heroQuote2')}" -- {t('landing.heroQuote2Ref')}
             </p>
           </div>
         </section>

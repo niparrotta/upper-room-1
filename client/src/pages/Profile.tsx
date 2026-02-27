@@ -215,7 +215,7 @@ export default function Profile() {
             {t('settings.title')}
           </Button>
         </Link>
-        <Link href="/landing" className="block md:hidden">
+        <Link href="/about" className="block md:hidden">
           <Button variant="outline" className="w-full justify-start" data-testid="link-profile-about-mobile">
             <Info className="w-4 h-4 mr-2" />
             {t('nav.aboutUs', 'About Us')}
