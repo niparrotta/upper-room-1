@@ -120,7 +120,9 @@ const resources = {
         communityBenefit4: "Find walks near you",
         createAccount: "Create free account",
         maybeLater: "Maybe later",
-        whatIsThis: "What is this?"
+        whatIsThis: "What is this?",
+        savedToProgress: "Saved to your progress.",
+        viewProgress: "View progress"
       },
       earlySignup: {
         createAccount: "Create free account to save progress",
@@ -653,7 +655,9 @@ const resources = {
         communityBenefit4: "Encontrar caminatas cerca de ti",
         createAccount: "Crear cuenta gratuita",
         maybeLater: "Quiz\u00e1s despu\u00e9s",
-        whatIsThis: "\u00bfQu\u00e9 es esto?"
+        whatIsThis: "\u00bfQu\u00e9 es esto?",
+        savedToProgress: "Guardado en tu progreso.",
+        viewProgress: "Ver progreso"
       },
       earlySignup: {
         createAccount: "Crear cuenta gratuita para guardar progreso",
@@ -1186,7 +1190,9 @@ const resources = {
         communityBenefit4: "Trovare camminate vicino a te",
         createAccount: "Crea account gratuito",
         maybeLater: "Forse dopo",
-        whatIsThis: "Che cos'\u00e8 questo?"
+        whatIsThis: "Che cos'\u00e8 questo?",
+        savedToProgress: "Salvato nel tuo progresso.",
+        viewProgress: "Vedi progresso"
       },
       earlySignup: {
         createAccount: "Crea account gratuito per salvare i progressi",

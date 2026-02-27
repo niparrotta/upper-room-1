@@ -146,6 +146,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setError(null);
     setIsLoading(true);
     setCurrentTrack(track);
+    try {
+      sessionStorage.setItem('__current_track', JSON.stringify(track));
+    } catch {}
     setCurrentTime(0);
     setDuration(0);
     setHasEnded(false);

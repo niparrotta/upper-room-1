@@ -3,9 +3,6 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Switch } from "@/components/ui/switch";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -19,16 +16,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Bell, Globe, Clock, Check, Loader2, HardDrive, Trash2, CheckCircle, WifiOff, Book, AlertTriangle } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
-import { useOffline } from "@/hooks/use-offline";
 import { useAuth } from "@/hooks/use-auth";
-import {
-  requestNotificationPermission,
-  registerServiceWorker,
-  setupDailyReminders,
-} from "@/lib/notifications";
 
 interface BibleVersion {
   id: string;
@@ -53,7 +44,6 @@ export default function Settings() {
   const { t, i18n } = useTranslation();
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
-  const { isOnline, cacheStatus, formattedCacheSize, refreshCacheStatus, isServiceWorkerReady } = useOffline();
 
   const { data: settings, isLoading } = useQuery<UserSettings>({
     queryKey: ['/api/settings'],
@@ -62,10 +52,6 @@ export default function Settings() {
 
   const [language, setLanguage] = useState(i18n.language || localStorage.getItem('i18nextLng') || 'en');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
-  const [notificationsEnabled, setNotificationsEnabled] = useState(false);
-  const [scriptureEnabled, setScriptureEnabled] = useState(true);
-  const [scriptureTime, setScriptureTime] = useState('07:00');
-  const [isClearing, setIsClearing] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -76,28 +62,9 @@ export default function Settings() {
     }
   });
 
-  const handleClearCache = async () => {
-    setIsClearing(true);
-    try {
-      if ('caches' in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(key => caches.delete(key)));
-        await refreshCacheStatus();
-        toast({ title: t('common.success'), description: t('settings.cachecleared') });
-      }
-    } catch (error) {
-      toast({ title: t('common.error'), variant: "destructive" });
-    } finally {
-      setIsClearing(false);
-    }
-  };
-
   useEffect(() => {
     if (settings) {
       setLanguage(settings.language || i18n.language || 'en');
-      setNotificationsEnabled(settings.notificationsEnabled);
-      setScriptureEnabled(settings.scriptureReminderEnabled);
-      setScriptureTime(settings.scriptureReminderTime);
       if (settings.bibleVersionId) {
         setBibleVersionId(settings.bibleVersionId);
       }
@@ -146,23 +113,6 @@ export default function Settings() {
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
   };
 
-
-  const handleNotificationToggle = async (enabled: boolean) => {
-    if (enabled) {
-      const permission = await requestNotificationPermission();
-      if (!permission) {
-        toast({
-          title: t('settings.permissionDenied'),
-          description: t('settings.permissionDeniedDesc'),
-          variant: "destructive"
-        });
-        return;
-      }
-      await registerServiceWorker();
-    }
-    setNotificationsEnabled(enabled);
-  };
-
   const handleBibleVersionChange = async (versionId: string) => {
     setBibleVersionId(versionId);
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
@@ -180,18 +130,7 @@ export default function Settings() {
       await updateSettingsMutation.mutateAsync({
         language,
         bibleVersionId,
-        notificationsEnabled,
-        scriptureReminderEnabled: scriptureEnabled,
-        scriptureReminderTime: scriptureTime,
       });
-
-      if (notificationsEnabled) {
-        await setupDailyReminders({
-          enabled: notificationsEnabled,
-          scriptureEnabled,
-          scriptureTime,
-        });
-      }
       toast({ title: t('common.success'), description: t('settings.savedSuccess') });
     } catch (error) {
       toast({ title: t('common.error'), variant: "destructive" });
@@ -203,7 +142,6 @@ export default function Settings() {
     try {
       await apiRequest('DELETE', '/api/account');
       toast({ title: t('common.success'), description: t('settings.accountDeleted') });
-      // Redirect to landing page after account deletion
       window.location.href = '/landing';
     } catch (error) {
       toast({ title: t('common.error'), variant: "destructive" });
@@ -229,7 +167,7 @@ export default function Settings() {
         </div>
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">{t('settings.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('settings.description', 'Language, notifications, and storage')}</p>
+          <p className="text-sm text-muted-foreground">{t('settings.languageAndBible', 'Language and Bible version')}</p>
         </div>
       </div>
 
@@ -285,112 +223,6 @@ export default function Settings() {
           ) : (
             <p className="text-sm text-muted-foreground">{t('settings.noBibleVersions')}</p>
           )}
-        </CardContent>
-      </Card>
-
-      {isAuthenticated && (
-        <Card className="bg-card border-border">
-          <CardHeader>
-            <CardTitle className="text-lg text-foreground flex items-center gap-2">
-              <Bell className="w-5 h-5 text-primary" />
-              {t('settings.notifications')}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-6">
-            <div className="flex items-center justify-between">
-              <Label htmlFor="notifications-enabled" className="text-foreground">
-                {t('settings.enableNotifications')}
-              </Label>
-              <Switch
-                id="notifications-enabled"
-                checked={notificationsEnabled}
-                onCheckedChange={handleNotificationToggle}
-                data-testid="switch-notifications"
-              />
-            </div>
-
-            {notificationsEnabled && (
-              <>
-                <div className="border-t border-border pt-4 space-y-4">
-                  <div className="flex items-center justify-between">
-                    <div className="space-y-0.5">
-                      <Label className="text-foreground">{t('settings.scriptureReminder')}</Label>
-                      <p className="text-sm text-muted-foreground">{t('settings.scriptureReminderDesc')}</p>
-                    </div>
-                    <Switch
-                      checked={scriptureEnabled}
-                      onCheckedChange={setScriptureEnabled}
-                      data-testid="switch-scripture-reminder"
-                    />
-                  </div>
-
-                  {scriptureEnabled && (
-                    <div className="flex items-center gap-4 pl-4">
-                      <Clock className="w-4 h-4 text-muted-foreground" />
-                      <Input
-                        type="time"
-                        value={scriptureTime}
-                        onChange={(e) => setScriptureTime(e.target.value)}
-                        className="w-32"
-                        data-testid="input-scripture-time"
-                      />
-                    </div>
-                  )}
-                </div>
-
-              </>
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      <Card className="bg-card border-border">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <HardDrive className="w-5 h-5 text-primary" />
-            {t('settings.offlineStorage')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">{t('settings.offlineStorageDesc')}</p>
-          
-          <div className="flex items-center justify-between p-3 bg-muted/50 rounded-lg">
-            <div className="flex items-center gap-3">
-              {isOnline ? (
-                <CheckCircle className="w-5 h-5 text-green-500" />
-              ) : (
-                <WifiOff className="w-5 h-5 text-yellow-500" />
-              )}
-              <div>
-                <p className="text-sm font-medium text-foreground">
-                  {isOnline ? t('settings.offlineReady') : t('settings.offlineMode', 'Offline Mode')}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t('settings.storageUsed')}: {formattedCacheSize} ({cacheStatus?.itemCount || 0} {t('settings.itemsCached')})
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <Button 
-            variant="outline" 
-            onClick={handleClearCache}
-            disabled={isClearing || !isServiceWorkerReady}
-            className="w-full"
-            data-testid="button-clear-cache"
-          >
-            {isClearing ? (
-              <>
-                <Loader2 className="w-4 h-4 mr-2 animate-spin" />
-                {t('common.loading')}
-              </>
-            ) : (
-              <>
-                <Trash2 className="w-4 h-4 mr-2" />
-                {t('settings.clearCache')}
-              </>
-            )}
-          </Button>
         </CardContent>
       </Card>
 

@@ -1,0 +1,93 @@
+AUTH USERS COMPLETION FLOW + SETTINGS CLEANUP + PLAYER SYNC FIX + PROGRESS BACKFILL
+We need 4 fixes.
+PART 1 — AUTHENTICATED USERS MUST GET THE SAME “FINISH” MOMENT
+Problem
+Logged-out users get a beautiful green completion experience after finishing all 5 chapters. Authenticated users do not. That is backwards.
+Fix
+Create a unified completion flow that triggers for BOTH logged-in and logged-out listeners when the DAILY 5 chapters are completed.
+Implementation
+Detect “Daily Reading Completed”
+When the user completes the final chapter of the 5 chapter daily set, trigger:
+showDailyCompletionExperience()
+This should trigger regardless of authentication state.
+Completion experience requirements
+Use the same “beautiful green finish” UI for authenticated users.
+Authenticated version should additionally show:
+Saved to your progress ✓
+Add primary CTA:
+Continue
+Add secondary CTA:
+View progress
+If logged out:
+Keep CTA to create account, but do not remove the beauty moment.
+Important
+This completion experience is tied to completing the 5 daily chapters, not just finishing any random chapter in Audio Bible mode.
+PART 2 — SETTINGS CLEANUP
+Remove these settings options entirely:
+Notifications
+Offline storage
+Delete UI and remove dead code paths if they exist.
+PART 3 — PLAYER SYNC GLITCH AFTER SIGN IN / SIGN UP
+Problem
+After logging in or signing up, the bottom mini player and the page player can fall out of sync. This is a state management issue.
+Fix
+We must have a SINGLE source of truth for playback state.
+Implementation requirements
+Create a global PlayerStore (Context, Zustand, Redux, or existing state system) that owns:
+isPlaying
+currentTrackId (book, chapter, source)
+currentTimeSeconds
+durationSeconds
+playbackRate
+queue (daily chapters or book chapters)
+isDailyMode boolean
+activeSessionId
+Both players must subscribe to PlayerStore
+The Today’s Reading player
+The bottom mini player
+The Audio Bible chapter player
+No component should manage its own independent audio element state.
+Auth transition must not reset player state
+When auth changes (logged out → logged in), do NOT recreate the audio element or lose session.
+Steps on auth success:
+Keep the same activeSessionId
+Immediately sync localProgress → backend
+Continue playback without interruption
+Update UI labels but do not reset playback
+If you currently mount separate audio elements, refactor to one shared audio element controlled by PlayerStore.
+This must fully eliminate the desync glitch.
+PART 4 — PROGRESS BACKFILL AND RECALCULATION
+User reports their progress totals are incorrect and incomplete.
+We need a “recalculate progress” function for any authenticated user.
+Implementation
+Create backend endpoint or server action:
+recalculateUserProgress(userId)
+This function should rebuild:
+totalMinutesListened
+chaptersCompleted count
+booksCompleted count
+per-book completion percentages
+Data sources for backfill in this order
+A) If listeningEvents table exists (preferred)
+Recompute from listeningEvents:
+any chapter with >= 90% listened OR onEnded counts as completed
+sum listened seconds → total minutes
+B) Else if chapterCompletion table exists
+Recompute book completion and totals from completedChapters.
+C) Else if only “last played” exists
+We cannot accurately backfill. In that case:
+set totals based only on what we can prove
+show a small banner on profile:
+“Progress tracking started on DATE”
+and offer optional manual marking of completed books
+Run recalculation automatically
+on next login for the user
+and provide an Admin button: “Recalculate my progress”
+After recalculation
+Update Profile UI and Audio Bible tiles to reflect accurate completion.
+GOAL
+Authenticated users get the same beautiful green completion moment for the daily 5 chapters, plus “Saved to your progress”.
+Settings is simplified (no notifications, no offline storage).
+Player state is unified and cannot desync after login.
+Progress totals are accurate via recalculation from stored events or completion tables.
+Implement all changes fully.

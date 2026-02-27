@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
@@ -17,7 +17,7 @@ import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
-import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
+import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useChapterTracking } from "@/hooks/use-chapter-tracking";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, X, MessageCircle } from "lucide-react";
@@ -25,6 +25,7 @@ import { useState } from "react";
 import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
+import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
 import bgStars from "@assets/bible-stars.jpg";
 
 const WHATSAPP_NUMBER = "18458006491";
@@ -57,6 +58,33 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings?.language]);
 
+
+  const globalAudio = useGlobalAudio();
+  const hasRestoredRef = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || hasRestoredRef.current) return;
+    hasRestoredRef.current = true;
+
+    const saved = getPreAuthPlayerState();
+    if (saved?.track?.audioUrl && !globalAudio.currentTrack) {
+      globalAudio.play(saved.track);
+      if (saved.currentTime > 0) {
+        setTimeout(() => {
+          globalAudio.seek(saved.currentTime);
+        }, 500);
+      }
+      clearPreAuthPlayerState();
+    } else {
+      clearPreAuthPlayerState();
+    }
+
+    apiRequest('POST', '/api/progress/recalculate', {}).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/chapters'] });
+    }).catch(() => {});
+  }, [isAuthenticated]);
 
   const [whatsappDismissed, setWhatsappDismissed] = useState(() => {
     return localStorage.getItem('whatsappBannerDismissed') === 'true';

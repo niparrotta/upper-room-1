@@ -108,6 +108,13 @@ export interface IStorage {
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
   getPlaybackState(userId: string): Promise<PlaybackState | null>;
 
+  // Progress Recalculation
+  recalculateUserProgress(userId: string): Promise<{
+    chaptersCompleted: number;
+    booksCompleted: number;
+    totalMinutesListened: number;
+  }>;
+
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
 }
@@ -762,6 +769,34 @@ export class DatabaseStorage implements IStorage {
   async getPlaybackState(userId: string): Promise<PlaybackState | null> {
     const [result] = await db.select().from(playbackState).where(eq(playbackState.userId, userId));
     return result || null;
+  }
+
+  async recalculateUserProgress(userId: string): Promise<{
+    chaptersCompleted: number;
+    booksCompleted: number;
+    totalMinutesListened: number;
+  }> {
+    const completions = await this.getChapterCompletions(userId);
+    const chaptersCompleted = completions.length;
+
+    const byBook = new Map<string, number>();
+    for (const c of completions) {
+      byBook.set(c.bookName, (byBook.get(c.bookName) || 0) + 1);
+    }
+    let booksCompleted = 0;
+    for (const [bookName, count] of byBook) {
+      const total = DatabaseStorage.BOOK_CHAPTER_COUNTS[bookName];
+      if (total && count >= total) {
+        booksCompleted++;
+      }
+    }
+
+    const [timeResult] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+    const totalMinutesListened = Math.round((Number(timeResult?.total) || 0) / 60);
+
+    return { chaptersCompleted, booksCompleted, totalMinutesListened };
   }
 }
 

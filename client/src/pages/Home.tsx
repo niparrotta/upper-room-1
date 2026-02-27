@@ -809,8 +809,6 @@ export default function Home() {
         });
       }
       setCurrentChapterIndex(i => i + 1);
-    } else if (isAuthenticated) {
-      setTodayCompleted(true);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       setTodayCompleted(true);
@@ -1222,6 +1220,7 @@ export default function Home() {
       <ListeningCompleteModal
         open={showListeningModal}
         onOpenChange={setShowListeningModal}
+        isAuthenticated={isAuthenticated}
       />
 
       {showSignupPill && !isAuthenticated && (

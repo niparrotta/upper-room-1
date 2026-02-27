@@ -3,15 +3,19 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { getLoginUrl } from "@/lib/auth-utils";
+import { useLocation } from "wouter";
+import { CheckCircle } from "lucide-react";
 
 interface ListeningCompleteModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  isAuthenticated?: boolean;
 }
 
-export function ListeningCompleteModal({ open, onOpenChange }: ListeningCompleteModalProps) {
+export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated }: ListeningCompleteModalProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<1 | 2>(1);
+  const [, navigate] = useLocation();
 
   const handleClose = (val: boolean) => {
     onOpenChange(val);
@@ -45,6 +49,44 @@ export function ListeningCompleteModal({ open, onOpenChange }: ListeningComplete
             >
               {t('listeningComplete.continue')}
             </Button>
+          </div>
+        ) : isAuthenticated ? (
+          <div className="space-y-6">
+            <div className="flex justify-center">
+              <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
+                <CheckCircle className="w-10 h-10 text-green-500" />
+              </div>
+            </div>
+
+            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground leading-snug" data-testid="text-saved-headline">
+              {t('listeningComplete.savedToProgress')}
+            </h2>
+
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t('listeningComplete.communityLine1')}
+            </p>
+
+            <div className="space-y-3">
+              <Button
+                onClick={() => handleClose(false)}
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base rounded-xl shadow-lg shadow-primary/25"
+                data-testid="button-listening-complete-continue"
+              >
+                {t('listeningComplete.continue')}
+              </Button>
+
+              <Button
+                onClick={() => {
+                  handleClose(false);
+                  navigate('/profile');
+                }}
+                variant="ghost"
+                className="w-full text-sm text-muted-foreground hover:text-foreground"
+                data-testid="button-view-progress"
+              >
+                {t('listeningComplete.viewProgress')}
+              </Button>
+            </div>
           </div>
         ) : (
           <div className="space-y-6">

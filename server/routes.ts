@@ -396,6 +396,19 @@ export async function registerRoutes(
     res.json(state);
   });
 
+  app.post('/api/progress/recalculate', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const result = await storage.recalculateUserProgress(userId);
+      res.json(result);
+    } catch (err) {
+      console.error('Recalculate progress error:', err);
+      res.status(500).json({ message: "Failed to recalculate progress" });
+    }
+  });
+
   // User Routes
   app.get(api.users.me.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
