@@ -114,6 +114,12 @@ const resources = {
         maybeLater: "Maybe later",
         whatIsThis: "What is this?"
       },
+      presence: {
+        line1: "This is not about understanding every verse.",
+        line2: "This is not about asking God for anything.",
+        line3: "This is daily time to quiet the mind and calm your emotions.",
+        line4: "We listen, we return, and over time we build a relationship through presence."
+      },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"
       },
@@ -627,6 +633,12 @@ const resources = {
         maybeLater: "Quiz\u00e1s despu\u00e9s",
         whatIsThis: "\u00bfQu\u00e9 es esto?"
       },
+      presence: {
+        line1: "No se trata de entender cada vers\u00edculo.",
+        line2: "No se trata de pedirle nada a Dios.",
+        line3: "Es un tiempo diario para aquietar la mente y calmar tus emociones.",
+        line4: "Escuchamos, regresamos, y con el tiempo construimos una relaci\u00f3n a trav\u00e9s de la presencia."
+      },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"
       },
@@ -1139,6 +1151,12 @@ const resources = {
         createAccount: "Crea account gratuito",
         maybeLater: "Forse dopo",
         whatIsThis: "Che cos'\u00e8 questo?"
+      },
+      presence: {
+        line1: "Non si tratta di capire ogni versetto.",
+        line2: "Non si tratta di chiedere nulla a Dio.",
+        line3: "\u00c8 un momento quotidiano per quietare la mente e calmare le emozioni.",
+        line4: "Ascoltiamo, torniamo, e col tempo costruiamo una relazione attraverso la presenza."
       },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"

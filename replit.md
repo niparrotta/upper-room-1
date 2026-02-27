@@ -44,6 +44,7 @@ Preferred communication style: Simple, everyday language.
   - Audio Bible includes 15-second rewind/fast-forward controls
   - Auto-resumes to currently playing chapter when user returns to the page
 - **Bible API Strategy**: Uses IQ Bible API (English KJV, Spanish RV1909) and Bolls.life API (Italian NR06) for consistent text and audio sourcing.
+- **Presence Explanation Block**: Reusable `PresenceExplanationBlock` component explaining the core method. Appears on Today's Listening, Walks, and About pages. Translated in EN/ES/IT via `presence.line1`-`line4` i18n keys.
 - **Read-Along Feature**: Collapsible scripture text panel synchronized with video playback.
 - **Landing Page**: Standalone page at `/landing` (no sidebar) for social media sharing. Fixed parallax background image. 5-section structure with photo breaks between sections. Social links (Facebook, Instagram, YouTube, TikTok) with real URLs. Scripture verses and hashtags at bottom.
 - **Start Page (Funnel Entry)**: Simple page at `/start` — the single Instagram bio destination. Two paths: "Listen daily" (goes to `/`) and "Join a walk" (goes to `/walks`). No clutter, mobile-first, fast loading.

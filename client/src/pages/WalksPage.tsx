@@ -8,6 +8,7 @@ import communityImage from "../assets/images/community-walk.png";
 import { Check, Headphones, MapPin, Clock, Footprints, Globe, Users, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
 import { SiInstagram } from "react-icons/si";
 import { trackEvent } from "@/lib/track";
+import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { useQuery } from "@tanstack/react-query";
 import type { WalkEvent } from "@shared/schema";
 import L from "leaflet";
@@ -186,6 +187,8 @@ export default function WalksPage() {
             {t('events.drawNear')}
           </p>
         </div>
+
+        <PresenceExplanationBlock />
 
         <div className="space-y-3 max-w-xs mx-auto">
           {[

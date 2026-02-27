@@ -25,6 +25,7 @@ import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encou
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
+import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { HelpCircle } from "lucide-react";
 
 function formatTime(seconds: number): string {
@@ -1000,6 +1001,8 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <PresenceExplanationBlock />
 
       {hasStartedPlaying && currentInlineChapter && (
         <div className="space-y-4">

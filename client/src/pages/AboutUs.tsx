@@ -9,6 +9,7 @@ import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
 import { MapPin, Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
+import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
@@ -67,6 +68,8 @@ export default function AboutUs() {
           </div>
         </div>
       </section>
+
+      <PresenceExplanationBlock />
 
       <section className="py-10 sm:py-12 text-center" data-testid="section-intro">
         <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto" data-testid="text-how-we-build">
