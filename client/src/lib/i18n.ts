@@ -73,6 +73,7 @@ const resources = {
         nextDay: "Next",
         goToToday: "Go to Today",
         listeningToday: "listening today",
+        listeningRecently: "listening recently",
         listening24h: "in the last 24 hours",
         country: "country",
         countries: "countries"
@@ -546,6 +547,7 @@ const resources = {
         nextDay: "Siguiente",
         goToToday: "Ir a Hoy",
         listeningToday: "escuchando hoy",
+        listeningRecently: "escuchando recientemente",
         listening24h: "en las ultimas 24 horas",
         country: "país",
         countries: "países"
@@ -1019,6 +1021,7 @@ const resources = {
         nextDay: "Successivo",
         goToToday: "Vai a Oggi",
         listeningToday: "in ascolto oggi",
+        listeningRecently: "in ascolto di recente",
         listening24h: "nelle ultime 24 ore",
         country: "paese",
         countries: "paesi"
