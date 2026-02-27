@@ -18,6 +18,7 @@ import StartPage from "@/pages/StartPage";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
+import { useChapterTracking } from "@/hooks/use-chapter-tracking";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, X, MessageCircle } from "lucide-react";
 import { useState } from "react";
@@ -208,6 +209,11 @@ function Router() {
   );
 }
 
+function ChapterTracker() {
+  useChapterTracking();
+  return null;
+}
+
 function App() {
   return (
     <QueryClientProvider client={queryClient}>
@@ -216,6 +222,7 @@ function App() {
           <Toaster />
           <Router />
           <GlobalMiniPlayer />
+          <ChapterTracker />
         </TooltipProvider>
       </GlobalAudioProvider>
     </QueryClientProvider>

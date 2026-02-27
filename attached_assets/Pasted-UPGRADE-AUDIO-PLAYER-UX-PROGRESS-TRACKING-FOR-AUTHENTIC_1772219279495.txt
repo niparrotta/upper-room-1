@@ -1,0 +1,150 @@
+UPGRADE AUDIO PLAYER UX + PROGRESS TRACKING FOR AUTHENTICATED USERS
+
+We need to improve the audio player so it is responsive, does not cut off the page, and feels like a modern app player. We also need robust progress tracking for signed in users who either follow Today’s Reading or listen at their own pace by book.
+
+PART 1: PLAYER UX FIXES
+
+1. DO NOT CUT OFF PAGE CONTENT
+The player container currently causes layout issues and feels cramped.
+Rebuild the player container so it is fully responsive on mobile and desktop.
+
+Requirements
+The player must never overlap or hide page content
+The page must scroll naturally
+Player height must adapt to content with no clipping
+Ensure bottom navigation does not cover any player buttons on mobile
+Add proper bottom padding on the page when player is present
+
+2. PLAYER LAYOUT
+Use a clean card layout with these elements in this order
+
+Top row
+Title: current passage label, for example 1 Chronicles 6
+Secondary: book name and chapter range if available
+
+Middle
+Progress bar with scrub support
+Time display left: current time
+Time display right: remaining time or total duration toggle
+
+Controls row
+Back 15 seconds
+Play pause
+Forward 15 seconds
+
+Bottom row
+Playback speed selector: 0.75, 1.0, 1.25, 1.5
+Sleep timer: off, 5, 10, 15, 30
+Queue button or chapters list button
+
+3. MOBILE FULL SCREEN LISTENING MODE
+Add a full screen listening view for mobile
+
+Trigger
+Tap the player card or an expand icon
+
+Full screen view should show
+Large play pause
+Large progress bar
+Chapter list access
+Speed and timer controls
+Close button
+
+This must feel smooth and modern
+
+4. CHAPTER NAVIGATION
+If the experience is 5 chapters per day, allow easy jump
+
+Buttons
+Previous chapter
+Next chapter
+Chapter list modal
+
+Chapter list should show
+Chapter number
+Duration
+Completion checkmark if finished
+
+PART 2: AUTHENTICATED PROGRESS TRACKING
+
+We need two parallel progress systems for signed in users
+
+A: Today’s Reading progress
+Tracks completion for today’s assigned reading
+
+B: Personal pace progress
+Tracks progress across the Bible at the user’s own pace and marks completion per chapter and per book
+
+5. DATA MODEL FOR PROGRESS
+Create or extend progress storage to support both modes
+
+Store per user
+currentPlayback
+bookId
+chapterId
+timeSeconds
+lastUpdated
+
+Store chapter completion
+bookId
+chapterId
+completed boolean
+completedAt timestamp
+
+Store book completion derived
+bookId
+bookCompleted boolean
+bookCompletedAt timestamp
+percentComplete for that book
+
+6. HOW TO MARK A CHAPTER COMPLETE
+A chapter is considered complete if either
+Audio reaches the end naturally
+Or user listens past 90 percent and stops
+
+When chapter completes
+Write completion record for that chapter
+Update book percent
+If all chapters in book complete, set bookCompleted true
+
+7. BOOK LEVEL PROGRESS UI FOR AUTHENTICATED USERS
+Add a new Progress area accessible from profile or a progress tab
+
+Show
+Books list with percent complete
+Completed badge for completed books
+Resume button that continues at the next uncompleted chapter or last listened spot
+
+Also show
+Current streak for Today’s Reading only if user is using the daily mode
+
+8. RESUME BEHAVIOR
+For authenticated users, always resume exactly where they left off
+
+Rules
+When user returns to a chapter they started, jump to saved timeSeconds
+If user selects a new chapter, start at 0 unless a saved time exists
+If they completed a chapter, default resume goes to next uncompleted chapter
+
+9. TODAY’S READING VS PERSONAL PACE
+Let users choose listening mode in a subtle way
+
+If user is on Today’s Reading page
+Default uses Today’s Reading queue
+
+If user is in Audio Bible section
+Default uses personal pace browsing by book
+
+Both modes still write to the same chapter completion system
+The difference is only what is queued and what is displayed as today
+
+10. PERFORMANCE AND RELIABILITY
+Persist progress every 5 seconds while playing and on pause, on chapter change, and on page unload
+Ensure timeSeconds is not written too frequently to avoid database spam
+Use a debounce for writes
+
+GOAL
+Player feels premium and never clips the UI
+Authenticated users have real progress that reflects personal pace
+Book completion is tracked automatically when all chapters complete
+Resume always works exactly

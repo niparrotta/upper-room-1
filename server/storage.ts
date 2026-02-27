@@ -4,12 +4,14 @@ import {
   scriptureProgress, videos, adminMessages, users,
   userSettings, readingPlan, chapterVideos,
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
+  chapterCompletions, playbackState,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
   type UserSettings,
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
-  type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats
+  type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats,
+  type ChapterCompletion, type PlaybackState, type BookProgress
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -96,6 +98,15 @@ export interface IStorage {
   upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
   getLeaderboard(): Promise<LeaderboardEntry[]>;
   backfillLeaderboardSettings(): Promise<number>;
+
+  // Chapter Completions
+  markChapterComplete(userId: string, bookName: string, chapter: number): Promise<ChapterCompletion>;
+  getChapterCompletions(userId: string): Promise<{ bookName: string; chapter: number }[]>;
+  getBookProgress(userId: string): Promise<BookProgress[]>;
+
+  // Playback State
+  savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
+  getPlaybackState(userId: string): Promise<PlaybackState | null>;
 
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
@@ -674,6 +685,83 @@ export class DatabaseStorage implements IStorage {
       countries24h: countries24hSet.size,
       listenerLocations: Array.from(locationMap.values()),
     };
+  }
+
+  private static BOOK_CHAPTER_COUNTS: Record<string, number> = {
+    "Genesis": 50, "Exodus": 40, "Leviticus": 27, "Numbers": 36, "Deuteronomy": 34,
+    "Joshua": 24, "Judges": 21, "Ruth": 4, "1 Samuel": 31, "2 Samuel": 24,
+    "1 Kings": 22, "2 Kings": 25, "1 Chronicles": 29, "2 Chronicles": 36,
+    "Ezra": 10, "Nehemiah": 13, "Esther": 10, "Job": 42, "Psalms": 150,
+    "Proverbs": 31, "Ecclesiastes": 12, "Song of Solomon": 8, "Isaiah": 66,
+    "Jeremiah": 52, "Lamentations": 5, "Ezekiel": 48, "Daniel": 12,
+    "Hosea": 14, "Joel": 3, "Amos": 9, "Obadiah": 1, "Jonah": 4,
+    "Micah": 7, "Nahum": 3, "Habakkuk": 3, "Zephaniah": 3, "Haggai": 2,
+    "Zechariah": 14, "Malachi": 4, "Matthew": 28, "Mark": 16, "Luke": 24,
+    "John": 21, "Acts": 28, "Romans": 16, "1 Corinthians": 16, "2 Corinthians": 13,
+    "Galatians": 6, "Ephesians": 6, "Philippians": 4, "Colossians": 4,
+    "1 Thessalonians": 5, "2 Thessalonians": 3, "1 Timothy": 6, "2 Timothy": 4,
+    "Titus": 3, "Philemon": 1, "Hebrews": 13, "James": 5, "1 Peter": 5,
+    "2 Peter": 3, "1 John": 5, "2 John": 1, "3 John": 1, "Jude": 1, "Revelation": 22,
+  };
+
+  async markChapterComplete(userId: string, bookName: string, chapter: number): Promise<ChapterCompletion> {
+    const existing = await db.select().from(chapterCompletions)
+      .where(and(
+        eq(chapterCompletions.userId, userId),
+        eq(chapterCompletions.bookName, bookName),
+        eq(chapterCompletions.chapter, chapter)
+      ));
+    if (existing.length > 0) return existing[0];
+    const [result] = await db.insert(chapterCompletions).values({ userId, bookName, chapter }).returning();
+    return result;
+  }
+
+  async getChapterCompletions(userId: string): Promise<{ bookName: string; chapter: number }[]> {
+    const rows = await db.select({
+      bookName: chapterCompletions.bookName,
+      chapter: chapterCompletions.chapter,
+    }).from(chapterCompletions).where(eq(chapterCompletions.userId, userId));
+    return rows;
+  }
+
+  async getBookProgress(userId: string): Promise<BookProgress[]> {
+    const completions = await this.getChapterCompletions(userId);
+    const byBook = new Map<string, number[]>();
+    for (const c of completions) {
+      const arr = byBook.get(c.bookName) || [];
+      arr.push(c.chapter);
+      byBook.set(c.bookName, arr);
+    }
+
+    const results: BookProgress[] = [];
+    for (const [bookName, totalChapters] of Object.entries(DatabaseStorage.BOOK_CHAPTER_COUNTS)) {
+      const completed = byBook.get(bookName) || [];
+      results.push({
+        bookName,
+        completedChapters: completed.sort((a, b) => a - b),
+        totalChapters,
+        percentComplete: totalChapters > 0 ? Math.round((completed.length / totalChapters) * 100) : 0,
+      });
+    }
+    return results;
+  }
+
+  async savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState> {
+    const existing = await db.select().from(playbackState).where(eq(playbackState.userId, userId));
+    if (existing.length > 0) {
+      const [updated] = await db.update(playbackState)
+        .set({ bookName, chapter, timeSeconds, updatedAt: new Date() })
+        .where(eq(playbackState.userId, userId))
+        .returning();
+      return updated;
+    }
+    const [result] = await db.insert(playbackState).values({ userId, bookName, chapter, timeSeconds }).returning();
+    return result;
+  }
+
+  async getPlaybackState(userId: string): Promise<PlaybackState | null> {
+    const [result] = await db.select().from(playbackState).where(eq(playbackState.userId, userId));
+    return result || null;
   }
 }
 

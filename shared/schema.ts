@@ -248,10 +248,25 @@ export const leaderboardSettings = pgTable("leaderboard_settings", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 
+export const chapterCompletions = pgTable("chapter_completions", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  bookName: text("book_name").notNull(),
+  chapter: integer("chapter").notNull(),
+  completedAt: timestamp("completed_at").defaultNow(),
+});
+
+export const playbackState = pgTable("playback_state", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  bookName: text("book_name").notNull(),
+  chapter: integer("chapter").notNull(),
+  timeSeconds: integer("time_seconds").notNull().default(0),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
-  // We can't strictly define relation to 'users' here because it's in a different file/module imports
-  // but we manage it manually.
 }));
 
 // SCHEMAS
@@ -269,6 +284,8 @@ export const insertScriptureChapterSchema = createInsertSchema(scriptureChapters
 export const insertWalkEventSchema = createInsertSchema(walkEvents).omit({ id: true, createdAt: true });
 export const insertEmailSubscriberSchema = createInsertSchema(emailSubscribers).omit({ id: true, createdAt: true });
 export const insertLeaderboardSettingsSchema = createInsertSchema(leaderboardSettings).omit({ id: true, createdAt: true });
+export const insertChapterCompletionSchema = createInsertSchema(chapterCompletions).omit({ id: true, completedAt: true });
+export const insertPlaybackStateSchema = createInsertSchema(playbackState).omit({ id: true, updatedAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -285,6 +302,15 @@ export type ScriptureChapter = typeof scriptureChapters.$inferSelect;
 export type WalkEvent = typeof walkEvents.$inferSelect;
 export type EmailSubscriber = typeof emailSubscribers.$inferSelect;
 export type LeaderboardSettings = typeof leaderboardSettings.$inferSelect;
+export type ChapterCompletion = typeof chapterCompletions.$inferSelect;
+export type PlaybackState = typeof playbackState.$inferSelect;
+
+export type BookProgress = {
+  bookName: string;
+  completedChapters: number[];
+  totalChapters: number;
+  percentComplete: number;
+};
 
 export type LeaderboardEntry = {
   userId: string;

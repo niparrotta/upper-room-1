@@ -105,7 +105,8 @@ function HomeAudioBiblePlayer({
   onEnded,
   onTextLoaded,
   autoPlay = false,
-  onPlayStarted
+  onPlayStarted,
+  resumeTime
 }: { 
   bookName: string; 
   chapter: number;
@@ -115,13 +116,19 @@ function HomeAudioBiblePlayer({
   onTextLoaded?: (text: string) => void;
   autoPlay?: boolean;
   onPlayStarted?: () => void;
+  resumeTime?: number;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
   const globalAudio = useGlobalAudio();
   const pendingAutoPlay = useRef(false);
+  const pendingResumeTime = useRef<number | undefined>(resumeTime);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
+
+  useEffect(() => {
+    pendingResumeTime.current = resumeTime;
+  }, [resumeTime]);
   
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -169,6 +176,11 @@ function HomeAudioBiblePlayer({
         fullReference: fullReference,
         sourceRoute: window.location.pathname,
       });
+      if (pendingResumeTime.current && pendingResumeTime.current > 0) {
+        const seekTo = pendingResumeTime.current;
+        pendingResumeTime.current = undefined;
+        setTimeout(() => globalAudio.seek(seekTo), 500);
+      }
       onPlayStarted?.();
     }
   }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, title, bookName, chapter, fullReference, t, onPlayStarted]);
@@ -206,6 +218,11 @@ function HomeAudioBiblePlayer({
         fullReference: fullReference,
         sourceRoute: window.location.pathname,
       });
+      if (pendingResumeTime.current && pendingResumeTime.current > 0) {
+        const seekTo = pendingResumeTime.current;
+        pendingResumeTime.current = undefined;
+        setTimeout(() => globalAudio.seek(seekTo), 500);
+      }
       onPlayStarted?.();
     }
   };
@@ -316,9 +333,15 @@ function DailyReadingPlayer({
   onGoToToday
 }: DailyReadingPlayerProps) {
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
+
+  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+    queryKey: ['/api/progress/playback-state'],
+    enabled: isAuthenticated,
+  });
   
   // Guard for empty readings
   if (!reading.readings || reading.readings.length === 0) {
@@ -466,6 +489,12 @@ function DailyReadingPlayer({
             onTextLoaded={setCurrentTextContent}
             autoPlay={isAutoPlaying}
             onPlayStarted={() => setIsAutoPlaying(true)}
+            resumeTime={
+              savedPlaybackState?.bookName === currentChapter.bookName &&
+              savedPlaybackState?.chapter === currentChapter.chapter
+                ? savedPlaybackState.timeSeconds
+                : undefined
+            }
           />
         </CardContent>
       </Card>

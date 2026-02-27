@@ -6,6 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2, Share2 } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
+import { BookProgressSection } from "@/components/BookProgress";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -196,6 +197,8 @@ export default function Profile() {
           )}
         </CardContent>
       </Card>
+
+      <BookProgressSection />
 
       <Card className="bg-card border-border">
         <CardContent className="p-5 flex items-center gap-4">

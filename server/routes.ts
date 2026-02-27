@@ -344,6 +344,58 @@ export async function registerRoutes(
     res.json(progress);
   });
 
+  app.post(api.progress.chapterComplete.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const data = api.progress.chapterComplete.input.parse(req.body);
+      await storage.markChapterComplete(userId, data.bookName, data.chapter);
+      res.status(201).json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.get(api.progress.getChapters.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const chapters = await storage.getChapterCompletions(userId);
+    res.json(chapters);
+  });
+
+  app.get(api.progress.getBooks.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const books = await storage.getBookProgress(userId);
+    res.json(books);
+  });
+
+  app.post(api.progress.savePlaybackState.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const data = api.progress.savePlaybackState.input.parse(req.body);
+      await storage.savePlaybackState(userId, data.bookName, data.chapter, data.timeSeconds);
+      res.json({ success: true });
+    } catch (err) {
+      console.error(err);
+      res.status(400).json({ message: "Invalid request" });
+    }
+  });
+
+  app.get(api.progress.getPlaybackState.path, async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const state = await storage.getPlaybackState(userId);
+    res.json(state);
+  });
+
   // User Routes
   app.get(api.users.me.path, async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });

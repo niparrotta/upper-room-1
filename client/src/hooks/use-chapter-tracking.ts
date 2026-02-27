@@ -1,0 +1,97 @@
+import { useEffect, useRef, useCallback } from "react";
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useAuth } from "@/hooks/use-auth";
+import { apiRequest } from "@/lib/queryClient";
+
+export function useChapterTracking() {
+  const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
+  const { isAuthenticated } = useAuth();
+  const completedChaptersRef = useRef<Set<string>>(new Set());
+  const lastSavedTimeRef = useRef<number>(0);
+  const currentTimeRef = useRef(currentTime);
+  const currentTrackRef = useRef(currentTrack);
+  const isPlayingRef = useRef(isPlaying);
+  const durationRef = useRef(duration);
+
+  currentTimeRef.current = currentTime;
+  currentTrackRef.current = currentTrack;
+  isPlayingRef.current = isPlaying;
+  durationRef.current = duration;
+
+  const markComplete = useCallback(async (bookName: string, chapter: number) => {
+    const key = `${bookName}-${chapter}`;
+    if (completedChaptersRef.current.has(key)) return;
+    completedChaptersRef.current.add(key);
+    try {
+      await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
+    } catch {
+    }
+  }, []);
+
+  const savePlaybackNow = useCallback(async () => {
+    const track = currentTrackRef.current;
+    const time = currentTimeRef.current;
+    if (!track?.bookName || !track?.chapter || time <= 0) return;
+    const now = Date.now();
+    if (now - lastSavedTimeRef.current < 3000) return;
+    lastSavedTimeRef.current = now;
+    try {
+      await apiRequest("POST", "/api/progress/playback-state", {
+        bookName: track.bookName,
+        chapter: track.chapter,
+        timeSeconds: Math.floor(time),
+      });
+    } catch {
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isAuthenticated || !currentTrack?.bookName || !currentTrack?.chapter) return;
+    if (hasEnded) {
+      markComplete(currentTrack.bookName, currentTrack.chapter);
+    }
+  }, [hasEnded, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, markComplete]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !currentTrack?.bookName || !currentTrack?.chapter) return;
+    if (duration <= 0 || isPlaying) return;
+    const pct = currentTime / duration;
+    if (pct >= 0.9) {
+      markComplete(currentTrack.bookName, currentTrack.chapter);
+    }
+  }, [isPlaying, currentTime, duration, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, markComplete]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isPlaying) return;
+
+    const interval = setInterval(() => {
+      savePlaybackNow();
+    }, 5000);
+
+    return () => clearInterval(interval);
+  }, [isAuthenticated, isPlaying, savePlaybackNow]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (!isPlaying && currentTime > 0 && currentTrack?.bookName) {
+      savePlaybackNow();
+    }
+  }, [isPlaying, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, savePlaybackNow, currentTime]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    const handleBeforeUnload = () => {
+      const track = currentTrackRef.current;
+      const time = currentTimeRef.current;
+      if (!track?.bookName || !track?.chapter || time <= 0) return;
+      const body = JSON.stringify({
+        bookName: track.bookName,
+        chapter: track.chapter,
+        timeSeconds: Math.floor(time),
+      });
+      navigator.sendBeacon('/api/progress/playback-state', new Blob([body], { type: 'application/json' }));
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isAuthenticated]);
+}

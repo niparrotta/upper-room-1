@@ -11,7 +11,7 @@ Preferred communication style: Simple, everyday language.
 ### Core Technologies
 - **Frontend**: React 18 with TypeScript, Wouter for routing, TanStack React Query for state management, Tailwind CSS with shadcn/ui components, Vite for building.
 - **Backend**: Express.js with TypeScript, Drizzle ORM with PostgreSQL, Replit Auth for authentication (Passport.js), connect-pg-simple for session storage.
-- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings, Global Listener Stats.
+- **Data Models**: Users, Profiles, Daily Readings, Generated Meditations, Community Messages, Courses, Conversations, Meditation Progress, Scripture Progress, Admin Meditations, Videos, Admin Messages, Email Subscribers, Leaderboard Settings, Global Listener Stats, Chapter Completions, Playback State.
 - **Admin Panel**: Unified "Community" tab merges signed-in users and landing page subscribers into one view. "Events" tab for walk event management. "AI Agent" tab for AI-assisted message composition and broadcast.
 
 ### Frontend Features
@@ -65,6 +65,11 @@ Preferred communication style: Simple, everyday language.
 - **Listening Progress Persistence**: For logged-out users, playback progress (chapter index + timestamp) is saved to localStorage every 5 seconds. On signup/sign-in, progress is restored: correct chapter is set, audio seeks to saved timestamp, and a "welcome. resuming where you left off." toast is shown. Utility: `client/src/lib/listeningProgress.ts`.
 - **Mini Player Navigation**: Tapping the track title/subtitle in the bottom mini player navigates back to the page where playback started (sourceRoute stored in AudioTrack).
 - **Language-Dependent Instagram Links**: Instagram URLs are stored per language in i18n (`social.instagramUrl`), allowing different accounts per language. AboutUs and WalksPage read the URL from translations.
+- **Chapter Completion Tracking**: Authenticated users get automatic chapter completion tracking. Chapters are marked complete when audio ends naturally or user has listened past 90% and pauses. Stored in `chapter_completions` table (userId, bookName, chapter). Book progress computed from completions. Displayed on Profile page as a Bible Progress section with per-book progress bars.
+- **Playback State Persistence**: Authenticated users' playback position (bookName, chapter, timeSeconds) is saved to `playback_state` table every 5 seconds and on pause. When returning to a chapter, audio resumes from saved position.
+- **Expanded Player**: GlobalMiniPlayer now supports expanding to a full-screen view with large play/pause button, scrub bar, playback speed selector (0.75x, 1x, 1.25x, 1.5x), and sleep timer (off, 5, 10, 15, 30 minutes). Mini player shows 15s rewind/forward controls and expand button.
+- **Playback Speed**: Audio playback rate adjustable via expanded player. Options: 0.75x, 1x, 1.25x, 1.5x. Applied directly to HTMLAudioElement.
+- **Sleep Timer**: Auto-pause audio after set duration. Countdown displayed in expanded player and mini player subtitle. Timer cleaned up on unmount.
 
 ## External Dependencies
 

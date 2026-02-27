@@ -20,6 +20,8 @@ interface GlobalAudioContextType {
   isLoading: boolean;
   hasEnded: boolean;
   error: string | null;
+  playbackRate: number;
+  sleepTimerRemaining: number | null;
   play: (track: AudioTrack) => void;
   pause: () => void;
   resume: () => void;
@@ -27,6 +29,8 @@ interface GlobalAudioContextType {
   seek: (time: number) => void;
   seekRelative: (seconds: number) => void;
   clearEnded: () => void;
+  setPlaybackRate: (rate: number) => void;
+  setSleepTimer: (minutes: number | null) => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -48,6 +52,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(false);
   const [hasEnded, setHasEnded] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [playbackRate, setPlaybackRateState] = useState(1);
+  const [sleepTimerRemaining, setSleepTimerRemaining] = useState<number | null>(null);
+  const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Create audio element on mount
   useEffect(() => {
@@ -230,6 +237,51 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const clearEnded = useCallback(() => {
     setHasEnded(false);
+  }, []);
+
+  const handleSetPlaybackRate = useCallback((rate: number) => {
+    setPlaybackRateState(rate);
+    if (audioRef.current) {
+      audioRef.current.playbackRate = rate;
+    }
+  }, []);
+
+  const handleSetSleepTimer = useCallback((minutes: number | null) => {
+    if (sleepTimerRef.current) {
+      clearInterval(sleepTimerRef.current);
+      sleepTimerRef.current = null;
+    }
+
+    if (minutes === null || minutes <= 0) {
+      setSleepTimerRemaining(null);
+      return;
+    }
+
+    let remaining = minutes * 60;
+    setSleepTimerRemaining(remaining);
+
+    sleepTimerRef.current = setInterval(() => {
+      remaining -= 1;
+      setSleepTimerRemaining(remaining);
+      if (remaining <= 0) {
+        if (sleepTimerRef.current) {
+          clearInterval(sleepTimerRef.current);
+          sleepTimerRef.current = null;
+        }
+        setSleepTimerRemaining(null);
+        if (audioRef.current) {
+          audioRef.current.pause();
+        }
+      }
+    }, 1000);
+  }, []);
+
+  useEffect(() => {
+    return () => {
+      if (sleepTimerRef.current) {
+        clearInterval(sleepTimerRef.current);
+      }
+    };
   }, []);
 
   // Automatic listening time tracking - logs every 60 seconds while playing
@@ -419,7 +471,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     try {
       navigator.mediaSession.setPositionState({
         duration: duration,
-        playbackRate: 1,
+        playbackRate: playbackRate,
         position: Math.min(currentTime, duration),
       });
     } catch (err) {
@@ -437,6 +489,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         isLoading,
         hasEnded,
         error,
+        playbackRate,
+        sleepTimerRemaining,
         play,
         pause,
         resume,
@@ -444,6 +498,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         seek,
         seekRelative,
         clearEnded,
+        setPlaybackRate: handleSetPlaybackRate,
+        setSleepTimer: handleSetSleepTimer,
       }}
     >
       {children}

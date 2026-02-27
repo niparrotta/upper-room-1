@@ -122,6 +122,67 @@ export const api = {
         401: errorSchemas.unauthorized,
       },
     },
+    chapterComplete: {
+      method: 'POST' as const,
+      path: '/api/progress/chapter-complete',
+      input: z.object({
+        bookName: z.string(),
+        chapter: z.number().int().min(1),
+      }),
+      responses: {
+        201: z.object({ success: z.boolean() }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getChapters: {
+      method: 'GET' as const,
+      path: '/api/progress/chapters',
+      responses: {
+        200: z.array(z.object({
+          bookName: z.string(),
+          chapter: z.number(),
+        })),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getBooks: {
+      method: 'GET' as const,
+      path: '/api/progress/books',
+      responses: {
+        200: z.array(z.object({
+          bookName: z.string(),
+          completedChapters: z.array(z.number()),
+          totalChapters: z.number(),
+          percentComplete: z.number(),
+        })),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    savePlaybackState: {
+      method: 'POST' as const,
+      path: '/api/progress/playback-state',
+      input: z.object({
+        bookName: z.string(),
+        chapter: z.number().int().min(1),
+        timeSeconds: z.number().min(0),
+      }),
+      responses: {
+        200: z.object({ success: z.boolean() }),
+        401: errorSchemas.unauthorized,
+      },
+    },
+    getPlaybackState: {
+      method: 'GET' as const,
+      path: '/api/progress/playback-state',
+      responses: {
+        200: z.object({
+          bookName: z.string(),
+          chapter: z.number(),
+          timeSeconds: z.number(),
+        }).nullable(),
+        401: errorSchemas.unauthorized,
+      },
+    },
   },
   users: {
     me: {

@@ -9,6 +9,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 
 function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
@@ -90,12 +91,27 @@ function SingleChapterPlayer({
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
+  const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [continuousPlay, setContinuousPlay] = useState(true);
   const pendingAutoPlay = useRef(false);
+  const pendingResumeTime = useRef<number | undefined>(undefined);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
+
+  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+    queryKey: ['/api/progress/playback-state'],
+    enabled: isAuthenticated,
+  });
+
+  useEffect(() => {
+    if (savedPlaybackState?.bookName === bookName && savedPlaybackState?.chapter === chapter) {
+      pendingResumeTime.current = savedPlaybackState.timeSeconds;
+    } else {
+      pendingResumeTime.current = undefined;
+    }
+  }, [savedPlaybackState, bookName, chapter]);
 
   const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
@@ -177,6 +193,11 @@ function SingleChapterPlayer({
         chapter: chapter,
         sourceRoute: window.location.pathname,
       });
+      if (pendingResumeTime.current && pendingResumeTime.current > 0) {
+        const seekTo = pendingResumeTime.current;
+        pendingResumeTime.current = undefined;
+        setTimeout(() => globalAudio.seek(seekTo), 500);
+      }
     }
   };
 
