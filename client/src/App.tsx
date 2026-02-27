@@ -227,7 +227,7 @@ function Router() {
         <AppLayout><Leaderboard /></AppLayout>
       </Route>
       <Route path="/about">
-        <AboutUs />
+        <AppLayout><AboutUs /></AppLayout>
       </Route>
       <Route path="/landing">
         <Redirect to="/about" />
