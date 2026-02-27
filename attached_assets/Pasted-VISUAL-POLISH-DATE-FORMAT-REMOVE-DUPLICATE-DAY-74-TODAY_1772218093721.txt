@@ -1,0 +1,61 @@
+VISUAL POLISH + DATE FORMAT + REMOVE DUPLICATE DAY 74 (TODAY’S READING)
+
+We are keeping all existing funnel logic, but improving the aesthetics and hierarchy on the Today’s Reading page.
+
+1) FULL DATE WITH DAY OF WEEK
+Where the date is displayed (currently “FEBRUARY 27TH, 2026”), change it to include the day of week and use a full readable format, for example:
+
+“Friday, February 27, 2026”
+
+Implement programmatically from the current date so it always stays correct.
+
+2) REMOVE DUPLICATE “DAY 74”
+Right now “Day 74” appears twice (once in the top area and again lower on the page).
+Keep ONLY the top “Day 74” pill near the header/player area.
+Remove the second “Day 74” / “Day 74 of the journey” block that appears below the player.
+
+3) MOVE “OF THE JOURNEY” TEXT UP TOP (NEXT TO DAY 74)
+Near the remaining top “Day 74” pill, add the label so it reads as one unit:
+
+“Day 74 — of the journey”
+
+Styling:
+- Keep “Day 74” as the pill (existing style)
+- Put “of the journey” as small muted text to the right of the pill (not inside the pill)
+- This should replace the removed bottom “Day 74 of the journey” text entirely
+
+4) FIX THE “WALL OF WHITE TEXT” LOOK (HIERARCHY + RHYTHM)
+The philosophy/explanation area currently feels visually flat because everything is centered and the same color/weight.
+Improve hierarchy WITHOUT removing meaning.
+
+Apply these design rules on mobile especially:
+- Keep headlines centered
+- Left-align longer body text blocks (the philosophy block and supporting text) for readability
+- Use opacity hierarchy:
+  * Primary lines: normal white
+  * Secondary lines: ~70% opacity
+  * Tertiary lines: ~55% opacity
+- Add breathing room (more vertical spacing) between sections
+
+5) RESTYLE THE PRESENCE EXPLANATION BLOCK FOR VISUAL RHYTHM
+Within the PresenceExplanationBlock, create a clear emphasis line using the gold accent color (the brand gold).
+
+Keep the first two lines muted (secondary opacity):
+“This is not about understanding every verse.”
+“This is not about asking God for anything.”
+
+Make this line larger and in gold accent (single focal line):
+“Quiet the mind. Calm your emotions.”
+
+Then keep the final line normal white (or slightly less than full white):
+“We listen, we return, and over time we build a relationship through presence.”
+
+This keeps the same meaning but removes the “boring white wall” effect by creating a focal point.
+
+6) OPTIONAL: SUBTLE SECTION DIVIDERS
+Add very subtle dividers (thin line or soft gradient line) between:
+- The player area and the explanation text
+- The explanation area and the chapter buttons
+Dividers must be minimal and match the calm aesthetic.
+
+Goal: make the page feel premium, breathable, and guided, not text-heavy and flat.

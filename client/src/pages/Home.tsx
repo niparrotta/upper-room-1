@@ -402,7 +402,7 @@ function DailyReadingPlayer({
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
-          <span className="text-sm tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
+          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
         </div>
         
         <div className="flex items-center justify-between gap-4 mb-4">
@@ -874,19 +874,19 @@ export default function Home() {
 
       {!isListeningMode && (
         <div className="pt-2">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
             <Calendar className="w-3.5 h-3.5" />
-            <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
+            <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
             {t('home.todaysReading')}
           </h1>
           {!isAuthenticated && !hasStartedPlaying && (
             <>
-              <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
+              <p className="text-center text-sm text-muted-foreground/70 leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
                 {t('home.subtitle')}
               </p>
-              <p className="text-center text-xs text-muted-foreground/60 mb-3" data-testid="text-daily-practice">
+              <p className="text-center text-xs text-muted-foreground/55 mb-3" data-testid="text-daily-practice">
                 {t('home.dailyPractice')}
               </p>
             </>
@@ -902,19 +902,9 @@ export default function Home() {
             >
               <ChevronLeft className="w-5 h-5" />
             </Button>
-            <div className="flex flex-col items-center gap-1">
+            <div className="flex items-center gap-2">
               <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
-              {!isViewingToday && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs h-auto py-1 px-2 text-primary"
-                  onClick={() => setViewingDay(null)}
-                  data-testid="button-go-to-today"
-                >
-                  {t('home.goToToday', 'Go to Today')}
-                </Button>
-              )}
+              <span className="text-xs text-muted-foreground/55">{t('home.ofTheJourney', 'of the journey')}</span>
             </div>
             <Button
               variant="ghost"
@@ -927,6 +917,19 @@ export default function Home() {
               <ChevronRight className="w-5 h-5" />
             </Button>
           </div>
+          {!isViewingToday && (
+            <div className="flex justify-center mt-1">
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs h-auto py-1 px-2 text-primary"
+                onClick={() => setViewingDay(null)}
+                data-testid="button-go-to-today"
+              >
+                {t('home.goToToday', 'Go to Today')}
+              </Button>
+            </div>
+          )}
         </div>
       )}
 
@@ -1124,23 +1127,19 @@ export default function Home() {
       )}
 
       {!isAuthenticated && !isListeningMode && !todayCompleted && (
-        <div className="space-y-3">
-          <p className="text-center text-xs text-primary/70 font-medium" data-testid="text-day-of-journey">
-            {t('home.dayOfJourney', { day: dayNumber })}
-          </p>
+        <>
+          <div className="w-16 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent mx-auto" />
 
-          <div className="text-center text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto space-y-1" data-testid="text-habit-explainer">
+          <div className="text-left text-xs text-muted-foreground/55 leading-relaxed max-w-sm mx-auto space-y-1.5 px-4" data-testid="text-habit-explainer">
             {t('home.habitExplainer').split('\n').map((line: string, i: number) => (
               <p key={i}>{line}</p>
             ))}
           </div>
-        </div>
-      )}
 
-      {!isAuthenticated && !isListeningMode && !todayCompleted && (
-        <div className="py-4">
           <PresenceExplanationBlock />
-        </div>
+
+          <div className="w-16 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent mx-auto" />
+        </>
       )}
 
       {hasStartedPlaying && currentInlineChapter && !todayCompleted && (

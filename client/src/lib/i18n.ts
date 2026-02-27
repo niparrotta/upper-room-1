@@ -76,6 +76,7 @@ const resources = {
         todaysListeningComplete: "Today's listening complete",
         habitExplainer: "No pressure to understand everything.\nJust listen and return each day.\nThis is how the habit begins.",
         dayOfJourney: "Day {{day}} of the journey",
+        ofTheJourney: "of the journey",
         communityReading: "Community Reading",
         todaysReadingTitle: "Today's Reading",
         encouragement: "Words of Encouragement",
@@ -127,7 +128,7 @@ const resources = {
       presence: {
         line1: "This is not about understanding every verse.",
         line2: "This is not about asking God for anything.",
-        line3: "This is daily time to quiet the mind and calm your emotions.",
+        focal: "Quiet the mind. Calm your emotions.",
         line4: "We listen, we return, and over time we build a relationship through presence."
       },
       social: {
@@ -605,6 +606,7 @@ const resources = {
         todaysListeningComplete: "La escucha de hoy est\u00e1 completa",
         habitExplainer: "Sin presi\u00f3n de entenderlo todo.\nSolo escucha y regresa cada d\u00eda.\nAs\u00ed comienza el h\u00e1bito.",
         dayOfJourney: "D\u00eda {{day}} del camino",
+        ofTheJourney: "del camino",
         communityReading: "Lectura Comunitaria",
         todaysReadingTitle: "Lectura de Hoy",
         encouragement: "Palabras de Aliento",
@@ -656,7 +658,7 @@ const resources = {
       presence: {
         line1: "No se trata de entender cada vers\u00edculo.",
         line2: "No se trata de pedirle nada a Dios.",
-        line3: "Es un tiempo diario para aquietar la mente y calmar tus emociones.",
+        focal: "Aquietar la mente. Calmar tus emociones.",
         line4: "Escuchamos, regresamos, y con el tiempo construimos una relaci\u00f3n a trav\u00e9s de la presencia."
       },
       social: {
@@ -1134,6 +1136,7 @@ const resources = {
         todaysListeningComplete: "L'ascolto di oggi \u00e8 completo",
         habitExplainer: "Nessuna pressione di capire tutto.\nAscolta e ritorna ogni giorno.\nCos\u00ec inizia l'abitudine.",
         dayOfJourney: "Giorno {{day}} del cammino",
+        ofTheJourney: "del cammino",
         communityReading: "Lettura Comunitaria",
         todaysReadingTitle: "Lettura di Oggi",
         encouragement: "Parole di Incoraggiamento",
@@ -1185,7 +1188,7 @@ const resources = {
       presence: {
         line1: "Non si tratta di capire ogni versetto.",
         line2: "Non si tratta di chiedere nulla a Dio.",
-        line3: "\u00c8 un momento quotidiano per quietare la mente e calmare le emozioni.",
+        focal: "Quietare la mente. Calmare le emozioni.",
         line4: "Ascoltiamo, torniamo, e col tempo costruiamo una relazione attraverso la presenza."
       },
       social: {
