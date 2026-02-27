@@ -178,10 +178,13 @@ export function Navigation() {
               <span className="text-[9px] font-medium">{t('profile.title')}</span>
             </Link>
           ) : (
-            <a href={getLoginUrl()} className="flex flex-col items-center gap-1 p-2 rounded-lg transition-colors text-muted-foreground" data-testid="nav-mobile-signin">
-              <LogIn className="w-5 h-5" />
-              <span className="text-[9px] font-medium">{t('nav.signIn', 'Sign In')}</span>
-            </a>
+            <Link href="/about" className={cn(
+              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+              location === "/about" ? "text-primary" : "text-muted-foreground"
+            )} data-testid="nav-mobile-about">
+              <Info className="w-5 h-5" />
+              <span className="text-[9px] font-medium">{t('nav.aboutUs', 'About Us')}</span>
+            </Link>
           )}
         </div>
       </nav>
