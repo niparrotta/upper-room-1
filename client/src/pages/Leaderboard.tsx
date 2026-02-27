@@ -202,10 +202,10 @@ export default function Leaderboard() {
                     <Users className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {globalStats.totalMembers}
+                    {globalStats.totalListenersAllTime}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t('community.members', 'Members')}
+                    {t('community.listeners', 'Listeners')}
                   </p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">

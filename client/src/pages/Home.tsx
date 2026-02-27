@@ -864,9 +864,9 @@ export default function Home() {
       {!isAuthenticated && !isListeningMode && !todayCompleted && (
         <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
           <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
-          {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
+          {globalStats && globalStats.listenersToday > 0 && (
             <p className="text-xs text-muted-foreground/60 mt-1" data-testid="text-social-stats">
-              {t('home.listeningNow')}: {globalStats.listeners24h || globalStats.listenersToday} &bull; {t('home.todayTotal')}: {globalStats.listenersToday.toLocaleString()}
+              {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
             </p>
           )}
         </div>
@@ -949,21 +949,25 @@ export default function Home() {
         </div>
       )}
 
-      {isAuthenticated && globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
+      {isAuthenticated && globalStats && globalStats.listenersToday > 0 && (
         <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
           <div className="flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-now">
-              {t('home.listeningNow')}: {globalStats.listeners24h || globalStats.listenersToday}
+            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-today">
+              {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
             </span>
           </div>
-          <div className="w-px h-3 bg-border" />
-          <div className="flex items-center gap-1.5">
-            <Users className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground" data-testid="text-today-total">
-              {t('home.todayTotal')}: {globalStats.listenersToday.toLocaleString()}
-            </span>
-          </div>
+          {globalStats.countriesToday > 0 && (
+            <>
+              <div className="w-px h-3 bg-border" />
+              <div className="flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-primary" />
+                <span className="text-xs font-medium text-foreground" data-testid="text-countries-today">
+                  {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('community.country', 'country') : t('community.countries', 'countries')}
+                </span>
+              </div>
+            </>
+          )}
         </div>
       )}
 

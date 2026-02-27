@@ -98,7 +98,8 @@ const resources = {
         shareReading: "Share today's reading",
         addToCalendar: "Add to calendar",
         listeningNow: "Listening now",
-        todayTotal: "Today total"
+        todayTotal: "Today total",
+        listenersToday: "listeners today"
       },
       listeningComplete: {
         headline: "You just gave your attention to God.",
@@ -626,7 +627,8 @@ const resources = {
         shareReading: "Compartir la lectura de hoy",
         addToCalendar: "Agregar al calendario",
         listeningNow: "Escuchando ahora",
-        todayTotal: "Total de hoy"
+        todayTotal: "Total de hoy",
+        listenersToday: "oyentes hoy"
       },
       listeningComplete: {
         headline: "Acabas de darle tu atenci\u00f3n a Dios.",
@@ -1154,7 +1156,8 @@ const resources = {
         shareReading: "Condividi la lettura di oggi",
         addToCalendar: "Aggiungi al calendario",
         listeningNow: "In ascolto ora",
-        todayTotal: "Totale di oggi"
+        todayTotal: "Totale di oggi",
+        listenersToday: "ascoltatori oggi"
       },
       listeningComplete: {
         headline: "Hai appena dato la tua attenzione a Dio.",
