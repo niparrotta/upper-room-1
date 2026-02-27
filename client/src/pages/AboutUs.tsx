@@ -1,7 +1,6 @@
 import { useTranslation } from "react-i18next";
-import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { BookOpen, Globe, Users, Headphones, Bell, Footprints, Play, Library } from "lucide-react";
+import { Headphones, Footprints } from "lucide-react";
 import { Link } from "wouter";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 
@@ -9,161 +8,79 @@ export default function AboutUs() {
   const { t } = useTranslation();
 
   return (
-    <div className="max-w-3xl mx-auto space-y-8">
-      <div className="text-center pt-4">
-        <img 
-          src={logoImage} 
-          alt={t('common.appName')} 
-          className="w-24 h-24 mx-auto rounded-2xl shadow-lg mb-6 object-cover"
+    <div className="max-w-xl mx-auto px-4 py-8 space-y-8">
+      <div className="text-center">
+        <img
+          src={logoImage}
+          alt="The Upper Room"
+          className="w-20 h-20 mx-auto rounded-2xl shadow-lg mb-4 object-cover"
           data-testid="img-about-logo"
         />
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2" data-testid="text-about-title">
-          {t('about.title', 'About The Upper Room')}
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-2" data-testid="text-about-title">
+          The Upper Room
         </h1>
-        <p className="text-lg text-primary font-medium mb-1">
-          {t('landing.appMotto', 'The Upper Room')}
-        </p>
-        <p className="text-muted-foreground max-w-md mx-auto leading-relaxed">
-          Building strong relationships with God, ourselves, and others through daily time in the Word
-        </p>
       </div>
 
-      {/* James 4:8 Feature Verse */}
-      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
-        <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-about-verse">
+      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 text-center">
+        <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
           {t('about.drawNear')}
         </p>
-        <p className="text-sm text-muted-foreground">— James 4:8</p>
+        <p className="text-sm text-muted-foreground mt-1">-- James 4:8</p>
       </div>
 
-      {/* Romans 10:17 Verse */}
-      <div className="bg-primary/5 border border-primary/20 rounded-2xl p-6 sm:p-8 text-center">
-        <p className="text-lg sm:text-xl font-display font-bold text-primary italic mb-2" data-testid="text-about-faith-hearing">
-          "{t('info.scriptureQuote3')}"
+      <div className="space-y-6">
+        <div>
+          <h2 className="text-lg font-display font-bold text-foreground mb-2" data-testid="text-about-mission">
+            {t('about.missionTitle', 'Our Mission')}
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-about-mission-body">
+            {t('about.missionParagraph')}
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-display font-bold text-foreground mb-2" data-testid="text-about-habit">
+            {t('about.habitTitle', 'The Daily Habit')}
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-about-habit-body">
+            {t('about.habitParagraph')}
+          </p>
+        </div>
+
+        <div>
+          <h2 className="text-lg font-display font-bold text-foreground mb-2" data-testid="text-about-walks">
+            {t('about.walksTitle', 'Local Walks')}
+          </h2>
+          <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-about-walks-body">
+            {t('about.walksParagraph')}
+          </p>
+        </div>
+      </div>
+
+      <div className="text-center pt-2">
+        <p className="text-xs text-primary/60 italic" data-testid="text-about-proverbs">
+          {t('about.proverbsLine')}
         </p>
-        <p className="text-sm text-muted-foreground">— {t('info.scriptureQuote3Ref')}</p>
       </div>
 
-      <Card className="bg-card border-border">
-        <CardContent className="p-6">
-          <div className="flex items-start gap-4">
-            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <Footprints className="w-6 h-6 text-primary" />
-            </div>
-            <div>
-              <h2 className="text-xl font-display font-bold text-foreground mb-2" data-testid="text-about-mission">
-                {t('about.missionTitle', 'Our Mission')}
-              </h2>
-              <p className="text-muted-foreground leading-relaxed mb-3">
-                The Upper Room helps people build strong relationships with God, themselves, and others through daily time in the Word. We believe that spending intentional time with FATHER every day transforms how you see yourself, how you connect with others, and how you walk through life.
-              </p>
-              <p className="text-muted-foreground leading-relaxed">
-                You don't need to join a group to start. Begin on your own — press play and spend time with FATHER today. And if one day you join a walk, beautiful. This website is our free tool for the journey — providing audio Bible readings, a community reading plan, and everything you need to draw near to HIM.
-              </p>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Card className="bg-card border-border">
-          <CardContent className="p-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <BookOpen className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-reading-plan">
-              {t('about.readingPlanTitle', '234-Day Reading Plan')}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              A community reading plan with 5 chapters daily. Audio playback automatically advances through each chapter so you can listen hands-free — dedicating your time to FATHER.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-border">
-          <CardContent className="p-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <Headphones className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-audio-bible">
-              {t('about.audioBibleTitle', 'Audio Bible')}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              Browse and listen to every book and chapter of the Bible. Continuous playback keeps the Scripture flowing as you spend time with FATHER.
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-border">
-          <CardContent className="p-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <Globe className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-multilingual">
-              {t('about.multilingualTitle', 'Multi-Language Support')}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.multilingualDesc', 'The full app experience is available in English, Spanish, and Italian — including the interface, Bible text, and audio.')}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-border">
-          <CardContent className="p-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <Bell className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-notifications">
-              {t('about.notificationsTitle', 'Daily Reminders')}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.notificationsDesc', 'Customizable push notifications remind you at 5:33 PM for scripture and 8:33 PM for reflection. Never miss a day.')}
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-border sm:col-span-2">
-          <CardContent className="p-6">
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mb-3">
-              <Users className="w-5 h-5 text-primary" />
-            </div>
-            <h3 className="font-display font-bold text-foreground mb-2" data-testid="text-feature-free">
-              {t('about.freeTitle', 'Completely Free')}
-            </h3>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              The Upper Room website is entirely free. No subscriptions, no paywalls, no ads. This is a tool for anyone who wants to spend daily time with FATHER — by the community, for the community.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-4">
+      <div className="flex flex-col sm:flex-row items-center justify-center gap-3 pt-2">
         <Link href="/">
-          <Button size="lg" className="w-64 gap-3" data-testid="button-go-to-reading">
-            <Play className="w-5 h-5" />
-            {t('nav.todaysReading', "Today's Reading")}
+          <Button size="lg" className="w-56 gap-2 rounded-xl" data-testid="button-about-listen">
+            <Headphones className="w-4 h-4" />
+            {t('start.listenDaily')}
           </Button>
         </Link>
-        <Link href="/library">
-          <Button size="lg" variant="outline" className="w-64 gap-3" data-testid="button-go-to-audio-bible">
-            <Library className="w-5 h-5" />
-            {t('nav.audioBible', 'Audio Bible')}
+        <Link href="/walks">
+          <Button size="lg" variant="outline" className="w-56 gap-2 rounded-xl border-primary/20" data-testid="button-about-walks">
+            <Footprints className="w-4 h-4" />
+            {t('start.joinWalk')}
           </Button>
         </Link>
       </div>
 
-      <div className="text-center py-4">
-        <p className="text-sm text-primary/80 font-semibold tracking-wide" data-testid="text-hashtags-about">
+      <div className="text-center pt-2">
+        <p className="text-xs text-primary/50 font-medium tracking-widest" data-testid="text-hashtags-about">
           #FatherFirst #TheUpperRoom #UpperRoomCommunity
-        </p>
-        <p className="text-xs text-muted-foreground mt-1">
-          {t('share.hashtagReminderTag', 'Tag us when you share your journey')}
-        </p>
-      </div>
-
-      <div className="text-center py-4 border-t border-border/40">
-        <p className="text-sm text-muted-foreground">
-          {t('website.footer', 'The Upper Room - A free devotional platform for spiritual growth.')}
         </p>
       </div>
     </div>

@@ -362,8 +362,31 @@ const resources = {
         footerTagline: "Completely free. No ads. No subscriptions. Just fellowship.",
         startListeningDesc: "Jump into today's chapters"
       },
+      start: {
+        subtitle: "A daily rhythm in the Word and real community in your city",
+        listenDaily: "Listen daily",
+        listenHelper: "Press play and follow today's five chapters",
+        joinWalk: "Join a walk",
+        walkHelper: "Find local walks and learn how we build real relationships"
+      },
+      walks: {
+        headline: "Meet new people and walk together while listening to Scripture",
+        bullet1: "Free",
+        bullet2: "Bring headphones",
+        bullet3: "All are welcome",
+        bullet4: "We keep it simple and respectful",
+        getReminders: "Get reminders",
+        followInstagram: "Follow on Instagram",
+        seeNextWalk: "See next walk details",
+        onlineInstead: "Want to start online instead?",
+        whatsappMessage: "Hi, I'd like to get reminders for upcoming walks!"
+      },
       about: {
-        drawNear: "\"Draw near to God and He will draw near to you.\""
+        drawNear: "\"Draw near to God and He will draw near to you.\"",
+        missionParagraph: "We guide people in building healthier relationships with God, themselves, and others through daily time in the Word. No signups required. Just press play.",
+        habitParagraph: "Every day, people around the world follow the same five chapters together. You listen at your own pace. The consistency builds the relationship over time.",
+        walksParagraph: "In your city, we organize walks where we listen to Scripture together. No agenda. Just presence, fresh air, and real connection.",
+        proverbsLine: "Proverbs 4:23"
       },
       home2: {
         retrievingWord: "Retrieving today's word...",
@@ -811,8 +834,31 @@ const resources = {
         footerTagline: "Completamente gratis. Sin anuncios. Sin suscripciones. Solo comunion.",
         startListeningDesc: "Sumate a los capitulos de hoy"
       },
+      start: {
+        subtitle: "Un ritmo diario en la Palabra y comunidad real en tu ciudad",
+        listenDaily: "Escuchar a diario",
+        listenHelper: "Presiona play y sigue los cinco capitulos de hoy",
+        joinWalk: "Unete a una caminata",
+        walkHelper: "Encuentra caminatas locales y aprende como construimos relaciones reales"
+      },
+      walks: {
+        headline: "Conoce gente nueva y camina junta mientras escuchan las Escrituras",
+        bullet1: "Gratis",
+        bullet2: "Trae audifonos",
+        bullet3: "Todos son bienvenidos",
+        bullet4: "Lo mantenemos simple y respetuoso",
+        getReminders: "Recibir recordatorios",
+        followInstagram: "Seguir en Instagram",
+        seeNextWalk: "Ver detalles de la proxima caminata",
+        onlineInstead: "Prefieres empezar en linea?",
+        whatsappMessage: "Hola, me gustaria recibir recordatorios de las proximas caminatas!"
+      },
       about: {
-        drawNear: "\"Acercaos a Dios, y Él se acercará a vosotros.\""
+        drawNear: "\"Acercaos a Dios, y Él se acercará a vosotros.\"",
+        missionParagraph: "Guiamos a las personas a construir relaciones mas saludables con Dios, consigo mismas y con los demas a traves del tiempo diario en la Palabra. No se requiere registro. Solo presiona play.",
+        habitParagraph: "Cada dia, personas alrededor del mundo siguen los mismos cinco capitulos juntos. Escuchas a tu propio ritmo. La consistencia construye la relacion con el tiempo.",
+        walksParagraph: "En tu ciudad, organizamos caminatas donde escuchamos las Escrituras juntos. Sin agenda. Solo presencia, aire fresco y conexion real.",
+        proverbsLine: "Proverbios 4:23"
       },
       home2: {
         retrievingWord: "Obteniendo la palabra de hoy...",
@@ -1260,8 +1306,31 @@ const resources = {
         footerTagline: "Completamente gratuito. Nessuna pubblicita. Nessun abbonamento. Solo comunione.",
         startListeningDesc: "Unisciti ai capitoli di oggi"
       },
+      start: {
+        subtitle: "Un ritmo quotidiano nella Parola e vera comunita nella tua citta",
+        listenDaily: "Ascolta ogni giorno",
+        listenHelper: "Premi play e segui i cinque capitoli di oggi",
+        joinWalk: "Unisciti a una passeggiata",
+        walkHelper: "Trova passeggiate locali e scopri come costruiamo relazioni vere"
+      },
+      walks: {
+        headline: "Incontra nuove persone e cammina insieme ascoltando le Scritture",
+        bullet1: "Gratuito",
+        bullet2: "Porta le cuffie",
+        bullet3: "Tutti sono benvenuti",
+        bullet4: "Lo manteniamo semplice e rispettoso",
+        getReminders: "Ricevi promemoria",
+        followInstagram: "Segui su Instagram",
+        seeNextWalk: "Vedi dettagli della prossima passeggiata",
+        onlineInstead: "Preferisci iniziare online?",
+        whatsappMessage: "Ciao, vorrei ricevere promemoria per le prossime passeggiate!"
+      },
       about: {
-        drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinerà a voi.\""
+        drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinerà a voi.\"",
+        missionParagraph: "Guidiamo le persone a costruire relazioni piu sane con Dio, se stessi e gli altri attraverso il tempo quotidiano nella Parola. Nessuna registrazione richiesta. Basta premere play.",
+        habitParagraph: "Ogni giorno, persone in tutto il mondo seguono gli stessi cinque capitoli insieme. Ascolti al tuo ritmo. La costanza costruisce la relazione nel tempo.",
+        walksParagraph: "Nella tua citta, organizziamo passeggiate dove ascoltiamo le Scritture insieme. Nessuna agenda. Solo presenza, aria fresca e connessione reale.",
+        proverbsLine: "Proverbi 4:23"
       },
       home2: {
         retrievingWord: "Recupero della parola di oggi...",

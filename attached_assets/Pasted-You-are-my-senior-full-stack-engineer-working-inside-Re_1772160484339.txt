@@ -1,0 +1,108 @@
+You are my senior full stack engineer working inside Replit for the website upperroomlearning.com. Build a simple funnel architecture focused on clarity and conversion. Follow Matthew 12 framing for The Upper Room as a call to keep the house filled with truth and peace. Do not reference 1 Corinthians 4:2 anywhere.
+
+Primary goal
+Create a simple Start page that acts as the single Instagram bio destination. From there, users choose one of two paths
+1 Daily listening habit
+2 Local walks and relationships
+
+Pages and routes to implement
+1 Create a new route at /start
+This is the only link used in Instagram bio
+The page must be extremely simple and fast
+It must have a title, a short subtitle, and two large buttons
+
+Copy for /start
+Title
+The Upper Room
+Subtitle
+A daily rhythm in the Word and real community in your city
+Button 1
+Listen daily
+Small helper text under button 1
+Press play and follow today’s five chapters
+Button 2
+Join a walk
+Small helper text under button 2
+Find local walks and learn how we build real relationships
+
+Button destinations
+Listen daily button goes to /landing or directly to the listening homepage if that is the correct path for Engine 1
+Join a walk button goes to /walks or /landing walk page if it exists, otherwise create /walks as described below
+
+2 Create or update a walk landing route at /walks
+This is Engine 2 landing
+Goal is to get people into reminders and then into the event
+Keep it short, mobile first, and action focused
+Include a primary button for reminders and a secondary button to view next walk details
+
+Copy for /walks
+Headline
+Meet new people and walk together while listening to Scripture
+Bullets
+Free
+Bring headphones
+All are welcome
+We keep it simple and respectful
+Primary button
+Get reminders
+This should link to my preferred reminder system
+If WhatsApp is unreliable, also include an Instagram Broadcast Channel link option
+Secondary button
+See next walk details
+Add a small section at the bottom
+Want to start online instead
+Listen daily
+Link that goes to the listening page
+
+3 Keep the listening experience as the core product
+Do not place a signup wall before listening
+If signups exist, position them as an optional upgrade after the user can press play
+Add a small optional call to action below the player
+Get daily reminders and track your progress
+
+4 Navigation and internal links
+Add a top nav that includes
+Start
+Listen
+Walks
+About
+If you already have a nav, just add Start and Walks clearly
+
+5 About page
+If /about exists, ensure it is simple and trust building
+Include one short paragraph on mission
+Include one short paragraph on how the daily habit works
+Include one short paragraph on local walks and relationships
+Add one line that references Proverbs 4:23 as the heart posture for the community
+Do not paste full verse text
+
+6 Design requirements
+Mobile first
+Loads fast
+Large clear buttons
+No clutter
+Consistent typography
+Accessible contrast
+No autoplay audio
+
+7 Analytics
+Add basic event tracking hooks for clicks
+Track clicks for
+Start page Listen daily
+Start page Join a walk
+Walks page Get reminders
+Walks page See next walk details
+If analytics already exists, use it
+If not, implement lightweight tracking with console logs behind a feature flag so I can later connect a real analytics tool
+
+8 Deliverables
+Create the new pages and routes
+Update links so /start is ready for Instagram bio
+Confirm the exact route used for the listening homepage and wire the Listen daily button to the correct destination
+Provide a short summary of files changed and where to edit the links for reminders
+
+Important guardrails
+Do not break existing pages like Today’s Listening, Audio Bible, Community, Profile
+Do not require login before someone can listen
+Keep Engine 1 and Engine 2 separated at the entry level
+Make it feel calm, simple, and inviting
