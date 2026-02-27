@@ -49,34 +49,6 @@ export default function AboutUs() {
       </div>
 
       <section className="relative">
-        <div className="flex flex-col items-center px-4 sm:px-6 pt-6 sm:pt-8">
-          <p className="text-xs text-muted-foreground/70 mb-3 font-medium tracking-widest uppercase">
-            Choose Your Language / Elige tu idioma / Scegli la lingua
-          </p>
-          <div className="flex gap-2.5" data-testid="language-selector">
-            {SUPPORTED_LANGS.map((lang) => (
-              <Button
-                key={lang}
-                variant={i18n.language === lang ? "default" : "outline"}
-                size="sm"
-                className={`px-4 py-2 text-sm font-semibold rounded-full transition-all ${
-                  i18n.language === lang
-                    ? "bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                    : "bg-transparent border-primary/20 hover:bg-primary/10 hover:border-primary/40 text-muted-foreground"
-                }`}
-                onClick={() => {
-                  i18n.changeLanguage(lang);
-                  localStorage.setItem("i18nextLng", lang);
-                  document.documentElement.lang = lang;
-                }}
-                data-testid={`select-lang-${lang}`}
-              >
-                {lang === "en" ? "English" : lang === "es" ? "Español" : "Italiano"}
-              </Button>
-            ))}
-          </div>
-        </div>
-
         <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-4 sm:pt-14 sm:pb-6 text-center">
           <div className="relative inline-block mb-5">
             <div className="absolute -inset-3 bg-primary/10 rounded-3xl blur-xl" />
