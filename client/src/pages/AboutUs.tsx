@@ -71,12 +71,6 @@ export default function AboutUs() {
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
         <section className="py-12 sm:py-14 text-center" data-testid="section-intro">
-          <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 sm:p-6 max-w-lg mx-auto mb-8">
-            <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
-              {t('about.drawNear')}
-            </p>
-            <p className="text-xs text-muted-foreground mt-1">-- James 4:8</p>
-          </div>
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto" data-testid="text-how-we-build">
             {t('landing.howWeBuildTitle')}
           </h2>
@@ -84,7 +78,7 @@ export default function AboutUs() {
             {t('landing.howWeBuildTitle2')}
           </p>
           <p className="text-sm text-muted-foreground leading-relaxed max-w-lg mx-auto">
-            {t('landing.s1Body4')}
+            {t('landing.howWeBuildAnswer')}
           </p>
         </section>
 
@@ -277,6 +271,13 @@ export default function AboutUs() {
             <p className="text-xs text-primary/50 font-medium tracking-widest" data-testid="text-hashtags-about">
               #FatherFirst #TheUpperRoom #UpperRoomCommunity
             </p>
+          </div>
+
+          <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 max-w-lg mx-auto mb-6">
+            <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
+              {t('about.drawNear')}
+            </p>
+            <p className="text-xs text-muted-foreground mt-1">-- James 4:8</p>
           </div>
 
           <div className="text-center space-y-1 mb-6">
