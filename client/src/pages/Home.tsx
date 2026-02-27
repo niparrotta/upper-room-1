@@ -737,6 +737,12 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
+      {!isAuthenticated && (
+        <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
+          <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
+        </div>
+      )}
+
       <div className="pt-2">
         <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
           <Calendar className="w-3.5 h-3.5" />
@@ -745,9 +751,11 @@ export default function Home() {
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
           {t('home.todaysReading')}
         </h1>
-        <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-3" data-testid="text-home-subtitle">
-          {t('home.subtitle')}
-        </p>
+        {!isAuthenticated && (
+          <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-3" data-testid="text-home-subtitle">
+            {t('home.subtitle')}
+          </p>
+        )}
         <div className="flex items-center justify-between gap-4 px-2">
           <Button
             variant="ghost"
@@ -893,17 +901,31 @@ export default function Home() {
       </div>
 
       {!isAuthenticated && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
-            onClick={() => setShowListeningModal(true)}
-            data-testid="button-what-is-this"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            {t('listeningComplete.whatIsThis')}
-          </Button>
+        <div className="space-y-4">
+          <p className="text-center text-xs text-muted-foreground/70" data-testid="text-listening-time">
+            {t('home.listeningTime')}
+          </p>
+
+          <p className="text-center text-xs text-primary/70 font-medium" data-testid="text-day-of-journey">
+            {t('home.dayOfJourney', { day: dayNumber })}
+          </p>
+
+          <p className="text-center text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto" data-testid="text-habit-explainer">
+            {t('home.habitExplainer')}
+          </p>
+
+          <div className="flex justify-center">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+              onClick={() => setShowListeningModal(true)}
+              data-testid="button-what-is-this"
+            >
+              <HelpCircle className="w-3.5 h-3.5" />
+              {t('listeningComplete.whatIsThis')}
+            </Button>
+          </div>
         </div>
       )}
 

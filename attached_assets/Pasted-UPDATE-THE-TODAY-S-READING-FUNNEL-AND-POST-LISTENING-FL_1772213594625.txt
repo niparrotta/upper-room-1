@@ -1,0 +1,61 @@
+UPDATE THE “TODAY’S READING” FUNNEL AND POST-LISTENING FLOW
+We are optimizing the Today’s Reading page to function as a conversion funnel while keeping the calm and spiritual design intact.
+Make the following changes carefully.
+TOP BANNER CHANGE
+Remove the current banner that says:
+“Join our daily readings – Sign in to track progress”
+Replace the top banner with social proof text instead:
+“Thousands of people listen to the same chapters every day.”
+If possible, keep the small stats area and surface it higher visually.
+HEADER SECTION EDIT
+Under the “TODAY’S READING” title, update the description text to:
+“Give the first part of your day to God before the world takes it.”
+Keep typography calm and minimal.
+AUDIO PLAYER CARD ADDITIONS
+Under the play button, add a small subtle line:
+“Today’s listening takes about 33 minutes.”
+Under the audio player card, add a small 3-line explanation block:
+“No pressure to understand everything.
+Just listen and return daily.
+This is how the habit begins.”
+Keep this text small and calm.
+REFLECTION FLOW AFTER AUDIO FINISHES
+IMPORTANT: Replace the current single signup popup with a TWO-STEP MODAL FLOW.
+STEP 1 – REFLECTION MODAL
+This modal appears automatically when the audio finishes.
+No signup yet. Only reflection.
+Title:
+“You just gave your attention to God.”
+Body text:
+“This daily listening is not about understanding every part of scripture.
+It is not about asking God for anything.
+It is about quieting the mind and calming your emotions.
+This is guided space to give your presence to God.
+It is about returning every day.”
+Button:
+“Continue”
+This modal should feel calm and spacious.
+STEP 2 – COMMUNITY INVITATION MODAL
+After the user clicks Continue, show the signup invitation.
+Title:
+“You listened with the world today.”
+Body text:
+“People around the world listened to the same chapters today.
+Some walking. Some sitting. Some listening alone.
+But no one is doing this alone.
+Create your free account to:
+• Track your daily listening
+• Stay consistent
+• See the global community grow
+• Find walks near you”
+Buttons:
+Primary button: “Create free account”
+Secondary text link: “Maybe later”
+JOURNEY PROGRESS TEXT
+Add small text near the audio player that says:
+“Day ___ of the journey”
+Use the existing day counter if available.
+GOAL OF THESE CHANGES
+The page must follow this emotional funnel:
+Experience → Meaning → Belonging → Signup
+Keep all styling minimal, calm, and aligned with the current design.
