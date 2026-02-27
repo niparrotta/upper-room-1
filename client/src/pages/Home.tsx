@@ -694,220 +694,169 @@ export default function Home() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
-      {/* Header */}
-      <div className="text-center pt-4">
-        <img 
-          src={logoImage} 
-          alt={t('common.appName')} 
-          className="w-20 h-20 mx-auto rounded-2xl shadow-lg mb-4 object-cover"
-        />
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
+    <div className="max-w-2xl mx-auto space-y-6">
+      <div className="text-center pt-2">
+        <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
+          <Calendar className="w-3.5 h-3.5" />
+          <span className="text-xs font-medium tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
+        </div>
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-home-title">
           {t('home.todaysReading')}
         </h1>
-        <div className="flex items-center justify-center gap-2 text-primary">
-          <Calendar className="w-4 h-4" />
-          <span className="text-sm font-medium">{format(new Date(), "MMMM do, yyyy")}</span>
-        </div>
       </div>
 
-      {globalStats && (
-        <div className="flex flex-col gap-2" data-testid="card-global-listeners">
-          <div className="flex items-center justify-center gap-6 py-3 px-4 rounded-xl bg-card/50 backdrop-blur-sm border border-primary/15">
-            <div className="flex items-center gap-2">
-              <Globe className="w-4 h-4 text-primary" />
-              <span className="text-sm font-medium text-foreground" data-testid="text-listeners-today">
-                {globalStats.listenersToday} {t('home.listeningToday', 'listening today')}
-              </span>
-            </div>
-            {globalStats.countriesToday > 0 && (
-              <>
-                <div className="w-px h-4 bg-border" />
-                <div className="flex items-center gap-2">
-                  <Users className="w-4 h-4 text-primary" />
-                  <span className="text-sm font-medium text-foreground" data-testid="text-countries-today">
-                    {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
-                  </span>
-                </div>
-              </>
-            )}
+      {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
+        <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
+          <div className="flex items-center gap-1.5">
+            <Globe className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-today">
+              {globalStats.listenersToday || globalStats.listeners24h} {t('home.listeningToday', 'listening today')}
+            </span>
           </div>
-          {globalStats.listeners24h > globalStats.listenersToday && (
-            <div className="flex items-center justify-center gap-6 py-2 px-4 rounded-xl bg-card/30 backdrop-blur-sm border border-border/30">
-              <div className="flex items-center gap-2">
-                <Clock className="w-3.5 h-3.5 text-muted-foreground" />
-                <span className="text-xs text-muted-foreground" data-testid="text-listeners-24h">
-                  {globalStats.listeners24h} {t('home.listening24h', 'in the last 24 hours')}
+          {(globalStats.countriesToday > 0 || globalStats.countries24h > 0) && (
+            <>
+              <div className="w-px h-3 bg-border" />
+              <div className="flex items-center gap-1.5">
+                <Users className="w-3.5 h-3.5 text-primary" />
+                <span className="text-xs font-medium text-foreground" data-testid="text-countries-today">
+                  {globalStats.countriesToday || globalStats.countries24h} {(globalStats.countriesToday || globalStats.countries24h) === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
                 </span>
               </div>
-              {globalStats.countries24h > 0 && (
-                <>
-                  <div className="w-px h-3 bg-border/50" />
-                  <span className="text-xs text-muted-foreground" data-testid="text-countries-24h">
-                    {globalStats.countries24h} {globalStats.countries24h === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
-                  </span>
-                </>
-              )}
-            </div>
+            </>
           )}
         </div>
       )}
 
-      {/* Today's Reading Preview - Clickable to open Community Reading */}
-      <Card 
-        className="bg-card/80 backdrop-blur-sm border-primary/20 cursor-pointer transition-all overflow-hidden hover:border-primary/40 shadow-xl"
-        onClick={() => {
-          if (staticReading) {
-            setShowPlayer(true);
-          }
-        }}
+      <div
+        className="relative rounded-2xl overflow-hidden cursor-pointer group"
+        onClick={() => { if (staticReading) setShowPlayer(true); }}
         data-testid="card-todays-reading"
       >
         {staticReading && (
-          <div className="relative w-full h-48 overflow-hidden">
-            <img
-              src={getBookImage(staticReading.readings[0]?.book || '')}
-              alt={staticReading.readings[0]?.book || ''}
-              className="w-full h-full object-cover"
-              data-testid="img-book-hero"
-            />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
-            <div className="absolute bottom-4 left-5 right-5">
-              <h2 className="text-2xl font-display font-bold text-white mb-1 drop-shadow-lg">
+          <>
+            <div className="relative w-full h-64 sm:h-72">
+              <img
+                src={getBookImage(staticReading.readings[0]?.book || '')}
+                alt={staticReading.readings[0]?.book || ''}
+                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                data-testid="img-book-hero"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+            </div>
+
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
+                <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
                 {staticReadingTitle}
               </h2>
-              <p className="text-white/80 text-sm drop-shadow-md">
+              <p className="text-white/70 text-sm drop-shadow-md">
                 {t('home.chaptersToday', { count: staticChapterCount })}
               </p>
             </div>
-            <div className="absolute top-4 right-4">
-              <div className="bg-primary/90 text-primary-foreground px-3 py-1.5 rounded-full text-xs font-bold shadow-lg">
-                {t('home.pressPlay', 'Press Play')}
-              </div>
-            </div>
-          </div>
+          </>
         )}
-        <CardContent className="p-4">
-          <div className="flex items-center justify-between gap-4">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full hover:bg-primary/10"
-              onClick={(e) => {
-                e.stopPropagation();
-                setViewingDay(displayDay - 1);
-              }}
-              disabled={!canGoPrevious}
-              data-testid="button-previous-day"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-            <div className="flex flex-col items-center gap-1">
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20">{t('home.dayNumber', { day: dayNumber })}</Badge>
-              <span className="text-xs text-muted-foreground">{planTitle}</span>
-              {!isViewingToday && (
-                <Button 
-                  variant="ghost"
-                  size="sm"
-                  className="text-xs h-auto py-1 px-2 text-primary"
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    setViewingDay(null);
-                  }}
-                  data-testid="button-go-to-today"
-                >
-                  {t('home.goToToday', 'Go to Today')}
-                </Button>
-              )}
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full hover:bg-primary/10"
-              onClick={(e) => {
-                e.stopPropagation();
-                setViewingDay(displayDay + 1);
-              }}
-              disabled={!canGoNext}
-              data-testid="button-next-day"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
+      </div>
 
-      {/* Encouraging Verses from Today's Reading */}
+      <div className="flex items-center justify-between gap-4 px-2">
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full hover:bg-primary/10"
+          onClick={() => setViewingDay(displayDay - 1)}
+          disabled={!canGoPrevious}
+          data-testid="button-previous-day"
+        >
+          <ChevronLeft className="w-5 h-5" />
+        </Button>
+        <div className="flex flex-col items-center gap-1">
+          <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
+          {!isViewingToday && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs h-auto py-1 px-2 text-primary"
+              onClick={() => setViewingDay(null)}
+              data-testid="button-go-to-today"
+            >
+              {t('home.goToToday', 'Go to Today')}
+            </Button>
+          )}
+        </div>
+        <Button
+          variant="ghost"
+          size="icon"
+          className="rounded-full hover:bg-primary/10"
+          onClick={() => setViewingDay(displayDay + 1)}
+          disabled={!canGoNext}
+          data-testid="button-next-day"
+        >
+          <ChevronRight className="w-5 h-5" />
+        </Button>
+      </div>
+
       {todaysVerses.length > 0 && (
-        <Card className="bg-card/60 backdrop-blur-sm border-primary/20 shadow-lg">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center">
-                <Sparkles className="w-4 h-4 text-primary" />
+        <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5">
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-4 h-4 text-primary" />
+            <h3 className="text-sm font-display font-bold text-foreground">
+              {t('home.encouragement', { defaultValue: 'Words of Encouragement' })}
+            </h3>
+          </div>
+          <div className="space-y-3">
+            {todaysVerses.map((verse, index) => (
+              <div key={index} className="border-l-2 border-primary/30 pl-3">
+                <p className="text-foreground text-sm leading-relaxed italic mb-0.5">
+                  "{getVerseText(verse, currentLanguage)}"
+                </p>
+                <p className="text-primary/60 text-xs font-semibold">
+                  -- {verse.reference}
+                </p>
               </div>
-              <h3 className="text-lg font-display font-bold text-foreground">
-                {t('home.encouragement', { defaultValue: 'Words of Encouragement' })}
-              </h3>
-            </div>
-            <div className="space-y-4">
-              {todaysVerses.map((verse, index) => (
-                <div key={index} className="border-l-2 border-primary/40 pl-4 py-1">
-                  <p className="text-foreground text-sm leading-relaxed italic mb-1">
-                    "{getVerseText(verse, currentLanguage)}"
-                  </p>
-                  <p className="text-primary/70 text-xs font-semibold">
-                    — {verse.reference}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
+            ))}
+          </div>
+        </div>
       )}
 
-      {/* Main Options */}
-      <div className="space-y-4">
-        {/* Download for Offline */}
-        {hasUploadedChapters && downloadableUrls.length > 0 && (
-          <button
-            onClick={handleDownloadChapters}
-            className="w-full"
-            disabled={isDownloading || allCached}
-            data-testid="button-download-chapters"
-          >
-            <Card className={`border-border hover-elevate ${allCached ? 'bg-green-500/10 border-green-500/30' : 'bg-card'}`}>
-              <CardContent className="p-6 flex items-center gap-4">
-                <div className={`w-14 h-14 rounded-full flex items-center justify-center flex-shrink-0 ${allCached ? 'bg-green-500/20' : 'bg-muted'}`}>
-                  {isDownloading ? (
-                    <Loader2 className="w-7 h-7 text-primary animate-spin" />
-                  ) : allCached ? (
-                    <CheckCircle className="w-7 h-7 text-green-500" />
-                  ) : (
-                    <Download className="w-7 h-7 text-muted-foreground" />
-                  )}
-                </div>
-                <div className="flex-1 text-left">
-                  <h3 className="text-xl font-display font-bold text-foreground mb-1">
-                    {allCached ? t('home.downloaded') : isDownloading ? t('home.downloading') : t('home.downloadForOffline')}
-                  </h3>
-                  <p className="text-sm text-muted-foreground">
-                    {isDownloading 
-                      ? `${downloadedCount}/${downloadableUrls.length} ${t('home2.chapters')}`
-                      : allCached 
-                        ? t('home.readyOffline')
-                        : t('home.chaptersSaved', { cached: cachedCount, total: downloadableUrls.length })
-                    }
-                  </p>
-                </div>
-                {!isOnline && (
-                  <WifiOff className="w-5 h-5 text-yellow-500" />
+      {hasUploadedChapters && downloadableUrls.length > 0 && (
+        <button
+          onClick={handleDownloadChapters}
+          className="w-full"
+          disabled={isDownloading || allCached}
+          data-testid="button-download-chapters"
+        >
+          <Card className={`border-border hover-elevate ${allCached ? 'bg-green-500/10 border-green-500/30' : 'bg-card'}`}>
+            <CardContent className="p-4 flex items-center gap-4">
+              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${allCached ? 'bg-green-500/20' : 'bg-muted'}`}>
+                {isDownloading ? (
+                  <Loader2 className="w-6 h-6 text-primary animate-spin" />
+                ) : allCached ? (
+                  <CheckCircle className="w-6 h-6 text-green-500" />
+                ) : (
+                  <Download className="w-6 h-6 text-muted-foreground" />
                 )}
-              </CardContent>
-            </Card>
-          </button>
-        )}
-
-      </div>
+              </div>
+              <div className="flex-1 text-left">
+                <h3 className="text-base font-display font-bold text-foreground mb-0.5">
+                  {allCached ? t('home.downloaded') : isDownloading ? t('home.downloading') : t('home.downloadForOffline')}
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  {isDownloading
+                    ? `${downloadedCount}/${downloadableUrls.length} ${t('home2.chapters')}`
+                    : allCached
+                      ? t('home.readyOffline')
+                      : t('home.chaptersSaved', { cached: cachedCount, total: downloadableUrls.length })
+                  }
+                </p>
+              </div>
+              {!isOnline && (
+                <WifiOff className="w-5 h-5 text-yellow-500" />
+              )}
+            </CardContent>
+          </Card>
+        </button>
+      )}
     </div>
   );
 }
