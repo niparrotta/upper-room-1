@@ -1,6 +1,5 @@
 import { useEffect } from "react";
 import { Switch, Route, Redirect } from "wouter";
-import { getLoginUrl } from "@/lib/auth-utils";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -20,7 +19,7 @@ import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
-import { Loader2, LogIn, BookOpen, X, MessageCircle } from "lucide-react";
+import { Loader2, X, MessageCircle } from "lucide-react";
 import { useState } from "react";
 import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
@@ -57,14 +56,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
     }
   }, [settings?.language]);
 
-  const [bannerDismissed, setBannerDismissed] = useState(() => {
-    return sessionStorage.getItem('signInBannerDismissed') === 'true';
-  });
-
-  const dismissBanner = () => {
-    setBannerDismissed(true);
-    sessionStorage.setItem('signInBannerDismissed', 'true');
-  };
 
   const [whatsappDismissed, setWhatsappDismissed] = useState(() => {
     return localStorage.getItem('whatsappBannerDismissed') === 'true';
@@ -103,32 +94,6 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       <Navigation />
       <main className="md:pl-64 min-h-screen">
         <div className="container mx-auto p-6 pt-16 md:pt-6 pb-24 md:pb-6 max-w-6xl animate-fade-in">
-          {!isAuthenticated && !bannerDismissed && (
-            <div className="mb-4 bg-gradient-to-r from-primary/15 to-primary/5 border border-primary/25 rounded-xl p-4 flex items-center gap-3 relative shadow-sm" data-testid="banner-sign-in">
-              <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                <BookOpen className="w-5 h-5 text-primary" />
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-foreground">{t('banner.joinDaily')}</p>
-                <p className="text-xs text-muted-foreground">{t('banner.joinDescription')}</p>
-              </div>
-              <a
-                href={getLoginUrl()}
-                className="flex-shrink-0 inline-flex items-center gap-1.5 bg-primary text-primary-foreground px-4 py-2 rounded-lg text-sm font-semibold hover:bg-primary/90 transition-colors shadow-md"
-                data-testid="banner-sign-in-button"
-              >
-                <LogIn className="w-4 h-4" />
-                {t('banner.signIn')}
-              </a>
-              <button
-                onClick={dismissBanner}
-                className="absolute top-2 right-2 text-muted-foreground hover:text-foreground p-1 rounded-md"
-                data-testid="banner-dismiss"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
           {isAuthenticated && !whatsappDismissed && (
             <div className="mb-4 bg-gradient-to-r from-[#25D366]/15 to-[#25D366]/5 border border-[#25D366]/25 rounded-xl p-3 sm:p-4 relative shadow-sm" data-testid="banner-whatsapp">
               <button

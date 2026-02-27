@@ -1,0 +1,50 @@
+FIX TODAY’S READING PAGE FOR LOGGED OUT VISITORS (ENGINE 1)
+
+We are polishing the Today’s Reading page. The design is strong, but we need to remove friction and keep the “movement not app” feeling.
+
+IMPORTANT: These changes apply ONLY when the user is NOT authenticated.
+
+1) REMOVE THE “JOIN OUR DAILY READINGS / SIGN IN” BANNER
+Currently there is a top banner that says “Join our daily readings” with a Sign In button.
+For logged-out visitors, remove this entire banner.
+
+Replace it with a calm social-proof message (no button) that matches the existing design:
+
+Headline:
+“A global community listening to scripture together.”
+
+If you have stats available, optionally show a small secondary line beneath it:
+“Listening now: {listeningNow} • Today total: {todayTotal}”
+
+This should NOT include a Sign In CTA.
+
+2) MOVE THE TIME COMMITMENT UP ABOVE THE PLAYER
+Under the line:
+“Give the first part of your day to God before the world takes it.”
+
+Add a small subtle line:
+“A daily listening practice that takes about 33 minutes.”
+
+Keep it muted and minimal.
+
+3) REMOVE THE “WHAT IS THIS?” LINK
+The page already includes the PresenceExplanationBlock and the short explanation text.
+Remove the “What is this?” link entirely for logged-out visitors.
+
+4) ADD MORE BREATHING ROOM AROUND THE PresenceExplanationBlock
+Increase vertical spacing (padding/margin) above and below the PresenceExplanationBlock so it feels like a closing reflection and does not visually collide with the bottom navigation.
+
+5) MICRO COPY TWEAK UNDER THE PLAYER
+Update the small 3-line text under the player to:
+
+“No pressure to understand everything.  
+Just listen and return each day.  
+This is how the habit begins.”
+
+6) KEEP AUTHENTICATED EXPERIENCE CLEAN
+These changes are ONLY for logged-out visitors.
+For signed-in users, do not show the visitor social-proof block, the extra explanation text, or the PresenceExplanationBlock unless it is already part of the signed-in design.
+
+Implement via conditional rendering based on auth state.
+
+Goal: remove “app sign-in pressure”, increase clarity, keep the calm spiritual feel.

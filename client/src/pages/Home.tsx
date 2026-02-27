@@ -26,7 +26,6 @@ import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
-import { HelpCircle } from "lucide-react";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -744,6 +743,11 @@ export default function Home() {
       {!isAuthenticated && (
         <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
           <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
+          {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
+            <p className="text-xs text-muted-foreground/60 mt-1" data-testid="text-social-stats">
+              {t('home.listeningNow')}: {globalStats.listeners24h || globalStats.listenersToday} &bull; {t('home.todayTotal')}: {globalStats.listenersToday.toLocaleString()}
+            </p>
+          )}
         </div>
       )}
 
@@ -756,9 +760,14 @@ export default function Home() {
           {t('home.todaysReading')}
         </h1>
         {!isAuthenticated && (
-          <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-3" data-testid="text-home-subtitle">
-            {t('home.subtitle')}
-          </p>
+          <>
+            <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
+              {t('home.subtitle')}
+            </p>
+            <p className="text-center text-xs text-muted-foreground/60 mb-3" data-testid="text-daily-practice">
+              {t('home.dailyPractice')}
+            </p>
+          </>
         )}
         <div className="flex items-center justify-between gap-4 px-2">
           <Button
@@ -817,7 +826,7 @@ export default function Home() {
         </div>
       )}
 
-      {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
+      {isAuthenticated && globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
         <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
           <div className="flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" />
@@ -974,35 +983,24 @@ export default function Home() {
       )}
 
       {!isAuthenticated && (
-        <div className="space-y-4">
-          <p className="text-center text-xs text-muted-foreground/70" data-testid="text-listening-time">
-            {t('home.listeningTime')}
-          </p>
-
+        <div className="space-y-3">
           <p className="text-center text-xs text-primary/70 font-medium" data-testid="text-day-of-journey">
             {t('home.dayOfJourney', { day: dayNumber })}
           </p>
 
-          <p className="text-center text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto" data-testid="text-habit-explainer">
-            {t('home.habitExplainer')}
-          </p>
-
-          <div className="flex justify-center">
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs text-muted-foreground hover:text-primary gap-1.5"
-              onClick={() => setShowListeningModal(true)}
-              data-testid="button-what-is-this"
-            >
-              <HelpCircle className="w-3.5 h-3.5" />
-              {t('listeningComplete.whatIsThis')}
-            </Button>
+          <div className="text-center text-xs text-muted-foreground leading-relaxed max-w-sm mx-auto space-y-1" data-testid="text-habit-explainer">
+            {t('home.habitExplainer').split('\n').map((line: string, i: number) => (
+              <p key={i}>{line}</p>
+            ))}
           </div>
         </div>
       )}
 
-      <PresenceExplanationBlock />
+      {!isAuthenticated && (
+        <div className="py-4">
+          <PresenceExplanationBlock />
+        </div>
+      )}
 
       {hasStartedPlaying && currentInlineChapter && (
         <div className="space-y-4">
