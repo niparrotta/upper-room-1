@@ -892,6 +892,21 @@ export default function Home() {
         )}
       </div>
 
+      {!isAuthenticated && (
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+            onClick={() => setShowListeningModal(true)}
+            data-testid="button-what-is-this"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('listeningComplete.whatIsThis')}
+          </Button>
+        </div>
+      )}
+
       {hasStartedPlaying && currentInlineChapter && (
         <div className="space-y-4">
           <div className="flex flex-wrap justify-center gap-2">
@@ -938,21 +953,6 @@ export default function Home() {
               </div>
             ))}
           </div>
-        </div>
-      )}
-
-      {!isAuthenticated && (
-        <div className="flex justify-center">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
-            onClick={() => setShowListeningModal(true)}
-            data-testid="button-what-is-this"
-          >
-            <HelpCircle className="w-3.5 h-3.5" />
-            {t('listeningComplete.whatIsThis')}
-          </Button>
         </div>
       )}
 
