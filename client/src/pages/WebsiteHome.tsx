@@ -200,7 +200,7 @@ export default function WebsiteHome() {
     <div className="max-w-4xl mx-auto space-y-8">
       {/* Hero banner with image */}
       <div className="relative rounded-2xl overflow-hidden -mx-2 sm:mx-0">
-        <img src={eveningImage} alt={t('events.heroTitle')} className="w-full h-48 sm:h-64 object-cover" />
+        <img src={eveningImage} alt={t('events.heroTitle')} className="w-full h-56 sm:h-72 object-cover object-center" />
         <div className="absolute inset-0 bg-gradient-to-t from-background via-background/70 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-6 sm:p-8 text-center">
           <Footprints className="w-8 h-8 text-primary mx-auto mb-2" />

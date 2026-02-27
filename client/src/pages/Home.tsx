@@ -933,7 +933,7 @@ export default function Home() {
                   "{getVerseText(verse, currentLanguage)}"
                 </p>
                 <p className="text-primary/60 text-xs font-semibold">
-                  -- {verse.reference}
+                  {verse.reference}
                 </p>
               </div>
             ))}

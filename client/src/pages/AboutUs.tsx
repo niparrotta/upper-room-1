@@ -275,15 +275,15 @@ export default function AboutUs() {
           <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
             {t('about.drawNear')}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">-- James 4:8</p>
+          <p className="text-xs text-muted-foreground mt-1">James 4:8</p>
         </div>
 
         <div className="text-center space-y-1 mb-6">
           <p className="text-[11px] text-primary/40 italic" data-testid="text-james-verse">
-            "{t('landing.heroQuote1')}" -- {t('landing.heroQuote1Ref')}
+            "{t('landing.heroQuote1')}" {t('landing.heroQuote1Ref')}
           </p>
           <p className="text-[11px] text-primary/40 italic" data-testid="text-romans12-verse">
-            "{t('landing.heroQuote2')}" -- {t('landing.heroQuote2Ref')}
+            "{t('landing.heroQuote2')}" {t('landing.heroQuote2Ref')}
           </p>
         </div>
       </section>

@@ -288,13 +288,14 @@ const resources = {
         whatsappDismiss: "No thanks"
       },
       events: {
+        heroTitle: "Walk With Us",
         drawNear: "Draw near to FATHER and HE will draw near to you",
-        walksDescription: "These walks are about dedicating time to OUR FATHER — not to understand every verse, but to spend intentional time with HIM. You can start on your own today. And if one day you join a walk, beautiful.",
+        walksDescription: "These walks are about dedicating time to OUR FATHER. Not to understand every verse, but to spend intentional time with HIM. You can start on your own today. And if one day you join a walk, beautiful.",
         dailyWalks: "5:33 PM\nDaily Walks",
         citiesWorldwide: "Cities\nWorldwide",
         openToEveryone: "Open to\nEveryone",
         startWalkTitle: "Start a Walk in Your City",
-        startWalkDesc: "What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together — rain or shine, summer or winter.",
+        startWalkDesc: "What you put your mind to every day, you will begin to manifest. All you need is the intention to spend time with FATHER. Start alone, gather a few friends, and walk together. Rain or shine, summer or winter.",
         contactUs: "Contact Us to Get Started",
         dayAt: "s at",
         days: {
@@ -328,7 +329,7 @@ const resources = {
         s1Body1: "Every relationship in life is built the same way.",
         s1Body2: "Through presence. Through time. Through consistency.",
         s1Body3: "Most of us were never taught how to slow down, be present, and truly connect.",
-        s1Body4: "This space exists to help you practice that daily — starting with God and naturally flowing into every relationship in your life.",
+        s1Body4: "This space exists to help you practice that daily, starting with God and naturally flowing into every relationship in your life.",
         s2Headline: "How the daily practice works",
         s2PresenceTitle: "Presence",
         s2PresenceText: "Each day we create a small moment to slow down and give our attention to God. No pressure to understand everything. No pressure to ask for anything. Just space to be present and listen.",
@@ -760,13 +761,14 @@ const resources = {
         whatsappDismiss: "No, gracias"
       },
       events: {
+        heroTitle: "Camina Con Nosotros",
         drawNear: "Acércate al PADRE y ÉL se acercará a ti",
-        walksDescription: "Estas caminatas son para dedicar tiempo a NUESTRO PADRE — no para entender cada versículo, sino para pasar tiempo intencional con ÉL. Puedes empezar solo hoy. Y si un día te unes a una caminata, hermoso.",
+        walksDescription: "Estas caminatas son para dedicar tiempo a NUESTRO PADRE. No para entender cada versículo, sino para pasar tiempo intencional con ÉL. Puedes empezar solo hoy. Y si un día te unes a una caminata, hermoso.",
         dailyWalks: "5:33 PM\nCaminatas Diarias",
         citiesWorldwide: "Ciudades\nen el Mundo",
         openToEveryone: "Abierto a\nTodos",
         startWalkTitle: "Comienza una Caminata en Tu Ciudad",
-        startWalkDesc: "Lo que pones en tu mente cada día, comenzarás a manifestar. Solo necesitas la intención de pasar tiempo con el PADRE. Empieza solo, reúne a algunos amigos y caminen juntos — llueva o haga sol, verano o invierno.",
+        startWalkDesc: "Lo que pones en tu mente cada día, comenzarás a manifestar. Solo necesitas la intención de pasar tiempo con el PADRE. Empieza solo, reúne a algunos amigos y caminen juntos. Llueva o haga sol, verano o invierno.",
         contactUs: "Contáctanos para Comenzar",
         dayAt: "s a las",
         days: {
@@ -800,7 +802,7 @@ const resources = {
         s1Body1: "Toda relacion en la vida se construye de la misma manera.",
         s1Body2: "Con presencia. Con tiempo. Con consistencia.",
         s1Body3: "A la mayoria nunca nos ensenaron a desacelerar, estar presentes y conectar de verdad.",
-        s1Body4: "Este espacio existe para ayudarte a practicar eso a diario — comenzando con Dios y fluyendo naturalmente hacia cada relacion en tu vida.",
+        s1Body4: "Este espacio existe para ayudarte a practicar eso a diario, comenzando con Dios y fluyendo naturalmente hacia cada relacion en tu vida.",
         s2Headline: "Como funciona la practica diaria",
         s2PresenceTitle: "Presencia",
         s2PresenceText: "Cada dia creamos un pequeno momento para desacelerar y darle nuestra atencion a Dios. Sin presion de entender todo. Sin presion de pedir nada. Solo espacio para estar presente y escuchar.",
@@ -1232,13 +1234,14 @@ const resources = {
         whatsappDismiss: "No, grazie"
       },
       events: {
+        heroTitle: "Cammina Con Noi",
         drawNear: "Avvicinati al PADRE e LUI si avvicinerà a te",
-        walksDescription: "Queste passeggiate sono per dedicare tempo al NOSTRO PADRE — non per capire ogni versetto, ma per trascorrere tempo intenzionale con LUI. Puoi iniziare da solo oggi. E se un giorno ti unisci a una passeggiata, bellissimo.",
+        walksDescription: "Queste passeggiate sono per dedicare tempo al NOSTRO PADRE. Non per capire ogni versetto, ma per trascorrere tempo intenzionale con LUI. Puoi iniziare da solo oggi. E se un giorno ti unisci a una passeggiata, bellissimo.",
         dailyWalks: "17:33\nPasseggiate Quotidiane",
         citiesWorldwide: "Città\nnel Mondo",
         openToEveryone: "Aperto a\nTutti",
         startWalkTitle: "Inizia una Passeggiata nella Tua Città",
-        startWalkDesc: "Ciò che metti nella tua mente ogni giorno, inizierai a manifestare. Hai solo bisogno dell'intenzione di trascorrere tempo con il PADRE. Inizia da solo, riunisci alcuni amici e camminate insieme — pioggia o sole, estate o inverno.",
+        startWalkDesc: "Ciò che metti nella tua mente ogni giorno, inizierai a manifestare. Hai solo bisogno dell'intenzione di trascorrere tempo con il PADRE. Inizia da solo, riunisci alcuni amici e camminate insieme. Pioggia o sole, estate o inverno.",
         contactUs: "Contattaci per Iniziare",
         dayAt: " alle",
         days: {
@@ -1272,7 +1275,7 @@ const resources = {
         s1Body1: "Ogni relazione nella vita si costruisce allo stesso modo.",
         s1Body2: "Con la presenza. Con il tempo. Con la costanza.",
         s1Body3: "Alla maggior parte di noi non e mai stato insegnato come rallentare, essere presenti e connettersi davvero.",
-        s1Body4: "Questo spazio esiste per aiutarti a praticare questo ogni giorno — iniziando con Dio e fluendo naturalmente in ogni relazione della tua vita.",
+        s1Body4: "Questo spazio esiste per aiutarti a praticare questo ogni giorno, iniziando con Dio e fluendo naturalmente in ogni relazione della tua vita.",
         s2Headline: "Come funziona la pratica quotidiana",
         s2PresenceTitle: "Presenza",
         s2PresenceText: "Ogni giorno creiamo un piccolo momento per rallentare e dare la nostra attenzione a Dio. Nessuna pressione di capire tutto. Nessuna pressione di chiedere nulla. Solo spazio per essere presenti e ascoltare.",
