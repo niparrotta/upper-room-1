@@ -154,6 +154,7 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
+        sourceRoute: window.location.pathname,
       });
     }
   }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
@@ -174,6 +175,7 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
+        sourceRoute: window.location.pathname,
       });
     }
   };

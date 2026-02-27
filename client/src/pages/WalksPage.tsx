@@ -70,7 +70,7 @@ export default function WalksPage() {
           </a>
 
           <a
-            href="https://www.instagram.com/theupperroom.sa"
+            href={t('social.instagramUrl')}
             target="_blank"
             rel="noopener noreferrer"
             className="block"

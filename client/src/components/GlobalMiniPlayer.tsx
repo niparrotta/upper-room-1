@@ -6,6 +6,7 @@ import { Progress } from "@/components/ui/progress";
 import { ShareCard } from "@/components/ShareCard";
 import { useAuth } from "@/hooks/use-auth";
 import { useProgress } from "@/hooks/use-progress";
+import { useLocation } from "wouter";
 
 export function GlobalMiniPlayer() {
   const {
@@ -23,6 +24,7 @@ export function GlobalMiniPlayer() {
   const { isAuthenticated } = useAuth();
   const { data: userProgress } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
+  const [, setLocation] = useLocation();
 
   if (!currentTrack) return null;
 
@@ -51,7 +53,15 @@ export function GlobalMiniPlayer() {
           <Icon className="w-5 h-5 text-primary" />
         </div>
         
-        <div className="flex-1 min-w-0">
+        <div
+          className="flex-1 min-w-0 cursor-pointer"
+          onClick={() => {
+            if (currentTrack.sourceRoute) {
+              setLocation(currentTrack.sourceRoute);
+            }
+          }}
+          data-testid="button-mini-player-navigate"
+        >
           <p className="font-medium text-sm text-foreground truncate" data-testid="text-mini-player-title">
             {currentTrack.title}
           </p>

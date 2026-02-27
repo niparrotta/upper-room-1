@@ -23,6 +23,9 @@ import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTota
 import { addDays } from "date-fns";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
+import { useAuth } from "@/hooks/use-auth";
+import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
+import { HelpCircle } from "lucide-react";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -162,6 +165,7 @@ function HomeAudioBiblePlayer({
         bookName: bookName,
         chapter: chapter,
         fullReference: fullReference,
+        sourceRoute: window.location.pathname,
       });
       onPlayStarted?.();
     }
@@ -198,6 +202,7 @@ function HomeAudioBiblePlayer({
         bookName: bookName,
         chapter: chapter,
         fullReference: fullReference,
+        sourceRoute: window.location.pathname,
       });
       onPlayStarted?.();
     }
@@ -563,6 +568,9 @@ export default function Home() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
+  const [showListeningModal, setShowListeningModal] = useState(false);
+  const hasShownModalRef = useRef(false);
+  const { isAuthenticated } = useAuth();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
 
@@ -624,8 +632,11 @@ export default function Home() {
   const goToNextChapter = useCallback(() => {
     if (currentChapterIndex < inlineChapters.length - 1) {
       setCurrentChapterIndex(i => i + 1);
+    } else if (!isAuthenticated && !hasShownModalRef.current) {
+      hasShownModalRef.current = true;
+      setShowListeningModal(true);
     }
-  }, [currentChapterIndex, inlineChapters.length]);
+  }, [currentChapterIndex, inlineChapters.length, isAuthenticated]);
 
   const goToPrevChapter = useCallback(() => {
     if (currentChapterIndex > 0) {
@@ -927,6 +938,21 @@ export default function Home() {
         </div>
       )}
 
+      {!isAuthenticated && (
+        <div className="flex justify-center">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+            onClick={() => setShowListeningModal(true)}
+            data-testid="button-what-is-this"
+          >
+            <HelpCircle className="w-3.5 h-3.5" />
+            {t('listeningComplete.whatIsThis')}
+          </Button>
+        </div>
+      )}
+
       {hasUploadedChapters && downloadableUrls.length > 0 && (
         <button
           onClick={handleDownloadChapters}
@@ -965,6 +991,11 @@ export default function Home() {
           </Card>
         </button>
       )}
+
+      <ListeningCompleteModal
+        open={showListeningModal}
+        onOpenChange={setShowListeningModal}
+      />
     </div>
   );
 }

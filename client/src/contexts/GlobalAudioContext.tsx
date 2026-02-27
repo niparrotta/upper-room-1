@@ -9,6 +9,7 @@ export interface AudioTrack {
   chapter?: number;
   artwork?: string;
   fullReference?: string;
+  sourceRoute?: string;
 }
 
 interface GlobalAudioContextType {

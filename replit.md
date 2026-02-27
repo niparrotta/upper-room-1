@@ -58,6 +58,9 @@ Preferred communication style: Simple, everyday language.
 - **Walk Time**: Default walk event time is 5:33 PM (previously 6:33 AM).
 - **Event Translation**: Events scraped from Facebook are automatically translated to the user's selected language (EN/ES/IT). Server-side AI translation for title and description with in-memory caching. Day-of-week names translated client-side via i18n mappings. API: `GET /api/events?lang=es|it|en`.
 - **Reading Plan**: 234-day plan (was 240), Genesis to Revelation, starting Dec 16, 2025, ending Aug 6, 2026.
+- **Listening Complete Modal**: After unauthenticated users finish all chapters for the day, a calm modal appears with spiritual text about the daily listening habit. Also accessible via a "What is this?" button on the Today's Reading page for non-signed-in users. Component: `client/src/components/ListeningCompleteModal.tsx`.
+- **Mini Player Navigation**: Tapping the track title/subtitle in the bottom mini player navigates back to the page where playback started (sourceRoute stored in AudioTrack).
+- **Language-Dependent Instagram Links**: Instagram URLs are stored per language in i18n (`social.instagramUrl`), allowing different accounts per language. AboutUs and WalksPage read the URL from translations.
 
 ## External Dependencies
 

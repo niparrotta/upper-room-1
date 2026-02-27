@@ -36,7 +36,7 @@ export default function AboutUs() {
 
   const socialLinks = [
     { icon: SiFacebook, label: "Facebook", href: "https://www.facebook.com/profile.php?id=61588075568599" },
-    { icon: SiInstagram, label: "Instagram", href: "https://www.instagram.com/theupperroom.sa" },
+    { icon: SiInstagram, label: "Instagram", href: t('social.instagramUrl') },
     { icon: SiYoutube, label: "YouTube", href: "https://youtube.com/@theupperroomchannel" },
     { icon: SiTiktok, label: "TikTok", href: "https://www.tiktok.com/@upperroom.sa" },
   ];

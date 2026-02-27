@@ -78,6 +78,19 @@ const resources = {
         country: "country",
         countries: "countries"
       },
+      listeningComplete: {
+        headline: "You just gave your attention to God.",
+        line1: "This daily listening is not about understanding everything.",
+        line2: "It is about returning every day.",
+        line3: "Stillness becomes presence.",
+        line4: "Presence becomes clarity.",
+        line5: "Clarity changes how you live.",
+        close: "Come back tomorrow",
+        whatIsThis: "What is this?"
+      },
+      social: {
+        instagramUrl: "https://www.instagram.com/theupperroom.sa"
+      },
       onboarding: {
         welcome: "Welcome to The Upper Room",
         subtitle: "Let's personalize your experience",
@@ -552,6 +565,19 @@ const resources = {
         country: "país",
         countries: "países"
       },
+      listeningComplete: {
+        headline: "Acabas de darle tu atenci\u00f3n a Dios.",
+        line1: "Esta escucha diaria no se trata de entenderlo todo.",
+        line2: "Se trata de volver cada d\u00eda.",
+        line3: "La quietud se convierte en presencia.",
+        line4: "La presencia se convierte en claridad.",
+        line5: "La claridad cambia c\u00f3mo vives.",
+        close: "Vuelve ma\u00f1ana",
+        whatIsThis: "\u00bfQu\u00e9 es esto?"
+      },
+      social: {
+        instagramUrl: "https://www.instagram.com/theupperroom.sa"
+      },
       onboarding: {
         welcome: "Bienvenido a The Upper Room",
         subtitle: "Personalicemos tu experiencia",
@@ -1025,6 +1051,19 @@ const resources = {
         listening24h: "nelle ultime 24 ore",
         country: "paese",
         countries: "paesi"
+      },
+      listeningComplete: {
+        headline: "Hai appena dato la tua attenzione a Dio.",
+        line1: "Questo ascolto quotidiano non riguarda il capire tutto.",
+        line2: "Riguarda il tornare ogni giorno.",
+        line3: "La quiete diventa presenza.",
+        line4: "La presenza diventa chiarezza.",
+        line5: "La chiarezza cambia il modo in cui vivi.",
+        close: "Torna domani",
+        whatIsThis: "Che cos'\u00e8 questo?"
+      },
+      social: {
+        instagramUrl: "https://www.instagram.com/theupperroom.sa"
       },
       onboarding: {
         welcome: "Benvenuto a The Upper Room",
