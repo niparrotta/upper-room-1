@@ -438,14 +438,14 @@ export default function Library() {
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const globalAudio = useGlobalAudio();
+  const userNavigatedBack = useRef(false);
 
-  // Check if there's currently playing scripture audio to resume
   const currentPlayingScripture = globalAudio.currentTrack?.type === 'scripture' 
     ? { bookName: globalAudio.currentTrack.bookName, chapter: globalAudio.currentTrack.chapter }
     : null;
 
-  // Auto-navigate to currently playing chapter if user comes back to this page
   useEffect(() => {
+    if (userNavigatedBack.current) return;
     if (currentPlayingScripture?.bookName && currentPlayingScripture?.chapter && !selectedBook && !selectedChapter) {
       const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
       const book = allBooks.find(b => b.name === currentPlayingScripture.bookName);
@@ -492,8 +492,8 @@ export default function Library() {
         bookName={selectedBook.name}
         chapter={selectedChapter}
         totalChapters={selectedBook.totalChapters}
-        onSelectChapter={setSelectedChapter}
-        onBack={() => setSelectedChapter(null)}
+        onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
+        onBack={() => { userNavigatedBack.current = true; setSelectedChapter(null); }}
       />
     );
   }
@@ -503,8 +503,8 @@ export default function Library() {
       <BookView 
         book={selectedBook.name} 
         totalChapters={selectedBook.totalChapters}
-        onBack={() => setSelectedBook(null)}
-        onSelectChapter={setSelectedChapter}
+        onBack={() => { userNavigatedBack.current = true; setSelectedBook(null); }}
+        onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
       />
     );
   }
@@ -580,7 +580,7 @@ export default function Library() {
           {filteredBooks(activeTestament).map((book) => (
             <button
               key={book.name}
-              onClick={() => setSelectedBook(book)}
+              onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); }}
               className="text-left"
               data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
             >
