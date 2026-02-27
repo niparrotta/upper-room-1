@@ -163,7 +163,15 @@ export function Navigation() {
             <span className="text-[9px] font-medium">{t('nav.events', 'Events')}</span>
           </Link>
 
-          {isAuthenticated ? (
+          <Link href="/about" className={cn(
+            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
+            location === "/about" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-about">
+            <Info className="w-5 h-5" />
+            <span className="text-[9px] font-medium">{t('nav.aboutUs', 'About Us')}</span>
+          </Link>
+
+          {isAuthenticated && (
             <Link href="/profile" className={cn(
               "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
               location === "/profile" ? "text-primary" : "text-muted-foreground"
@@ -176,14 +184,6 @@ export function Navigation() {
                 )}
               </div>
               <span className="text-[9px] font-medium">{t('profile.title')}</span>
-            </Link>
-          ) : (
-            <Link href="/about" className={cn(
-              "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-              location === "/about" ? "text-primary" : "text-muted-foreground"
-            )} data-testid="nav-mobile-about">
-              <Info className="w-5 h-5" />
-              <span className="text-[9px] font-medium">{t('nav.aboutUs', 'About Us')}</span>
             </Link>
           )}
         </div>
