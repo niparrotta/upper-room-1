@@ -53,7 +53,7 @@ export default function StartPage() {
           </div>
 
           <div>
-            <a href="/walks" className="block">
+            <a href="/events" className="block">
               <Button
                 variant="outline"
                 className="w-full gap-3 py-6 text-base font-semibold rounded-2xl border-primary/20 hover:bg-primary/10"

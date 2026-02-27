@@ -16,7 +16,6 @@ import AboutUs from "@/pages/AboutUs";
 import LandingPage from "@/pages/LandingPage";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
-import WalksPage from "@/pages/WalksPage";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider } from "@/contexts/GlobalAudioContext";
@@ -237,7 +236,7 @@ function Router() {
         <StartPage />
       </Route>
       <Route path="/walks">
-        <WalksPage />
+        <Redirect to="/events" />
       </Route>
       <Route component={NotFound} />
     </Switch>

@@ -70,7 +70,7 @@ export default function AboutUs() {
             {t('start.listenDaily')}
           </Button>
         </Link>
-        <Link href="/walks">
+        <Link href="/events">
           <Button size="lg" variant="outline" className="w-56 gap-2 rounded-xl border-primary/20" data-testid="button-about-walks">
             <Footprints className="w-4 h-4" />
             {t('start.joinWalk')}
