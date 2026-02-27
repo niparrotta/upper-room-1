@@ -1,0 +1,36 @@
+const STORAGE_KEY = 'upperroom_listening_progress';
+
+export interface ListeningProgress {
+  readingDate: string;
+  chapterIndex: number;
+  timeSeconds: number;
+  lastUpdated: number;
+}
+
+export function saveListeningProgress(progress: ListeningProgress): void {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+  } catch {}
+}
+
+export function getListeningProgress(): ListeningProgress | null {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ListeningProgress;
+    const today = new Date().toISOString().split('T')[0];
+    if (parsed.readingDate !== today) {
+      localStorage.removeItem(STORAGE_KEY);
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
+export function clearListeningProgress(): void {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+}

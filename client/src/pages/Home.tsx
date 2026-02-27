@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, CalendarPlus, Flame } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, CalendarPlus, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -26,6 +26,8 @@ import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
+import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
+import { getLoginUrl } from "@/lib/auth-utils";
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -572,12 +574,110 @@ export default function Home() {
   const [todayCompleted, setTodayCompleted] = useState(false);
   const hasShownModalRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const globalAudio = useGlobalAudio();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
+  const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
+  const [showSignupPill, setShowSignupPill] = useState(false);
+  const [signupPillDismissed, setSignupPillDismissed] = useState(() => {
+    try {
+      const today = new Date().toISOString().split('T')[0];
+      return sessionStorage.getItem(`signup_pill_dismissed_${today}`) === 'true';
+    } catch { return false; }
+  });
+  const listenIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const progressSaveIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const latestChapterRef = useRef(currentChapterIndex);
+  const latestTimeRef = useRef(0);
+  const resumeHandledRef = useRef(false);
+
+  latestChapterRef.current = currentChapterIndex;
+  latestTimeRef.current = globalAudio.currentTime;
 
   const isListeningMode = !isAuthenticated && hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
+
+  useEffect(() => {
+    if (globalAudio.isPlaying && !isAuthenticated) {
+      listenIntervalRef.current = setInterval(() => {
+        setCumulativeListenTime(prev => prev + 1);
+      }, 1000);
+    } else if (listenIntervalRef.current) {
+      clearInterval(listenIntervalRef.current);
+      listenIntervalRef.current = null;
+    }
+    return () => {
+      if (listenIntervalRef.current) {
+        clearInterval(listenIntervalRef.current);
+        listenIntervalRef.current = null;
+      }
+    };
+  }, [globalAudio.isPlaying, isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated && cumulativeListenTime >= 33 && !signupPillDismissed) {
+      setShowSignupPill(true);
+    }
+  }, [cumulativeListenTime, isAuthenticated, signupPillDismissed]);
+
+  useEffect(() => {
+    if (isAuthenticated) {
+      setShowSignupPill(false);
+    }
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated && globalAudio.isPlaying && hasStartedPlaying) {
+      const saveProgress = () => {
+        const today = new Date().toISOString().split('T')[0];
+        saveListeningProgress({
+          readingDate: today,
+          chapterIndex: latestChapterRef.current,
+          timeSeconds: latestTimeRef.current,
+          lastUpdated: Date.now(),
+        });
+      };
+      progressSaveIntervalRef.current = setInterval(saveProgress, 5000);
+      const handleUnload = () => saveProgress();
+      window.addEventListener('beforeunload', handleUnload);
+      return () => {
+        if (progressSaveIntervalRef.current) {
+          clearInterval(progressSaveIntervalRef.current);
+          progressSaveIntervalRef.current = null;
+        }
+        window.removeEventListener('beforeunload', handleUnload);
+        saveProgress();
+      };
+    }
+    return () => {
+      if (progressSaveIntervalRef.current) {
+        clearInterval(progressSaveIntervalRef.current);
+        progressSaveIntervalRef.current = null;
+      }
+    };
+  }, [isAuthenticated, globalAudio.isPlaying, hasStartedPlaying]);
+
+  useEffect(() => {
+    if (isAuthenticated && user && !resumeHandledRef.current) {
+      resumeHandledRef.current = true;
+      const saved = getListeningProgress();
+      if (saved) {
+        setCurrentChapterIndex(saved.chapterIndex);
+        setHasStartedPlaying(true);
+        setIsAutoPlaying(true);
+        if (saved.timeSeconds > 0) {
+          setTimeout(() => {
+            globalAudio.seek(saved.timeSeconds);
+          }, 1500);
+        }
+        clearListeningProgress();
+        toast({
+          description: t('earlySignup.resumeToast'),
+          duration: 4000,
+        });
+      }
+    }
+  }, [isAuthenticated, user]);
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ['/api/stats/global'],
@@ -1065,7 +1165,7 @@ export default function Home() {
         </div>
       )}
 
-      {todaysVerses.length > 0 && (
+      {todaysVerses.length > 0 && !isListeningMode && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5">
           <div className="flex items-center gap-2 mb-3">
             <Sparkles className="w-4 h-4 text-primary" />
@@ -1131,6 +1231,30 @@ export default function Home() {
         open={showListeningModal}
         onOpenChange={setShowListeningModal}
       />
+
+      {showSignupPill && !isAuthenticated && (
+        <div className="fixed bottom-20 right-4 z-40 flex items-center gap-1 animate-in fade-in slide-in-from-bottom-2 duration-500" data-testid="pill-early-signup">
+          <a href={getLoginUrl()}>
+            <button className="px-4 py-2 rounded-full bg-primary/90 text-primary-foreground text-xs font-medium shadow-lg hover:bg-primary transition-colors" data-testid="button-early-signup">
+              {t('earlySignup.createAccount')}
+            </button>
+          </a>
+          <button
+            onClick={() => {
+              setSignupPillDismissed(true);
+              setShowSignupPill(false);
+              try {
+                const today = new Date().toISOString().split('T')[0];
+                sessionStorage.setItem(`signup_pill_dismissed_${today}`, 'true');
+              } catch {}
+            }}
+            className="p-1 rounded-full bg-card/80 text-muted-foreground hover:text-foreground transition-colors"
+            data-testid="button-dismiss-signup-pill"
+          >
+            <X className="w-3 h-3" />
+          </button>
+        </div>
+      )}
     </div>
   );
 }

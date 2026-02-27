@@ -1,0 +1,144 @@
+FULL PROMPT: TODAY’S READING PLAYBACK MODE + EARLY SIGNUP (33s) + RESUME AFTER SIGNUP + WALKS PAGE NAV
+
+We need two main fixes:
+1) Today’s Reading must enter a true “Listening Mode” during playback for LOGGED OUT users, add an early signup option at 33 seconds, and preserve/resume playback progress after signup.
+2) Walks page is missing the navigation menu and must match the rest of the site navigation.
+
+====================================================
+PART 1 — TODAY’S READING: LISTENING MODE + EARLY SIGNUP + RESUME
+====================================================
+
+This must be implemented with real state logic, not just copy edits.
+
+Create / wire these states (or equivalent):
+isPlaying = true when audio is playing, false when paused/stopped
+currentTime = current playback position in seconds
+currentChapter = which chapter is playing (1–5)
+Optional:
+hasStarted = true after first play press
+
+If isPlaying/currentTime/currentChapter are not currently available from the audio player component, wire them using audio events (onPlay, onPause, onTimeUpdate, onEnded, onLoadedMetadata) and propagate state to the Today’s Reading page.
+
+APPLY THESE RULES ONLY WHEN USER IS NOT AUTHENTICATED (LOGGED OUT):
+If the user is NOT signed in:
+
+A) REMOVE “WHAT IS THIS?” COMPLETELY
+Delete the “What is this?” link/button from Today’s Reading for logged-out visitors.
+
+B) LISTENING MODE BEHAVIOR (CRITICAL)
+When isPlaying === true, collapse into a simplified listening view (meditation mode).
+
+During isPlaying === true:
+1) HIDE the top hero/intro block entirely:
+- Hide “A global community listening to scripture together.”
+- Hide the date line, “TODAY’S READING”, and the headline lines
+- Hide the “Day 74” pill
+2) HIDE educational blocks under the player:
+- Hide the “No pressure…” 3-line block
+- Hide the PresenceExplanationBlock
+3) KEEP ONLY:
+- The audio player card and playback controls
+- Chapter navigation buttons (if needed)
+- A small muted reassurance line under the progress bar:
+
+“Part of today’s 33 minute reading, more or less.”
+
+Style requirement: subtle, lowercase, calm, muted, not bold, not promotional.
+
+When isPlaying returns to false (paused/stopped), restore the normal layout.
+
+C) AUTO SCROLL ON PLAY
+When the user taps play, smoothly scroll so the audio player is centered in view.
+
+D) EARLY SIGNUP AFTER 33 SECONDS (LOGGED OUT ONLY)
+If the user is NOT authenticated and playback has been continuous (or cumulative) for >= 33 seconds, show a small floating pill CTA that does NOT interrupt listening.
+
+Floating pill button (bottom right, not covering controls):
+Text: “create free account”
+
+Rules:
+- Only show for logged-out users
+- Only show once playback time >= 33 seconds
+- Should be subtle and optional (no modal)
+- If tapped, open signup flow immediately
+- If dismissed (optional X), don’t show again for that session/day
+- If user signs in, never show again
+
+IMPORTANT: This CTA should not pause the audio automatically unless necessary for browser rules. Prefer to keep audio playing.
+
+E) SAVE PROGRESS FOR LOGGED-OUT USERS SO WE CAN RESUME AFTER SIGNUP
+As the user listens (logged out), persist progress locally (and later to user account on signup):
+
+Store at minimum:
+- readingDate (today’s date)
+- chapterId (1–5)
+- timeSeconds (currentTime)
+- percent (optional)
+- timestamp lastUpdated
+
+Persistence:
+- Use localStorage (or similar) while logged out.
+- Update at least every 5 seconds and on pause/unload.
+
+F) RESUME AT THE EXACT SPOT AFTER SIGNUP / SIGN IN
+When the user completes signup or signs in, immediately restore their listening session:
+
+Behavior:
+1) Detect if there is saved local progress for today in localStorage.
+2) After auth success, migrate that progress into the user’s account progress store (database) AND also use it to resume playback.
+3) Return the user to Today’s Reading page and automatically set:
+   - the correct chapter
+   - the exact timestamp within that chapter
+4) Show a subtle toast confirmation:
+“welcome — resuming where you left off.”
+
+Important:
+- If user already has progress stored in their account for today, choose the MOST RECENT between account progress and local progress (based on lastUpdated).
+- After successful migration, clear the localStorage progress for today to avoid conflicts.
+
+G) CHAPTER COMPLETION TOAST
+When a chapter ends and the next starts, show a subtle toast for 2 seconds:
+“chapter X complete • Y chapters remaining”
+
+H) FINAL COMPLETION LANDING BEFORE MODALS
+When the final chapter ends:
+1) Show a calm completion state on the player:
+“today’s listening complete”
+Wait 2 seconds
+2) Then trigger the existing Reflection modal flow (Step 1 of 2-step modal), then Step 2 (Community signup).
+
+I) MODAL COPY POLISH (SMALL)
+In the Reflection modal, insert one extra line before the Continue button:
+“a daily habit begins one day at a time.”
+
+In the Community modal headline, use:
+“you listened with people around the world today.”
+
+SIGNED IN USERS:
+Do NOT apply the hiding rules above to signed-in users (unless later we add a separate signed-in listening mode). Their page should remain clean, and their progress should always be saved to their account.
+
+====================================================
+PART 2 — WALKS PAGE: NAVIGATION MENU MISSING
+====================================================
+
+The Walks page currently has no navigation menu. Add the same site navigation used on other pages so the experience is consistent.
+
+Requirements:
+1) Walks page must include the same navigation UI as the rest of the site:
+- On desktop: the standard sidebar/header navigation used globally
+- On mobile: the same bottom navigation bar (Today’s Reading / Audio Bible / Community / Walks / About Us)
+
+2) Ensure the Walks page uses the same shared Layout component as other pages.
+Do NOT create a custom one-off nav for Walks — reuse the global layout/navigation wrapper.
+
+3) Verify nav highlights the Walks tab when on the Walks page.
+
+4) Ensure Walks content does not overlap behind the bottom nav on mobile.
+Add proper bottom padding/margin so the final items remain fully visible.
+
+====================================================
+GOAL
+====================================================
+
+Visitors get a guided, distraction-free listening experience once they press play, can create an account after 33 seconds without waiting, and after signup their listening resumes exactly where they left off.
+All pages, including Walks, have consistent navigation and layout.

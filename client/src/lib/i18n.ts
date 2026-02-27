@@ -106,8 +106,9 @@ const resources = {
         reflectLine2: "It is about quieting the mind and calming your emotions.",
         reflectLine3: "This is guided space to give your presence to God.",
         reflectLine4: "It is about returning every day.",
+        dailyHabit: "a daily habit begins one day at a time.",
         continue: "Continue",
-        communityHeadline: "You listened with the world today.",
+        communityHeadline: "you listened with people around the world today.",
         communityLine1: "People around the world listened to the same chapters today. Some walking. Some sitting. Some listening alone. But no one is doing this alone.",
         createAccountIntro: "Create your free account to:",
         communityBenefit1: "Track your daily listening",
@@ -117,6 +118,10 @@ const resources = {
         createAccount: "Create free account",
         maybeLater: "Maybe later",
         whatIsThis: "What is this?"
+      },
+      earlySignup: {
+        createAccount: "create free account",
+        resumeToast: "welcome. resuming where you left off."
       },
       presence: {
         line1: "This is not about understanding every verse.",
@@ -629,8 +634,9 @@ const resources = {
         reflectLine2: "Se trata de aquietar la mente y calmar tus emociones.",
         reflectLine3: "Este es un espacio guiado para darle tu presencia a Dios.",
         reflectLine4: "Se trata de volver cada d\u00eda.",
+        dailyHabit: "un h\u00e1bito diario comienza un d\u00eda a la vez.",
         continue: "Continuar",
-        communityHeadline: "Hoy escuchaste con el mundo.",
+        communityHeadline: "hoy escuchaste con personas de todo el mundo.",
         communityLine1: "Personas alrededor del mundo escucharon los mismos cap\u00edtulos hoy. Algunos caminando. Algunos sentados. Algunos escuchando solos. Pero nadie est\u00e1 haciendo esto solo.",
         createAccountIntro: "Crea tu cuenta gratuita para:",
         communityBenefit1: "Seguir tu escucha diaria",
@@ -640,6 +646,10 @@ const resources = {
         createAccount: "Crear cuenta gratuita",
         maybeLater: "Quiz\u00e1s despu\u00e9s",
         whatIsThis: "\u00bfQu\u00e9 es esto?"
+      },
+      earlySignup: {
+        createAccount: "crear cuenta gratuita",
+        resumeToast: "bienvenido. continuando donde lo dejaste."
       },
       presence: {
         line1: "No se trata de entender cada vers\u00edculo.",
@@ -1152,8 +1162,9 @@ const resources = {
         reflectLine2: "Si tratta di quietare la mente e calmare le tue emozioni.",
         reflectLine3: "Questo \u00e8 uno spazio guidato per dare la tua presenza a Dio.",
         reflectLine4: "Si tratta di tornare ogni giorno.",
+        dailyHabit: "un'abitudine quotidiana inizia un giorno alla volta.",
         continue: "Continua",
-        communityHeadline: "Oggi hai ascoltato con il mondo.",
+        communityHeadline: "oggi hai ascoltato con persone di tutto il mondo.",
         communityLine1: "Persone in tutto il mondo hanno ascoltato gli stessi capitoli oggi. Alcuni camminando. Alcuni seduti. Alcuni ascoltando da soli. Ma nessuno lo sta facendo da solo.",
         createAccountIntro: "Crea il tuo account gratuito per:",
         communityBenefit1: "Seguire il tuo ascolto quotidiano",
@@ -1163,6 +1174,10 @@ const resources = {
         createAccount: "Crea account gratuito",
         maybeLater: "Forse dopo",
         whatIsThis: "Che cos'\u00e8 questo?"
+      },
+      earlySignup: {
+        createAccount: "crea account gratuito",
+        resumeToast: "benvenuto. riprendiamo da dove avevi lasciato."
       },
       presence: {
         line1: "Non si tratta di capire ogni versetto.",
