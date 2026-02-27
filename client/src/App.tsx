@@ -183,7 +183,7 @@ function Router() {
         <AppLayout><Settings /></AppLayout>
       </Route>
       <Route path="/walks">
-        <WalksPage />
+        <AppLayout><WalksPage /></AppLayout>
       </Route>
       <Route path="/events">
         <Redirect to="/walks" />

@@ -1,0 +1,56 @@
+PLAYBACK MODE FIX FOR TODAY’S READING (MUST IMPLEMENT STATE LOGIC)
+
+Right now content changes were applied, but the listening experience is NOT changing when audio starts. We need a true “Listening Mode” that activates based on playback state.
+
+IMPLEMENT THIS WITH CLEAR STATE, NOT JUST COPY.
+
+Define a boolean state:
+isPlaying (true when audio is playing, false when paused/stopped)
+Optional:
+hasStarted (true after first play press, even if paused)
+
+LOGGED OUT USERS ONLY:
+If user is NOT authenticated:
+
+A) REMOVE “WHAT IS THIS?” COMPLETELY
+Delete the “What is this?” link/button from the page for logged-out visitors.
+
+B) LISTENING MODE BEHAVIOR (CRITICAL)
+When isPlaying === true, the page must collapse into a simplified listening view.
+
+During isPlaying === true:
+1) HIDE the top hero text block entirely:
+- Hide “A global community listening…”
+- Hide the date, “TODAY’S READING”, and headline lines
+- Hide the “Day 74” pill
+2) HIDE the educational blocks under the player:
+- Hide “No pressure…” block
+- Hide PresenceExplanationBlock
+3) KEEP ONLY:
+- The audio player card and controls
+- The chapter navigation buttons (if needed)
+- A small subtle line under the progress bar:
+  “Part of today’s 33 minute listening.”
+
+When isPlaying returns to false (paused/stopped), restore the normal layout.
+
+C) OPTIONAL BUT RECOMMENDED: AUTO SCROLL ON PLAY
+When the user taps play, smoothly scroll so the audio player is centered on screen.
+
+D) CHAPTER COMPLETION TOAST
+When a chapter finishes and the next starts, show a subtle toast:
+“Chapter X complete • Y chapters remaining”
+Auto dismiss after 2 seconds.
+
+E) FINAL COMPLETION LANDING
+When the final chapter finishes:
+1) Show a calm player state:
+“Today’s listening complete”
+Wait 2 seconds
+2) Then trigger the Reflection modal flow (Step 1 of 2-step modal).
+
+SIGNED IN USERS:
+Do NOT apply the above hiding rules for signed-in users unless we explicitly add a separate signed-in listening mode later. Keep their experience clean and stable.
+
+IMPORTANT:
+This must be implemented with conditional rendering driven by isPlaying. If isPlaying is not currently available from the audio player component, wire it up (onPlay, onPause, onEnded events) and propagate state to the page.

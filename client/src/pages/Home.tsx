@@ -571,9 +571,13 @@ export default function Home() {
   const [showListeningModal, setShowListeningModal] = useState(false);
   const [todayCompleted, setTodayCompleted] = useState(false);
   const hasShownModalRef = useRef(false);
+  const playerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated } = useAuth();
+  const globalAudio = useGlobalAudio();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
+
+  const isListeningMode = !isAuthenticated && hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ['/api/stats/global'],
@@ -665,6 +669,9 @@ export default function Home() {
     if (!staticReading) return;
     setHasStartedPlaying(true);
     setIsAutoPlaying(true);
+    setTimeout(() => {
+      playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 300);
   };
 
   // Check if chapters are actual uploaded ChapterVideo objects (with title property)
@@ -754,7 +761,7 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {!isAuthenticated && !hasStartedPlaying && (
+      {!isAuthenticated && !isListeningMode && !todayCompleted && (
         <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
           <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
           {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
@@ -765,61 +772,63 @@ export default function Home() {
         </div>
       )}
 
-      <div className="pt-2">
-        <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
-          <Calendar className="w-3.5 h-3.5" />
-          <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
-        </div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
-          {t('home.todaysReading')}
-        </h1>
-        {!isAuthenticated && !hasStartedPlaying && (
-          <>
-            <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
-              {t('home.subtitle')}
-            </p>
-            <p className="text-center text-xs text-muted-foreground/60 mb-3" data-testid="text-daily-practice">
-              {t('home.dailyPractice')}
-            </p>
-          </>
-        )}
-        <div className="flex items-center justify-between gap-4 px-2">
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full hover:bg-primary/10"
-            onClick={() => setViewingDay(displayDay - 1)}
-            disabled={!canGoPrevious}
-            data-testid="button-previous-day"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </Button>
-          <div className="flex flex-col items-center gap-1">
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
-            {!isViewingToday && (
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs h-auto py-1 px-2 text-primary"
-                onClick={() => setViewingDay(null)}
-                data-testid="button-go-to-today"
-              >
-                {t('home.goToToday', 'Go to Today')}
-              </Button>
-            )}
+      {!isListeningMode && (
+        <div className="pt-2">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
+            <Calendar className="w-3.5 h-3.5" />
+            <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="rounded-full hover:bg-primary/10"
-            onClick={() => setViewingDay(displayDay + 1)}
-            disabled={!canGoNext}
-            data-testid="button-next-day"
-          >
-            <ChevronRight className="w-5 h-5" />
-          </Button>
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
+            {t('home.todaysReading')}
+          </h1>
+          {!isAuthenticated && !hasStartedPlaying && (
+            <>
+              <p className="text-center text-sm text-muted-foreground leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
+                {t('home.subtitle')}
+              </p>
+              <p className="text-center text-xs text-muted-foreground/60 mb-3" data-testid="text-daily-practice">
+                {t('home.dailyPractice')}
+              </p>
+            </>
+          )}
+          <div className="flex items-center justify-between gap-4 px-2">
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full hover:bg-primary/10"
+              onClick={() => setViewingDay(displayDay - 1)}
+              disabled={!canGoPrevious}
+              data-testid="button-previous-day"
+            >
+              <ChevronLeft className="w-5 h-5" />
+            </Button>
+            <div className="flex flex-col items-center gap-1">
+              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
+              {!isViewingToday && (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-xs h-auto py-1 px-2 text-primary"
+                  onClick={() => setViewingDay(null)}
+                  data-testid="button-go-to-today"
+                >
+                  {t('home.goToToday', 'Go to Today')}
+                </Button>
+              )}
+            </div>
+            <Button
+              variant="ghost"
+              size="icon"
+              className="rounded-full hover:bg-primary/10"
+              onClick={() => setViewingDay(displayDay + 1)}
+              disabled={!canGoNext}
+              data-testid="button-next-day"
+            >
+              <ChevronRight className="w-5 h-5" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
 
       {isAuthenticated && progress && progress.streak > 0 && (
         <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-streak">
@@ -859,6 +868,7 @@ export default function Home() {
       )}
 
       <div
+        ref={playerRef}
         className="relative rounded-2xl overflow-hidden"
         data-testid="card-todays-reading"
       >
@@ -1003,13 +1013,13 @@ export default function Home() {
         </div>
       )}
 
-      {!isAuthenticated && hasStartedPlaying && !todayCompleted && (
-        <p className="text-center text-xs text-muted-foreground/60" data-testid="text-part-of-listening">
+      {isListeningMode && (
+        <p className="text-center text-xs text-muted-foreground/50" data-testid="text-part-of-listening">
           {t('home.partOfListening')}
         </p>
       )}
 
-      {!isAuthenticated && !hasStartedPlaying && (
+      {!isAuthenticated && !isListeningMode && !todayCompleted && (
         <div className="space-y-3">
           <p className="text-center text-xs text-primary/70 font-medium" data-testid="text-day-of-journey">
             {t('home.dayOfJourney', { day: dayNumber })}
@@ -1023,7 +1033,7 @@ export default function Home() {
         </div>
       )}
 
-      {!isAuthenticated && !hasStartedPlaying && (
+      {!isAuthenticated && !isListeningMode && !todayCompleted && (
         <div className="py-4">
           <PresenceExplanationBlock />
         </div>

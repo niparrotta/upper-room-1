@@ -1,0 +1,89 @@
+FULL PROMPT: TODAY’S READING PLAYBACK MODE + WALKS PAGE NAV (MUST IMPLEMENT STATE LOGIC)
+
+We need two fixes:
+1) Today’s Reading must enter a true “Listening Mode” during playback for LOGGED OUT users.
+2) Walks page is missing the navigation menu and must match the rest of the site navigation.
+
+====================================================
+PART 1 — TODAY’S READING: PLAYBACK MODE (ENGINE 1)
+====================================================
+
+This must be implemented with real state logic, not just copy edits.
+
+Create / wire a boolean state:
+isPlaying = true when audio is playing, false when paused/stopped
+Optional:
+hasStarted = true after first play press
+
+If isPlaying is not currently available from the audio player component, wire it using the player events (onPlay, onPause, onEnded) and propagate that state to the Today’s Reading page.
+
+APPLY THESE RULES ONLY WHEN USER IS NOT AUTHENTICATED (LOGGED OUT):
+If the user is NOT signed in:
+
+A) REMOVE “WHAT IS THIS?” COMPLETELY
+Delete the “What is this?” link/button from Today’s Reading for logged-out visitors.
+
+B) LISTENING MODE BEHAVIOR (CRITICAL)
+When isPlaying === true, collapse into a simplified listening view (meditation mode).
+
+During isPlaying === true:
+1) HIDE the top hero/intro block entirely:
+- Hide “A global community listening to scripture together.”
+- Hide the date line, “TODAY’S READING”, and the headline lines
+- Hide the “Day 74” pill
+2) HIDE educational blocks under the player:
+- Hide the “No pressure…” 3-line block
+- Hide the PresenceExplanationBlock
+3) KEEP ONLY:
+- The audio player card and playback controls
+- Chapter navigation buttons (if needed)
+- A small muted reassurance line under the progress bar:
+
+“Part of today’s 33 minute reading, more or less.”
+
+Style requirement: subtle, lowercase, calm, muted, not bold, not promotional.
+
+When isPlaying returns to false (paused/stopped), restore the normal layout.
+
+C) OPTIONAL BUT RECOMMENDED: AUTO SCROLL ON PLAY
+When the user taps play, smoothly scroll so the audio player is centered in view.
+
+D) CHAPTER COMPLETION TOAST
+When a chapter ends and the next starts, show a subtle toast for 2 seconds:
+“Chapter X complete • Y chapters remaining”
+
+E) FINAL COMPLETION LANDING BEFORE MODAL
+When the final chapter ends:
+1) Show a calm completion state on the player:
+“Today’s listening complete”
+Wait 2 seconds
+2) Then trigger the existing Reflection modal flow (Step 1 of the 2-step modal).
+
+SIGNED IN USERS:
+Do NOT apply the hiding rules above for authenticated users (unless we later decide to add a separate signed-in listening mode). Keep their experience clean and stable.
+
+====================================================
+PART 2 — WALKS PAGE: NAVIGATION MENU MISSING
+====================================================
+
+The Walks page currently has no navigation menu. Add the same site navigation used on other pages so the experience is consistent.
+
+Requirements:
+1) Walks page must include the same navigation UI as the rest of the site:
+- On desktop: the standard sidebar / header navigation (whatever the app uses globally)
+- On mobile: the same bottom navigation bar (Today’s Reading / Audio Bible / Community / Walks / About Us)
+
+2) Ensure the Walks page uses the same shared Layout component as other pages.
+Do NOT create a custom one-off nav for Walks — reuse the global layout/navigation wrapper.
+
+3) Verify nav highlights the Walks tab when on the Walks page.
+
+4) Ensure the Walks page content does not overlap or hide behind the bottom nav on mobile.
+Add proper padding/margin at the bottom so the final items are fully visible.
+
+====================================================
+GOAL
+====================================================
+
+Visitors get a guided, distraction-free listening experience once they press play.
+All pages, including Walks, have consistent navigation and layout.
