@@ -7,14 +7,10 @@ import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
-import { MapPin, Mail, Headphones, Clock, Users, BookOpen, Heart, Footprints } from "lucide-react";
+import { MapPin, Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
-
-function GlowOrb({ className }: { className: string }) {
-  return <div className={`absolute rounded-full blur-3xl opacity-20 pointer-events-none ${className}`} />;
-}
 
 function PhotoBreak({ src, alt }: { src: string; alt: string }) {
   return (
@@ -52,8 +48,6 @@ export default function AboutUs() {
       </div>
 
       <section className="relative">
-        <GlowOrb className="w-72 h-72 bg-primary/40 -top-20 left-1/2 -translate-x-1/2" />
-
         <div className="flex flex-col items-center px-4 sm:px-6 pt-6 sm:pt-8">
           <p className="text-xs text-muted-foreground/70 mb-3 font-medium tracking-widest uppercase">
             Choose Your Language / Elige tu idioma / Scegli la lingua
@@ -82,7 +76,7 @@ export default function AboutUs() {
           </div>
         </div>
 
-        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-6 sm:pt-14 sm:pb-10 text-center">
+        <div className="relative max-w-2xl mx-auto px-4 sm:px-6 pt-8 pb-4 sm:pt-14 sm:pb-6 text-center">
           <div className="relative inline-block mb-5">
             <div className="absolute -inset-3 bg-primary/10 rounded-3xl blur-xl" />
             <img
@@ -103,29 +97,28 @@ export default function AboutUs() {
 
       <div className="max-w-[680px] mx-auto px-5 sm:px-8">
 
-        <section className="py-14 sm:py-16 text-center" data-testid="section-how-we-build">
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto">
-            {t('landing.howWeBuildTitle')}
-          </h2>
-          <p className="text-lg sm:text-xl font-display font-bold text-primary mb-6">
-            {t('landing.howWeBuildTitle2')}
-          </p>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto">
-            {t('landing.howWeBuildAnswer')}
-          </p>
-        </section>
-
-        <PhotoBreak src={bibleCityImg} alt="Ancient city" />
-
-        <section className="py-14 sm:py-16 text-center" data-testid="section-about">
-          <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 sm:p-6 mb-10 max-w-lg mx-auto">
+        <section className="py-12 sm:py-14 text-center" data-testid="section-intro">
+          <div className="bg-primary/5 border border-primary/15 rounded-2xl p-5 sm:p-6 max-w-lg mx-auto mb-8">
             <p className="text-base sm:text-lg font-display font-bold text-primary italic" data-testid="text-about-verse">
               {t('about.drawNear')}
             </p>
             <p className="text-xs text-muted-foreground mt-1">-- James 4:8</p>
           </div>
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto" data-testid="text-how-we-build">
+            {t('landing.howWeBuildTitle')}
+          </h2>
+          <p className="text-lg sm:text-xl font-display font-bold text-primary mb-5">
+            {t('landing.howWeBuildTitle2')}
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed max-w-lg mx-auto">
+            {t('landing.s1Body4')}
+          </p>
+        </section>
 
-          <div className="space-y-6 text-left max-w-lg mx-auto">
+        <PhotoBreak src={bibleCityImg} alt="Ancient city" />
+
+        <section className="py-12 sm:py-14" data-testid="section-about-details">
+          <div className="space-y-5 max-w-lg mx-auto">
             <div>
               <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-mission">
                 {t('about.missionTitle', 'Our Mission')}
@@ -151,28 +144,18 @@ export default function AboutUs() {
               </p>
             </div>
           </div>
-          <p className="text-xs text-primary/50 italic mt-6" data-testid="text-about-proverbs">
+          <p className="text-xs text-primary/50 italic mt-6 text-center" data-testid="text-about-proverbs">
             {t('about.proverbsLine')}
           </p>
         </section>
 
         <PhotoBreak src={bibleWaterImg} alt="Still waters" />
 
-        <section className="py-14 sm:py-16 text-center" data-testid="section-1">
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5">
-            {t('landing.s1Headline')}
-          </h2>
-          <p className="text-sm sm:text-base text-muted-foreground leading-relaxed max-w-lg mx-auto">
-            {t('landing.s1Body4')}
-          </p>
-        </section>
-
-        <section className="py-14 sm:py-16 relative" data-testid="section-2">
-          <GlowOrb className="w-56 h-56 bg-primary/20 -left-28 top-1/3" />
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-10 text-center">
+        <section className="py-12 sm:py-14" data-testid="section-how-it-works">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8 text-center">
             {t('landing.s2Headline')}
           </h2>
-          <div className="space-y-6">
+          <div className="space-y-5">
             {[
               { icon: Heart, title: t('landing.s2PresenceTitle'), text: t('landing.s2PresenceText') },
               { icon: Clock, title: t('landing.s2TimeTitle'), text: t('landing.s2TimeText') },
@@ -197,12 +180,11 @@ export default function AboutUs() {
 
         <PhotoBreak src={bibleGardenImg} alt="Garden path" />
 
-        <section className="py-14 sm:py-16 relative" data-testid="section-3">
-          <GlowOrb className="w-40 h-40 bg-primary/25 -right-20 bottom-10" />
+        <section className="py-12 sm:py-14" data-testid="section-what-you-get">
           <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 text-center">
             {t('landing.s3Headline')}
           </h2>
-          <p className="text-sm text-muted-foreground text-center mb-10 max-w-md mx-auto">
+          <p className="text-sm text-muted-foreground text-center mb-8 max-w-md mx-auto">
             {t('landing.s3Subheadline')}
           </p>
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
@@ -224,13 +206,13 @@ export default function AboutUs() {
               </div>
             ))}
           </div>
-          <p className="text-xs text-primary/60 italic text-center mt-10 max-w-sm mx-auto leading-relaxed">
+          <p className="text-xs text-primary/60 italic text-center mt-8 max-w-sm mx-auto leading-relaxed">
             {t('landing.s3FootNote')}
           </p>
         </section>
 
-        <section className="py-14 sm:py-16 text-center" data-testid="section-4">
-          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-10">
+        <section className="py-12 sm:py-14 text-center" data-testid="section-how-to-begin">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8">
             {t('landing.s4Headline')}
           </h2>
           <div className="max-w-sm mx-auto space-y-5 text-left">
@@ -256,19 +238,13 @@ export default function AboutUs() {
 
         <PhotoBreak src={bibleStarsImg} alt="Night sky" />
 
-        <section className="py-14 sm:py-16 relative" data-testid="section-5">
-          <GlowOrb className="w-64 h-64 bg-primary/30 left-1/2 -translate-x-1/2 top-0" />
-          <div className="relative text-center">
-            <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
-              {t('landing.s5Headline')}
-            </h2>
-            <p className="text-sm text-muted-foreground max-w-sm mx-auto">
-              {t('landing.s5Body')}
-            </p>
-          </div>
-        </section>
-
-        <section className="py-10 sm:py-14 text-center" data-testid="section-cta">
+        <section className="py-12 sm:py-14 text-center" data-testid="section-cta">
+          <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
+            {t('landing.s5Headline')}
+          </h2>
+          <p className="text-sm text-muted-foreground mb-8 max-w-sm mx-auto">
+            {t('landing.s5Body')}
+          </p>
           <div className="max-w-[260px] mx-auto space-y-2.5">
             <a href="/api/login" className="block">
               <Button
