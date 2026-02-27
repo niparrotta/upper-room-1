@@ -1,0 +1,74 @@
+PROFILE KEEP DAY COUNT + BIBLE COMPLETIONS TRACKING
+We are updating the Profile dashboard with two additions:
+Keep “Day X of your journey” on Profile
+Track how many times a user has completed the full Bible
+We must do this without duplicating chapter counters or confusing the meaning of “day.”
+PART 1 — DEFINE “DAY OF THE JOURNEY” CLEARLY
+We will treat “Day of the journey” as:
+Number of days the user has completed a full listening session (daily set or user-defined session)
+NOT the calendar day
+NOT tied to a specific “Day 74 reading plan” label
+Implementation:
+Add field: journeyDaysCompleted (integer)
+Increment it once per day when user completes the full daily 5 chapter set
+Prevent double counting in a single calendar day:
+store lastJourneyDayCompletedAt date
+If already completed today, do not increment.
+UI placement:
+In the Hero section add a small pill line above or below the stats:
+Day 74 of your journey
+Small helper text: “Days you completed a full session”
+This must appear ONLY ONCE on Profile.
+PART 2 — TRACK “BIBLE COMPLETIONS” (MULTIPLE RUNS)
+We need to track total Bible completions as a lifetime metric.
+Data model changes:
+Add:
+bibleCompletions (integer default 0)
+Add:
+currentRunId (uuid)
+runStartedAt
+runCompletedAt (nullable)
+Option A (simple):
+When all 1189 chapters are completed:
+bibleCompletions += 1
+set runCompletedAt = now
+start a new run automatically:
+clear chapter completion state for the run OR create a new runId and treat completions as run-scoped
+Important:
+We must not delete history.
+We should store chapter completion by run:
+UserChapterCompletion:
+userId
+runId
+book
+chapter
+completedAt
+Then “current progress” reads from active runId.
+UI:
+Add a new stat in the Hero section:
+Bible completed
+X times
+This is separate from Books completed.
+PART 3 — REMOVE DUPLICATION IN PROGRESS DISPLAY
+Since the Hero area already shows chapters completed, the lower “Your Bible Progress” section must be visual only.
+Change “Your Bible Progress” to:
+Progress bar (% complete)
+Text: “X% complete in your current run”
+Remove the “1 / 1,189 chapters” line (it duplicates the hero stat).
+PART 4 — KEEP PROFILE CLEAN
+Do not add any new cards beyond:
+Hero (with Day of journey + 4 stats)
+Chapters completed
+Books completed
+Time with God
+Bible completed (X times)
+Continue where you left off
+Bible progress bar
+No extra analytics.
+GOAL
+Profile remains simple and motivational
+Day count feels personal and meaningful
+Bible completions are tracked over a lifetime with multiple runs
+Current progress reflects the active run only
+No duplicated chapter counters
+Implement fully with correct data tracking and UI updates

@@ -5,13 +5,13 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery } from "@tanstack/react-query";
-import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, Clock, CheckCircle2 } from "lucide-react";
+import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, Clock, CheckCircle2, Trophy } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Link, useLocation } from "wouter";
-import type { BookProgress as BookProgressType } from "@shared/schema";
+import type { BookProgress as BookProgressType, UserJourney } from "@shared/schema";
 
 function formatTimeLarge(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -38,6 +38,11 @@ export default function Profile() {
     enabled: isAuthenticated,
   });
 
+  const { data: journey } = useQuery<UserJourney>({
+    queryKey: ['/api/progress/journey'],
+    enabled: isAuthenticated,
+  });
+
   if (!isAuthenticated) {
     return (
       <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">
@@ -60,6 +65,8 @@ export default function Profile() {
   const overallPercent = totalChapters > 0 ? Math.round((totalCompleted / totalChapters) * 100) : 0;
 
   const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
+  const journeyDays = journey?.journeyDaysCompleted || 0;
+  const bibleCompletions = journey?.bibleCompletions || 0;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -81,10 +88,18 @@ export default function Profile() {
             <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
           ) : (
             <>
-              <p className="text-center text-sm text-muted-foreground font-medium" data-testid="text-journey-title">
-                {t('profile.yourListeningJourney', 'Your Listening Journey')}
-              </p>
-              <div className="grid grid-cols-3 gap-4 text-center">
+              {journeyDays > 0 && (
+                <div className="text-center" data-testid="pill-journey-day">
+                  <span className="inline-block px-4 py-1.5 rounded-full bg-primary/10 text-primary text-sm font-medium">
+                    {t('profile.dayOfJourney', 'Day {{count}} of your journey', { count: journeyDays })}
+                  </span>
+                  <p className="text-[10px] text-muted-foreground/60 mt-1">
+                    {t('profile.journeyDayExplainer', 'Days you completed a full session')}
+                  </p>
+                </div>
+              )}
+
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 text-center">
                 <div data-testid="stat-chapters-completed">
                   <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
                     <BookOpen className="w-5 h-5 text-primary" />
@@ -110,6 +125,14 @@ export default function Profile() {
                   </p>
                   <p className="text-[11px] text-muted-foreground leading-tight">&nbsp;</p>
                   <p className="text-xs text-muted-foreground mt-1">{t('profile.timeWithGod', 'Time with God')}</p>
+                </div>
+                <div data-testid="stat-bible-completed">
+                  <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                    <Trophy className="w-5 h-5 text-primary" />
+                  </div>
+                  <p className="text-2xl font-display font-bold text-foreground">{bibleCompletions}</p>
+                  <p className="text-[11px] text-muted-foreground leading-tight">{t('profile.times', 'times')}</p>
+                  <p className="text-xs text-muted-foreground mt-1">{t('profile.bibleCompleted', 'Bible completed')}</p>
                 </div>
               </div>
               <div className="flex justify-center">
@@ -167,7 +190,7 @@ export default function Profile() {
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <span className="text-xs text-muted-foreground">
-                {totalCompleted} / {totalChapters.toLocaleString()} {t('profile.chapters', 'chapters')}
+                {t('profile.currentRunProgress', '{{percent}}% complete in your current run', { percent: overallPercent })}
               </span>
               <span className="text-xs font-medium text-primary">{overallPercent}%</span>
             </div>

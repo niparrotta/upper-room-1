@@ -396,6 +396,28 @@ export async function registerRoutes(
     res.json(state);
   });
 
+  app.get('/api/progress/journey', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const user = req.user as any;
+    const userId = user.claims.sub;
+    const journey = await storage.getOrCreateJourney(userId);
+    res.json(journey);
+  });
+
+  app.post('/api/progress/journey/complete-day', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const journey = await storage.incrementJourneyDay(userId);
+      const bibleCheck = await storage.checkAndCompleteBibleRun(userId);
+      res.json({ journey, bibleCompleted: bibleCheck.completed, bibleCompletions: bibleCheck.bibleCompletions });
+    } catch (err) {
+      console.error('Journey complete-day error:', err);
+      res.status(500).json({ message: "Failed to update journey" });
+    }
+  });
+
   app.post('/api/progress/recalculate', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     try {

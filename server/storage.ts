@@ -4,14 +4,14 @@ import {
   scriptureProgress, videos, adminMessages, users,
   userSettings, readingPlan, chapterVideos,
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
-  chapterCompletions, playbackState,
+  chapterCompletions, playbackState, userJourney,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
   type UserSettings,
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
   type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats,
-  type ChapterCompletion, type PlaybackState, type BookProgress
+  type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
 
@@ -103,6 +103,11 @@ export interface IStorage {
   markChapterComplete(userId: string, bookName: string, chapter: number): Promise<ChapterCompletion>;
   getChapterCompletions(userId: string): Promise<{ bookName: string; chapter: number }[]>;
   getBookProgress(userId: string): Promise<BookProgress[]>;
+
+  // Journey Tracking
+  getOrCreateJourney(userId: string): Promise<UserJourney>;
+  incrementJourneyDay(userId: string): Promise<UserJourney>;
+  checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -712,22 +717,34 @@ export class DatabaseStorage implements IStorage {
   };
 
   async markChapterComplete(userId: string, bookName: string, chapter: number): Promise<ChapterCompletion> {
+    const journey = await this.getOrCreateJourney(userId);
+    const runNumber = journey.currentRunNumber;
     const existing = await db.select().from(chapterCompletions)
       .where(and(
         eq(chapterCompletions.userId, userId),
         eq(chapterCompletions.bookName, bookName),
-        eq(chapterCompletions.chapter, chapter)
+        eq(chapterCompletions.chapter, chapter),
+        eq(chapterCompletions.runNumber, runNumber)
       ));
     if (existing.length > 0) return existing[0];
-    const [result] = await db.insert(chapterCompletions).values({ userId, bookName, chapter }).returning();
+    const [result] = await db.insert(chapterCompletions).values({ userId, bookName, chapter, runNumber }).returning();
+
+    this.checkAndCompleteBibleRun(userId).catch(() => {});
+
     return result;
   }
 
   async getChapterCompletions(userId: string): Promise<{ bookName: string; chapter: number }[]> {
+    const journey = await this.getOrCreateJourney(userId);
     const rows = await db.select({
       bookName: chapterCompletions.bookName,
       chapter: chapterCompletions.chapter,
-    }).from(chapterCompletions).where(eq(chapterCompletions.userId, userId));
+    }).from(chapterCompletions).where(
+      and(
+        eq(chapterCompletions.userId, userId),
+        eq(chapterCompletions.runNumber, journey.currentRunNumber)
+      )
+    );
     return rows;
   }
 
@@ -751,6 +768,64 @@ export class DatabaseStorage implements IStorage {
       });
     }
     return results;
+  }
+
+  async getOrCreateJourney(userId: string): Promise<UserJourney> {
+    const [existing] = await db.select().from(userJourney).where(eq(userJourney.userId, userId));
+    if (existing) return existing;
+    const [created] = await db.insert(userJourney).values({ userId }).returning();
+    return created;
+  }
+
+  async incrementJourneyDay(userId: string): Promise<UserJourney> {
+    const journey = await this.getOrCreateJourney(userId);
+    const now = new Date();
+    const todayStr = now.toISOString().split('T')[0];
+
+    if (journey.lastJourneyDayCompletedAt) {
+      const lastStr = journey.lastJourneyDayCompletedAt.toISOString().split('T')[0];
+      if (lastStr === todayStr) return journey;
+    }
+
+    const [updated] = await db.update(userJourney)
+      .set({
+        journeyDaysCompleted: journey.journeyDaysCompleted + 1,
+        lastJourneyDayCompletedAt: now,
+      })
+      .where(eq(userJourney.userId, userId))
+      .returning();
+    return updated;
+  }
+
+  async checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }> {
+    const journey = await this.getOrCreateJourney(userId);
+    const completions = await this.getChapterCompletions(userId);
+
+    const totalBibleChapters = Object.values(DatabaseStorage.BOOK_CHAPTER_COUNTS).reduce((a, b) => a + b, 0);
+    if (completions.length < totalBibleChapters) {
+      return { completed: false, bibleCompletions: journey.bibleCompletions };
+    }
+
+    const byBook = new Map<string, Set<number>>();
+    for (const c of completions) {
+      if (!byBook.has(c.bookName)) byBook.set(c.bookName, new Set());
+      byBook.get(c.bookName)!.add(c.chapter);
+    }
+    for (const [bookName, total] of Object.entries(DatabaseStorage.BOOK_CHAPTER_COUNTS)) {
+      const completed = byBook.get(bookName);
+      if (!completed || completed.size < total) {
+        return { completed: false, bibleCompletions: journey.bibleCompletions };
+      }
+    }
+
+    const [updated] = await db.update(userJourney)
+      .set({
+        bibleCompletions: journey.bibleCompletions + 1,
+        currentRunNumber: journey.currentRunNumber + 1,
+      })
+      .where(eq(userJourney.userId, userId))
+      .returning();
+    return { completed: true, bibleCompletions: updated.bibleCompletions };
   }
 
   async savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState> {

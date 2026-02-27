@@ -253,7 +253,18 @@ export const chapterCompletions = pgTable("chapter_completions", {
   userId: text("user_id").notNull(),
   bookName: text("book_name").notNull(),
   chapter: integer("chapter").notNull(),
+  runNumber: integer("run_number").default(1).notNull(),
   completedAt: timestamp("completed_at").defaultNow(),
+});
+
+export const userJourney = pgTable("user_journey", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  journeyDaysCompleted: integer("journey_days_completed").default(0).notNull(),
+  lastJourneyDayCompletedAt: timestamp("last_journey_day_completed_at"),
+  bibleCompletions: integer("bible_completions").default(0).notNull(),
+  currentRunNumber: integer("current_run_number").default(1).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
 });
 
 export const playbackState = pgTable("playback_state", {
@@ -285,6 +296,7 @@ export const insertWalkEventSchema = createInsertSchema(walkEvents).omit({ id: t
 export const insertEmailSubscriberSchema = createInsertSchema(emailSubscribers).omit({ id: true, createdAt: true });
 export const insertLeaderboardSettingsSchema = createInsertSchema(leaderboardSettings).omit({ id: true, createdAt: true });
 export const insertChapterCompletionSchema = createInsertSchema(chapterCompletions).omit({ id: true, completedAt: true });
+export const insertUserJourneySchema = createInsertSchema(userJourney).omit({ id: true, createdAt: true });
 export const insertPlaybackStateSchema = createInsertSchema(playbackState).omit({ id: true, updatedAt: true });
 
 // TYPES
@@ -303,6 +315,7 @@ export type WalkEvent = typeof walkEvents.$inferSelect;
 export type EmailSubscriber = typeof emailSubscribers.$inferSelect;
 export type LeaderboardSettings = typeof leaderboardSettings.$inferSelect;
 export type ChapterCompletion = typeof chapterCompletions.$inferSelect;
+export type UserJourney = typeof userJourney.$inferSelect;
 export type PlaybackState = typeof playbackState.$inferSelect;
 
 export type BookProgress = {

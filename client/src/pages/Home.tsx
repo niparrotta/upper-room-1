@@ -11,6 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
+import { apiRequest } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -812,6 +813,9 @@ export default function Home() {
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       setTodayCompleted(true);
+      if (isAuthenticated) {
+        apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
+      }
       setTimeout(() => {
         setShowListeningModal(true);
       }, 2000);
