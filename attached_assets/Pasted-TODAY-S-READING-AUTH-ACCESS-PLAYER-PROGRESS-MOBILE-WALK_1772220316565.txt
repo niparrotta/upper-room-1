@@ -1,0 +1,141 @@
+TODAY’S READING + AUTH ACCESS + PLAYER + PROGRESS + MOBILE + WALKS NAV
+This update improves authentication access, listening flow, signup timing, immersive playback, and long-term progress tracking.
+PART 1 — GLOBAL SIGN IN ACCESS (CRITICAL)
+Logged-out users must be able to sign in anytime without waiting for a modal.
+Add permanent Sign in entry in header (all pages)
+If user NOT authenticated
+Show small gold text button in top right:
+Sign in
+Click → openAuthModal("signin")
+If user authenticated
+Show Profile icon or avatar instead.
+About page must stay public
+Do NOT gate About page.
+Add a subtle button inside About page:
+Create free account
+Non-blocking. Optional.
+PART 2 — TODAY’S READING MOBILE SIMPLIFICATION
+This page exists to get people to press play and return tomorrow.
+Above the fold on mobile must include ONLY
+Small social proof line
+Full date with weekday
+Title
+Audio player
+One gold emphasis line:
+Quiet the mind. Calm your emotions.
+Everything else moves below the fold.
+Make philosophy section collapsible (mobile only)
+Add toggle:
+Why we do this
+Default collapsed
+Expands to show PresenceExplanationBlock
+Remember user preference.
+PART 3 — LISTENING MODE FOR ALL USERS
+Listening Mode must activate when audio plays for BOTH logged-in and logged-out users.
+Wire player state:
+isPlaying
+currentTimeSeconds
+currentChapter
+When isPlaying === true:
+Hide:
+Hero title
+Date block
+Journey text
+Social proof
+Educational blocks
+PresenceExplanationBlock
+All marketing copy
+Keep only:
+Audio player
+Chapter controls
+Playback controls
+Progress bar
+Small line under player (changes by auth state)
+Auto scroll player into view on play.
+When playback pauses or ends → restore layout.
+PART 4 — TEXT UNDER PLAYER BY AUTH STATE
+If NOT signed in show:
+Part of today’s 33 minute reading, more or less.
+If signed in show personal progress line:
+Genesis • Chapter 12 of 50 • 24% complete
+PART 5 — SIGNUP PILL AFTER 3 SECONDS
+When playback starts, start a timer.
+After 3 seconds of playback, show floating pill bottom right:
+Create free account to save progress
+Rules:
+Only for logged-out users
+Dismissible
+Do not repeat same session
+Click opens signup immediately
+Must not block player controls
+PART 6 — SAVE PROGRESS BEFORE SIGNUP
+While logged out, store playback locally every 5 seconds:
+localPlaybackState:
+book
+chapter
+currentTimeSeconds
+timestamp
+Store in localStorage.
+PART 7 — RESUME AFTER SIGN IN
+After signup/sign in:
+Send localPlaybackState to backend
+Save to user account
+Resume playback instantly from same timestamp
+Show toast:
+Welcome — resuming where you left off.
+Clear localStorage after sync.
+PART 8 — CHAPTER & BOOK PROGRESS (SIGNED-IN USERS)
+Users may follow daily readings OR go at personal pace.
+Backend models:
+UserChapterProgress
+userId
+book
+chapter
+completedAt
+UserBookProgress
+userId
+book
+totalChapters
+chaptersCompleted
+percentComplete
+completedAt
+Completion rule
+Chapter marked complete after 90% listened.
+When all chapters complete → mark book complete.
+PART 9 — PLAYER UI UPGRADE
+Fix player so it never cuts off page.
+Requirements:
+Responsive height
+No overlapping content
+Bottom nav never covers controls
+Add bottom padding.
+Player layout
+Top
+Passage title
+Book + chapter range
+Middle
+Progress bar with scrubbing
+Time elapsed / total time
+Controls
+Back 15 sec
+Play / Pause
+Forward 15 sec
+Bottom
+Speed selector
+Sleep timer
+Chapter list button
+Mobile full-screen mode
+Tap player → expand full screen with large controls and chapter list.
+PART 10 — WALKS PAGE NAV FIX
+Walks page must use global navigation.
+Desktop → same header/sidebar
+Mobile → same bottom nav
+Highlight Walks tab when active.
+Ensure content not hidden behind bottom nav.
+GOAL
+Users can sign in anytime.
+Signup appears quickly while motivation is high.
+Playback resumes seamlessly after login.
+Listening mode becomes immersive and distraction-free.
+Signed-in users feel ownership through progress tracking.
+Mobile experience becomes simple and focused.

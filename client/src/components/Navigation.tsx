@@ -117,11 +117,32 @@ export function Navigation() {
 
       {/* Mobile Top Header */}
       <div className="md:hidden fixed top-0 left-0 right-0 bg-sidebar border-b border-sidebar-border z-40 px-4 py-3 shadow-sm">
-        <div className="flex items-center gap-2">
-          <Link href="/landing" data-testid="nav-mobile-logo">
-            <img src={logoImage} alt={t('common.appName')} className="w-8 h-8 rounded-md object-cover shadow-md cursor-pointer" />
-          </Link>
-          <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
+        <div className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <Link href="/landing" data-testid="nav-mobile-logo">
+              <img src={logoImage} alt={t('common.appName')} className="w-8 h-8 rounded-md object-cover shadow-md cursor-pointer" />
+            </Link>
+            <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
+          </div>
+          {isAuthenticated ? (
+            <Link href="/profile" data-testid="nav-mobile-header-profile">
+              <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden">
+                {user?.profileImageUrl ? (
+                  <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <User className="w-4 h-4 text-muted-foreground" />
+                )}
+              </div>
+            </Link>
+          ) : (
+            <a
+              href={getLoginUrl()}
+              className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
+              data-testid="nav-mobile-header-signin"
+            >
+              {t('nav.signIn', 'Sign In')}
+            </a>
+          )}
         </div>
       </div>
 

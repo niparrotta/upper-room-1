@@ -2,7 +2,6 @@ import { useTranslation } from "react-i18next";
 import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import communityImage from "../assets/images/community-walk.png";
 import { Check, Headphones, MapPin, Clock, Footprints, Globe, Users, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
@@ -163,16 +162,6 @@ export default function WalksPage() {
     <div className="max-w-2xl mx-auto space-y-10">
 
         <div className="text-center">
-          <div className="relative inline-block mb-5">
-            <div className="absolute -inset-3 bg-primary/10 rounded-3xl blur-xl" />
-            <img
-              src={logoImage}
-              alt="The Upper Room"
-              className="relative w-16 h-16 rounded-2xl shadow-2xl object-cover ring-2 ring-primary/20"
-              data-testid="img-walks-logo"
-            />
-          </div>
-
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground mb-3 leading-tight" data-testid="text-walks-headline">
             {t('walks.headline')}
           </h1>

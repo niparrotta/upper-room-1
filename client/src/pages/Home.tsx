@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, CalendarPlus, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -83,6 +83,38 @@ function ReadAlongText({ textContent, title }: { textContent: string; title: str
           </div>
         </CollapsibleContent>
       </Card>
+    </Collapsible>
+  );
+}
+
+function WhyWeDoThis() {
+  const { t } = useTranslation();
+  const [isOpen, setIsOpen] = useState(() => {
+    try {
+      return localStorage.getItem('whyWeDoThis_open') === 'true';
+    } catch { return false; }
+  });
+
+  const handleToggle = (open: boolean) => {
+    setIsOpen(open);
+    try {
+      localStorage.setItem('whyWeDoThis_open', String(open));
+    } catch {}
+  };
+
+  return (
+    <Collapsible open={isOpen} onOpenChange={handleToggle}>
+      <CollapsibleTrigger asChild>
+        <button className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors py-2" data-testid="button-why-we-do-this">
+          <span>{t('home.whyWeDoThis', 'Why we do this')}</span>
+          {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        </button>
+      </CollapsibleTrigger>
+      <CollapsibleContent>
+        <div className="space-y-4 pt-2">
+          <PresenceExplanationBlock />
+        </div>
+      </CollapsibleContent>
     </Collapsible>
   );
 }
@@ -624,7 +656,7 @@ export default function Home() {
   latestChapterRef.current = currentChapterIndex;
   latestTimeRef.current = globalAudio.currentTime;
 
-  const isListeningMode = !isAuthenticated && hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
+  const isListeningMode = hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
 
   useEffect(() => {
     if (globalAudio.isPlaying && !isAuthenticated) {
@@ -644,7 +676,7 @@ export default function Home() {
   }, [globalAudio.isPlaying, isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated && cumulativeListenTime >= 33 && !signupPillDismissed) {
+    if (!isAuthenticated && cumulativeListenTime >= 3 && !signupPillDismissed) {
       setShowSignupPill(true);
     }
   }, [cumulativeListenTime, isAuthenticated, signupPillDismissed]);
@@ -890,9 +922,9 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      {!isAuthenticated && !isListeningMode && !todayCompleted && (
+      {!isListeningMode && !todayCompleted && (
         <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
-          <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>
+          {!isAuthenticated && <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>}
           {globalStats && globalStats.listenersToday > 0 && (
             <p className="text-xs text-muted-foreground/60 mt-1" data-testid="text-social-stats">
               {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
@@ -910,15 +942,10 @@ export default function Home() {
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
             {t('home.todaysReading')}
           </h1>
-          {!isAuthenticated && !hasStartedPlaying && (
-            <>
-              <p className="text-center text-sm text-muted-foreground/70 leading-relaxed max-w-sm mx-auto mb-1" data-testid="text-home-subtitle">
-                {t('home.subtitle')}
-              </p>
-              <p className="text-center text-xs text-muted-foreground/55 mb-3" data-testid="text-daily-practice">
-                {t('home.dailyPractice')}
-              </p>
-            </>
+          {!hasStartedPlaying && (
+            <p className="text-center text-sm text-primary/80 font-medium mt-2 mb-3" data-testid="text-gold-emphasis">
+              {t('home.quietTheMind', 'Quiet the mind. Calm your emotions.')}
+            </p>
           )}
           <div className="flex items-center justify-between gap-4 px-2">
             <Button
@@ -958,47 +985,6 @@ export default function Home() {
                 {t('home.goToToday', 'Go to Today')}
               </Button>
             </div>
-          )}
-        </div>
-      )}
-
-      {isAuthenticated && progress && progress.streak > 0 && (
-        <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-streak">
-          <div className="flex items-center gap-1.5">
-            <Flame className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground" data-testid="text-streak">
-              {t('home.streak', { count: progress.streak })}
-            </span>
-          </div>
-          <div className="w-px h-3 bg-border" />
-          <span className="text-xs text-muted-foreground" data-testid="text-last-listened">
-            {t('home.lastListened', {
-              when: progress.lastListenedDate === new Date().toISOString().split('T')[0]
-                ? t('home.lastListenedToday')
-                : t('home.lastListenedYesterday')
-            })}
-          </span>
-        </div>
-      )}
-
-      {isAuthenticated && globalStats && globalStats.listenersToday > 0 && (
-        <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
-          <div className="flex items-center gap-1.5">
-            <Globe className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
-            </span>
-          </div>
-          {globalStats.countriesToday > 0 && (
-            <>
-              <div className="w-px h-3 bg-border" />
-              <div className="flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-primary" />
-                <span className="text-xs font-medium text-foreground" data-testid="text-countries-today">
-                  {globalStats.countriesToday} {globalStats.countriesToday === 1 ? t('community.country', 'country') : t('community.countries', 'countries')}
-                </span>
-              </div>
-            </>
           )}
         </div>
       )}
@@ -1092,7 +1078,7 @@ export default function Home() {
         )}
       </div>
 
-      {isAuthenticated && todayCompleted && (
+      {todayCompleted && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5 text-center" data-testid="card-completed-today">
           <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
           <p className="text-foreground font-display font-bold" data-testid="text-completed-today">{t('home.completedToday')}</p>
@@ -1100,16 +1086,16 @@ export default function Home() {
         </div>
       )}
 
-      {isAuthenticated && hasStartedPlaying && progress && !todayCompleted && (
-        <div className="px-2" data-testid="card-progress-minutes">
-          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
-            <span>{t('home.completedMinutes', { done: Math.round(progress.todayScriptureTime / 60), total: 33 })}</span>
-          </div>
-          <Progress value={Math.min((progress.todayScriptureTime / (33 * 60)) * 100, 100)} className="h-1.5" />
-        </div>
+      {isListeningMode && (
+        <p className="text-center text-xs text-muted-foreground/50" data-testid="text-part-of-listening">
+          {isAuthenticated && currentInlineChapter
+            ? `${translateBook(currentInlineChapter.bookName)} · ${t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })} · ${Math.round(((currentChapterIndex + 1) / inlineChapters.length) * 100)}%`
+            : t('home.partOfListening')
+          }
+        </p>
       )}
 
-      {isAuthenticated && hasStartedPlaying && (
+      {hasStartedPlaying && !isListeningMode && !todayCompleted && (
         <div className="flex items-center justify-center gap-3">
           <Button
             variant="ghost"
@@ -1130,45 +1116,19 @@ export default function Home() {
             <Share2 className="w-3.5 h-3.5" />
             {t('home.shareReading')}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
-            onClick={() => {
-              const now = new Date();
-              const end = new Date(now.getTime() + 33 * 60000);
-              const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
-              const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Today's Listening")}&dates=${fmt(now)}/${fmt(end)}&details=${encodeURIComponent(staticReadingTitle || 'Daily Scripture Listening')}`;
-              window.open(url, '_blank');
-            }}
-            data-testid="button-add-calendar"
-          >
-            <CalendarPlus className="w-3.5 h-3.5" />
-            {t('home.addToCalendar')}
-          </Button>
         </div>
       )}
 
-      {isListeningMode && (
-        <p className="text-center text-xs text-muted-foreground/50" data-testid="text-part-of-listening">
-          {t('home.partOfListening')}
-        </p>
+      {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
+        <div className="md:hidden">
+          <WhyWeDoThis />
+        </div>
       )}
 
-      {!isAuthenticated && !isListeningMode && !todayCompleted && (
-        <>
-          <div className="w-16 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent mx-auto" />
-
-          <div className="text-left text-xs text-muted-foreground/55 leading-relaxed max-w-sm mx-auto space-y-1.5 px-4" data-testid="text-habit-explainer">
-            {t('home.habitExplainer').split('\n').map((line: string, i: number) => (
-              <p key={i}>{line}</p>
-            ))}
-          </div>
-
+      {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
+        <div className="hidden md:block space-y-4">
           <PresenceExplanationBlock />
-
-          <div className="w-16 h-px bg-gradient-to-r from-transparent via-primary/20 to-transparent mx-auto" />
-        </>
+        </div>
       )}
 
       {hasStartedPlaying && currentInlineChapter && !todayCompleted && (

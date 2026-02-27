@@ -71,10 +71,11 @@ const resources = {
         socialProof: "A global community listening to scripture together.",
         listeningTime: "Today's listening takes about 33 minutes.",
         dailyPractice: "A daily listening practice that takes about 33 minutes.",
-        partOfListening: "part of today's 33 minute reading, more or less.",
+        partOfListening: "Part of today's 33 minute reading, more or less.",
+        quietTheMind: "Quiet the mind. Calm your emotions.",
+        whyWeDoThis: "Why we do this",
         chapterCompleteToast: "{{name}} complete \u2022 {{remaining}} chapters remaining",
         todaysListeningComplete: "Today's listening complete",
-        habitExplainer: "No pressure to understand everything.\nJust listen and return each day.\nThis is how the habit begins.",
         dayOfJourney: "Day {{day}} of the journey",
         ofTheJourney: "of the journey",
         communityReading: "Community Reading",
@@ -122,8 +123,8 @@ const resources = {
         whatIsThis: "What is this?"
       },
       earlySignup: {
-        createAccount: "create free account",
-        resumeToast: "welcome. resuming where you left off."
+        createAccount: "Create free account to save progress",
+        resumeToast: "Welcome. Resuming where you left off."
       },
       presence: {
         line1: "This is not about understanding every verse.",
@@ -601,10 +602,11 @@ const resources = {
         socialProof: "Una comunidad global escuchando las escrituras juntos.",
         listeningTime: "La escucha de hoy toma alrededor de 33 minutos.",
         dailyPractice: "Una pr\u00e1ctica diaria de escucha que toma unos 33 minutos.",
-        partOfListening: "parte de la lectura de 33 minutos de hoy, m\u00e1s o menos.",
+        partOfListening: "Parte de la lectura de 33 minutos de hoy, m\u00e1s o menos.",
+        quietTheMind: "Aquieta la mente. Calma tus emociones.",
+        whyWeDoThis: "Por qu\u00e9 hacemos esto",
         chapterCompleteToast: "{{name}} completo \u2022 {{remaining}} cap\u00edtulos restantes",
         todaysListeningComplete: "La escucha de hoy est\u00e1 completa",
-        habitExplainer: "Sin presi\u00f3n de entenderlo todo.\nSolo escucha y regresa cada d\u00eda.\nAs\u00ed comienza el h\u00e1bito.",
         dayOfJourney: "D\u00eda {{day}} del camino",
         ofTheJourney: "del camino",
         communityReading: "Lectura Comunitaria",
@@ -652,8 +654,8 @@ const resources = {
         whatIsThis: "\u00bfQu\u00e9 es esto?"
       },
       earlySignup: {
-        createAccount: "crear cuenta gratuita",
-        resumeToast: "bienvenido. continuando donde lo dejaste."
+        createAccount: "Crear cuenta gratuita para guardar progreso",
+        resumeToast: "Bienvenido. Continuando donde lo dejaste."
       },
       presence: {
         line1: "No se trata de entender cada vers\u00edculo.",
@@ -1131,10 +1133,11 @@ const resources = {
         socialProof: "Una comunità globale in ascolto delle scritture insieme.",
         listeningTime: "L'ascolto di oggi dura circa 33 minuti.",
         dailyPractice: "Una pratica quotidiana di ascolto che dura circa 33 minuti.",
-        partOfListening: "parte della lettura di 33 minuti di oggi, pi\u00f9 o meno.",
+        partOfListening: "Parte della lettura di 33 minuti di oggi, pi\u00f9 o meno.",
+        quietTheMind: "Quieta la mente. Calma le tue emozioni.",
+        whyWeDoThis: "Perch\u00e9 facciamo questo",
         chapterCompleteToast: "{{name}} completato \u2022 {{remaining}} capitoli rimanenti",
         todaysListeningComplete: "L'ascolto di oggi \u00e8 completo",
-        habitExplainer: "Nessuna pressione di capire tutto.\nAscolta e ritorna ogni giorno.\nCos\u00ec inizia l'abitudine.",
         dayOfJourney: "Giorno {{day}} del cammino",
         ofTheJourney: "del cammino",
         communityReading: "Lettura Comunitaria",
@@ -1182,8 +1185,8 @@ const resources = {
         whatIsThis: "Che cos'\u00e8 questo?"
       },
       earlySignup: {
-        createAccount: "crea account gratuito",
-        resumeToast: "benvenuto. riprendiamo da dove avevi lasciato."
+        createAccount: "Crea account gratuito per salvare i progressi",
+        resumeToast: "Benvenuto. Riprendiamo da dove avevi lasciato."
       },
       presence: {
         line1: "Non si tratta di capire ogni versetto.",
