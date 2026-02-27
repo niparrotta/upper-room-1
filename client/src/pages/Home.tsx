@@ -19,7 +19,8 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
-import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN } from "@/lib/readingPlan";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
+import { addDays } from "date-fns";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
 
@@ -405,7 +406,7 @@ function DailyReadingPlayer({
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
-          <span className="text-sm tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
+          <span className="text-sm tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
         </div>
         
         <div className="flex items-center justify-between gap-4 mb-4">
@@ -739,7 +740,7 @@ export default function Home() {
       <div className="text-center pt-2">
         <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
           <Calendar className="w-3.5 h-3.5" />
-          <span className="text-xs font-medium tracking-wide uppercase">{format(new Date(), "MMMM do, yyyy")}</span>
+          <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
         </div>
         <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-home-title">
           {t('home.todaysReading')}
