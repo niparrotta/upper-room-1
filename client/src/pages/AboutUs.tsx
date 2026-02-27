@@ -232,7 +232,7 @@ export default function AboutUs() {
               {t('landing.startListening')}
             </Button>
           </a>
-          <a href="/events" className="block">
+          <a href="/walks" className="block">
             <Button
               variant="outline"
               className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"

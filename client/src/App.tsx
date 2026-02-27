@@ -12,7 +12,7 @@ import Library from "@/pages/Library";
 import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
-import WebsiteHome from "@/pages/WebsiteHome";
+import WalksPage from "@/pages/WalksPage";
 import AboutUs from "@/pages/AboutUs";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
@@ -217,11 +217,14 @@ function Router() {
       <Route path="/settings">
         <AppLayout><Settings /></AppLayout>
       </Route>
+      <Route path="/walks">
+        <WalksPage />
+      </Route>
       <Route path="/events">
-        <AppLayout><WebsiteHome /></AppLayout>
+        <Redirect to="/walks" />
       </Route>
       <Route path="/website">
-        <Redirect to="/events" />
+        <Redirect to="/walks" />
       </Route>
       <Route path="/leaderboard">
         <AppLayout><Leaderboard /></AppLayout>
@@ -234,9 +237,6 @@ function Router() {
       </Route>
       <Route path="/start">
         <StartPage />
-      </Route>
-      <Route path="/walks">
-        <Redirect to="/events" />
       </Route>
       <Route component={NotFound} />
     </Switch>
