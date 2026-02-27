@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, Volume2, ChevronLeft, Globe } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -245,17 +245,12 @@ function HomeAudioBiblePlayer({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="bg-gradient-to-br from-primary/10 to-primary/5 rounded-xl p-6">
-      <div className="text-center mb-6">
-        <Volume2 className="w-12 h-12 text-primary mx-auto mb-3" />
-        <h3 className="font-display font-bold text-lg text-foreground">{title}</h3>
-        <p className="text-sm text-muted-foreground">{t('bible.audioNarration', 'Audio Bible - KJV')}</p>
-      </div>
-
-      <div className="flex items-center justify-center mb-4">
-        <Button 
-          size="icon" 
+    <div className="space-y-3 pt-3 pb-1 px-1">
+      <div className="flex items-center gap-3">
+        <Button
+          size="icon"
           variant="default"
+          className="rounded-full w-10 h-10 flex-shrink-0 shadow-lg shadow-primary/20"
           onClick={togglePlay}
           disabled={isLoadingAudio}
           data-testid="button-home-play-audio"
@@ -268,20 +263,19 @@ function HomeAudioBiblePlayer({
             <Play className="w-5 h-5 ml-0.5" />
           )}
         </Button>
-      </div>
-
-      <div className="space-y-2">
-        <Slider
-          value={[progress]}
-          onValueChange={handleSeek}
-          max={100}
-          step={0.1}
-          className="cursor-pointer"
-          data-testid="slider-home-audio-progress"
-        />
-        <div className="flex justify-between text-xs text-muted-foreground">
-          <span>{formatTimeDisplay(currentTime)}</span>
-          <span>{formatTimeDisplay(duration)}</span>
+        <div className="flex-1 min-w-0">
+          <Slider
+            value={[progress]}
+            onValueChange={handleSeek}
+            max={100}
+            step={0.1}
+            className="cursor-pointer"
+            data-testid="slider-home-audio-progress"
+          />
+          <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5 px-0.5">
+            <span>{formatTimeDisplay(currentTime)}</span>
+            <span>{formatTimeDisplay(duration)}</span>
+          </div>
         </div>
       </div>
     </div>
@@ -803,20 +797,16 @@ export default function Home() {
 
       {hasStartedPlaying && currentInlineChapter && (
         <div className="space-y-4">
-          <Card className="bg-card border-border overflow-hidden">
-            <CardContent className="p-0">
-              <HomeAudioBiblePlayer
-                bookName={currentInlineChapter.bookName}
-                chapter={currentInlineChapter.chapter}
-                title={currentInlineChapter.title}
-                fullReference={readingRef}
-                onEnded={goToNextChapter}
-                onTextLoaded={setCurrentTextContent}
-                autoPlay={isAutoPlaying}
-                onPlayStarted={() => setIsAutoPlaying(true)}
-              />
-            </CardContent>
-          </Card>
+          <HomeAudioBiblePlayer
+            bookName={currentInlineChapter.bookName}
+            chapter={currentInlineChapter.chapter}
+            title={currentInlineChapter.title}
+            fullReference={readingRef}
+            onEnded={goToNextChapter}
+            onTextLoaded={setCurrentTextContent}
+            autoPlay={isAutoPlaying}
+            onPlayStarted={() => setIsAutoPlaying(true)}
+          />
 
           <div className="text-center">
             <p className="text-xs text-muted-foreground mb-0.5">{t('home.nowPlaying', 'Now Playing')}</p>
@@ -826,13 +816,6 @@ export default function Home() {
             <p className="text-xs text-muted-foreground">
               {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
             </p>
-          </div>
-
-          <div className="px-2">
-            <Progress
-              value={((currentChapterIndex + 1) / inlineChapters.length) * 100}
-              className="h-1.5"
-            />
           </div>
 
           <div className="flex items-center justify-center gap-3">
