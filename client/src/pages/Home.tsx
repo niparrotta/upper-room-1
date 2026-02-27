@@ -772,21 +772,24 @@ export default function Home() {
         </div>
       </div>
 
-      {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0 || globalStats.totalListeners > 0) && (
+      {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
         <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
           <div className="flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" />
             <span className="text-xs font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listeners24h || globalStats.listenersToday || globalStats.totalListeners} {t('home.listeningRecently', 'listening recently')}
+              {globalStats.listeners24h > 0
+                ? `${globalStats.listeners24h} ${t('home.listening24h', 'in the last 24 hours')}`
+                : `${globalStats.listenersToday} ${t('home.listeningToday', 'listening today')}`
+              }
             </span>
           </div>
-          {(globalStats.countriesToday > 0 || globalStats.countries24h > 0 || globalStats.totalCountries > 0) && (
+          {(globalStats.countriesToday > 0 || globalStats.countries24h > 0) && (
             <>
               <div className="w-px h-3 bg-border" />
               <div className="flex items-center gap-1.5">
                 <Users className="w-3.5 h-3.5 text-primary" />
                 <span className="text-xs font-medium text-foreground" data-testid="text-countries-today">
-                  {globalStats.countries24h || globalStats.countriesToday || globalStats.totalCountries} {(globalStats.countries24h || globalStats.countriesToday || globalStats.totalCountries) === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
+                  {globalStats.countries24h || globalStats.countriesToday} {(globalStats.countries24h || globalStats.countriesToday) === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
                 </span>
               </div>
             </>
