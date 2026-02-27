@@ -1,6 +1,7 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
+import { getLoginUrl } from "@/lib/auth-utils";
 
 interface ListeningCompleteModalProps {
   open: boolean;
@@ -27,29 +28,23 @@ export function ListeningCompleteModal({ open, onOpenChange }: ListeningComplete
           </div>
 
           <div className="space-y-3">
+            <a href={getLoginUrl()} className="block">
+              <Button
+                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base rounded-xl shadow-lg shadow-primary/25"
+                data-testid="button-listening-complete-join"
+              >
+                {t('listeningComplete.join')}
+              </Button>
+            </a>
+
             <Button
               onClick={() => onOpenChange(false)}
-              className="w-full"
-              variant="default"
+              variant="ghost"
+              className="w-full text-xs text-muted-foreground hover:text-foreground"
               data-testid="button-listening-complete-close"
             >
               {t('listeningComplete.close')}
             </Button>
-
-            <a
-              href="https://wa.me/18458006491?text=I%20want%20daily%20reminders"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="block"
-            >
-              <Button
-                variant="ghost"
-                className="w-full text-xs text-muted-foreground hover:text-primary"
-                data-testid="button-listening-complete-reminders"
-              >
-                {t('listeningComplete.reminders')}
-              </Button>
-            </a>
           </div>
         </div>
       </DialogContent>

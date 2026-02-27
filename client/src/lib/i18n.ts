@@ -86,8 +86,8 @@ const resources = {
         line3: "Stillness becomes presence.",
         line4: "Presence becomes clarity.",
         line5: "Clarity changes how you live.",
-        close: "Come back tomorrow",
-        reminders: "Get daily reminders",
+        join: "Enter the Upper Room",
+        close: "Not yet",
         whatIsThis: "What is this?"
       },
       social: {
@@ -575,8 +575,8 @@ const resources = {
         line3: "La quietud se convierte en presencia.",
         line4: "La presencia se convierte en claridad.",
         line5: "La claridad cambia c\u00f3mo vives.",
-        close: "Vuelve ma\u00f1ana",
-        reminders: "Recibir recordatorios diarios",
+        join: "Entra al Upper Room",
+        close: "Todav\u00eda no",
         whatIsThis: "\u00bfQu\u00e9 es esto?"
       },
       social: {
@@ -1064,8 +1064,8 @@ const resources = {
         line3: "La quiete diventa presenza.",
         line4: "La presenza diventa chiarezza.",
         line5: "La chiarezza cambia il modo in cui vivi.",
-        close: "Torna domani",
-        reminders: "Ricevi promemoria giornalieri",
+        join: "Entra nell'Upper Room",
+        close: "Non ancora",
         whatIsThis: "Che cos'\u00e8 questo?"
       },
       social: {
