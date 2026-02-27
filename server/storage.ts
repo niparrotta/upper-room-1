@@ -222,6 +222,35 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
     );
 
+    const distinctDays = await db.select({
+      day: sql<string>`DATE(completed_at)`.as('day'),
+    }).from(scriptureProgress)
+      .where(eq(scriptureProgress.userId, userId))
+      .groupBy(sql`DATE(completed_at)`)
+      .orderBy(desc(sql`DATE(completed_at)`));
+
+    let streak = 0;
+    let lastListenedDate: string | null = null;
+    if (distinctDays.length > 0) {
+      lastListenedDate = distinctDays[0].day;
+      const todayStr = now.toISOString().split('T')[0];
+      const yesterdayStr = new Date(now.getTime() - 86400000).toISOString().split('T')[0];
+      const firstDay = distinctDays[0].day;
+      if (firstDay === todayStr || firstDay === yesterdayStr) {
+        streak = 1;
+        for (let i = 1; i < distinctDays.length; i++) {
+          const prev = new Date(distinctDays[i - 1].day + 'T00:00:00');
+          const curr = new Date(distinctDays[i].day + 'T00:00:00');
+          const diff = (prev.getTime() - curr.getTime()) / 86400000;
+          if (diff === 1) {
+            streak++;
+          } else {
+            break;
+          }
+        }
+      }
+    }
+
     return {
       totalScriptureTime: Number(scrTotal?.total) || 0,
       todayScriptureTime: Number(scrToday?.total) || 0,
@@ -232,6 +261,8 @@ export class DatabaseStorage implements IStorage {
       weeklyBooksCount: Number(weeklyBooks[0]?.count) || 0,
       monthlyBooksCount: Number(monthlyBooks[0]?.count) || 0,
       yearlyBooksCount: Number(yearlyBooks[0]?.count) || 0,
+      streak,
+      lastListenedDate,
     };
   }
 

@@ -82,7 +82,19 @@ const resources = {
         listeningRecently: "listening recently",
         listening24h: "in the last 24 hours",
         country: "country",
-        countries: "countries"
+        countries: "countries",
+        streak: "Streak: {{count}} days",
+        lastListened: "Last listened: {{when}}",
+        lastListenedToday: "Today",
+        lastListenedYesterday: "Yesterday",
+        completedToday: "Completed today",
+        comeBackTomorrow: "Come back tomorrow for the next chapters.",
+        completedMinutes: "Completed: {{done}} of {{total}} minutes",
+        resume: "Resume",
+        shareReading: "Share today's reading",
+        addToCalendar: "Add to calendar",
+        listeningNow: "Listening now",
+        todayTotal: "Today total"
       },
       listeningComplete: {
         headline: "You just gave your attention to God.",
@@ -583,7 +595,19 @@ const resources = {
         listeningRecently: "escuchando recientemente",
         listening24h: "en las ultimas 24 horas",
         country: "país",
-        countries: "países"
+        countries: "países",
+        streak: "Racha: {{count}} d\u00edas",
+        lastListened: "\u00daltima escucha: {{when}}",
+        lastListenedToday: "Hoy",
+        lastListenedYesterday: "Ayer",
+        completedToday: "Completado hoy",
+        comeBackTomorrow: "Vuelve ma\u00f1ana para los pr\u00f3ximos cap\u00edtulos.",
+        completedMinutes: "Completado: {{done}} de {{total}} minutos",
+        resume: "Reanudar",
+        shareReading: "Compartir la lectura de hoy",
+        addToCalendar: "Agregar al calendario",
+        listeningNow: "Escuchando ahora",
+        todayTotal: "Total de hoy"
       },
       listeningComplete: {
         headline: "Acabas de darle tu atenci\u00f3n a Dios.",
@@ -1084,7 +1108,19 @@ const resources = {
         listeningRecently: "in ascolto di recente",
         listening24h: "nelle ultime 24 ore",
         country: "paese",
-        countries: "paesi"
+        countries: "paesi",
+        streak: "Serie: {{count}} giorni",
+        lastListened: "Ultimo ascolto: {{when}}",
+        lastListenedToday: "Oggi",
+        lastListenedYesterday: "Ieri",
+        completedToday: "Completato oggi",
+        comeBackTomorrow: "Torna domani per i prossimi capitoli.",
+        completedMinutes: "Completato: {{done}} di {{total}} minuti",
+        resume: "Riprendi",
+        shareReading: "Condividi la lettura di oggi",
+        addToCalendar: "Aggiungi al calendario",
+        listeningNow: "In ascolto ora",
+        todayTotal: "Totale di oggi"
       },
       listeningComplete: {
         headline: "Hai appena dato la tua attenzione a Dio.",

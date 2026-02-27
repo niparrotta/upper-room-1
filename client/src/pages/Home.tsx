@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, CalendarPlus, Flame } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -569,6 +569,7 @@ export default function Home() {
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
   const [showListeningModal, setShowListeningModal] = useState(false);
+  const [todayCompleted, setTodayCompleted] = useState(false);
   const hasShownModalRef = useRef(false);
   const { isAuthenticated } = useAuth();
   const logProgress = useLogProgress();
@@ -632,7 +633,9 @@ export default function Home() {
   const goToNextChapter = useCallback(() => {
     if (currentChapterIndex < inlineChapters.length - 1) {
       setCurrentChapterIndex(i => i + 1);
-    } else if (!isAuthenticated && !hasShownModalRef.current) {
+    } else if (isAuthenticated) {
+      setTodayCompleted(true);
+    } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       setShowListeningModal(true);
     }
@@ -794,28 +797,40 @@ export default function Home() {
         </div>
       </div>
 
+      {isAuthenticated && progress && progress.streak > 0 && (
+        <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-streak">
+          <div className="flex items-center gap-1.5">
+            <Flame className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-medium text-foreground" data-testid="text-streak">
+              {t('home.streak', { count: progress.streak })}
+            </span>
+          </div>
+          <div className="w-px h-3 bg-border" />
+          <span className="text-xs text-muted-foreground" data-testid="text-last-listened">
+            {t('home.lastListened', {
+              when: progress.lastListenedDate === new Date().toISOString().split('T')[0]
+                ? t('home.lastListenedToday')
+                : t('home.lastListenedYesterday')
+            })}
+          </span>
+        </div>
+      )}
+
       {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
         <div className="flex items-center justify-center gap-4 py-2 px-4 rounded-full bg-card/40 backdrop-blur-sm border border-primary/10 mx-auto w-fit" data-testid="card-global-listeners">
           <div className="flex items-center gap-1.5">
             <Globe className="w-3.5 h-3.5 text-primary" />
-            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-today">
-              {globalStats.listeners24h > 0
-                ? `${globalStats.listeners24h} ${t('home.listening24h', 'in the last 24 hours')}`
-                : `${globalStats.listenersToday} ${t('home.listeningToday', 'listening today')}`
-              }
+            <span className="text-xs font-medium text-foreground" data-testid="text-listeners-now">
+              {t('home.listeningNow')}: {globalStats.listeners24h || globalStats.listenersToday}
             </span>
           </div>
-          {(globalStats.countriesToday > 0 || globalStats.countries24h > 0) && (
-            <>
-              <div className="w-px h-3 bg-border" />
-              <div className="flex items-center gap-1.5">
-                <Users className="w-3.5 h-3.5 text-primary" />
-                <span className="text-xs font-medium text-foreground" data-testid="text-countries-today">
-                  {globalStats.countries24h || globalStats.countriesToday} {(globalStats.countries24h || globalStats.countriesToday) === 1 ? t('home.country', 'country') : t('home.countries', 'countries')}
-                </span>
-              </div>
-            </>
-          )}
+          <div className="w-px h-3 bg-border" />
+          <div className="flex items-center gap-1.5">
+            <Users className="w-3.5 h-3.5 text-primary" />
+            <span className="text-xs font-medium text-foreground" data-testid="text-today-total">
+              {t('home.todayTotal')}: {globalStats.listenersToday.toLocaleString()}
+            </span>
+          </div>
         </div>
       )}
 
@@ -899,6 +914,63 @@ export default function Home() {
           </>
         )}
       </div>
+
+      {isAuthenticated && todayCompleted && (
+        <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5 text-center" data-testid="card-completed-today">
+          <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
+          <p className="text-foreground font-display font-bold" data-testid="text-completed-today">{t('home.completedToday')}</p>
+          <p className="text-sm text-muted-foreground mt-1">{t('home.comeBackTomorrow')}</p>
+        </div>
+      )}
+
+      {isAuthenticated && hasStartedPlaying && progress && !todayCompleted && (
+        <div className="px-2" data-testid="card-progress-minutes">
+          <div className="flex items-center justify-between text-xs text-muted-foreground mb-1.5">
+            <span>{t('home.completedMinutes', { done: Math.round(progress.todayScriptureTime / 60), total: 33 })}</span>
+          </div>
+          <Progress value={Math.min((progress.todayScriptureTime / (33 * 60)) * 100, 100)} className="h-1.5" />
+        </div>
+      )}
+
+      {isAuthenticated && hasStartedPlaying && (
+        <div className="flex items-center justify-center gap-3">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+            onClick={() => {
+              const title = staticReadingTitle || 'Today\'s Listening';
+              const text = `${title}\n#FatherFirst #TheUpperRoom #UpperRoomCommunity`;
+              if (navigator.share) {
+                navigator.share({ title: 'The Upper Room', text }).catch(() => {});
+              } else {
+                navigator.clipboard.writeText(text);
+                toast({ title: t('home.shareReading'), description: 'Copied to clipboard' });
+              }
+            }}
+            data-testid="button-share-reading"
+          >
+            <Share2 className="w-3.5 h-3.5" />
+            {t('home.shareReading')}
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+            onClick={() => {
+              const now = new Date();
+              const end = new Date(now.getTime() + 33 * 60000);
+              const fmt = (d: Date) => d.toISOString().replace(/[-:]/g, '').replace(/\.\d{3}/, '');
+              const url = `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent("Today's Listening")}&dates=${fmt(now)}/${fmt(end)}&details=${encodeURIComponent(staticReadingTitle || 'Daily Scripture Listening')}`;
+              window.open(url, '_blank');
+            }}
+            data-testid="button-add-calendar"
+          >
+            <CalendarPlus className="w-3.5 h-3.5" />
+            {t('home.addToCalendar')}
+          </Button>
+        </div>
+      )}
 
       {!isAuthenticated && (
         <div className="space-y-4">

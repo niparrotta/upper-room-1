@@ -327,4 +327,6 @@ export type UserProgress = {
   weeklyBooksCount: number;
   monthlyBooksCount: number;
   yearlyBooksCount: number;
+  streak: number;
+  lastListenedDate: string | null;
 };
