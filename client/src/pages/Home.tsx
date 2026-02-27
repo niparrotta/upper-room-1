@@ -8,6 +8,7 @@ import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, Chev
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
+import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
@@ -244,9 +245,9 @@ function HomeAudioBiblePlayer({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="flex flex-col items-center">
+    <div className="flex flex-col items-center w-full">
       <div
-        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-110"
+        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-110 mb-4"
         onClick={togglePlay}
         data-testid="button-home-play-audio"
       >
@@ -258,11 +259,20 @@ function HomeAudioBiblePlayer({
           <Play className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground ml-1" />
         )}
       </div>
-      {duration > 0 && (
-        <p className="text-white/50 text-[10px] mt-2 drop-shadow">
-          {formatTimeDisplay(currentTime)} / {formatTimeDisplay(duration)}
-        </p>
-      )}
+      <div className="w-full max-w-xs px-2">
+        <Slider
+          value={[progress]}
+          onValueChange={handleSeek}
+          max={100}
+          step={0.1}
+          className="cursor-pointer"
+          data-testid="slider-home-audio-progress"
+        />
+        <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow">
+          <span>{formatTimeDisplay(currentTime)}</span>
+          <span>{formatTimeDisplay(duration)}</span>
+        </div>
+      </div>
     </div>
   );
 }
@@ -716,14 +726,50 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
-      <div className="text-center pt-2">
+      <div className="pt-2">
         <div className="flex items-center justify-center gap-2 text-muted-foreground mb-1">
           <Calendar className="w-3.5 h-3.5" />
           <span className="text-xs font-medium tracking-wide uppercase">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "MMMM do, yyyy")}</span>
         </div>
-        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-home-title">
+        <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-3" data-testid="text-home-title">
           {t('home.todaysReading')}
         </h1>
+        <div className="flex items-center justify-between gap-4 px-2">
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full hover:bg-primary/10"
+            onClick={() => setViewingDay(displayDay - 1)}
+            disabled={!canGoPrevious}
+            data-testid="button-previous-day"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </Button>
+          <div className="flex flex-col items-center gap-1">
+            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
+            {!isViewingToday && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="text-xs h-auto py-1 px-2 text-primary"
+                onClick={() => setViewingDay(null)}
+                data-testid="button-go-to-today"
+              >
+                {t('home.goToToday', 'Go to Today')}
+              </Button>
+            )}
+          </div>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="rounded-full hover:bg-primary/10"
+            onClick={() => setViewingDay(displayDay + 1)}
+            disabled={!canGoNext}
+            data-testid="button-next-day"
+          >
+            <ChevronRight className="w-5 h-5" />
+          </Button>
+        </div>
       </div>
 
       {globalStats && (globalStats.listenersToday > 0 || globalStats.listeners24h > 0) && (
@@ -781,19 +827,19 @@ export default function Home() {
               </div>
             ) : currentInlineChapter && (
               <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-                <p className="text-white/60 text-xs mb-1 drop-shadow">{t('home.nowPlaying', 'Now Playing')}</p>
-                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                   {translateBook(currentInlineChapter.bookName)} {currentInlineChapter.chapter}
                 </h2>
-                <p className="text-white/60 text-xs mb-4 drop-shadow">
+                <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
                   {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
                 </p>
 
-                <div className="flex items-center gap-4 mb-4">
+                <div className="flex items-center gap-3 w-full max-w-sm">
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="rounded-full text-white hover:bg-white/20 w-10 h-10"
+                    className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
                     disabled={currentChapterIndex === 0}
                     onClick={goToPrevChapter}
                     data-testid="button-prev-chapter"
@@ -815,7 +861,7 @@ export default function Home() {
                   <Button
                     variant="ghost"
                     size="icon"
-                    className="rounded-full text-white hover:bg-white/20 w-10 h-10"
+                    className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
                     disabled={currentChapterIndex === inlineChapters.length - 1}
                     onClick={goToNextChapter}
                     data-testid="button-next-chapter"
@@ -854,43 +900,6 @@ export default function Home() {
           )}
         </div>
       )}
-
-      <div className="flex items-center justify-between gap-4 px-2">
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full hover:bg-primary/10"
-          onClick={() => setViewingDay(displayDay - 1)}
-          disabled={!canGoPrevious}
-          data-testid="button-previous-day"
-        >
-          <ChevronLeft className="w-5 h-5" />
-        </Button>
-        <div className="flex flex-col items-center gap-1">
-          <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
-          {!isViewingToday && (
-            <Button
-              variant="ghost"
-              size="sm"
-              className="text-xs h-auto py-1 px-2 text-primary"
-              onClick={() => setViewingDay(null)}
-              data-testid="button-go-to-today"
-            >
-              {t('home.goToToday', 'Go to Today')}
-            </Button>
-          )}
-        </div>
-        <Button
-          variant="ghost"
-          size="icon"
-          className="rounded-full hover:bg-primary/10"
-          onClick={() => setViewingDay(displayDay + 1)}
-          disabled={!canGoNext}
-          data-testid="button-next-day"
-        >
-          <ChevronRight className="w-5 h-5" />
-        </Button>
-      </div>
 
       {todaysVerses.length > 0 && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5">
