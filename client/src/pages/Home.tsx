@@ -566,10 +566,15 @@ export default function Home() {
   const { t, i18n } = useTranslation();
   const currentLanguage = i18n.language?.split('-')[0] || 'en';
   const [, navigate] = useLocation();
-  const [showPlayer, setShowPlayer] = useState(false);
   const [isDownloading, setIsDownloading] = useState(false);
   const [downloadedCount, setDownloadedCount] = useState(0);
   const [viewingDay, setViewingDay] = useState<number | null>(null);
+  const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
+  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
+  const [currentTextContent, setCurrentTextContent] = useState<string>('');
+  const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
+  const logProgress = useLogProgress();
+  const startTimeRef = useRef<number>(Date.now());
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ['/api/stats/global'],
@@ -592,6 +597,57 @@ export default function Home() {
   const canGoPrevious = displayDay > 1;
   const canGoNext = displayDay < READING_PLAN.length;
   const isViewingToday = displayDay === currentDay;
+
+  const inlineChapters: ChapterInfo[] = staticReading
+    ? staticReading.readings.flatMap(r => {
+        const result: ChapterInfo[] = [];
+        for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
+          result.push({ bookName: r.book, chapter: ch, title: `${r.book} ${ch}` });
+        }
+        return result;
+      })
+    : [];
+  const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
+
+  useEffect(() => {
+    setCurrentChapterIndex(0);
+    setIsAutoPlaying(false);
+    setHasStartedPlaying(false);
+    setCurrentTextContent('');
+  }, [displayDay]);
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
+    setCurrentTextContent('');
+    return () => {
+      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
+      if (elapsed > 5 && currentInlineChapter) {
+        logProgress.mutate({
+          type: "scripture",
+          durationSeconds: elapsed,
+          chapter: currentInlineChapter.title,
+        });
+      }
+    };
+  }, [currentChapterIndex, currentInlineChapter?.title]);
+
+  const goToNextChapter = useCallback(() => {
+    if (currentChapterIndex < inlineChapters.length - 1) {
+      setCurrentChapterIndex(i => i + 1);
+    }
+  }, [currentChapterIndex, inlineChapters.length]);
+
+  const goToPrevChapter = useCallback(() => {
+    if (currentChapterIndex > 0) {
+      setCurrentChapterIndex(i => i - 1);
+    }
+  }, [currentChapterIndex]);
+
+  const handleHeroPlay = () => {
+    if (!staticReading) return;
+    setHasStartedPlaying(true);
+    setIsAutoPlaying(true);
+  };
 
   // Check if chapters are actual uploaded ChapterVideo objects (with title property)
   // vs strings from the static reading plan
@@ -676,22 +732,7 @@ export default function Home() {
     );
   }
 
-  if (showPlayer && staticReading) {
-    return (
-      <DailyReadingPlayer 
-        reading={staticReading}
-        dayNumber={displayDay}
-        planTitle={staticReadingTitle}
-        onBack={() => setShowPlayer(false)}
-        onPreviousDay={() => setViewingDay(prev => Math.max(1, (prev ?? currentDay) - 1))}
-        onNextDay={() => setViewingDay(prev => Math.min(READING_PLAN.length, (prev ?? currentDay) + 1))}
-        canGoPreviousDay={canGoPrevious}
-        canGoNextDay={canGoNext}
-        isViewingToday={isViewingToday}
-        onGoToToday={() => setViewingDay(null)}
-      />
-    );
-  }
+  const readingRef = staticReading ? formatReadingReference(staticReading, translateBook) : '';
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -729,7 +770,7 @@ export default function Home() {
 
       <div
         className="relative rounded-2xl overflow-hidden cursor-pointer group"
-        onClick={() => { if (staticReading) setShowPlayer(true); }}
+        onClick={handleHeroPlay}
         data-testid="card-todays-reading"
       >
         {staticReading && (
@@ -758,6 +799,87 @@ export default function Home() {
           </>
         )}
       </div>
+
+      {hasStartedPlaying && currentInlineChapter && (
+        <div className="space-y-4">
+          <Card className="bg-card border-border overflow-hidden">
+            <CardContent className="p-0">
+              <HomeAudioBiblePlayer
+                bookName={currentInlineChapter.bookName}
+                chapter={currentInlineChapter.chapter}
+                title={currentInlineChapter.title}
+                fullReference={readingRef}
+                onEnded={goToNextChapter}
+                onTextLoaded={setCurrentTextContent}
+                autoPlay={isAutoPlaying}
+                onPlayStarted={() => setIsAutoPlaying(true)}
+              />
+            </CardContent>
+          </Card>
+
+          <div className="text-center">
+            <p className="text-xs text-muted-foreground mb-0.5">{t('home.nowPlaying', 'Now Playing')}</p>
+            <h3 className="text-lg font-display font-bold text-primary">
+              {translateBook(currentInlineChapter.bookName)} {currentInlineChapter.chapter}
+            </h3>
+            <p className="text-xs text-muted-foreground">
+              {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
+            </p>
+          </div>
+
+          <div className="px-2">
+            <Progress
+              value={((currentChapterIndex + 1) / inlineChapters.length) * 100}
+              className="h-1.5"
+            />
+          </div>
+
+          <div className="flex items-center justify-center gap-3">
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              disabled={currentChapterIndex === 0}
+              onClick={goToPrevChapter}
+              data-testid="button-prev-chapter"
+            >
+              <SkipBack className="w-4 h-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="rounded-full"
+              disabled={currentChapterIndex === inlineChapters.length - 1}
+              onClick={goToNextChapter}
+              data-testid="button-next-chapter"
+            >
+              <SkipForward className="w-4 h-4" />
+            </Button>
+          </div>
+
+          <div className="flex flex-wrap justify-center gap-2">
+            {inlineChapters.map((ch, i) => (
+              <Button
+                key={`${ch.bookName}-${ch.chapter}`}
+                variant={i === currentChapterIndex ? "default" : "outline"}
+                size="sm"
+                onClick={() => { setCurrentChapterIndex(i); setIsAutoPlaying(true); }}
+                className="text-xs"
+                data-testid={`button-chapter-${i}`}
+              >
+                {translateBook(ch.bookName)} {ch.chapter}
+              </Button>
+            ))}
+          </div>
+
+          {currentTextContent && (
+            <ReadAlongText
+              textContent={currentTextContent}
+              title={`${translateBook(currentInlineChapter.bookName)} ${currentInlineChapter.chapter}`}
+            />
+          )}
+        </div>
+      )}
 
       <div className="flex items-center justify-between gap-4 px-2">
         <Button
