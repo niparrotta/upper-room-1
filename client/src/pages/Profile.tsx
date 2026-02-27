@@ -4,24 +4,20 @@ import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
-import { User, Mail, LogOut, Clock, BookOpen, Settings, Shield, Info, Loader2, Share2 } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { User, Mail, LogOut, Settings, Shield, Info, Loader2, Share2, Play } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
-import { BookProgressSection } from "@/components/BookProgress";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
+import type { BookProgress as BookProgressType } from "@shared/schema";
 
-type ViewPeriod = 'day' | 'week' | 'month' | 'year';
-
-function formatTime(seconds: number, t: (key: string) => string): string {
+function formatTimeLarge(seconds: number): { hours: number; minutes: number } {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) {
-    return `${hours}${t('time.hours')} ${minutes}${t('time.minutes')}`;
-  }
-  return `${minutes}${t('time.minutes')}`;
+  return { hours, minutes };
 }
 
 export default function Profile() {
@@ -29,8 +25,18 @@ export default function Profile() {
   const { user, logout, isAuthenticated } = useAuth();
   const { data: userData, isLoading: userLoading } = useCurrentUser();
   const { data: progress, isLoading: progressLoading } = useProgress();
-  const [viewPeriod, setViewPeriod] = useState<ViewPeriod>('day');
   const [shareOpen, setShareOpen] = useState(false);
+  const [, navigate] = useLocation();
+
+  const { data: books } = useQuery<BookProgressType[]>({
+    queryKey: ['/api/progress/books'],
+    enabled: isAuthenticated,
+  });
+
+  const { data: playbackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+    queryKey: ['/api/progress/playback-state'],
+    enabled: isAuthenticated,
+  });
 
   if (!isAuthenticated) {
     return (
@@ -47,10 +53,15 @@ export default function Profile() {
     );
   }
 
-  const todayChapters = progress?.todayBooksCount || 0;
-  const weeklyChapters = progress?.weeklyBooksCount || 0;
-  const monthlyChapters = progress?.monthlyBooksCount || 0;
-  const yearlyChapters = progress?.yearlyBooksCount || 0;
+  const totalTime = formatTimeLarge(progress?.totalScriptureTime || 0);
+  const streak = progress?.streak || 0;
+
+  const totalCompleted = books ? books.reduce((sum, b) => sum + b.completedChapters.length, 0) : 0;
+  const totalChapters = 1189;
+  const overallPercent = totalChapters > 0 ? Math.round((totalCompleted / totalChapters) * 100) : 0;
+
+  const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
+  const currentBookPercent = currentBook ? currentBook.percentComplete : 0;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -66,7 +77,6 @@ export default function Profile() {
         )}
       </div>
 
-      {/* User card */}
       <Card className="bg-card border-border overflow-hidden">
         <div className="bg-gradient-to-r from-primary/10 to-primary/5 p-6">
           <div className="flex items-center gap-4">
@@ -90,115 +100,92 @@ export default function Profile() {
         </div>
       </Card>
 
-      {/* My Time with FATHER */}
       <Card className="bg-card border-border">
-        <CardHeader className="flex flex-row items-start justify-between gap-4">
-          <div>
-            <CardTitle className="text-lg text-foreground flex items-center gap-2">
-              <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center">
-                <BookOpen className="w-4 h-4 text-primary" />
-              </div>
-              {t('profile.timeWithFather', 'My Time with FATHER')}
-            </CardTitle>
-            <p className="text-sm text-muted-foreground mt-1">
-              {t('profile.timeWithFatherDesc', 'Your journey of time spent with HIM')}
-            </p>
-            {progress && (
-              <div className="flex items-center gap-2 mt-2">
-                <p className="text-xs text-primary font-semibold" data-testid="text-total-time">
-                  {t('profile2.total')} {formatTime(progress.totalScriptureTime || 0, t)}
-                </p>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="h-6 px-2 text-xs"
-                  onClick={() => setShareOpen(true)}
-                  data-testid="button-profile-share"
-                >
-                  <Share2 className="w-3 h-3 mr-1" />
-                  {t('share.title', 'Share')}
-                </Button>
-              </div>
-            )}
-          </div>
-          <div className="flex gap-1 flex-wrap">
-            {(['day', 'week', 'month', 'year'] as ViewPeriod[]).map((period) => (
-              <Button
-                key={period}
-                variant={viewPeriod === period ? "default" : "outline"}
-                size="sm"
-                onClick={() => setViewPeriod(period)}
-                className="text-xs px-2 py-1"
-                data-testid={`button-view-${period}`}
-              >
-                {t(`profile.${period}`)}
-              </Button>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-6">
+        <CardContent className="py-8 text-center space-y-3">
           {progressLoading ? (
-            <div className="flex justify-center py-4">
-              <Loader2 className="w-6 h-6 animate-spin text-primary" />
-            </div>
+            <Loader2 className="w-6 h-6 animate-spin text-primary mx-auto" />
           ) : (
             <>
-              <div className="space-y-2">
-                <div className="flex justify-between text-sm">
-                  <span className="text-muted-foreground">
-                    {viewPeriod === 'day' ? t('profile2.todaysChapters') : 
-                     viewPeriod === 'week' ? t('profile2.thisWeeksChapters') :
-                     viewPeriod === 'month' ? t('profile2.thisMonthsChapters') : t('profile2.thisYearsChapters')}
-                  </span>
-                  <span className="text-foreground font-medium">
-                    {viewPeriod === 'day' ? `${todayChapters} / 5 ${t('profile2.completed')}` :
-                     viewPeriod === 'week' ? `${weeklyChapters} / 35 ${t('profile2.completed')}` :
-                     viewPeriod === 'month' ? `${monthlyChapters} ${t('profile2.chapters')}` :
-                     `${yearlyChapters} ${t('profile2.chapters')}`}
-                  </span>
-                </div>
-                <Progress 
-                  value={Math.min((
-                    viewPeriod === 'day' ? (todayChapters / 5) * 100 :
-                    viewPeriod === 'week' ? (weeklyChapters / 35) * 100 :
-                    viewPeriod === 'month' ? Math.min((monthlyChapters / 150) * 100, 100) :
-                    Math.min((yearlyChapters / 1800) * 100, 100)
-                  ), 100)} 
-                  className="h-3" 
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl text-center">
-                  <BookOpen className="w-7 h-7 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">
-                    {viewPeriod === 'day' ? `${todayChapters}/5` :
-                     viewPeriod === 'week' ? `${weeklyChapters}/35` :
-                     viewPeriod === 'month' ? monthlyChapters :
-                     yearlyChapters}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{t('profile.books')}</p>
-                </div>
-                <div className="p-4 bg-primary/5 border border-primary/10 rounded-xl text-center">
-                  <Clock className="w-7 h-7 text-primary mx-auto mb-2" />
-                  <p className="text-2xl font-bold text-foreground">
-                    {formatTime(
-                      viewPeriod === 'day' ? (progress?.todayScriptureTime || 0) :
-                      viewPeriod === 'week' ? (progress?.weeklyScriptureTime || 0) :
-                      viewPeriod === 'month' ? (progress?.monthlyScriptureTime || 0) :
-                      (progress?.yearlyScriptureTime || 0),
-                      t
-                    )}
-                  </p>
-                  <p className="text-xs text-muted-foreground">{t('profile.minutes')}</p>
-                </div>
-              </div>
+              <p className="text-sm text-muted-foreground font-medium" data-testid="text-time-label">
+                {t('profile.yourTimeWithGod', 'Your time with God')}
+              </p>
+              <p className="text-5xl font-display font-bold text-foreground" data-testid="text-total-time">
+                {totalTime.hours > 0 ? `${totalTime.hours}h ${totalTime.minutes}m` : `${totalTime.minutes}m`}
+              </p>
+              <p className="text-xs text-muted-foreground">
+                {t('profile.timeSpentListening', 'Time spent listening')}
+              </p>
+              {streak > 0 && (
+                <p className="text-xs text-primary font-medium" data-testid="text-streak">
+                  {t('profile.listenedDaysThisWeek', "You've listened {{count}} days this week", { count: streak })}
+                </p>
+              )}
+              <Button
+                variant="outline"
+                size="sm"
+                className="mt-2"
+                onClick={() => setShareOpen(true)}
+                data-testid="button-share-journey"
+              >
+                <Share2 className="w-3.5 h-3.5 mr-1.5" />
+                {t('profile.shareYourJourney', 'Share your journey')}
+              </Button>
             </>
           )}
         </CardContent>
       </Card>
 
-      <BookProgressSection />
+      <Card className="bg-card border-border">
+        <CardContent className="py-6 space-y-4">
+          <p className="text-sm font-medium text-foreground" data-testid="text-journey-title">
+            {t('profile.journeyThroughScripture', 'Your journey through scripture')}
+          </p>
+          <div>
+            <div className="flex items-center justify-between mb-1.5">
+              <span className="text-xs text-muted-foreground">
+                {t('profile.wholeBibleProgress', 'Whole Bible progress')}
+              </span>
+              <span className="text-xs font-medium text-primary">{overallPercent}%</span>
+            </div>
+            <Progress value={overallPercent} className="h-2.5" />
+            <p className="text-xs text-muted-foreground mt-2" data-testid="text-bible-progress-detail">
+              {totalCompleted} {t('profile.ofChaptersCompleted', 'of 1,189 chapters completed')}
+            </p>
+          </div>
+        </CardContent>
+      </Card>
+
+      {playbackState && (
+        <Card className="bg-card border-border">
+          <CardContent className="py-6 space-y-4">
+            <p className="text-sm font-medium text-foreground" data-testid="text-continue-title">
+              {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}
+            </p>
+            <div className="flex items-center justify-between">
+              <div>
+                <p className="text-foreground font-medium" data-testid="text-current-book">
+                  {t(`bibleBooks.${playbackState.bookName}`, playbackState.bookName)}
+                </p>
+                <p className="text-xs text-muted-foreground">
+                  {t('profile.chapterXofY', 'Chapter {{current}} of {{total}}', {
+                    current: playbackState.chapter,
+                    total: currentBook?.totalChapters || '?',
+                  })}
+                  {currentBook ? ` \u00B7 ${currentBookPercent}% ${t('profile.complete', 'complete')}` : ''}
+                </p>
+              </div>
+              <Button
+                size="sm"
+                onClick={() => navigate('/')}
+                data-testid="button-continue-listening"
+              >
+                <Play className="w-3.5 h-3.5 mr-1.5" />
+                {t('profile.continueListening', 'Continue listening')}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       <Card className="bg-card border-border">
         <CardContent className="p-5 flex items-center gap-4">

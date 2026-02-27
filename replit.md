@@ -35,7 +35,7 @@ Preferred communication style: Simple, everyday language.
 - Features include user management, video management, user messaging, and email subscriber management.
 
 ### Key Features
-- **Progress Tracking**: Users can track time spent on scripture, with visual progress bars and weekly goals.
+- **Progress Tracking / Profile Page**: Simplified "journey view" profile. Three sections: (1) "Your time with God" hero stat showing total listening hours/minutes, streak, and share button; (2) "Your journey through scripture" with single whole-Bible progress bar (X of 1,189 chapters); (3) "Continue where you left off" showing current book/chapter with continue button. No daily/weekly metric cards or period toggles.
 - **Authentication**: Optional sign-in via Replit's OpenID Connect, with session persistence in PostgreSQL. All main app pages are publicly accessible without sign-in. Sign-in enables progress tracking, profile, and admin features.
 - **Push Notifications**: Customizable daily reminders for scripture and meditation via service worker.
 - **Community Reading Plan**: A 240-day Bible reading plan with auto-play of 5 chapters daily.
