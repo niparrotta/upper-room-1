@@ -6,14 +6,13 @@ import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_176995996062
 import heroImage from "../assets/images/hero-beach-walk.png";
 import communityImage from "../assets/images/community-walk.png";
 import { Check, Headphones, MapPin, Clock, Footprints, Globe, Users, Loader2, ChevronDown, ChevronUp, ExternalLink } from "lucide-react";
-import { SiWhatsapp, SiInstagram } from "react-icons/si";
+import { SiInstagram } from "react-icons/si";
 import { trackEvent } from "@/lib/track";
 import { useQuery } from "@tanstack/react-query";
 import type { WalkEvent } from "@shared/schema";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-const WHATSAPP_NUMBER = "18458006491";
 
 const DAY_KEYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'] as const;
 const ALL_DAY_NAMES: Record<string, string[]> = {
@@ -205,23 +204,6 @@ export default function WalksPage() {
         </div>
 
         <div className="max-w-xs mx-auto space-y-3">
-          <a
-            href={`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(t('walks.whatsappMessage'))}`}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="block"
-          >
-            <Button
-              className="w-full gap-3 py-5 text-sm font-semibold rounded-2xl shadow-lg shadow-primary/20"
-              size="lg"
-              onClick={() => trackEvent('walks_get_reminders_whatsapp')}
-              data-testid="button-walks-reminders-whatsapp"
-            >
-              <SiWhatsapp className="w-5 h-5" />
-              {t('walks.getReminders')}
-            </Button>
-          </a>
-
           <a
             href={t('social.instagramUrl')}
             target="_blank"
