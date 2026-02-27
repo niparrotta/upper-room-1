@@ -9,7 +9,6 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Badge } from "@/components/ui/badge";
-import { Slider } from "@/components/ui/slider";
 import { useQuery } from "@tanstack/react-query";
 import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
@@ -245,39 +244,25 @@ function HomeAudioBiblePlayer({
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
   return (
-    <div className="space-y-3 pt-3 pb-1 px-1">
-      <div className="flex items-center gap-3">
-        <Button
-          size="icon"
-          variant="default"
-          className="rounded-full w-10 h-10 flex-shrink-0 shadow-lg shadow-primary/20"
-          onClick={togglePlay}
-          disabled={isLoadingAudio}
-          data-testid="button-home-play-audio"
-        >
-          {isLoadingAudio ? (
-            <Loader2 className="w-5 h-5 animate-spin" />
-          ) : isPlaying ? (
-            <Pause className="w-5 h-5" />
-          ) : (
-            <Play className="w-5 h-5 ml-0.5" />
-          )}
-        </Button>
-        <div className="flex-1 min-w-0">
-          <Slider
-            value={[progress]}
-            onValueChange={handleSeek}
-            max={100}
-            step={0.1}
-            className="cursor-pointer"
-            data-testid="slider-home-audio-progress"
-          />
-          <div className="flex justify-between text-[10px] text-muted-foreground mt-0.5 px-0.5">
-            <span>{formatTimeDisplay(currentTime)}</span>
-            <span>{formatTimeDisplay(duration)}</span>
-          </div>
-        </div>
+    <div className="flex flex-col items-center">
+      <div
+        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-110"
+        onClick={togglePlay}
+        data-testid="button-home-play-audio"
+      >
+        {isLoadingAudio ? (
+          <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground animate-spin" />
+        ) : isPlaying ? (
+          <Pause className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
+        ) : (
+          <Play className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground ml-1" />
+        )}
       </div>
+      {duration > 0 && (
+        <p className="text-white/50 text-[10px] mt-2 drop-shadow">
+          {formatTimeDisplay(currentTime)} / {formatTimeDisplay(duration)}
+        </p>
+      )}
     </div>
   );
 }
@@ -764,8 +749,7 @@ export default function Home() {
       )}
 
       <div
-        className="relative rounded-2xl overflow-hidden cursor-pointer group"
-        onClick={handleHeroPlay}
+        className="relative rounded-2xl overflow-hidden"
         data-testid="card-todays-reading"
       >
         {staticReading && (
@@ -774,73 +758,79 @@ export default function Home() {
               <img
                 src={getBookImage(staticReading.readings[0]?.book || '')}
                 alt={staticReading.readings[0]?.book || ''}
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
+                className="w-full h-full object-cover"
                 data-testid="img-book-hero"
               />
               <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
             </div>
 
-            <div className="absolute inset-0 flex flex-col items-center justify-center">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
-                <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
+            {!hasStartedPlaying ? (
+              <div
+                className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
+                onClick={handleHeroPlay}
+              >
+                <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
+                  <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
+                  {staticReadingTitle}
+                </h2>
+                <p className="text-white/70 text-sm drop-shadow-md">
+                  {t('home.chaptersToday', { count: staticChapterCount })}
+                </p>
               </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
-                {staticReadingTitle}
-              </h2>
-              <p className="text-white/70 text-sm drop-shadow-md">
-                {t('home.chaptersToday', { count: staticChapterCount })}
-              </p>
-            </div>
+            ) : currentInlineChapter && (
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+                <p className="text-white/60 text-xs mb-1 drop-shadow">{t('home.nowPlaying', 'Now Playing')}</p>
+                <h2 className="text-xl sm:text-2xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                  {translateBook(currentInlineChapter.bookName)} {currentInlineChapter.chapter}
+                </h2>
+                <p className="text-white/60 text-xs mb-4 drop-shadow">
+                  {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
+                </p>
+
+                <div className="flex items-center gap-4 mb-4">
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full text-white hover:bg-white/20 w-10 h-10"
+                    disabled={currentChapterIndex === 0}
+                    onClick={goToPrevChapter}
+                    data-testid="button-prev-chapter"
+                  >
+                    <SkipBack className="w-5 h-5" />
+                  </Button>
+
+                  <HomeAudioBiblePlayer
+                    bookName={currentInlineChapter.bookName}
+                    chapter={currentInlineChapter.chapter}
+                    title={currentInlineChapter.title}
+                    fullReference={readingRef}
+                    onEnded={goToNextChapter}
+                    onTextLoaded={setCurrentTextContent}
+                    autoPlay={isAutoPlaying}
+                    onPlayStarted={() => setIsAutoPlaying(true)}
+                  />
+
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="rounded-full text-white hover:bg-white/20 w-10 h-10"
+                    disabled={currentChapterIndex === inlineChapters.length - 1}
+                    onClick={goToNextChapter}
+                    data-testid="button-next-chapter"
+                  >
+                    <SkipForward className="w-5 h-5" />
+                  </Button>
+                </div>
+              </div>
+            )}
           </>
         )}
       </div>
 
       {hasStartedPlaying && currentInlineChapter && (
         <div className="space-y-4">
-          <HomeAudioBiblePlayer
-            bookName={currentInlineChapter.bookName}
-            chapter={currentInlineChapter.chapter}
-            title={currentInlineChapter.title}
-            fullReference={readingRef}
-            onEnded={goToNextChapter}
-            onTextLoaded={setCurrentTextContent}
-            autoPlay={isAutoPlaying}
-            onPlayStarted={() => setIsAutoPlaying(true)}
-          />
-
-          <div className="text-center">
-            <p className="text-xs text-muted-foreground mb-0.5">{t('home.nowPlaying', 'Now Playing')}</p>
-            <h3 className="text-lg font-display font-bold text-primary">
-              {translateBook(currentInlineChapter.bookName)} {currentInlineChapter.chapter}
-            </h3>
-            <p className="text-xs text-muted-foreground">
-              {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
-            </p>
-          </div>
-
-          <div className="flex items-center justify-center gap-3">
-            <Button
-              variant="outline"
-              size="icon"
-              className="rounded-full"
-              disabled={currentChapterIndex === 0}
-              onClick={goToPrevChapter}
-              data-testid="button-prev-chapter"
-            >
-              <SkipBack className="w-4 h-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="icon"
-              className="rounded-full"
-              disabled={currentChapterIndex === inlineChapters.length - 1}
-              onClick={goToNextChapter}
-              data-testid="button-next-chapter"
-            >
-              <SkipForward className="w-4 h-4" />
-            </Button>
-          </div>
-
           <div className="flex flex-wrap justify-center gap-2">
             {inlineChapters.map((ch, i) => (
               <Button
