@@ -264,6 +264,9 @@ export const userJourney = pgTable("user_journey", {
   lastJourneyDayCompletedAt: timestamp("last_journey_day_completed_at"),
   bibleCompletions: integer("bible_completions").default(0).notNull(),
   currentRunNumber: integer("current_run_number").default(1).notNull(),
+  currentStreak: integer("current_streak").default(0).notNull(),
+  longestStreak: integer("longest_streak").default(0).notNull(),
+  lastPostListenModalShownAt: timestamp("last_post_listen_modal_shown_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

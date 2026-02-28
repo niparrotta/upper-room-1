@@ -637,6 +637,19 @@ export default function Home() {
   const hasShownModalRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
+
+  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null }>({
+    queryKey: ['/api/progress/journey'],
+    enabled: isAuthenticated,
+  });
+
+  const showFullModal = (() => {
+    if (!isAuthenticated) return true;
+    if (!journeyData?.lastPostListenModalShownAt) return true;
+    const lastShown = new Date(journeyData.lastPostListenModalShownAt);
+    const daysSince = (Date.now() - lastShown.getTime()) / (1000 * 60 * 60 * 24);
+    return daysSince >= 7;
+  })();
   const globalAudio = useGlobalAudio();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
@@ -1225,6 +1238,7 @@ export default function Home() {
         open={showListeningModal}
         onOpenChange={setShowListeningModal}
         isAuthenticated={isAuthenticated}
+        showFullModal={showFullModal}
       />
 
       {showSignupPill && !isAuthenticated && (

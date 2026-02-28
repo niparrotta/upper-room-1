@@ -1,0 +1,195 @@
+REPLIT MASTER PROMPT
+GLOBAL LISTENING ENGINE + PROGRESS SYSTEM + PROFILE RESTRUCTURE + WEEKLY MODAL LOGIC
+We are upgrading the entire listening architecture across the platform.
+This is a full system refactor, not a UI tweak.
+The platform must support two types of users:
+Daily Journey users who complete the 5 chapter daily reading
+Personal pace users who move through the Bible at their own speed
+Everything must run on one unified audio engine and one consistent progress system.
+PART 1 — UNIFIED GLOBAL AUDIO ENGINE (CRITICAL)
+There must be ONE global audio engine shared across:
+• Today’s Reading
+• Audio Bible
+• Mini bottom player
+Create a global AudioPlayerContext or store with:
+currentBook
+currentChapter
+currentTime
+duration
+isPlaying
+playlist
+userId
+All players must read/write from this shared state.
+There must NEVER be separate audio instances.
+Fix bug:
+After login or signup, the mini player must not desync.
+Do NOT reset playback on authentication.
+Persist and sync the session to the user.
+PART 2 — TRUE LISTENING PROGRESS TRACKING
+Create table:
+UserListeningProgress
+userId
+bookId
+chapterNumber
+secondsListened
+completed
+lastListenedAt
+Update every 5 seconds during playback.
+Chapter is completed when:
+secondsListened >= 90 percent of duration.
+On completion:
+Mark completed true
+Trigger completion toast
+Update book progress
+PART 3 — BOOK + BIBLE COMPLETION SYSTEM
+Create:
+UserBookProgress
+userId
+bookId
+chaptersCompleted
+totalChapters
+completed
+When all chapters in a book are completed:
+Mark book completed true.
+When all 66 books are completed:
+Increment:
+user.bibleCompletionCount += 1
+Then:
+Start a new run automatically
+Generate new runId
+Reset chapter/book counters
+Keep lifetime completion count
+This allows multiple full Bible completions.
+PART 4 — DUAL PROGRESS SYSTEM (CRITICAL CLARITY)
+We now officially track TWO parallel systems.
+A) Daily Journey (Curriculum)
+Fields:
+dailyJourneyDaysCompleted
+dailyJourneyCurrentStreak
+dailyJourneyLongestStreak
+lastDailyJourneyCompletionDate
+Rule:
+When full 5 chapter daily reading completes:
+If today != lastDailyJourneyCompletionDate:
+dailyJourneyDaysCompleted += 1
+If yesterday was completed:
+dailyJourneyCurrentStreak += 1
+Else:
+dailyJourneyCurrentStreak = 1
+dailyJourneyLongestStreak = max(current, longest)
+lastDailyJourneyCompletionDate = today
+B) Bible Run (Personal Pace)
+Fields:
+currentRunId
+chaptersCompletedInRun
+booksCompletedInRun
+bibleCompletionCount
+Chapters complete via 90 percent rule.
+Books complete when all chapters complete.
+Bible complete when all 66 books complete.
+These systems must NOT overwrite each other.
+PART 5 — PROFILE PAGE RESTRUCTURE
+Redesign Profile into clear sections.
+SECTION 1 — Daily Journey
+Show:
+🔥 Current streak
+📅 Days completed
+Helper:
+Days you completed the daily 5 chapter journey
+SECTION 2 — Your Bible Run
+Show:
+Chapters completed (current run)
+Books completed (current run)
+Time with God (lifetime)
+Bible completed (lifetime count)
+Progress Bar
+Label clearly:
+Progress in your current Bible run
+Progress = chaptersCompletedInRun / 1189
+Remove repetitive “chapters listened” duplicates.
+Continue Listening Card
+If unfinished Daily Reading exists → resume that
+Else → resume last listened chapter in Bible Run
+Resume from exact timestamp.
+PART 6 — AUDIO BIBLE VISUAL TRACKER UPGRADE
+The Audio Bible page becomes a visual progress map.
+For each book card:
+State 1: Not started
+State 2: In progress
+State 3: Completed (gold glow)
+Inside chapter grid:
+Completed = gold filled
+In progress = gold outline
+Not started = neutral
+Users should visually see what is missing.
+PART 7 — DAILY COMPLETION CELEBRATION LOGIC
+When user finishes all 5 chapters of Today’s Reading:
+Always show:
+Green completion glow moment.
+Then apply user type logic.
+GUEST USERS
+Always show both modals:
+Modal A:
+You gave your attention to God.
+Modal B:
+You are not listening alone.
+Then show Create Account CTA.
+AUTHENTICATED USERS
+Do NOT show both modals daily.
+Store:
+user.lastPostListenModalShownAt
+If:
+lastPostListenModalShownAt is null
+OR 7 days have passed
+Then:
+Show both modals
+Update lastPostListenModalShownAt = today
+If less than 7 days:
+Do NOT show modals
+Only show green completion moment
+First ever completion for auth user:
+Always show both modals once.
+Modals only trigger on full 5 chapter completion, not random chapter completion.
+PART 8 — STREAK LOGIC FOR ALL USERS
+Create DailyActivity table:
+userId
+dateKey
+dailyReadingCompleted
+minutesListened
+sessionCompleted
+sessionCompleted =
+dailyReadingCompleted OR minutesListened >= 10
+If sessionCompleted:
+Count toward streak.
+If consecutive days:
+Increment streak.
+If gap:
+Reset streak.
+Streak must display on Profile prominently.
+PART 9 — REMOVE UNUSED SETTINGS
+Remove from Settings:
+Notifications section
+Offline storage section
+Keep settings minimal.
+PART 10 — BACKFILL EXISTING DATA
+Write migration script:
+For each user:
+Scan historical listening logs
+Recalculate:
+chaptersCompleted
+booksCompleted
+timeWithGod
+bibleCompletionCount
+Populate new tables.
+No existing user should lose progress.
+FINAL GOAL
+The app now functions like a serious listening platform:
+One synced player
+True saved progress
+Book completion visualized
+Bible completion tracked forever
+Daily habit streaks clear
+Completion celebrations powerful but not annoying
+Profile logical and motivating
+Both curriculum and personal pace users supported fully
+Implement completely across the entire application.

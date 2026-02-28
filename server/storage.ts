@@ -787,14 +787,37 @@ export class DatabaseStorage implements IStorage {
       if (lastStr === todayStr) return journey;
     }
 
+    let newStreak = 1;
+    if (journey.lastJourneyDayCompletedAt) {
+      const lastDate = new Date(journey.lastJourneyDayCompletedAt);
+      const yesterday = new Date(now);
+      yesterday.setDate(yesterday.getDate() - 1);
+      const yesterdayStr = yesterday.toISOString().split('T')[0];
+      const lastStr = lastDate.toISOString().split('T')[0];
+      if (lastStr === yesterdayStr) {
+        newStreak = journey.currentStreak + 1;
+      }
+    }
+
+    const newLongest = Math.max(newStreak, journey.longestStreak);
+
     const [updated] = await db.update(userJourney)
       .set({
         journeyDaysCompleted: journey.journeyDaysCompleted + 1,
         lastJourneyDayCompletedAt: now,
+        currentStreak: newStreak,
+        longestStreak: newLongest,
       })
       .where(eq(userJourney.userId, userId))
       .returning();
     return updated;
+  }
+
+  async updateModalShownAt(userId: string): Promise<void> {
+    await this.getOrCreateJourney(userId);
+    await db.update(userJourney)
+      .set({ lastPostListenModalShownAt: new Date() })
+      .where(eq(userJourney.userId, userId));
   }
 
   async checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }> {
@@ -872,6 +895,62 @@ export class DatabaseStorage implements IStorage {
     const totalMinutesListened = Math.round((Number(timeResult?.total) || 0) / 60);
 
     return { chaptersCompleted, booksCompleted, totalMinutesListened };
+  }
+
+  async backfillUserJourney(userId: string): Promise<UserJourney> {
+    const journey = await this.getOrCreateJourney(userId);
+
+    if (journey.journeyDaysCompleted > 0 || journey.currentStreak > 0) {
+      return journey;
+    }
+
+    const completionDays = await db.select({
+      dateKey: sql<string>`DATE(completed_at)`.as('date_key')
+    }).from(chapterCompletions)
+      .where(eq(chapterCompletions.userId, userId))
+      .groupBy(sql`DATE(completed_at)`)
+      .having(sql`COUNT(DISTINCT (book_name || ':' || chapter)) >= 5`)
+      .orderBy(sql`DATE(completed_at)`);
+
+    if (completionDays.length === 0) return journey;
+
+    let longestStreak = 0;
+    let tempStreak = 1;
+
+    for (let i = 1; i < completionDays.length; i++) {
+      const prev = new Date(completionDays[i - 1].dateKey);
+      const curr = new Date(completionDays[i].dateKey);
+      const diff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
+      if (Math.round(diff) === 1) {
+        tempStreak++;
+      } else {
+        longestStreak = Math.max(longestStreak, tempStreak);
+        tempStreak = 1;
+      }
+    }
+    longestStreak = Math.max(longestStreak, tempStreak);
+
+    const lastDay = completionDays[completionDays.length - 1].dateKey;
+    const todayStr = new Date().toISOString().split('T')[0];
+    const yesterdayDate = new Date();
+    yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+    const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
+
+    let currentStreak = 0;
+    if (lastDay === todayStr || lastDay === yesterdayStr) {
+      currentStreak = tempStreak;
+    }
+
+    const [updated] = await db.update(userJourney)
+      .set({
+        journeyDaysCompleted: completionDays.length,
+        currentStreak,
+        longestStreak,
+        lastJourneyDayCompletedAt: new Date(lastDay),
+      })
+      .where(eq(userJourney.userId, userId))
+      .returning();
+    return updated;
   }
 }
 

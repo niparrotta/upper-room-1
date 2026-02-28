@@ -84,6 +84,10 @@ function AppLayout({ children }: { children: React.ReactNode }) {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/chapters'] });
     }).catch(() => {});
+
+    apiRequest('POST', '/api/progress/backfill-journey', {}).then(() => {
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+    }).catch(() => {});
   }, [isAuthenticated]);
 
   const [whatsappDismissed, setWhatsappDismissed] = useState(() => {

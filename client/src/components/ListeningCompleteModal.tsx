@@ -1,26 +1,60 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { CheckCircle } from "lucide-react";
+import { apiRequest } from "@/lib/queryClient";
 
 interface ListeningCompleteModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   isAuthenticated?: boolean;
+  showFullModal?: boolean;
 }
 
-export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated }: ListeningCompleteModalProps) {
+export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated, showFullModal = true }: ListeningCompleteModalProps) {
   const { t } = useTranslation();
   const [step, setStep] = useState<1 | 2>(1);
   const [, navigate] = useLocation();
+
+  useEffect(() => {
+    if (open && isAuthenticated && showFullModal) {
+      apiRequest('POST', '/api/progress/journey/modal-shown', {}).catch(() => {});
+    }
+  }, [open, isAuthenticated, showFullModal]);
 
   const handleClose = (val: boolean) => {
     onOpenChange(val);
     if (!val) setStep(1);
   };
+
+  if (isAuthenticated && !showFullModal) {
+    return (
+      <Dialog open={open} onOpenChange={handleClose}>
+        <DialogContent className="max-w-sm bg-card border-primary/15 backdrop-blur-xl p-8 text-center" data-testid="modal-listening-complete-brief">
+          <div className="space-y-5">
+            <div className="flex justify-center">
+              <div className="w-16 h-16 rounded-full bg-green-500/20 flex items-center justify-center">
+                <CheckCircle className="w-10 h-10 text-green-500" />
+              </div>
+            </div>
+            <h2 className="text-lg font-display font-bold text-foreground" data-testid="text-saved-brief">
+              {t('listeningComplete.savedToProgress')}
+            </h2>
+            <Button
+              onClick={() => handleClose(false)}
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 text-base rounded-xl"
+              data-testid="button-listening-brief-continue"
+            >
+              {t('listeningComplete.continue')}
+            </Button>
+          </div>
+        </DialogContent>
+      </Dialog>
+    );
+  }
 
   return (
     <Dialog open={open} onOpenChange={handleClose}>

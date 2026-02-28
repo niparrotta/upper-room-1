@@ -418,6 +418,32 @@ export async function registerRoutes(
     }
   });
 
+  app.post('/api/progress/journey/modal-shown', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      await storage.updateModalShownAt(userId);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('Modal shown update error:', err);
+      res.status(500).json({ message: "Failed to update" });
+    }
+  });
+
+  app.post('/api/progress/backfill-journey', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    try {
+      const user = req.user as any;
+      const userId = user.claims.sub;
+      const journey = await storage.backfillUserJourney(userId);
+      res.json(journey);
+    } catch (err) {
+      console.error('Backfill journey error:', err);
+      res.status(500).json({ message: "Failed to backfill journey" });
+    }
+  });
+
   app.post('/api/progress/recalculate', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     try {
