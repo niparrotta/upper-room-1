@@ -20,12 +20,13 @@ const getOidcConfig = memoize(
 );
 
 export function getSession() {
-  const sessionTtl = 365 * 24 * 60 * 60 * 1000; // 1 year
+  const sessionMaxAgeMs = 365 * 24 * 60 * 60 * 1000;
+  const sessionTtlSeconds = Math.floor(sessionMaxAgeMs / 1000);
   const pgStore = connectPg(session);
   const sessionStore = new pgStore({
     conString: process.env.DATABASE_URL,
     createTableIfMissing: false,
-    ttl: sessionTtl,
+    ttl: sessionTtlSeconds,
     tableName: "sessions",
   });
   return session({
@@ -38,7 +39,7 @@ export function getSession() {
       httpOnly: true,
       secure: true,
       sameSite: "lax",
-      maxAge: sessionTtl,
+      maxAge: sessionMaxAgeMs,
     },
   });
 }
@@ -180,28 +181,40 @@ export const isAuthenticated: RequestHandler = async (req, res, next) => {
   }
 
   const now = Math.floor(Date.now() / 1000);
-  if (now <= user.expires_at) {
+  const bufferSeconds = 60;
+  if (now <= user.expires_at - bufferSeconds) {
     return next();
   }
 
   const refreshToken = user.refresh_token;
   if (!refreshToken) {
+    console.warn("[AUTH] Token expired and no refresh token available for user:", user.claims?.sub);
     res.status(401).json({ message: "Unauthorized" });
     return;
   }
 
-  try {
-    const config = await getOidcConfig();
-    const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
-    updateUserSession(user, tokenResponse);
-    req.session.save((err) => {
-      if (err) {
-        console.error("[AUTH] Failed to save refreshed session:", err);
+  console.log("[AUTH] Token expired/expiring, refreshing for user:", user.claims?.sub);
+
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const config = await getOidcConfig();
+      const tokenResponse = await client.refreshTokenGrant(config, refreshToken);
+      updateUserSession(user, tokenResponse);
+      console.log("[AUTH] Token refreshed successfully for user:", user.claims?.sub);
+      return req.session.save((err) => {
+        if (err) {
+          console.error("[AUTH] Failed to save refreshed session:", err);
+        }
+        return next();
+      });
+    } catch (error: any) {
+      console.error(`[AUTH] Token refresh attempt ${attempt} failed for user ${user.claims?.sub}:`, error?.message || error);
+      if (attempt < 2) {
+        await new Promise(r => setTimeout(r, 500));
       }
-      return next();
-    });
-  } catch (error) {
-    res.status(401).json({ message: "Unauthorized" });
-    return;
+    }
   }
+
+  console.warn("[AUTH] All token refresh attempts failed for user:", user.claims?.sub);
+  res.status(401).json({ message: "Unauthorized" });
 };
