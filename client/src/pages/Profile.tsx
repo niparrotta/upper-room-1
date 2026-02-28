@@ -63,7 +63,10 @@ export default function Profile() {
   return (
     <div className="max-w-2xl mx-auto space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
+        <div>
+          <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
+          <p className="text-sm text-muted-foreground/70 mt-0.5" data-testid="text-profile-subtitle">{t('profile.subtitle', 'Your journey of time spent with HIM.')}</p>
+        </div>
         {userData?.isAdmin && (
           <Link href="/admin">
             <Button variant="outline" size="sm" data-testid="link-admin-panel">
@@ -81,7 +84,10 @@ export default function Profile() {
       ) : (
         <Card className="bg-card border-border">
           <CardContent className="py-6 space-y-5">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider text-center" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
+            <div className="flex items-center justify-between">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
+              <p className="text-[10px] text-muted-foreground/50 italic hidden sm:block" data-testid="text-consistency-motto">{t('profile.consistencyMotto', 'Consistency over intensity.')}</p>
+            </div>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 text-center">
               <div data-testid="stat-days-on-journey">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
@@ -101,21 +107,21 @@ export default function Profile() {
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <BookOpen className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalCompleted}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersOf', '{{total}} chapters', { total: totalChapters })}</p>
+                <p className="text-xl font-display font-bold text-foreground">{totalCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalChapters}</span></p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
               </div>
               <div data-testid="stat-books-completed" className="col-span-1">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <CheckCircle2 className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalBooksCompleted}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksOf', '{{total}} books', { total: totalBibleBooks })}</p>
+                <p className="text-xl font-display font-bold text-foreground">{totalBooksCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalBibleBooks}</span></p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
               <div data-testid="stat-bible-completed" className="col-span-1">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Trophy className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{bibleCompletions}</p>
+                <p className="text-xl font-display font-bold text-foreground">{bibleCompletions} <span className="text-sm font-normal text-muted-foreground">{bibleCompletions === 1 ? t('profile.time', 'time') : t('profile.times', 'times')}</span></p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bibleCompleted', 'Bible completed')}</p>
               </div>
             </div>
