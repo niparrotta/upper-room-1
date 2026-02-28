@@ -1,0 +1,221 @@
+Upper Room App — Phase: Become the Best Bible Listening App
+You are updating the EXISTING Upper Room web app. Do NOT rebuild pages that already exist. Do NOT change branding or color system. We are REFINING UX, fixing bugs, and upgrading the experience.
+Primary goal Make this the BEST home base for daily scripture listening, personal progress tracking, and global community presence.
+
+CORE PHILOSOPHY FOR ALL CHANGES
+This app is about daily habit, presence, and long term journey.
+Every feature must feel: Simple Calm Rewarding Addictive in a peaceful way
+Nothing should feel cluttered or repetitive.
+
+PART 1 — PLAYER + PROGRESS SYSTEM (CRITICAL)
+Fix player sync bug
+There is currently a bug: After login or signup, the bottom mini player does not sync with the page player.
+Fix: Create ONE global audio state store.
+All players must use the same source of truth: • Chapter • Timestamp • Playing/paused • Queue (daily 5 chapters)
+The mini player and page player must always mirror each other.
+
+Add persistent listening history
+We must now calculate TRUE listening history for all users.
+Replit must:
+1. Scan existing listening logs/audio events.
+2. Backfill user progress.
+3. Recalculate: • Chapters completed • Books completed • Total listening time • Current book/chapter position
+This is REQUIRED so existing users see accurate stats.
+
+Completion logic
+A chapter counts as completed when: User listens to 90% of audio.
+Store: user_id book chapter completion_date time_listened_seconds
+
+
+PART 2 — AUDIO BIBLE UX REDESIGN (TRACKER MODE)
+Goal: turn Audio Bible into a visual progress tracker.
+Book grid progress coloring
+Update book cards:
+States: • Not started → dark • Started → soft gold border • Completed → filled gold
+Book completion = all chapters completed.
+
+Chapter grid progress coloring
+On chapter page: Chapter buttons should be: • Dark = not listened • Gold outline = started • Filled gold = completed
+This creates visual progress motivation.
+
+Simplify player UI
+Reduce visual weight: Remove bulky containers. Tighten spacing. Make audio player feel lighter and cleaner.
+Focus hierarchy:
+1. Book + chapter title
+2. Player
+3. Chapter navigation
+4. Read Along toggle
+
+PART 3 — PROFILE PAGE REDESIGN
+The profile must become the PERSONAL DASHBOARD.
+Remove repetition and clutter.
+
+Top stats card redesign
+Replace current stats with 5 clear metrics:
+1. Days on journey = days since first listen
+2. Current streak consecutive days with listening
+3. Chapters completed out of 1189
+4. Books completed out of 66
+5. Bible completed number of full completions
+Remove duplicate “Bible Progress” card below. It is redundant.
+
+Continue listening card stays
+Keep: Continue where you left off.
+
+Remove from Settings
+Delete: • Notifications section • Offline storage section
+
+PART 4 — TWO TYPES OF PROGRESS
+This solves the “community vs personal pace” problem.
+We now track TWO progress types.
+
+1) Daily curriculum progress
+Represents the global 5 chapter per day journey.
+Used for: • Streaks • Weekly celebration • Community unity
+
+2) Personal Bible progress
+Represents listening at any pace.
+Used for: • Chapter completion • Book completion • Bible completion count
+Both must coexist without conflict.
+
+PART 5 — COMMUNITY PAGE UPGRADE
+We keep the page that exists. We improve it.
+
+Live global stats (top of page)
+Add stat row above the map:
+Listening now Global members Countries listening
+Listening now = users active in last 15 minutes.
+Countries listening = unique countries in last 24 hours.
+
+
+
+PART 6 — ABOUT TAB AUTH FLOW
+Mobile bottom nav change:
+If user NOT authenticated: Tapping About opens Sign In modal first.
+After login → go to About page.
+If authenticated → open About normally.
+
+PART 7 — FINAL UX RULES
+Do NOT create new pages unless specified. Do NOT redesign branding. Do NOT change navigation order.
+We are refining and elevating the existing app.
+
+SUCCESS CRITERIA
+After this update the app should feel like:
+A daily habit tracker A personal Bible progress dashboard A global listening community A calm and beautiful experience
+
+FULL REPLIT PROMPT UPDATE
+Upper Room App — Fix Auth Completion Flow (3 Separate Moments)
+
+Do NOT rebuild pages. Do NOT change design language. Implement the logic and reuse existing UI components.
+
+====================================================
+GOAL
+====================================================
+
+There are THREE separate “completion moments” in the guest flow:
+
+1) Green completion check UI inside Today’s Reading player area (after finishing all 5 chapters)
+2) Modal 1: “You listened with the world today.”
+3) Modal 2: “You just gave your attention to God.” (presence explanation)
+
+Right now:
+Guest users get all 3.
+Authenticated users are missing #1 and they are seeing #2 and #3 too often.
+
+We need:
+A) Auth users MUST get the green completion check (#1) exactly like guests.
+B) The two modals (#2 and #3) should NOT show every day for authenticated users.
+C) Guests keep the current behavior.
+
+====================================================
+PART 1 — GREEN COMPLETION CHECK MUST WORK FOR AUTH USERS
+====================================================
+
+Current issue:
+When an authenticated user completes the full 5 chapters on Today’s Reading, the green “beautiful check” completion UI does NOT appear in the Today’s Reading 5 chapter player area.
+
+Fix:
+Use the same completion detection logic that triggers the guest green completion check and apply it for authenticated users too.
+
+Definition:
+“Daily Set Complete” = all 5 chapters for Today’s Reading are marked complete.
+
+Show:
+The same green success check UI in the center Today’s Reading player area where the 5 chapter set is displayed.
+
+Behavior:
+When Daily Set Complete becomes true:
+- Trigger green completion check UI immediately
+- Persist “daily_set_completed” for that date for that user
+- This must work regardless of whether user is authenticated or guest
+
+Important:
+Do NOT require the user to be logged out for this to trigger.
+Do NOT change how it looks. Just make it appear for signed in.
+
+====================================================
+PART 2 — TWO MODALS FREQUENCY RULES
+====================================================
+
+Modals are:
+Modal A: “You listened with the world today.”
+Modal B: “You just gave your attention to God.” (+ presence copy)
+
+Guest behavior:
+Leave EXACTLY as is.
+Guests can see both modals after finishing the 5 chapter set (current behavior is fine).
+
+Authenticated behavior:
+These modals must only appear ONCE PER WEEK per user, not daily.
+
+Implementation:
+- Create a per user setting like lastCompletionModalsShownAt (timestamp)
+- When Daily Set Complete happens:
+    Always show the green completion check (#1)
+    Then decide whether to show the modals (#2 and #3)
+
+Weekly rule:
+If lastCompletionModalsShownAt is null OR older than 7 days:
+    Show Modal A then Modal B (existing sequence)
+    Update lastCompletionModalsShownAt = now
+Else:
+    Skip the modals entirely
+
+Do NOT remove the modals from the app.
+Just reduce frequency for authenticated users.
+
+====================================================
+PART 3 — AUTH USERS SHOULD NEVER LOSE THEIR PLACE
+====================================================
+
+After Daily Set Complete, if the user signs in or is already signed in:
+- The app must save progress immediately
+- If they leave and come back, they resume at the right place
+- Green completion check should still display for that day once completed
+
+====================================================
+TEST CASES
+====================================================
+
+1) Guest completes 5 chapters:
+- Green completion check appears
+- Modal A then Modal B appear (existing behavior)
+
+2) Auth user completes 5 chapters:
+- Green completion check appears (FIXED)
+- If it has been more than 7 days since last modal sequence:
+    show Modal A then Modal B
+  else:
+    show NO modals
+
+3) Auth user completes again next day:
+- Green completion check appears
+- No modals (unless 7 days passed)
+
+====================================================
+DONE WHEN
+====================================================
+
+Authenticated users get the same beautiful green completion check as guests.
+The two modals still exist but are weekly for authenticated users.
+Guests remain unchanged.

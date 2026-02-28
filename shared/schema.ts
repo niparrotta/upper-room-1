@@ -346,6 +346,7 @@ export type GlobalListenerStats = {
   countriesCount: number;
   countriesToday: number;
   countries24h: number;
+  listeningNow: number;
   listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];
 };
 

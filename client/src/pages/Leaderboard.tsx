@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Trophy, BookOpen, User, Settings, Loader2, Eye, EyeOff, Crown, Globe, Users, MapPin, Clock } from "lucide-react";
+import { Trophy, BookOpen, User, Settings, Loader2, Eye, EyeOff, Crown, Globe, Users, MapPin, Clock, Radio } from "lucide-react";
 import type { LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -197,34 +197,34 @@ export default function Leaderboard() {
               <ListenerMap locations={globalStats.listenerLocations} />
 
               <div className="grid grid-cols-3 gap-4 mt-5">
+                <div className="text-center" data-testid="stat-listening-now">
+                  <div className="flex items-center justify-center gap-1.5 mb-1">
+                    <Radio className="w-4 h-4 text-primary" />
+                  </div>
+                  <p className="text-2xl font-display font-bold text-foreground">
+                    {globalStats.listeningNow || 0}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('community.listeningNow', 'Listening now')}
+                  </p>
+                </div>
                 <div className="text-center" data-testid="stat-listeners">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Users className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {globalStats.totalListenersAllTime}
+                    {globalStats.totalMembers}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t('community.listeners', 'Listeners')}
+                    {t('community.globalMembers', 'Global members')}
                   </p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Globe className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-2xl font-display font-bold text-foreground">{globalStats.countriesCount}</p>
-                  <p className="text-xs text-muted-foreground">{globalStats.countriesCount === 1 ? t('community.country', 'Country') : t('community.countries', 'Countries')}</p>
-                </div>
-                <div className="text-center" data-testid="stat-time-today">
-                  <div className="flex items-center justify-center gap-1.5 mb-1">
-                    <Clock className="w-4 h-4 text-primary" />
-                  </div>
-                  <p className="text-2xl font-display font-bold text-foreground">
-                    {formatTime(globalStats.totalTimeAllTime, t)}
-                  </p>
-                  <p className="text-xs text-muted-foreground">
-                    {t('community.totalTime', 'Total Time')}
-                  </p>
+                  <p className="text-2xl font-display font-bold text-foreground">{globalStats.countries24h || globalStats.countriesCount}</p>
+                  <p className="text-xs text-muted-foreground">{t('community.countriesListening', 'Countries listening')}</p>
                 </div>
               </div>
 

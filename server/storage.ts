@@ -684,6 +684,12 @@ export class DatabaseStorage implements IStorage {
 
     const allUsers = await db.select({ id: users.id }).from(users);
 
+    const last15min = new Date(Date.now() - 15 * 60 * 1000);
+    const [nowStats] = await db.select({
+      count: sql<number>`COUNT(DISTINCT user_id)`
+    }).from(scriptureProgress)
+      .where(gte(scriptureProgress.completedAt, last15min));
+
     return {
       listenersToday: Number(todayStats.uniqueListeners) || 0,
       totalTimeToday: Number(todayStats.totalTime) || 0,
@@ -695,6 +701,7 @@ export class DatabaseStorage implements IStorage {
       countriesCount: allCountrySet.size,
       countriesToday: todayCountrySet.size,
       countries24h: countries24hSet.size,
+      listeningNow: Number(nowStats.count) || 0,
       listenerLocations: Array.from(locationMap.values()),
     };
   }
