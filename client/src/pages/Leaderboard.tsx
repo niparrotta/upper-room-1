@@ -196,7 +196,8 @@ export default function Leaderboard() {
             <div className="relative bg-gradient-to-b from-primary/10 to-transparent p-6">
               <ListenerMap locations={globalStats.listenerLocations} />
 
-              <div className="grid grid-cols-3 gap-4 mt-5">
+              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider text-center mt-4" data-testid="text-community-stats-label">{t('community.communityStats', 'Community Stats')}</p>
+              <div className="grid grid-cols-3 gap-4 mt-3">
                 <div className="text-center" data-testid="stat-listening-now">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Radio className="w-4 h-4 text-primary" />

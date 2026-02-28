@@ -89,6 +89,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       console.log('[GlobalAudio] Ended');
       setIsPlaying(false);
       setHasEnded(true);
+      try { sessionStorage.removeItem('__current_track'); } catch {}
     };
     const handleError = () => {
       const err = audio.error;
@@ -216,6 +217,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setHasEnded(false);
     setError(null);
     setIsLoading(false);
+    try {
+      sessionStorage.removeItem('__current_track');
+      sessionStorage.removeItem('__pre_auth_player');
+    } catch {}
   }, []);
 
   const seek = useCallback((time: number) => {

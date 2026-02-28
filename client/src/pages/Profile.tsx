@@ -81,6 +81,7 @@ export default function Profile() {
       ) : (
         <Card className="bg-card border-border">
           <CardContent className="py-6 space-y-5">
+            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider text-center" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
             <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 text-center">
               <div data-testid="stat-days-on-journey">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
