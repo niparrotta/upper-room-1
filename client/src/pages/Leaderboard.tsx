@@ -197,7 +197,7 @@ export default function Leaderboard() {
               <ListenerMap locations={globalStats.listenerLocations} />
 
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider text-center mt-4" data-testid="text-community-stats-label">{t('community.communityStats', 'Community Stats')}</p>
-              <div className="grid grid-cols-3 gap-4 mt-3">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mt-3">
                 <div className="text-center" data-testid="stat-listening-now">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Radio className="w-4 h-4 text-primary" />
@@ -226,6 +226,17 @@ export default function Leaderboard() {
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">{globalStats.countriesCount}</p>
                   <p className="text-xs text-muted-foreground">{t('community.countries', 'Countries')}</p>
+                </div>
+                <div className="text-center" data-testid="stat-total-time">
+                  <div className="flex items-center justify-center gap-1.5 mb-1">
+                    <Clock className="w-4 h-4 text-primary" />
+                  </div>
+                  <p className="text-2xl font-display font-bold text-foreground">
+                    {formatTime(globalStats.totalTimeAllTime, t)}
+                  </p>
+                  <p className="text-xs text-muted-foreground">
+                    {t('community.totalTime', 'Total time')}
+                  </p>
                 </div>
               </div>
 
