@@ -104,6 +104,9 @@ export interface IStorage {
   getChapterCompletions(userId: string): Promise<{ bookName: string; chapter: number }[]>;
   getBookProgress(userId: string): Promise<BookProgress[]>;
 
+  // Backfill
+  backfillChapterCompletionsFromProgress(): Promise<{ usersProcessed: number; completionsCreated: number }>;
+
   // Journey Tracking
   getOrCreateJourney(userId: string): Promise<UserJourney>;
   incrementJourneyDay(userId: string): Promise<UserJourney>;
@@ -902,6 +905,88 @@ export class DatabaseStorage implements IStorage {
     const totalMinutesListened = Math.round((Number(timeResult?.total) || 0) / 60);
 
     return { chaptersCompleted, booksCompleted, totalMinutesListened };
+  }
+
+  static parseChapterString(chapterStr: string): { bookName: string; chapter: number } | null {
+    if (!chapterStr || typeof chapterStr !== 'string') return null;
+    const trimmed = chapterStr.trim();
+    const match = trimmed.match(/^(.+?)\s+(\d+)$/);
+    if (!match) return null;
+    const bookName = match[1].trim();
+    const chapter = parseInt(match[2], 10);
+    if (isNaN(chapter) || chapter <= 0) return null;
+    if (!(bookName in DatabaseStorage.BOOK_CHAPTER_COUNTS)) return null;
+    const maxChapters = DatabaseStorage.BOOK_CHAPTER_COUNTS[bookName as keyof typeof DatabaseStorage.BOOK_CHAPTER_COUNTS];
+    if (chapter > maxChapters) return null;
+    return { bookName, chapter };
+  }
+
+  async backfillChapterCompletionsFromProgress(): Promise<{ usersProcessed: number; completionsCreated: number }> {
+    const allProgress = await db.select({
+      userId: scriptureProgress.userId,
+      chapter: scriptureProgress.chapter,
+      completedAt: scriptureProgress.completedAt,
+    }).from(scriptureProgress)
+      .where(sql`user_id IS NOT NULL AND chapter IS NOT NULL AND chapter != ''`);
+
+    const userChapterMap = new Map<string, Map<string, Date>>();
+
+    for (const row of allProgress) {
+      if (!row.userId || !row.chapter) continue;
+      const parsed = DatabaseStorage.parseChapterString(row.chapter);
+      if (!parsed) continue;
+
+      const key = `${parsed.bookName}:${parsed.chapter}`;
+      if (!userChapterMap.has(row.userId)) {
+        userChapterMap.set(row.userId, new Map());
+      }
+      const chapterMap = userChapterMap.get(row.userId)!;
+      const existing = chapterMap.get(key);
+      if (!existing || (row.completedAt && row.completedAt < existing)) {
+        chapterMap.set(key, row.completedAt || new Date());
+      }
+    }
+
+    let usersProcessed = 0;
+    let completionsCreated = 0;
+
+    for (const [userId, chapters] of userChapterMap) {
+      const journey = await this.getOrCreateJourney(userId);
+      const runNumber = journey.currentRunNumber;
+
+      const existingCompletions = await db.select({
+        bookName: chapterCompletions.bookName,
+        chapter: chapterCompletions.chapter,
+      }).from(chapterCompletions).where(
+        and(
+          eq(chapterCompletions.userId, userId),
+          eq(chapterCompletions.runNumber, runNumber)
+        )
+      );
+      const existingSet = new Set(existingCompletions.map(c => `${c.bookName}:${c.chapter}`));
+
+      const toInsert: { userId: string; bookName: string; chapter: number; runNumber: number }[] = [];
+      for (const [key] of chapters) {
+        if (existingSet.has(key)) continue;
+        const [bookName, chapterStr] = key.split(':');
+        toInsert.push({ userId, bookName, chapter: parseInt(chapterStr, 10), runNumber });
+      }
+
+      if (toInsert.length > 0) {
+        for (let i = 0; i < toInsert.length; i += 100) {
+          const batch = toInsert.slice(i, i + 100);
+          await db.insert(chapterCompletions).values(batch).onConflictDoNothing();
+        }
+        completionsCreated += toInsert.length;
+      }
+      usersProcessed++;
+    }
+
+    for (const [userId] of userChapterMap) {
+      this.checkAndCompleteBibleRun(userId).catch(() => {});
+    }
+
+    return { usersProcessed, completionsCreated };
   }
 
   async backfillUserJourney(userId: string): Promise<UserJourney> {

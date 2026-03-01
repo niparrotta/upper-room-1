@@ -28,6 +28,14 @@ export function useChapterTracking() {
     }
   }, []);
 
+  const markCompleteBeacon = useCallback((bookName: string, chapter: number) => {
+    const key = `${bookName}-${chapter}`;
+    if (completedChaptersRef.current.has(key)) return;
+    completedChaptersRef.current.add(key);
+    const body = JSON.stringify({ bookName, chapter });
+    navigator.sendBeacon('/api/progress/chapter-complete', new Blob([body], { type: 'application/json' }));
+  }, []);
+
   const savePlaybackNow = useCallback(async () => {
     const track = currentTrackRef.current;
     const time = currentTimeRef.current;
@@ -54,7 +62,7 @@ export function useChapterTracking() {
 
   useEffect(() => {
     if (!isAuthenticated || !currentTrack?.bookName || !currentTrack?.chapter) return;
-    if (duration <= 0 || isPlaying) return;
+    if (duration <= 0) return;
     const pct = currentTime / duration;
     if (pct >= 0.9) {
       markComplete(currentTrack.bookName, currentTrack.chapter);
@@ -83,6 +91,7 @@ export function useChapterTracking() {
     const handleBeforeUnload = () => {
       const track = currentTrackRef.current;
       const time = currentTimeRef.current;
+      const dur = durationRef.current;
       if (!track?.bookName || !track?.chapter || time <= 0) return;
       const body = JSON.stringify({
         bookName: track.bookName,
@@ -90,8 +99,11 @@ export function useChapterTracking() {
         timeSeconds: Math.floor(time),
       });
       navigator.sendBeacon('/api/progress/playback-state', new Blob([body], { type: 'application/json' }));
+      if (dur > 0 && (time / dur) >= 0.9) {
+        markCompleteBeacon(track.bookName, track.chapter);
+      }
     };
     window.addEventListener('beforeunload', handleBeforeUnload);
     return () => window.removeEventListener('beforeunload', handleBeforeUnload);
-  }, [isAuthenticated]);
+  }, [isAuthenticated, markCompleteBeacon]);
 }

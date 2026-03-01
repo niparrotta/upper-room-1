@@ -198,6 +198,11 @@ export async function registerRoutes(
     } catch (e) { /* ignore */ }
   }).catch(err => console.error("[startup] Leaderboard backfill error:", err));
 
+  // Backfill chapter completions from scripture_progress history
+  storage.backfillChapterCompletionsFromProgress().then(result => {
+    console.log(`[startup] Chapter completions backfill: ${result.usersProcessed} users scanned, ${result.completionsCreated} new completions created`);
+  }).catch(err => console.error("[startup] Chapter completions backfill error:", err));
+
   // Register Integration Routes
   registerChatRoutes(app);
   
