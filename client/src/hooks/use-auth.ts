@@ -22,7 +22,7 @@ async function logout(): Promise<void> {
   window.location.href = "/api/logout";
 }
 
-const SESSION_TOUCH_INTERVAL = 10 * 60 * 1000;
+const SESSION_TOUCH_INTERVAL = 5 * 60 * 1000;
 
 export function useAuth() {
   const queryClient = useQueryClient();
@@ -31,10 +31,11 @@ export function useAuth() {
   const { data: user, isLoading } = useQuery<User | null>({
     queryKey: ["/api/auth/user"],
     queryFn: fetchUser,
-    retry: false,
-    staleTime: 1000 * 60 * 5,
+    retry: 1,
+    staleTime: 1000 * 60 * 2,
     refetchOnWindowFocus: true,
     refetchOnReconnect: true,
+    refetchInterval: 1000 * 60 * 10,
   });
 
   useEffect(() => {

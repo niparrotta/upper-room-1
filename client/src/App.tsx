@@ -68,12 +68,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
 
     const saved = getPreAuthPlayerState();
     if (saved?.track?.audioUrl && !globalAudio.currentTrack) {
-      globalAudio.play(saved.track);
-      if (saved.currentTime > 0) {
-        setTimeout(() => {
-          globalAudio.seek(saved.currentTime);
-        }, 500);
-      }
+      globalAudio.loadTrack(saved.track, saved.currentTime || 0);
       clearPreAuthPlayerState();
     } else {
       clearPreAuthPlayerState();

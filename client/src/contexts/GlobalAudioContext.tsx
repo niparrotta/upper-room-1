@@ -23,6 +23,7 @@ interface GlobalAudioContextType {
   playbackRate: number;
   sleepTimerRemaining: number | null;
   play: (track: AudioTrack) => void;
+  loadTrack: (track: AudioTrack, startTime?: number) => void;
   pause: () => void;
   resume: () => void;
   stop: () => void;
@@ -186,6 +187,36 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       });
   }, []);
 
+  const loadTrack = useCallback((track: AudioTrack, startTime?: number) => {
+    const audio = audioRef.current;
+    if (!audio) return;
+
+    setError(null);
+    setIsLoading(false);
+    setCurrentTrack(track);
+    try {
+      sessionStorage.setItem('__current_track', JSON.stringify(track));
+    } catch {}
+    setCurrentTime(startTime || 0);
+    setDuration(0);
+    setHasEnded(false);
+    setIsPlaying(false);
+
+    audio.volume = 1;
+    audio.muted = false;
+    audio.src = track.audioUrl;
+    audio.preload = 'auto';
+
+    if (startTime && startTime > 0) {
+      const onCanSeek = () => {
+        audio.currentTime = startTime;
+        setCurrentTime(startTime);
+        audio.removeEventListener('loadedmetadata', onCanSeek);
+      };
+      audio.addEventListener('loadedmetadata', onCanSeek);
+    }
+  }, []);
+
   const pause = useCallback(() => {
     if (audioRef.current) {
       audioRef.current.pause();
@@ -195,7 +226,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const resume = useCallback(() => {
     const audio = audioRef.current;
     if (audio) {
-      audio.volume = 1; // Ensure volume is up
+      audio.volume = 1;
       audio.play().catch((err) => {
         console.error('[GlobalAudio] Resume failed:', err);
         setError('Unable to resume audio');
@@ -325,6 +356,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           await fetch('/api/progress', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify(body),
           });
         } catch {
@@ -343,6 +375,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           fetch('/api/progress', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
             body: JSON.stringify({
               type: currentTrack.type,
               durationSeconds: remaining,
@@ -500,6 +533,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         playbackRate,
         sleepTimerRemaining,
         play,
+        loadTrack,
         pause,
         resume,
         stop,
