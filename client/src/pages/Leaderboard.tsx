@@ -214,18 +214,18 @@ export default function Leaderboard() {
                     <Users className="w-4 h-4 text-primary" />
                   </div>
                   <p className="text-2xl font-display font-bold text-foreground">
-                    {globalStats.totalMembers}
+                    {globalStats.totalListenersAllTime}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {t('community.globalMembers', 'Global members')}
+                    {t('community.globalListeners', 'Global listeners')}
                   </p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">
                   <div className="flex items-center justify-center gap-1.5 mb-1">
                     <Globe className="w-4 h-4 text-primary" />
                   </div>
-                  <p className="text-2xl font-display font-bold text-foreground">{globalStats.countries24h || globalStats.countriesCount}</p>
-                  <p className="text-xs text-muted-foreground">{t('community.countriesListening', 'Countries listening')}</p>
+                  <p className="text-2xl font-display font-bold text-foreground">{globalStats.countriesCount}</p>
+                  <p className="text-xs text-muted-foreground">{t('community.countries', 'Countries')}</p>
                 </div>
               </div>
 
