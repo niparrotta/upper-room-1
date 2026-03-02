@@ -94,7 +94,7 @@ function AppLayout({ children }: { children: React.ReactNode }) {
   };
 
   const handleWhatsAppJoin = () => {
-    const encoded = encodeURIComponent(t('landing.whatsappMessage'));
+    const encoded = encodeURIComponent(t('banner.whatsappMessage'));
     const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
     if (isMobile) {
       window.location.href = `whatsapp://send?phone=${WHATSAPP_NUMBER}&text=${encoded}`;

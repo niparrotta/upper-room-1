@@ -363,7 +363,8 @@ const resources = {
         whatsappTitle: "Get daily scripture reminders on WhatsApp",
         whatsappDescription: "Join our WhatsApp community for daily reading updates and encouragement.",
         whatsappJoin: "Join WhatsApp",
-        whatsappDismiss: "No thanks"
+        whatsappDismiss: "No thanks",
+        whatsappMessage: "Hi, I'd like to join The Upper Room daily scripture community!"
       },
       events: {
         heroTitle: "Walk With Us",
@@ -955,7 +956,8 @@ const resources = {
         whatsappTitle: "Recibe recordatorios diarios de escritura por WhatsApp",
         whatsappDescription: "Únete a nuestra comunidad de WhatsApp para actualizaciones diarias de lectura y aliento.",
         whatsappJoin: "Unirse a WhatsApp",
-        whatsappDismiss: "No, gracias"
+        whatsappDismiss: "No, gracias",
+        whatsappMessage: "Hola, me gustaria unirme a la comunidad diaria de escritura de The Upper Room!"
       },
       events: {
         heroTitle: "Camina Con Nosotros",
@@ -1543,7 +1545,8 @@ const resources = {
         whatsappTitle: "Ricevi promemoria quotidiani delle scritture su WhatsApp",
         whatsappDescription: "Unisciti alla nostra comunità WhatsApp per aggiornamenti quotidiani di lettura e incoraggiamento.",
         whatsappJoin: "Unisciti a WhatsApp",
-        whatsappDismiss: "No, grazie"
+        whatsappDismiss: "No, grazie",
+        whatsappMessage: "Ciao, vorrei unirmi alla comunita quotidiana di scrittura di The Upper Room!"
       },
       events: {
         heroTitle: "Cammina Con Noi",
