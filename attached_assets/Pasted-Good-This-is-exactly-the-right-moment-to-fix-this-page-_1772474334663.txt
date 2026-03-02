@@ -1,0 +1,158 @@
+Good. This is exactly the right moment to fix this page because right now it feels like **marketing language**, not a *movement* or a *method*. The design is beautiful, but the message is vague, repetitive, and not emotionally grounding.
+
+The About page should answer 3 things very clearly:
+
+• Why this exists
+• Who this is for
+• What path people are stepping into
+
+Right now it talks *around* those things instead of *declaring* them.
+
+So instead of tweaking lines, we are going to **rebuild the entire About page structure** and give Replit a clear prompt to rewrite it with strong positioning and clarity.
+
+You can copy and paste this directly into Replit 👇
+
+---
+
+## REPLIT PROMPT — REWRITE ABOUT PAGE
+
+Rewrite the entire About page of the site. Do NOT create a new page. Replace the existing About page content only. Keep the current visual style, spacing, cards, and images. This is a full copy rewrite and content restructure.
+
+The current page sounds vague and repetitive. It feels like marketing language instead of a clear mission and path. The new version must feel grounded, human, and clear. Less mystical. More real. More honest. More practical.
+
+The goal of the About page is to make a visitor feel calm, understood, and confident that this is a simple daily practice they can start today.
+
+Tone requirements:
+Calm, grounded, simple, human, minimal buzzwords, no corporate language, no hype. Short paragraphs. Clear statements. Speak like a guide, not a marketer.
+
+Structure the new About page exactly in this order:
+
+SECTION 1 — WHY THIS EXISTS
+
+Headline:
+Why The Upper Room Exists
+
+Body:
+Modern life is loud, fast, and distracting.
+Most people feel overwhelmed, disconnected, and constantly pulled in every direction.
+We created The Upper Room to offer something simple and consistent: a small daily moment to slow down and reconnect.
+
+This is not a course.
+This is not a church.
+This is not a productivity system.
+
+It is a daily practice.
+
+A quiet space to give God your time, your attention, and your presence.
+
+---
+
+SECTION 2 — THE PROBLEM WE SEE
+
+Headline:
+The problem we are solving
+
+Body:
+Many people want a relationship with God.
+But they don’t know where to start or how to stay consistent.
+
+Life gets busy.
+Days get noisy.
+Intentions fade.
+
+We believe transformation does not come from big moments.
+It comes from small daily habits repeated over time.
+
+---
+
+SECTION 3 — OUR SIMPLE IDEA
+
+Headline:
+Our simple idea
+
+Body:
+What if people around the world followed the same daily spiritual rhythm?
+
+What if each day you only had one small step to take?
+
+Press play.
+Listen.
+Walk.
+Return tomorrow.
+
+That’s it.
+
+Small moments.
+Repeated daily.
+Built over time.
+
+---
+
+SECTION 4 — THE DAILY PRACTICE (THIS IS THE CORE)
+
+Headline:
+The daily relationship practice
+
+Show 3 cards with short clear descriptions:
+
+Presence
+Each day we slow down and give our attention to God. No pressure to understand everything. No pressure to ask for anything. Just space to listen.
+
+Time
+We dedicate a small portion of the day to something that truly matters. Consistency is more powerful than intensity.
+
+Consistency
+Returning day after day builds trust, depth, and emotional stability over time.
+
+---
+
+SECTION 5 — WHO THIS IS FOR
+
+Headline:
+This space is for you if…
+
+Bullet list:
+• You feel overwhelmed by modern life
+• You want more peace and clarity
+• You want a daily connection with God
+• You struggle with consistency
+• You want a simple practice you can sustain
+
+This is for beginners and lifelong believers alike.
+
+---
+
+SECTION 6 — WHERE THIS IS GOING (VERY IMPORTANT)
+
+Headline:
+This is just the beginning
+
+Body:
+Today this is a free daily practice.
+In the future this will grow into guided programs, community walks, and retreats around the world.
+
+But everything starts here.
+One small daily habit.
+
+---
+
+SECTION 7 — FINAL CTA
+
+Headline:
+Start your daily practice today
+
+Body:
+Press play and begin today’s chapters.
+No sign up required. No experience needed.
+
+Return tomorrow and let consistency do the rest.
+
+---
+
+END OF PROMPT
+
+---
+
+This will immediately make the page feel like a **clear movement and method** instead of abstract spiritual marketing.
+
+After you update this, the whole site will feel more grounded and real.

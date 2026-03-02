@@ -1,15 +1,13 @@
 import { useTranslation } from "react-i18next";
 import { useEffect } from "react";
 import { Button } from "@/components/ui/button";
-import { getLoginUrl } from "@/lib/auth-utils";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
 import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
-import { Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
-import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
+import { Headphones, Heart, Clock, Repeat } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
@@ -42,6 +40,8 @@ export default function AboutUs() {
     { icon: SiTiktok, label: "TikTok", href: "https://www.tiktok.com/@upperroom.sa" },
   ];
 
+  const forYouItems = t('about.forYouItems', { returnObjects: true }) as string[];
+
   return (
     <div className="max-w-[680px] mx-auto px-5 sm:px-8 pb-24 md:pb-8">
 
@@ -62,64 +62,89 @@ export default function AboutUs() {
             <h1 className="text-2xl sm:text-3xl md:text-4xl font-display font-bold text-white mb-2 leading-tight drop-shadow-lg" data-testid="text-about-title">
               The Upper Room
             </h1>
-            <p className="text-xs sm:text-sm text-white/80 max-w-md mx-auto leading-relaxed drop-shadow" data-testid="text-about-subtitle">
-              {t('landing.heroSubtitle')}
-            </p>
           </div>
         </div>
       </section>
 
-      <PresenceExplanationBlock />
-
-      <section className="py-10 sm:py-12 text-center" data-testid="section-intro">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 leading-snug max-w-md mx-auto" data-testid="text-how-we-build">
-          {t('landing.howWeBuildTitle')}
+      <section className="py-10 sm:py-12" data-testid="section-why-exists">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-why-headline">
+          {t('about.whyHeadline')}
         </h2>
-        <p className="text-lg sm:text-xl font-display font-bold text-primary mb-5">
-          {t('landing.howWeBuildTitle2')}
-        </p>
-        <p className="text-sm text-muted-foreground leading-relaxed max-w-lg mx-auto">
-          {t('landing.howWeBuildAnswer')}
-        </p>
+        <div className="max-w-lg mx-auto space-y-4">
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.whyBody1')}
+          </p>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.whyNotCourse')}</p>
+            <p>{t('about.whyNotChurch')}</p>
+            <p>{t('about.whyNotSystem')}</p>
+          </div>
+          <p className="text-sm text-foreground font-medium">
+            {t('about.whyItIs')}
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.whyBody2')}
+          </p>
+        </div>
       </section>
 
       <PhotoBreak src={bibleCityImg} alt="Ancient city" />
 
-      <section className="py-10 sm:py-12" data-testid="section-about-details">
-        <div className="space-y-5 max-w-lg mx-auto">
-          <div>
-            <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-mission">
-              {t('about.missionTitle', 'Our Mission')}
-            </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.missionParagraph')}
-            </p>
+      <section className="py-10 sm:py-12" data-testid="section-problem">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-problem-headline">
+          {t('about.problemHeadline')}
+        </h2>
+        <div className="max-w-lg mx-auto space-y-4">
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.problemBody1')}
+          </p>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.problemBusy')}</p>
+            <p>{t('about.problemNoisy')}</p>
+            <p>{t('about.problemFade')}</p>
           </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-habit">
-              {t('about.habitTitle', 'The Daily Habit')}
-            </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.habitParagraph')}
-            </p>
-          </div>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.problemBody2')}
+          </p>
         </div>
-        <p className="text-xs text-primary/50 italic mt-6 text-center" data-testid="text-about-proverbs">
-          {t('about.proverbsLine')}
-        </p>
       </section>
 
       <PhotoBreak src={bibleWaterImg} alt="Still waters" />
 
-      <section className="py-10 sm:py-12" data-testid="section-how-it-works">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8 text-center">
-          {t('landing.s2Headline')}
+      <section className="py-10 sm:py-12" data-testid="section-simple-idea">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-idea-headline">
+          {t('about.ideaHeadline')}
+        </h2>
+        <div className="max-w-lg mx-auto space-y-4">
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.ideaQ1')}
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.ideaQ2')}
+          </p>
+          <div className="text-sm text-foreground font-medium space-y-1">
+            <p>{t('about.ideaStep1')}</p>
+            <p>{t('about.ideaStep2')}</p>
+            <p>{t('about.ideaStep3')}</p>
+            <p>{t('about.ideaStep4')}</p>
+          </div>
+          <p className="text-xs text-primary/60 italic text-center">
+            {t('about.ideaFootnote')}
+          </p>
+        </div>
+      </section>
+
+      <PhotoBreak src={bibleGardenImg} alt="Garden path" />
+
+      <section className="py-10 sm:py-12" data-testid="section-daily-practice">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8 text-center" data-testid="text-practice-headline">
+          {t('about.practiceHeadline')}
         </h2>
         <div className="space-y-5">
           {[
-            { icon: Heart, title: t('landing.s2PresenceTitle'), text: t('landing.s2PresenceText') },
-            { icon: Clock, title: t('landing.s2TimeTitle'), text: t('landing.s2TimeText') },
-            { icon: Footprints, title: t('landing.s2ConsistencyTitle'), text: t('landing.s2ConsistencyText') },
+            { icon: Heart, title: t('about.presenceTitle'), text: t('about.presenceText') },
+            { icon: Clock, title: t('about.timeTitle'), text: t('about.timeText') },
+            { icon: Repeat, title: t('about.consistencyTitle'), text: t('about.consistencyText') },
           ].map((block) => (
             <div key={block.title} className="flex gap-4 items-start p-4 rounded-xl bg-card/30 backdrop-blur-sm border border-primary/8">
               <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
@@ -138,99 +163,63 @@ export default function AboutUs() {
         </div>
       </section>
 
-      <PhotoBreak src={bibleGardenImg} alt="Garden path" />
-
-      <section className="py-10 sm:py-12" data-testid="section-what-you-get">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-2 text-center">
-          {t('landing.s3Headline')}
+      <section className="py-10 sm:py-12" data-testid="section-for-you">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-foryou-headline">
+          {t('about.forYouHeadline')}
         </h2>
-        <p className="text-sm text-muted-foreground text-center mb-8 max-w-md mx-auto">
-          {t('landing.s3Subheadline')}
-        </p>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          {[
-            { icon: Users, title: t('landing.s3ProfileTitle'), text: t('landing.s3ProfileText') },
-            { icon: BookOpen, title: t('landing.s3RhythmTitle'), text: t('landing.s3RhythmText') },
-            { icon: Footprints, title: t('landing.s3WalksTitle'), text: t('landing.s3WalksText') },
-          ].map((block) => (
-            <div key={block.title} className="text-center p-5 rounded-2xl bg-card/40 backdrop-blur-sm border border-primary/10">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center mx-auto mb-3">
-                <block.icon className="w-5 h-5 text-primary" />
-              </div>
-              <h3 className="text-sm font-display font-bold text-foreground mb-2">
-                {block.title}
-              </h3>
-              <p className="text-xs text-muted-foreground leading-relaxed">
-                {block.text}
-              </p>
-            </div>
-          ))}
+        <div className="max-w-lg mx-auto">
+          <ul className="space-y-2.5 mb-4">
+            {Array.isArray(forYouItems) && forYouItems.map((item, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                <span className="text-primary mt-0.5">&#8226;</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-foreground font-medium text-center">
+            {t('about.forYouClosing')}
+          </p>
         </div>
-        <p className="text-xs text-primary/60 italic text-center mt-8 max-w-sm mx-auto leading-relaxed">
-          {t('landing.s3FootNote')}
-        </p>
-      </section>
-
-      <section className="py-10 sm:py-12 text-center" data-testid="section-how-to-begin">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8">
-          {t('landing.s4Headline')}
-        </h2>
-        <div className="max-w-sm mx-auto space-y-5 text-left">
-          {[
-            { step: "1", text: t('landing.s4Step1') },
-            { step: "2", text: t('landing.s4Step2') },
-            { step: "3", text: t('landing.s4Step3') },
-          ].map((item) => (
-            <div key={item.step} className="flex items-start gap-3.5">
-              <div className="w-8 h-8 rounded-full bg-primary text-primary-foreground flex items-center justify-center text-xs font-bold flex-shrink-0">
-                {item.step}
-              </div>
-              <p className="text-sm text-muted-foreground leading-relaxed pt-1">
-                {item.text}
-              </p>
-            </div>
-          ))}
-        </div>
-        <p className="text-xs text-primary/50 italic mt-8">
-          {t('landing.s4FootNote')}
-        </p>
       </section>
 
       <PhotoBreak src={bibleStarsImg} alt="Night sky" />
 
-      <section className="py-10 sm:py-12 text-center" data-testid="section-cta">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3">
-          {t('landing.s5Headline')}
+      <section className="py-10 sm:py-12 text-center" data-testid="section-future">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5" data-testid="text-future-headline">
+          {t('about.futureHeadline')}
         </h2>
-        <p className="text-sm text-muted-foreground mb-8 max-w-sm mx-auto">
-          {t('landing.s5Body')}
+        <div className="max-w-lg mx-auto space-y-4">
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.futureBody1')}
+          </p>
+          <p className="text-sm text-foreground font-medium">
+            {t('about.futureBody2')}
+          </p>
+        </div>
+      </section>
+
+      <section className="py-10 sm:py-12 text-center" data-testid="section-cta">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3" data-testid="text-cta-headline">
+          {t('about.ctaHeadline')}
+        </h2>
+        <p className="text-sm text-muted-foreground mb-2">
+          {t('about.ctaBody1')}
         </p>
-        <div className="max-w-[260px] mx-auto space-y-2.5">
-          <a href={getLoginUrl()} className="block">
-            <Button
-              className="w-full gap-2 py-4 text-sm font-semibold rounded-full shadow-lg shadow-primary/20"
-              size="lg"
-              data-testid="button-create-account"
-            >
-              <Mail className="w-4 h-4" />
-              {t('landing.s5PrimaryBtn')}
-            </Button>
-          </a>
+        <p className="text-sm text-muted-foreground mb-8">
+          {t('about.ctaBody2')}
+        </p>
+        <div className="max-w-[260px] mx-auto">
           <a href="/" className="block">
             <Button
-              variant="outline"
-              className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
+              className="w-full gap-2 py-4 text-sm font-semibold rounded-full shadow-lg shadow-primary/20"
               size="lg"
               data-testid="button-start-listening"
             >
               <Headphones className="w-4 h-4" />
-              {t('landing.startListening')}
+              {t('about.ctaButton')}
             </Button>
           </a>
         </div>
-        <p className="text-xs text-muted-foreground/60 mt-4">
-          {t('landing.s5SmallText')}
-        </p>
       </section>
 
       <section className="pb-8">
@@ -261,20 +250,11 @@ export default function AboutUs() {
           </p>
           <p className="text-xs text-muted-foreground mt-1">James 4:8</p>
         </div>
-
-        <div className="text-center space-y-1 mb-6">
-          <p className="text-[11px] text-primary/40 italic" data-testid="text-james-verse">
-            "{t('landing.heroQuote1')}" {t('landing.heroQuote1Ref')}
-          </p>
-          <p className="text-[11px] text-primary/40 italic" data-testid="text-romans12-verse">
-            "{t('landing.heroQuote2')}" {t('landing.heroQuote2Ref')}
-          </p>
-        </div>
       </section>
 
       <footer className="border-t border-border/10 py-5 text-center">
         <p className="text-[11px] text-muted-foreground/50" data-testid="text-footer-tagline">
-          {t('landing.footerTagline')}
+          {t('about.footerTagline')}
         </p>
       </footer>
     </div>
