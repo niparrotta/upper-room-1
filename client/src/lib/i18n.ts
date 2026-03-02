@@ -443,20 +443,12 @@ const resources = {
       },
       start: {
         subtitle: "A daily rhythm in the Word and real community in your city",
-        listenDaily: "Listen daily",
-        listenHelper: "Press play and follow today's five chapters",
-        joinWalk: "Join a walk",
-        walkHelper: "Find local walks and learn how we build real relationships"
+        startListening: "Start Listening",
+        listenHelper: "Begin today's 5 chapters",
+        signIn: "Sign In",
+        signInHelper: "Track your progress and save your place"
       },
       walks: {
-        headline: "Meet new people and walk together while listening to Scripture",
-        bullet1: "Free",
-        bullet2: "Bring headphones",
-        bullet3: "All are welcome",
-        bullet4: "We keep it simple and respectful",
-        getReminders: "Get reminders",
-        followInstagram: "Follow on Instagram",
-        seeNextWalk: "See next walk details",
         onlineInstead: "Want to start online instead?",
         whatsappMessage: "Hi, I'd like to get reminders for upcoming walks!"
       },
@@ -994,22 +986,10 @@ const resources = {
       },
       start: {
         subtitle: "Un ritmo diario en la Palabra y comunidad real en tu ciudad",
-        listenDaily: "Escuchar a diario",
-        listenHelper: "Presiona play y sigue los cinco capitulos de hoy",
-        joinWalk: "Unete a una caminata",
-        walkHelper: "Encuentra caminatas locales y aprende como construimos relaciones reales"
-      },
-      walks: {
-        headline: "Conoce gente nueva y camina junta mientras escuchan las Escrituras",
-        bullet1: "Gratis",
-        bullet2: "Trae audifonos",
-        bullet3: "Todos son bienvenidos",
-        bullet4: "Lo mantenemos simple y respetuoso",
-        getReminders: "Recibir recordatorios",
-        followInstagram: "Seguir en Instagram",
-        seeNextWalk: "Ver detalles de la proxima caminata",
-        onlineInstead: "Prefieres empezar en linea?",
-        whatsappMessage: "Hola, me gustaria recibir recordatorios de las proximas caminatas!"
+        startListening: "Comenzar a escuchar",
+        listenHelper: "Comienza los 5 capitulos de hoy",
+        signIn: "Iniciar sesion",
+        signInHelper: "Sigue tu progreso y guarda tu lugar"
       },
       about: {
         drawNear: "\"Acercaos a Dios, y Él se acercará a vosotros.\"",
@@ -1545,22 +1525,10 @@ const resources = {
       },
       start: {
         subtitle: "Un ritmo quotidiano nella Parola e vera comunita nella tua citta",
-        listenDaily: "Ascolta ogni giorno",
-        listenHelper: "Premi play e segui i cinque capitoli di oggi",
-        joinWalk: "Unisciti a una passeggiata",
-        walkHelper: "Trova passeggiate locali e scopri come costruiamo relazioni vere"
-      },
-      walks: {
-        headline: "Incontra nuove persone e cammina insieme ascoltando le Scritture",
-        bullet1: "Gratuito",
-        bullet2: "Porta le cuffie",
-        bullet3: "Tutti sono benvenuti",
-        bullet4: "Lo manteniamo semplice e rispettoso",
-        getReminders: "Ricevi promemoria",
-        followInstagram: "Segui su Instagram",
-        seeNextWalk: "Vedi dettagli della prossima passeggiata",
-        onlineInstead: "Preferisci iniziare online?",
-        whatsappMessage: "Ciao, vorrei ricevere promemoria per le prossime passeggiate!"
+        startListening: "Inizia ad ascoltare",
+        listenHelper: "Inizia i 5 capitoli di oggi",
+        signIn: "Accedi",
+        signInHelper: "Segui i tuoi progressi e salva il tuo punto"
       },
       about: {
         drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinerà a voi.\"",

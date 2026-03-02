@@ -5,7 +5,7 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery } from "@tanstack/react-query";
-import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar } from "lucide-react";
+import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -59,6 +59,10 @@ export default function Profile() {
   const journeyDays = journey?.journeyDaysCompleted || 0;
   const currentStreak = journey?.currentStreak || 0;
   const bibleCompletions = journey?.bibleCompletions || 0;
+  const totalSeconds = progress?.totalScriptureTime || 0;
+  const totalHours = Math.floor(totalSeconds / 3600);
+  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
+  const timeDisplay = totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -88,7 +92,14 @@ export default function Profile() {
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
               <p className="text-[10px] text-muted-foreground/50 italic hidden sm:block" data-testid="text-consistency-motto">{t('profile.consistencyMotto', 'Consistency over intensity.')}</p>
             </div>
-            <div className="grid grid-cols-3 sm:grid-cols-5 gap-3 text-center">
+            <div className="grid grid-cols-3 gap-3 text-center">
+              <div data-testid="stat-time-with-god">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
+                  <Clock className="w-4 h-4 text-primary" />
+                </div>
+                <p className="text-xl font-display font-bold text-foreground">{timeDisplay}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time with God')}</p>
+              </div>
               <div data-testid="stat-days-on-journey">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Calendar className="w-4 h-4 text-primary" />
@@ -110,14 +121,14 @@ export default function Profile() {
                 <p className="text-xl font-display font-bold text-foreground">{totalCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalChapters}</span></p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
               </div>
-              <div data-testid="stat-books-completed" className="col-span-1">
+              <div data-testid="stat-books-completed">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <CheckCircle2 className="w-4 h-4 text-primary" />
                 </div>
                 <p className="text-xl font-display font-bold text-foreground">{totalBooksCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalBibleBooks}</span></p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
-              <div data-testid="stat-bible-completed" className="col-span-1">
+              <div data-testid="stat-bible-completed">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Trophy className="w-4 h-4 text-primary" />
                 </div>
@@ -160,7 +171,7 @@ export default function Profile() {
               </div>
               <Button
                 size="sm"
-                onClick={() => navigate(`/bible?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
+                onClick={() => navigate(`/library?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
                 data-testid="button-continue-listening"
               >
                 <Play className="w-3.5 h-3.5 mr-1.5" />

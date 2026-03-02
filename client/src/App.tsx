@@ -11,7 +11,6 @@ import Library from "@/pages/Library";
 import ReadingLibrary from "@/pages/ReadingLibrary";
 import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
-import WalksPage from "@/pages/WalksPage";
 import AboutUs from "@/pages/AboutUs";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
@@ -211,13 +210,13 @@ function Router() {
         <AppLayout><Settings /></AppLayout>
       </Route>
       <Route path="/walks">
-        <AppLayout><WalksPage /></AppLayout>
+        <Redirect to="/" />
       </Route>
       <Route path="/events">
-        <Redirect to="/walks" />
+        <Redirect to="/" />
       </Route>
       <Route path="/website">
-        <Redirect to="/walks" />
+        <Redirect to="/" />
       </Route>
       <Route path="/leaderboard">
         <AppLayout><Leaderboard /></AppLayout>

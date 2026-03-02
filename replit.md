@@ -27,15 +27,14 @@ Preferred communication style: Simple, everyday language.
 - **Digital Bible**: Text-only access to scripture, integrated within the Audio Bible page.
 - **Community Reading Plan**: A 234-day plan covering Genesis to Revelation.
 - **Listening Mode**: Collapses the UI to focus on the player during audio playback, hiding extraneous elements.
-- **Landing and Start Pages**: Dedicated entry points for social media and user onboarding.
-- **Walks Page**: Unified funnel for walk events with map integration, event cards, and community CTAs.
+- **Landing and Start Pages**: Dedicated entry points for social media and user onboarding. Start page offers "Start Listening" and "Sign In" buttons.
 - **Leaderboard**: Public page displaying top listeners with a world map showing listener locations.
 - **Settings**: Language and Bible Version selection.
 
 ### Backend Features
 - **API**: RESTful API design with modular integration system.
 - **Real-time Updates**: Server-Sent Events (SSE) for streaming AI responses and live global listener statistics.
-- **Progress Recalculation**: Idempotent backfill and recalculation endpoints for journey progress and overall listening statistics.
+- **Progress Recalculation**: Idempotent backfill and recalculation endpoints for journey progress and overall listening statistics. Chapter completions are automatically backfilled from scripture_progress history on startup.
 - **Geolocation**: Auto-detection of user location for global listener stats.
 - **Event Translation**: Server-side AI translation for event titles and descriptions.
 

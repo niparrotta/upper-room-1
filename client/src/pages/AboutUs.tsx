@@ -8,7 +8,7 @@ import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
-import { MapPin, Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
+import { Mail, Headphones, Clock, Heart, Footprints, BookOpen, Users } from "lucide-react";
 import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
@@ -101,14 +101,6 @@ export default function AboutUs() {
             </h2>
             <p className="text-sm text-muted-foreground leading-relaxed">
               {t('about.habitParagraph')}
-            </p>
-          </div>
-          <div>
-            <h2 className="text-base sm:text-lg font-display font-bold text-foreground mb-1.5" data-testid="text-about-walks">
-              {t('about.walksTitle', 'Local Walks')}
-            </h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">
-              {t('about.walksParagraph')}
             </p>
           </div>
         </div>
@@ -233,17 +225,6 @@ export default function AboutUs() {
             >
               <Headphones className="w-4 h-4" />
               {t('landing.startListening')}
-            </Button>
-          </a>
-          <a href="/walks" className="block">
-            <Button
-              variant="outline"
-              className="w-full gap-2 py-4 text-sm font-semibold rounded-full border-primary/20 hover:bg-primary/10"
-              size="lg"
-              data-testid="button-find-walk"
-            >
-              <MapPin className="w-4 h-4" />
-              {t('landing.ourEvents')}
             </Button>
           </a>
         </div>

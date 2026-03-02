@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, CalendarDays, Info, LogIn, Trophy } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, Info, LogIn, Trophy } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -13,7 +13,6 @@ export function Navigation() {
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
-    { href: "/walks", label: t('nav.walks', 'Walks'), icon: CalendarDays },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Trophy },
     { href: "/about", label: t('nav.aboutUs', 'About Us'), icon: Info },
@@ -174,14 +173,6 @@ export function Navigation() {
           )} data-testid="nav-mobile-community">
             <Trophy className={cn("w-5 h-5", location === "/leaderboard" && "fill-current")} />
             <span className="text-[9px] font-medium">{t('nav.community', 'Community')}</span>
-          </Link>
-
-          <Link href="/walks" className={cn(
-            "flex flex-col items-center gap-1 p-2 rounded-lg transition-colors",
-            location === "/walks" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-walks">
-            <CalendarDays className={cn("w-5 h-5", location === "/walks" && "fill-current")} />
-            <span className="text-[9px] font-medium">{t('nav.walks', 'Walks')}</span>
           </Link>
 
           <Link href="/about" className={cn(

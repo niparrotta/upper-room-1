@@ -2,8 +2,9 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import { Headphones, Footprints } from "lucide-react";
+import { Headphones, LogIn } from "lucide-react";
 import { trackEvent } from "@/lib/track";
+import { getLoginUrl } from "@/lib/auth-utils";
 
 export default function StartPage() {
   const { t } = useTranslation();
@@ -40,11 +41,11 @@ export default function StartPage() {
               <Button
                 className="w-full gap-3 py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
                 size="lg"
-                onClick={() => trackEvent('start_listen_daily')}
-                data-testid="button-listen-daily"
+                onClick={() => trackEvent('start_listen')}
+                data-testid="button-start-listening"
               >
                 <Headphones className="w-5 h-5" />
-                {t('start.listenDaily')}
+                {t('start.startListening', 'Start Listening')}
               </Button>
             </a>
             <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-listen-helper">
@@ -53,20 +54,20 @@ export default function StartPage() {
           </div>
 
           <div>
-            <a href="/walks" className="block">
+            <a href={getLoginUrl()} className="block">
               <Button
                 variant="outline"
                 className="w-full gap-3 py-6 text-base font-semibold rounded-2xl border-primary/20 hover:bg-primary/10"
                 size="lg"
-                onClick={() => trackEvent('start_join_walk')}
-                data-testid="button-join-walk"
+                onClick={() => trackEvent('start_signin')}
+                data-testid="button-start-signin"
               >
-                <Footprints className="w-5 h-5" />
-                {t('start.joinWalk')}
+                <LogIn className="w-5 h-5" />
+                {t('start.signIn', 'Sign In')}
               </Button>
             </a>
-            <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-walk-helper">
-              {t('start.walkHelper')}
+            <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-signin-helper">
+              {t('start.signInHelper', 'Track your progress and save your place')}
             </p>
           </div>
         </div>
