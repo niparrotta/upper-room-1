@@ -1,0 +1,76 @@
+REPLIT PROMPT
+Rewrite the entire About page content. Keep the existing design and layout, but replace all text. The core message must be:
+The Upper Room helps people build a life changing daily habit of stillness and consistency with God.
+Tone:
+Calm, grounded, simple, human. No hype. No abstract spiritual language. No marketing buzzwords. Short paragraphs. Clear statements.
+Structure the page exactly like this:
+SECTION 1 — HEADLINE
+Headline:
+We help people build a life changing daily habit of stillness.
+Subtext:
+A small daily rhythm that brings clarity, emotional stability, and spiritual depth over time.
+Paragraph:
+The Upper Room is a simple daily practice.
+It exists to help people slow down, be still, and give God their time and attention every day.
+Not occasionally.
+Not when life gets hard.
+Daily.
+SECTION 2 — WHY HABITS CHANGE LIVES
+Headline:
+Why daily habits matter
+Body:
+Big moments inspire us.
+But daily habits transform us.
+What you repeat every day shapes your mind, your emotions, and your relationships.
+A small daily habit of stillness creates clarity.
+It creates emotional stability.
+It creates self trust.
+It creates depth in your relationship with God.
+Real change happens slowly.
+Then suddenly.
+SECTION 3 — THE DAILY PRACTICE
+Headline:
+The daily relationship habit
+Explain clearly:
+Every day, people around the world follow the same simple rhythm:
+Press play and listen to the daily chapters.
+Slow down and give God your full attention.
+Return the next day and repeat.
+No pressure to understand everything.
+No pressure to ask for anything.
+Just presence. Just time. Just consistency.
+This is how real connection is built.
+SECTION 4 — WHAT THIS HABIT BUILDS
+Headline:
+What this habit creates over time
+Bullet list:
+• A calmer mind
+• Greater emotional control
+• Stronger discipline
+• A deeper relationship with God
+• Healthier relationships with others
+• A stable daily rhythm in a chaotic world
+Transformation happens because you return.
+SECTION 5 — WHO THIS IS FOR
+Headline:
+This space is for you if…
+• You feel overwhelmed by modern life
+• You struggle to stay consistent
+• You want more peace and clarity
+• You want a daily connection with God
+• You want a simple rhythm you can sustain
+SECTION 6 — WHERE THIS IS GOING
+Headline:
+This is just the beginning
+Body:
+Today, The Upper Room is a free daily habit.
+In the future, this practice will expand into guided programs, coaching, and retreats.
+But everything starts with one habit.
+FINAL CTA
+Headline:
+Start building the habit today
+Body:
+Press play.
+Be still.
+Return tomorrow.
+Let consistency change your life.

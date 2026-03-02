@@ -7,7 +7,7 @@ import bibleCityImg from "@assets/bible-city.jpg";
 import bibleWaterImg from "@assets/bible-water.jpg";
 import bibleGardenImg from "@assets/bible-garden.jpg";
 import bibleStarsImg from "@assets/bible-stars.jpg";
-import { Headphones, Heart, Clock, Repeat } from "lucide-react";
+import { Headphones } from "lucide-react";
 import { SiFacebook, SiInstagram, SiYoutube, SiTiktok } from "react-icons/si";
 
 const SUPPORTED_LANGS = ["en", "es", "it"] as const;
@@ -40,6 +40,7 @@ export default function AboutUs() {
     { icon: SiTiktok, label: "TikTok", href: "https://www.tiktok.com/@upperroom.sa" },
   ];
 
+  const buildsItems = t('about.buildsItems', { returnObjects: true }) as string[];
   const forYouItems = t('about.forYouItems', { returnObjects: true }) as string[];
 
   return (
@@ -66,100 +67,101 @@ export default function AboutUs() {
         </div>
       </section>
 
-      <section className="py-10 sm:py-12" data-testid="section-why-exists">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-why-headline">
+      <section className="py-10 sm:py-12" data-testid="section-headline">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3 text-center" data-testid="text-why-headline">
           {t('about.whyHeadline')}
         </h2>
+        <p className="text-sm text-muted-foreground text-center mb-6">
+          {t('about.whySubtext')}
+        </p>
         <div className="max-w-lg mx-auto space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
             {t('about.whyBody1')}
           </p>
-          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
-            <p>{t('about.whyNotCourse')}</p>
-            <p>{t('about.whyNotChurch')}</p>
-            <p>{t('about.whyNotSystem')}</p>
-          </div>
-          <p className="text-sm text-foreground font-medium">
-            {t('about.whyItIs')}
-          </p>
           <p className="text-sm text-muted-foreground leading-relaxed">
             {t('about.whyBody2')}
           </p>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.whyBody3')}</p>
+            <p>{t('about.whyBody4')}</p>
+            <p className="text-foreground font-medium">{t('about.whyBody5')}</p>
+          </div>
         </div>
       </section>
 
       <PhotoBreak src={bibleCityImg} alt="Ancient city" />
 
-      <section className="py-10 sm:py-12" data-testid="section-problem">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-problem-headline">
-          {t('about.problemHeadline')}
+      <section className="py-10 sm:py-12" data-testid="section-habits">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-habits-headline">
+          {t('about.habitsHeadline')}
         </h2>
         <div className="max-w-lg mx-auto space-y-4">
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {t('about.problemBody1')}
-          </p>
           <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
-            <p>{t('about.problemBusy')}</p>
-            <p>{t('about.problemNoisy')}</p>
-            <p>{t('about.problemFade')}</p>
+            <p>{t('about.habitsBody1')}</p>
+            <p className="text-foreground font-medium">{t('about.habitsBody2')}</p>
           </div>
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {t('about.problemBody2')}
+            {t('about.habitsBody3')}
           </p>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.habitsBody4')}</p>
+            <p>{t('about.habitsBody5')}</p>
+            <p>{t('about.habitsBody6')}</p>
+            <p>{t('about.habitsBody7')}</p>
+          </div>
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.habitsBody8')}</p>
+            <p className="text-foreground font-medium">{t('about.habitsBody9')}</p>
+          </div>
         </div>
       </section>
 
       <PhotoBreak src={bibleWaterImg} alt="Still waters" />
 
-      <section className="py-10 sm:py-12" data-testid="section-simple-idea">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-idea-headline">
-          {t('about.ideaHeadline')}
+      <section className="py-10 sm:py-12" data-testid="section-daily-practice">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-practice-headline">
+          {t('about.practiceHeadline')}
         </h2>
         <div className="max-w-lg mx-auto space-y-4">
           <p className="text-sm text-muted-foreground leading-relaxed">
-            {t('about.ideaQ1')}
-          </p>
-          <p className="text-sm text-muted-foreground leading-relaxed">
-            {t('about.ideaQ2')}
+            {t('about.practiceBody1')}
           </p>
           <div className="text-sm text-foreground font-medium space-y-1">
-            <p>{t('about.ideaStep1')}</p>
-            <p>{t('about.ideaStep2')}</p>
-            <p>{t('about.ideaStep3')}</p>
-            <p>{t('about.ideaStep4')}</p>
+            <p>{t('about.practiceStep1')}</p>
+            <p>{t('about.practiceStep2')}</p>
+            <p>{t('about.practiceStep3')}</p>
           </div>
-          <p className="text-xs text-primary/60 italic text-center">
-            {t('about.ideaFootnote')}
+          <div className="text-sm text-muted-foreground leading-relaxed space-y-1">
+            <p>{t('about.practiceBody2')}</p>
+            <p>{t('about.practiceBody3')}</p>
+          </div>
+          <p className="text-sm text-foreground font-medium">
+            {t('about.practiceBody4')}
+          </p>
+          <p className="text-sm text-muted-foreground leading-relaxed">
+            {t('about.practiceBody5')}
           </p>
         </div>
       </section>
 
       <PhotoBreak src={bibleGardenImg} alt="Garden path" />
 
-      <section className="py-10 sm:py-12" data-testid="section-daily-practice">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-8 text-center" data-testid="text-practice-headline">
-          {t('about.practiceHeadline')}
+      <section className="py-10 sm:py-12" data-testid="section-builds">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5 text-center" data-testid="text-builds-headline">
+          {t('about.buildsHeadline')}
         </h2>
-        <div className="space-y-5">
-          {[
-            { icon: Heart, title: t('about.presenceTitle'), text: t('about.presenceText') },
-            { icon: Clock, title: t('about.timeTitle'), text: t('about.timeText') },
-            { icon: Repeat, title: t('about.consistencyTitle'), text: t('about.consistencyText') },
-          ].map((block) => (
-            <div key={block.title} className="flex gap-4 items-start p-4 rounded-xl bg-card/30 backdrop-blur-sm border border-primary/8">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 border border-primary/15 flex items-center justify-center flex-shrink-0 mt-0.5">
-                <block.icon className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <h3 className="text-base sm:text-lg font-display font-bold text-primary mb-1">
-                  {block.title}
-                </h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">
-                  {block.text}
-                </p>
-              </div>
-            </div>
-          ))}
+        <div className="max-w-lg mx-auto">
+          <ul className="space-y-2.5 mb-4">
+            {Array.isArray(buildsItems) && buildsItems.map((item, i) => (
+              <li key={i} className="flex items-start gap-2.5 text-sm text-muted-foreground">
+                <span className="text-primary mt-0.5">&#8226;</span>
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="text-sm text-foreground font-medium text-center">
+            {t('about.buildsClosing')}
+          </p>
         </div>
       </section>
 
@@ -168,7 +170,7 @@ export default function AboutUs() {
           {t('about.forYouHeadline')}
         </h2>
         <div className="max-w-lg mx-auto">
-          <ul className="space-y-2.5 mb-4">
+          <ul className="space-y-2.5">
             {Array.isArray(forYouItems) && forYouItems.map((item, i) => (
               <li key={i} className="flex items-start gap-2.5 text-sm text-muted-foreground">
                 <span className="text-primary mt-0.5">&#8226;</span>
@@ -176,9 +178,6 @@ export default function AboutUs() {
               </li>
             ))}
           </ul>
-          <p className="text-sm text-foreground font-medium text-center">
-            {t('about.forYouClosing')}
-          </p>
         </div>
       </section>
 
@@ -192,22 +191,25 @@ export default function AboutUs() {
           <p className="text-sm text-muted-foreground leading-relaxed">
             {t('about.futureBody1')}
           </p>
-          <p className="text-sm text-foreground font-medium">
+          <p className="text-sm text-muted-foreground leading-relaxed">
             {t('about.futureBody2')}
+          </p>
+          <p className="text-sm text-foreground font-medium">
+            {t('about.futureBody3')}
           </p>
         </div>
       </section>
 
       <section className="py-10 sm:py-12 text-center" data-testid="section-cta">
-        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-3" data-testid="text-cta-headline">
+        <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground mb-5" data-testid="text-cta-headline">
           {t('about.ctaHeadline')}
         </h2>
-        <p className="text-sm text-muted-foreground mb-2">
-          {t('about.ctaBody1')}
-        </p>
-        <p className="text-sm text-muted-foreground mb-8">
-          {t('about.ctaBody2')}
-        </p>
+        <div className="max-w-lg mx-auto space-y-1 mb-8">
+          <p className="text-sm text-muted-foreground">{t('about.ctaBody1')}</p>
+          <p className="text-sm text-muted-foreground">{t('about.ctaBody2')}</p>
+          <p className="text-sm text-muted-foreground">{t('about.ctaBody3')}</p>
+          <p className="text-sm text-foreground font-medium">{t('about.ctaBody4')}</p>
+        </div>
         <div className="max-w-[260px] mx-auto">
           <a href="/" className="block">
             <Button
