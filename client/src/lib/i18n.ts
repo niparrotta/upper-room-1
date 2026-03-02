@@ -20,6 +20,9 @@ const resources = {
         signIn: "Sign In",
         home: "Home"
       },
+      nav: {
+        aboutUs: "About Us"
+      },
       home: {
         title: "Today's Scripture",
         todaysReading: "Today's Reading",
@@ -364,7 +367,7 @@ const resources = {
         whatsappDescription: "Join our WhatsApp community for daily reading updates and encouragement.",
         whatsappJoin: "Join WhatsApp",
         whatsappDismiss: "No thanks",
-        whatsappMessage: "Hi, I'd like to join The Upper Room daily scripture community!"
+        whatsappMessage: "Save this number as THE UPPER ROOM in your contacts or you will not receive daily messages.\n\nPlease send me daily scripture reminders!"
       },
       events: {
         heroTitle: "Walk With Us",
@@ -612,6 +615,9 @@ const resources = {
         settings: "Configuración",
         signIn: "Iniciar Sesión",
         home: "Inicio"
+      },
+      nav: {
+        aboutUs: "Sobre Nosotros"
       },
       home: {
         title: "Escritura de Hoy",
@@ -957,7 +963,7 @@ const resources = {
         whatsappDescription: "Únete a nuestra comunidad de WhatsApp para actualizaciones diarias de lectura y aliento.",
         whatsappJoin: "Unirse a WhatsApp",
         whatsappDismiss: "No, gracias",
-        whatsappMessage: "Hola, me gustaria unirme a la comunidad diaria de escritura de The Upper Room!"
+        whatsappMessage: "Guarda este numero como THE UPPER ROOM en tus contactos o no recibiras los mensajes diarios.\n\nPor favor, envienme recordatorios diarios de escritura!"
       },
       events: {
         heroTitle: "Camina Con Nosotros",
@@ -1201,6 +1207,9 @@ const resources = {
         settings: "Impostazioni",
         signIn: "Accedi",
         home: "Home"
+      },
+      nav: {
+        aboutUs: "Chi Siamo"
       },
       home: {
         title: "Scrittura di Oggi",
@@ -1546,7 +1555,7 @@ const resources = {
         whatsappDescription: "Unisciti alla nostra comunità WhatsApp per aggiornamenti quotidiani di lettura e incoraggiamento.",
         whatsappJoin: "Unisciti a WhatsApp",
         whatsappDismiss: "No, grazie",
-        whatsappMessage: "Ciao, vorrei unirmi alla comunita quotidiana di scrittura di The Upper Room!"
+        whatsappMessage: "Salva questo numero come THE UPPER ROOM nei tuoi contatti o non riceverai i messaggi quotidiani.\n\nPer favore, inviatemi promemoria quotidiani delle scritture!"
       },
       events: {
         heroTitle: "Cammina Con Noi",
