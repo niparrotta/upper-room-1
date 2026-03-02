@@ -443,9 +443,7 @@ const resources = {
       },
       start: {
         subtitle: "A daily rhythm in the Word and real community in your city",
-        startListening: "Start Listening",
-        listenHelper: "Begin today's 5 chapters",
-        signIn: "Sign In",
+        signUpSignIn: "Sign Up / Sign In",
         signInHelper: "Track your progress and save your place"
       },
       walks: {
@@ -1027,9 +1025,7 @@ const resources = {
       },
       start: {
         subtitle: "Un ritmo diario en la Palabra y comunidad real en tu ciudad",
-        startListening: "Comenzar a escuchar",
-        listenHelper: "Comienza los 5 capitulos de hoy",
-        signIn: "Iniciar sesion",
+        signUpSignIn: "Registrarse / Iniciar sesion",
         signInHelper: "Sigue tu progreso y guarda tu lugar"
       },
       about: {
@@ -1607,9 +1603,7 @@ const resources = {
       },
       start: {
         subtitle: "Un ritmo quotidiano nella Parola e vera comunita nella tua citta",
-        startListening: "Inizia ad ascoltare",
-        listenHelper: "Inizia i 5 capitoli di oggi",
-        signIn: "Accedi",
+        signUpSignIn: "Registrati / Accedi",
         signInHelper: "Segui i tuoi progressi e salva il tuo punto"
       },
       about: {

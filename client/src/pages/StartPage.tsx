@@ -2,12 +2,18 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import { Headphones, LogIn } from "lucide-react";
+import { LogIn } from "lucide-react";
 import { trackEvent } from "@/lib/track";
-import { getLoginUrl } from "@/lib/auth-utils";
+import { savePlayerStateBeforeAuth } from "@/lib/auth-utils";
 
 export default function StartPage() {
   const { t } = useTranslation();
+
+  const handleSignIn = () => {
+    trackEvent('start_signin');
+    savePlayerStateBeforeAuth();
+    window.location.href = `/api/login?returnTo=${encodeURIComponent('/')}`;
+  };
 
   return (
     <div className="min-h-screen text-foreground relative flex items-center justify-center overflow-hidden">
@@ -35,41 +41,19 @@ export default function StartPage() {
           {t('start.subtitle')}
         </p>
 
-        <div className="space-y-4">
-          <div>
-            <a href="/" className="block">
-              <Button
-                className="w-full gap-3 py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
-                size="lg"
-                onClick={() => trackEvent('start_listen')}
-                data-testid="button-start-listening"
-              >
-                <Headphones className="w-5 h-5" />
-                {t('start.startListening', 'Start Listening')}
-              </Button>
-            </a>
-            <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-listen-helper">
-              {t('start.listenHelper')}
-            </p>
-          </div>
-
-          <div>
-            <a href={getLoginUrl()} className="block">
-              <Button
-                variant="outline"
-                className="w-full gap-3 py-6 text-base font-semibold rounded-2xl border-primary/20 hover:bg-primary/10"
-                size="lg"
-                onClick={() => trackEvent('start_signin')}
-                data-testid="button-start-signin"
-              >
-                <LogIn className="w-5 h-5" />
-                {t('start.signIn', 'Sign In')}
-              </Button>
-            </a>
-            <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-signin-helper">
-              {t('start.signInHelper', 'Track your progress and save your place')}
-            </p>
-          </div>
+        <div>
+          <Button
+            className="w-full gap-3 py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
+            size="lg"
+            onClick={handleSignIn}
+            data-testid="button-start-signin"
+          >
+            <LogIn className="w-5 h-5" />
+            {t('start.signUpSignIn', 'Sign Up / Sign In')}
+          </Button>
+          <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-signin-helper">
+            {t('start.signInHelper', 'Track your progress and save your place')}
+          </p>
         </div>
       </div>
     </div>
