@@ -638,6 +638,11 @@ export class DatabaseStorage implements IStorage {
       totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
     }).from(scriptureProgress);
 
+    const [anonStats] = await db.select({
+      count: sql<number>`COUNT(DISTINCT user_id)`
+    }).from(scriptureProgress)
+      .where(sql`user_id LIKE 'anon-%'`);
+
     const todayCountries = await db.select({
       country: scriptureProgress.country,
     }).from(scriptureProgress)
@@ -698,7 +703,7 @@ export class DatabaseStorage implements IStorage {
       totalTimeToday: Number(todayStats.totalTime) || 0,
       listeners24h: Number(stats24h.uniqueListeners) || 0,
       totalTime24h: Number(stats24h.totalTime) || 0,
-      totalListenersAllTime: Number(allTimeStats.uniqueListeners) || 0,
+      totalListenersAllTime: allUsers.length + (Number(anonStats.count) || 0),
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
       totalMembers: allUsers.length,
       countriesCount: allCountrySet.size,
@@ -811,16 +816,20 @@ export class DatabaseStorage implements IStorage {
 
     const newLongest = Math.max(newStreak, journey.longestStreak);
 
-    const [updated] = await db.update(userJourney)
+    const updated = await db.update(userJourney)
       .set({
         journeyDaysCompleted: journey.journeyDaysCompleted + 1,
         lastJourneyDayCompletedAt: now,
         currentStreak: newStreak,
         longestStreak: newLongest,
       })
-      .where(eq(userJourney.userId, userId))
+      .where(and(
+        eq(userJourney.userId, userId),
+        sql`(last_journey_day_completed_at IS NULL OR DATE(last_journey_day_completed_at) < ${todayStr})`
+      ))
       .returning();
-    return updated;
+    if (updated.length === 0) return journey;
+    return updated[0];
   }
 
   async updateModalShownAt(userId: string): Promise<void> {
@@ -859,6 +868,26 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userJourney.userId, userId))
       .returning();
     return { completed: true, bibleCompletions: updated.bibleCompletions };
+  }
+
+  async countTodayChapterCompletions(userId: string): Promise<number> {
+    const now = new Date();
+    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const [result] = await db.select({
+      count: sql<number>`COUNT(DISTINCT (book_name || ':' || chapter))`
+    }).from(chapterCompletions)
+      .where(and(
+        eq(chapterCompletions.userId, userId),
+        gte(chapterCompletions.completedAt, startOfToday)
+      ));
+    return Number(result.count) || 0;
+  }
+
+  async autoIncrementJourneyIfReady(userId: string): Promise<void> {
+    const todayCount = await this.countTodayChapterCompletions(userId);
+    if (todayCount >= 5) {
+      await this.incrementJourneyDay(userId);
+    }
   }
 
   async savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState> {
@@ -992,10 +1021,6 @@ export class DatabaseStorage implements IStorage {
   async backfillUserJourney(userId: string): Promise<UserJourney> {
     const journey = await this.getOrCreateJourney(userId);
 
-    if (journey.journeyDaysCompleted > 0 || journey.currentStreak > 0) {
-      return journey;
-    }
-
     const completionDays = await db.select({
       dateKey: sql<string>`DATE(completed_at)`.as('date_key')
     }).from(chapterCompletions)
@@ -1043,6 +1068,23 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userJourney.userId, userId))
       .returning();
     return updated;
+  }
+
+  async backfillAllUserJourneys(): Promise<{ usersProcessed: number; usersUpdated: number }> {
+    const allUsers = await db.select({ id: users.id }).from(users);
+    let usersUpdated = 0;
+    for (const user of allUsers) {
+      try {
+        const before = await this.getOrCreateJourney(user.id);
+        const after = await this.backfillUserJourney(user.id);
+        if (after.journeyDaysCompleted !== before.journeyDaysCompleted || after.currentStreak !== before.currentStreak) {
+          usersUpdated++;
+        }
+      } catch (err) {
+        console.error(`[backfill] Journey backfill failed for user ${user.id}:`, err);
+      }
+    }
+    return { usersProcessed: allUsers.length, usersUpdated };
   }
 }
 

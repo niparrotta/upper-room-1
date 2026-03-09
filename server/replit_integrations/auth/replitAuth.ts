@@ -9,6 +9,11 @@ import connectPg from "connect-pg-simple";
 import { authStorage } from "./storage";
 import { storage } from "../../storage";
 
+let onUserRegistered: (() => void) | null = null;
+export function setOnUserRegistered(callback: () => void) {
+  onUserRegistered = callback;
+}
+
 const getOidcConfig = memoize(
   async () => {
     return await client.discovery(
@@ -89,6 +94,8 @@ async function upsertUser(claims: any) {
   } catch (err) {
     console.error("Failed to create leaderboard settings on login:", err);
   }
+
+  if (onUserRegistered) onUserRegistered();
 }
 
 export async function setupAuth(app: Express) {

@@ -2,7 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import { api } from "@shared/routes";
-import { setupAuth, registerAuthRoutes } from "./replit_integrations/auth";
+import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { objectStorageClient } from "./replit_integrations/object_storage";
 import { z } from "zod";
@@ -28,7 +28,7 @@ function broadcastStats(stats: any) {
   }
 }
 
-async function broadcastUpdatedStats() {
+export async function broadcastUpdatedStats() {
   try {
     const tzSet = new Set<string | undefined>();
     for (const client of statsClients) {
@@ -186,6 +186,7 @@ export async function registerRoutes(
   // Setup Replit Auth FIRST
   await setupAuth(app);
   registerAuthRoutes(app);
+  setOnUserRegistered(() => broadcastUpdatedStats());
   
   // Backfill leaderboard settings for existing users
   storage.backfillLeaderboardSettings().then(async count => {
@@ -201,7 +202,10 @@ export async function registerRoutes(
   // Backfill chapter completions from scripture_progress history
   storage.backfillChapterCompletionsFromProgress().then(result => {
     console.log(`[startup] Chapter completions backfill: ${result.usersProcessed} users scanned, ${result.completionsCreated} new completions created`);
-  }).catch(err => console.error("[startup] Chapter completions backfill error:", err));
+    return storage.backfillAllUserJourneys();
+  }).then(result => {
+    console.log(`[startup] Journey backfill: ${result.usersProcessed} users scanned, ${result.usersUpdated} journeys updated`);
+  }).catch(err => console.error("[startup] Backfill error:", err));
 
   // Register Integration Routes
   registerChatRoutes(app);
@@ -331,6 +335,11 @@ export async function registerRoutes(
       if (data.type === 'scripture') {
         await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
         broadcastUpdatedStats();
+        if (req.isAuthenticated()) {
+          storage.autoIncrementJourneyIfReady(userId).catch(err => {
+            console.error('Auto journey increment error:', err);
+          });
+        }
       }
       
       res.status(201).json({ success: true });
@@ -356,6 +365,9 @@ export async function registerRoutes(
       const userId = user.claims.sub;
       const data = api.progress.chapterComplete.input.parse(req.body);
       await storage.markChapterComplete(userId, data.bookName, data.chapter);
+      storage.autoIncrementJourneyIfReady(userId).catch(err => {
+        console.error('Auto journey increment error:', err);
+      });
       res.status(201).json({ success: true });
     } catch (err) {
       console.error(err);
