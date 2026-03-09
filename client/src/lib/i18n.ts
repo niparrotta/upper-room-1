@@ -18,9 +18,7 @@ const resources = {
         myTimeWithFather: "My Time with FATHER",
         settings: "Settings",
         signIn: "Sign In",
-        home: "Home"
-      },
-      nav: {
+        home: "Home",
         aboutUs: "About Us"
       },
       home: {
@@ -614,9 +612,7 @@ const resources = {
         myTimeWithFather: "Mi Tiempo con el PADRE",
         settings: "Configuración",
         signIn: "Iniciar Sesión",
-        home: "Inicio"
-      },
-      nav: {
+        home: "Inicio",
         aboutUs: "Sobre Nosotros"
       },
       home: {
@@ -1206,9 +1202,7 @@ const resources = {
         myTimeWithFather: "Il Mio Tempo con il PADRE",
         settings: "Impostazioni",
         signIn: "Accedi",
-        home: "Home"
-      },
-      nav: {
+        home: "Home",
         aboutUs: "Chi Siamo"
       },
       home: {

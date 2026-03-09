@@ -1,7 +1,7 @@
 import { useEffect, useRef, useCallback } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
@@ -24,6 +24,8 @@ export function useChapterTracking() {
     completedChaptersRef.current.add(key);
     try {
       await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
     } catch {
     }
   }, []);
