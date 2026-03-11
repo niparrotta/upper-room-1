@@ -1278,7 +1278,7 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
       startDate.setHours(0, 0, 0, 0);
       
       const diffTime = today.getTime() - startDate.getTime();
-      const dayNumber = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+      const dayNumber = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
       
       if (dayNumber < 1) {
         return res.json({ plan: null, dayNumber: 0, chapters: [], message: "Plan hasn't started yet" });

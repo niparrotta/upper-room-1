@@ -256,7 +256,7 @@ export function getCurrentReadingDay(): number {
   startDate.setHours(0, 0, 0, 0);
   
   const diffTime = today.getTime() - startDate.getTime();
-  const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24)) + 1;
+  const diffDays = Math.round(diffTime / (1000 * 60 * 60 * 24)) + 1;
   return Math.max(1, Math.min(diffDays, READING_PLAN.length));
 }
 
