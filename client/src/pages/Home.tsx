@@ -621,6 +621,7 @@ export default function Home() {
   const [followAlongEnabled, setFollowAlongEnabled] = useState(false);
   const hasShownModalRef = useRef(false);
   const isAutoAdvancingRef = useRef(false);
+  const hasRestoredRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
@@ -903,6 +904,22 @@ export default function Home() {
     });
     return () => cancelAnimationFrame(frame);
   }, [currentChapterIndex]);
+
+  useEffect(() => {
+    if (hasRestoredRef.current) return;
+    const track = globalAudio.currentTrack;
+    if (!track || track.sourceRoute !== '/') return;
+    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+      ? personalInlineChapters
+      : inlineChapters;
+    if (!chapters.length) return;
+    hasRestoredRef.current = true;
+    const idx = chapters.findIndex(
+      ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+    );
+    setHasStartedPlaying(true);
+    if (idx >= 0) setCurrentChapterIndex(idx);
+  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
