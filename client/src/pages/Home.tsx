@@ -909,6 +909,7 @@ export default function Home() {
     if (hasRestoredRef.current) return;
     const track = globalAudio.currentTrack;
     if (!track || track.sourceRoute !== '/') return;
+    if (!(globalAudio.isPlaying || globalAudio.currentTime > 0)) return;
     const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
       ? personalInlineChapters
       : inlineChapters;
@@ -919,7 +920,7 @@ export default function Home() {
     );
     setHasStartedPlaying(true);
     if (idx >= 0) setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
+  }, [globalAudio.currentTrack, globalAudio.isPlaying, globalAudio.currentTime, inlineChapters, personalInlineChapters, viewMode]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
