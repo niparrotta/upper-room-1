@@ -200,7 +200,11 @@ const resources = {
         chapterGroups: "Chapter Groups",
         selectChapterGroup: "Select a group of 5 chapters",
         listening: "Listening",
-        chaptersRange: "Chapters {{start}}-{{end}}"
+        chaptersRange: "Chapters {{start}}-{{end}}",
+        continueCh: "Continue \u00B7 Ch.\u00A0{{ch}}",
+        resumeAt: "Resume at {{time}}",
+        continueListening: "Continue Listening",
+        completed: "Completed"
       },
       profile: {
         title: "Profile",
@@ -832,7 +836,11 @@ const resources = {
         chapterGroups: "Grupos de Capítulos",
         selectChapterGroup: "Selecciona un grupo de 5 capítulos",
         listening: "Escuchando",
-        chaptersRange: "Capítulos {{start}}-{{end}}"
+        chaptersRange: "Capítulos {{start}}-{{end}}",
+        continueCh: "Continuar \u00B7 Cap.\u00A0{{ch}}",
+        resumeAt: "Reanudar en {{time}}",
+        continueListening: "Continuar Escuchando",
+        completed: "Completado"
       },
       profile: {
         title: "Perfil",
@@ -1460,7 +1468,11 @@ const resources = {
         chapterGroups: "Gruppi di Capitoli",
         selectChapterGroup: "Seleziona un gruppo di 5 capitoli",
         listening: "Ascoltando",
-        chaptersRange: "Capitoli {{start}}-{{end}}"
+        chaptersRange: "Capitoli {{start}}-{{end}}",
+        continueCh: "Continua \u00B7 Cap.\u00A0{{ch}}",
+        resumeAt: "Riprendi a {{time}}",
+        continueListening: "Continua ad Ascoltare",
+        completed: "Completato"
       },
       profile: {
         title: "Profilo",

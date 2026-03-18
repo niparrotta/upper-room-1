@@ -586,27 +586,29 @@ export default function Library() {
           }}
           data-testid="button-continue-listening"
         >
-          <Card className="bg-primary/15 border-primary/50 hover:bg-primary/20 hover:border-primary/70 transition-all shadow-lg hover:shadow-xl">
+          <Card className="bg-primary/20 border-primary/60 ring-1 ring-primary/20 hover:bg-primary/25 hover:border-primary/80 transition-all shadow-lg shadow-primary/15 hover:shadow-xl hover:shadow-primary/20">
             <CardContent className="p-5">
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 rounded-xl bg-primary/25 flex items-center justify-center flex-shrink-0 shadow-inner">
+                  <div className="w-13 h-13 w-[52px] h-[52px] rounded-xl bg-primary/30 flex items-center justify-center flex-shrink-0 shadow-inner ring-1 ring-primary/20">
                     <Play className="w-6 h-6 text-primary ml-0.5" />
                   </div>
                   <div>
-                    <p className="text-[11px] font-semibold text-primary uppercase tracking-widest mb-1">Continue Listening</p>
-                    <p className="text-lg font-bold text-foreground/90 leading-tight">
+                    <p className="text-[11px] font-semibold text-primary uppercase tracking-widest mb-1">{t('bible.continueListening', 'Continue Listening')}</p>
+                    <p className="text-xl font-bold text-foreground leading-tight">
                       {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)} {savedPlaybackState.chapter}
                     </p>
                     {savedPlaybackState.timeSeconds > 0 && (
-                      <p className="text-xs text-muted-foreground mt-0.5">
-                        Resume at {Math.floor(savedPlaybackState.timeSeconds / 60)}:{String(savedPlaybackState.timeSeconds % 60).padStart(2, '0')}
+                      <p className="text-xs text-primary/70 mt-0.5 font-medium">
+                        {t('bible.resumeAt', 'Resume at {{time}}', {
+                          time: `${Math.floor(savedPlaybackState.timeSeconds / 60)}:${String(savedPlaybackState.timeSeconds % 60).padStart(2, '0')}`
+                        })}
                       </p>
                     )}
                   </div>
                 </div>
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/20 flex-shrink-0">
-                  <Volume2 className="w-4 h-4 text-primary" />
+                <div className="flex items-center justify-center w-10 h-10 rounded-full bg-primary/25 ring-1 ring-primary/30 flex-shrink-0">
+                  <Volume2 className="w-5 h-5 text-primary" />
                 </div>
               </div>
             </CardContent>
@@ -638,13 +640,13 @@ export default function Library() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/70" />
         <Input
           type="text"
           placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9 h-11 text-sm bg-card/50 backdrop-blur-sm border-primary/10 placeholder:text-muted-foreground/50"
+          className="pl-9 h-11 text-sm bg-card/80 border-border/50 placeholder:text-muted-foreground/60 focus:border-primary/50 focus:bg-card/90"
           data-testid="input-search-books"
         />
       </div>
@@ -673,31 +675,29 @@ export default function Library() {
                 className="text-left"
                 data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
               >
-                <Card className={`backdrop-blur-sm transition-all shadow-md hover:shadow-lg h-full ${
+                <Card className={`backdrop-blur-sm transition-all h-full ${
                   isComplete
-                    ? "bg-primary/10 border-primary/50 shadow-primary/10"
+                    ? "bg-card/40 border-border/25 hover:border-border/50 shadow-sm"
                     : inProgress
-                      ? "bg-card/70 border-primary/25 hover:border-primary/50"
-                      : "bg-card/70 border-primary/15 hover:border-primary/40"
+                      ? "bg-primary/5 border-primary/30 hover:border-primary/50 shadow-md hover:shadow-lg"
+                      : "bg-card/50 border-border/25 hover:border-primary/30 shadow-sm hover:shadow-md"
                 }`}>
                   <CardContent className="p-4 flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-1">
-                      <h3 className="font-medium text-foreground truncate leading-snug">{t(`bibleBooks.${book.name}`, book.name)}</h3>
-                      {isComplete && <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />}
+                      <h3 className={`font-medium truncate leading-snug ${
+                        isComplete ? 'text-foreground/50' : 'text-foreground'
+                      }`}>{t(`bibleBooks.${book.name}`, book.name)}</h3>
+                      {isComplete && <CheckCircle2 className="w-3.5 h-3.5 text-muted-foreground/35 flex-shrink-0 mt-0.5" />}
                     </div>
-                    <p className="text-xs text-muted-foreground">
+                    <p className={`text-xs ${isComplete ? 'text-muted-foreground/40' : 'text-muted-foreground/70'}`}>
                       {book.totalChapters} {t('bible.chapters')}
                     </p>
                     {inProgress && <Progress value={pct} className="h-1 mt-0.5" />}
-                    <p className={`text-[11px] font-semibold mt-0.5 ${
-                      isComplete ? 'text-primary' : inProgress ? 'text-primary/80' : 'text-muted-foreground/60'
-                    }`}>
-                      {isComplete
-                        ? t('bible.completed', 'Completed')
-                        : inProgress
-                          ? `Continue \u00B7 Ch.\u00A0${lastCh}`
-                          : 'Start'}
-                    </p>
+                    {inProgress && (
+                      <p className="text-[11px] font-semibold mt-0.5 text-primary/80">
+                        {t('bible.continueCh', 'Continue · Ch.\u00A0{{ch}}', { ch: lastCh })}
+                      </p>
+                    )}
                   </CardContent>
                 </Card>
               </button>
