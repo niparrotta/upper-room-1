@@ -1344,28 +1344,44 @@ export class DatabaseStorage implements IStorage {
   }
 
   private async getUserDisplayInfo(userId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }> {
-    const [user] = await db.select({
-      id: users.id,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      profileImageUrl: users.profileImageUrl,
-      email: users.email,
-    }).from(users).where(eq(users.id, userId));
+    const [[user], [profile], [lbSettings]] = await Promise.all([
+      db.select({
+        id: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        profileImageUrl: users.profileImageUrl,
+        email: users.email,
+      }).from(users).where(eq(users.id, userId)),
+      db.select({ displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl })
+        .from(profiles).where(eq(profiles.userId, userId)),
+      db.select({ displayName: leaderboardSettings.displayName })
+        .from(leaderboardSettings).where(eq(leaderboardSettings.userId, userId)),
+    ]);
 
-    const [lbSettings] = await db.select({ displayName: leaderboardSettings.displayName })
-      .from(leaderboardSettings).where(eq(leaderboardSettings.userId, userId));
-
-    let displayName = lbSettings?.displayName || null;
+    let displayName = profile?.displayName || lbSettings?.displayName || null;
     if (!displayName && user) {
       const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
       const emailName = user.email?.split('@')[0] || null;
       displayName = fullName || emailName || "Walker";
     }
-    return { userId, displayName: displayName || "Walker", profileImage: user?.profileImageUrl || null };
+
+    const profileImage = profile?.profileImageUrl || user?.profileImageUrl || null;
+    return { userId, displayName: displayName || "Walker", profileImage };
   }
 
   async searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null> {
-    // Search by display name (case-insensitive) or email prefix
+    const getProfileImage = async (userId: string, fallback: string | null): Promise<string | null> => {
+      const [prof] = await db.select({ profileImageUrl: profiles.profileImageUrl }).from(profiles).where(eq(profiles.userId, userId));
+      return prof?.profileImageUrl || fallback || null;
+    };
+
+    const profileRows = await db.select({
+      userId: profiles.userId,
+      displayName: profiles.displayName,
+    }).from(profiles).where(
+      sql`LOWER(${profiles.displayName}) LIKE LOWER(${'%' + query + '%'})`
+    );
+
     const lbRows = await db.select({
       userId: leaderboardSettings.userId,
       displayName: leaderboardSettings.displayName,
@@ -1373,27 +1389,29 @@ export class DatabaseStorage implements IStorage {
       sql`LOWER(${leaderboardSettings.displayName}) LIKE LOWER(${'%' + query + '%'})`
     );
 
-    if (lbRows.length === 0) {
-      // Try email search
+    const allMatches = [...profileRows, ...lbRows];
+
+    if (allMatches.length === 0) {
       const [userRow] = await db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, profileImageUrl: users.profileImageUrl })
         .from(users).where(sql`LOWER(${users.email}) LIKE LOWER(${'%' + query + '%'})`);
       if (!userRow) return null;
       const settings = await this.getUserSettings(userRow.id);
       if (settings?.allowFindByUsername === false) return null;
       const displayName = [userRow.firstName, userRow.lastName].filter(Boolean).join(" ") || userRow.email?.split('@')[0] || "Walker";
-      return { userId: userRow.id, username: displayName, displayName, profileImage: userRow.profileImageUrl };
+      const profileImage = await getProfileImage(userRow.id, userRow.profileImageUrl);
+      return { userId: userRow.id, username: displayName, displayName, profileImage };
     }
 
-    const firstMatch = lbRows[0];
+    const firstMatch = allMatches[0];
     const settings = await this.getUserSettings(firstMatch.userId);
     if (settings?.allowFindByUsername === false) return null;
 
-    const [userRow] = await db.select({ profileImageUrl: users.profileImageUrl }).from(users).where(eq(users.id, firstMatch.userId));
+    const profileImage = await getProfileImage(firstMatch.userId, null);
     return {
       userId: firstMatch.userId,
       username: firstMatch.displayName || "Walker",
       displayName: firstMatch.displayName,
-      profileImage: userRow?.profileImageUrl || null,
+      profileImage,
     };
   }
 
