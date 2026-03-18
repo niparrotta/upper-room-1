@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getLevel } from "@/lib/levels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, BookOpen, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
 import { Link } from "wouter";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -258,14 +258,8 @@ export default function UserProfile() {
             <StatBlock
               icon={<Star className="w-5 h-5" />}
               label="Journey Score"
-              value={profile.stats.journeyScore}
+              value={profile.stats.journeyScore.toLocaleString()}
               color="text-primary"
-            />
-            <StatBlock
-              icon={<BookOpen className="w-5 h-5" />}
-              label="Bible Cycles"
-              value={profile.stats.bibleCompletions}
-              color="text-blue-500"
             />
             <StatBlock
               icon={<Calendar className="w-5 h-5" />}
@@ -273,19 +267,6 @@ export default function UserProfile() {
               value={profile.stats.daysOnJourney}
               color="text-green-500"
             />
-            <StatBlock
-              icon={<Clock className="w-5 h-5" />}
-              label="Best Streak"
-              value={profile.stats.longestStreak}
-              color="text-amber-500"
-            />
-            <div className="flex flex-col items-center gap-1 bg-muted/30 rounded-2xl py-4 px-2">
-              <div className="text-muted-foreground/50 mb-0.5">
-                <ChevronRight className="w-5 h-5" />
-              </div>
-              <span className="text-lg font-bold text-foreground leading-tight">{level.name}</span>
-              <span className="text-xs text-muted-foreground text-center leading-tight">Level</span>
-            </div>
           </div>
         </div>
       ) : (

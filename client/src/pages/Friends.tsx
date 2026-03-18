@@ -5,7 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, BookOpen, ChevronRight, Contact } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact } from "lucide-react";
 import { getLevel } from "@/lib/levels";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -141,12 +141,6 @@ function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <Star className="w-3 h-3 text-primary/60" />
                 {friend.journeyScore}
-              </span>
-            )}
-            {!dimmed && friend.bibleCompletions > 0 && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <BookOpen className="w-3 h-3 text-blue-400/60" />
-                {friend.bibleCompletions}
               </span>
             )}
           </div>

@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp, Star, Target, Camera, Pencil, X, Check, Trash2 } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, X, Check, Trash2 } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -242,91 +242,54 @@ export default function Profile() {
         {/* 4. My Progress */}
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-5 px-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
-                {t('profile.myProgress', 'My Progress')}
-              </p>
-              <p className="text-[10px] text-muted-foreground/40 italic hidden sm:block" data-testid="text-consistency-motto">
-                {t('profile.consistencyMotto', 'Consistency over intensity.')}
-              </p>
-            </div>
-            <div className="grid grid-cols-3 gap-2 text-center">
-              <div className="py-2" data-testid="stat-time-with-god">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
+              {t('profile.myProgress', 'My Progress')}
+            </p>
+
+            {/* Primary stats */}
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="py-3 bg-primary/5 rounded-xl" data-testid="stat-time-with-god">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Clock className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{timeDisplay}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time with God')}</p>
+                <p className="text-xl font-display font-bold text-foreground leading-tight">{timeDisplay}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time in the Word')}</p>
               </div>
-              <div className="py-2" data-testid="stat-active-days">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <Target className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{activeDays}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.activeDays', 'Active days')}</p>
-              </div>
-              <div className="py-2" data-testid="stat-days-on-journey">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <Calendar className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{daysOnJourney}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.daysOnJourney', 'Days on journey')}</p>
-              </div>
-              <div className="py-2" data-testid="stat-current-streak">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+              <div className="py-3 bg-primary/5 rounded-xl" data-testid="stat-current-streak">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Flame className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{currentStreak}</p>
+                <p className="text-xl font-display font-bold text-foreground leading-tight">{currentStreak}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Current streak')}</p>
               </div>
-              <div className="py-2" data-testid="stat-best-streak">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <Star className="w-3.5 h-3.5 text-primary" />
+            </div>
+
+            {/* Secondary stats */}
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="py-2.5" data-testid="stat-active-days">
+                <div className="w-7 h-7 rounded-full bg-muted/40 flex items-center justify-center mx-auto mb-1">
+                  <Target className="w-3 h-3 text-muted-foreground" />
                 </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{bestStreak}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bestStreak', 'Best streak')}</p>
+                <p className="text-base font-display font-bold text-foreground/80 leading-tight">{activeDays}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-0.5 leading-tight">{t('profile.activeDays', 'Active days')}</p>
               </div>
-              <div className="py-2" data-testid="stat-bible-completed">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <Trophy className="w-3.5 h-3.5 text-primary" />
+              <div className="py-2.5" data-testid="stat-chapters-completed">
+                <div className="w-7 h-7 rounded-full bg-muted/40 flex items-center justify-center mx-auto mb-1">
+                  <BookOpen className="w-3 h-3 text-muted-foreground" />
                 </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{bibleCompletions}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bibleCycles', 'Bible cycles')}</p>
-              </div>
-              <div className="py-2" data-testid="stat-chapters-completed">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <BookOpen className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{totalChaptersLifetime.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
-              </div>
-              <div className="py-2" data-testid="stat-books-completed">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{totalBooksLifetime}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
-              </div>
-              <div className="py-2" data-testid="stat-current-cycle">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
-                  <TrendingUp className="w-3.5 h-3.5 text-primary" />
-                </div>
-                <p className="text-lg font-display font-bold text-foreground leading-tight">
-                  {currentCycleChapters}
-                  <span className="text-xs font-normal text-muted-foreground"> / 1189</span>
-                </p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentCycle', 'This cycle')}</p>
+                <p className="text-base font-display font-bold text-foreground/80 leading-tight">{totalChaptersLifetime.toLocaleString()}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
               </div>
             </div>
-            <div className="flex justify-center pt-1">
+
+            <div className="flex justify-center pt-2">
               <Button
                 variant="outline"
-                size="sm"
                 onClick={handleShare}
-                className="gap-1.5 border-primary/20 text-primary hover:bg-primary/5 text-xs"
+                className="gap-2 border-primary/25 text-primary hover:bg-primary/8 hover:border-primary/40 px-5"
                 data-testid="button-share-journey"
               >
-                <Share2 className="w-3.5 h-3.5" />
+                <Share2 className="w-4 h-4" />
                 {t('profile.shareYourJourney', 'Share your journey')}
               </Button>
             </div>
@@ -336,7 +299,7 @@ export default function Profile() {
       )}
 
       {/* 5. Bottom Actions */}
-      <div className="pt-2 border-t border-border/30 space-y-1">
+      <div className="mt-4 pt-4 border-t border-border/20 space-y-0.5">
         <Link href="/settings" className="block">
           <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/30 transition-colors" data-testid="link-profile-settings">
             <Settings className="w-4 h-4" />

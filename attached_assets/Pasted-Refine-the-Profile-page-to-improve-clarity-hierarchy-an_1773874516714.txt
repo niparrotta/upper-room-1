@@ -1,0 +1,98 @@
+Refine the Profile page to improve clarity, hierarchy, and sense of personal journey, and apply these same profile and progress changes consistently across the entire app wherever user stats or profile summaries appear.
+MAIN GOAL
+The Profile page should feel like a personal journey, not a data dashboard.
+It should highlight meaningful progress and encourage continued consistency.
+Important:
+Any stat, label, or profile summary change made here must also be updated everywhere else in the app where the same user data appears.
+This includes:
+Profile page
+Friend cards
+Other users’ profile cards
+Community user rows if they show profile related stats
+Any profile preview, user summary, or progress card
+All language versions
+Do not update one page and leave other profile related UI outdated or inconsistent.
+Use shared components or shared profile data rules wherever possible.
+1. UPDATE TERMINOLOGY
+Replace all instances of:
+Time with God
+With:
+Time in the Word
+Apply this consistently across the full app anywhere this metric appears.
+2. REDUCE STAT OVERLOAD
+Simplify the My Progress section.
+Keep only the most meaningful stats:
+Time in the Word
+Current streak
+Active days
+Chapters completed
+3. REMOVE OR DE-EMPHASIZE SECONDARY STATS
+Remove or reduce visibility of:
+Best streak
+Bible cycles
+Books completed
+Days on journey
+Cycle progress
+These should not compete with core metrics.
+Important:
+If these stats are removed or reduced on the Profile page, the same logic must be reflected anywhere else these profile stats appear in the app.
+For example:
+If a stat is removed from Profile, it should also be removed from profile cards, friend cards, and other user summaries where relevant.
+4. CREATE CLEAR HIERARCHY
+Organize stats into:
+Primary:
+Time in the Word
+Current streak
+Secondary:
+Active days
+Chapters completed
+Use this same priority logic wherever user progress is shown across the app.
+5. REFINE MY PROGRESS DESIGN
+Improve visual clarity:
+Reduce clutter
+Tighten spacing
+Make layout easier to scan
+Ensure the section feels calm and intentional.
+Apply the same simplified design logic to any other app areas that show profile or progress summaries.
+6. IMPROVE “SHARE YOUR JOURNEY”
+Make the button feel more intentional:
+Improve spacing
+Slightly increase visual importance
+Do not add new features, only refine design.
+7. CLEAN SETTINGS SECTION
+Separate Settings, Admin Panel, and Sign Out from the main content.
+Add spacing so it feels like a secondary section.
+Keep it minimal and unobtrusive.
+8. GLOBAL PROFILE CONSISTENCY RULE
+Any change to profile related stats, labels, hierarchy, or display rules must be applied consistently across the app.
+That means:
+If a stat is removed, it should not still appear in smaller profile cards elsewhere
+If a label changes, it should update everywhere
+If profile hierarchy is simplified, all user summary components should reflect that
+Do not leave old profile structures in friend cards, community entries, or mini profile views
+Use shared profile components or shared display logic wherever possible.
+9. KEEP DESIGN LANGUAGE
+Maintain:
+Dark background
+Gold accents
+Typography
+Refine:
+Spacing
+Hierarchy
+Clarity
+10. LANGUAGE CONSISTENCY
+Apply all changes consistently across:
+English
+Spanish
+Italian
+IMPORTANT RULES
+Do not add new features
+Do not redesign unrelated pages
+Focus on Profile refinement and global profile consistency across the app
+TRACKING FOR THIS ROUND
+Replace terminology
+Reduce stats
+Improve hierarchy
+Refine progress section
+Clean settings area
+Apply all profile related changes globally across the app
