@@ -21,7 +21,7 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, findCurrentPlanDay, getPlanDayChapters, getReadingPlanTotalDays } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, getNextChapters, findPersonalPlanDayNumber, getPersonalPlanTotalDays, getPersonalPlanDayChapters } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
@@ -670,27 +670,31 @@ export default function Home() {
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
 
+  const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
+  const personalPlanStartChapter = userSettings?.personalPlanStartChapter || 1;
   const personalPlanBaseBook = userSettings?.personalPlanCurrentBook
-    || userSettings?.personalPlanStartBook
-    || 'Genesis';
+    || personalPlanStartBook;
   const personalPlanBaseChapter = userSettings?.personalPlanCurrentChapter
-    || userSettings?.personalPlanStartChapter
-    || 1;
+    || personalPlanStartChapter;
 
   const personalPlanDayNum = useMemo(() => {
     if (planType !== 'personal') return 1;
-    return findCurrentPlanDay(pace, personalPlanBaseBook, personalPlanBaseChapter);
-  }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
+    return findPersonalPlanDayNumber(
+      personalPlanStartBook, personalPlanStartChapter,
+      personalPlanBaseBook, personalPlanBaseChapter,
+      pace
+    );
+  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, personalPlanBaseBook, personalPlanBaseChapter]);
 
   const personalPlanTotalDays = useMemo(() => {
     if (planType !== 'personal') return 0;
-    return getReadingPlanTotalDays(pace);
-  }, [planType, pace]);
+    return getPersonalPlanTotalDays(personalPlanStartBook, personalPlanStartChapter, pace);
+  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter]);
 
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (planType !== 'personal') return [];
-    return getPlanDayChapters(pace, personalPlanDayNum);
-  }, [planType, pace, personalPlanDayNum]);
+    return getNextChapters(personalPlanBaseBook, personalPlanBaseChapter, pace);
+  }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
 
   const planScheduleDays = useMemo(() => {
     if (planType !== 'personal' || personalPlanTotalDays === 0) return [];
@@ -700,10 +704,10 @@ export default function Home() {
     const end = Math.min(personalPlanTotalDays, personalPlanDayNum + AFTER);
     return Array.from({ length: end - start + 1 }, (_, i) => {
       const day = start + i;
-      const chapters = getPlanDayChapters(pace, day);
+      const chapters = getPersonalPlanDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, day);
       return { day, chapters };
     });
-  }, [planType, pace, personalPlanDayNum, personalPlanTotalDays]);
+  }, [planType, pace, personalPlanDayNum, personalPlanTotalDays, personalPlanStartBook, personalPlanStartChapter]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
@@ -767,17 +771,17 @@ export default function Home() {
       setTodayCompleted(true);
       if (isAuthenticated) {
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
-        const nextDayChapters = getPlanDayChapters(pace, personalPlanDayNum + 1);
-        if (nextDayChapters.length > 0) {
+        const nextDayFirst = getNextChapters(personalPlanBaseBook, personalPlanBaseChapter, pace + 1)[pace];
+        if (nextDayFirst) {
           apiRequest('PATCH', '/api/settings', {
-            personalPlanCurrentBook: nextDayChapters[0].bookName,
-            personalPlanCurrentChapter: nextDayChapters[0].chapter,
+            personalPlanCurrentBook: nextDayFirst.bookName,
+            personalPlanCurrentChapter: nextDayFirst.chapter,
           }).then(() => queryClient.invalidateQueries({ queryKey: ['/api/settings'] })).catch(() => {});
         }
       }
       setTimeout(() => setShowListeningModal(true), 2000);
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanDayNum]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanBaseBook, personalPlanBaseChapter]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;

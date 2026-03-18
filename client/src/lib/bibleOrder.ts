@@ -168,3 +168,43 @@ export function getPlanDayChapters(
 export function getReadingPlanTotalDays(chaptersPerDay: number): number {
   return generateReadingPlan(chaptersPerDay).length;
 }
+
+export function findPersonalPlanDayNumber(
+  startBook: string,
+  startChapter: number,
+  currentBook: string,
+  currentChapter: number,
+  pace: number
+): number {
+  const all = getAllChapters();
+  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
+  const currentIdx = all.findIndex(c => c.bookName === currentBook && c.chapter === currentChapter);
+  if (startIdx === -1 || currentIdx === -1) return 1;
+  const relative = currentIdx - startIdx;
+  if (relative < 0) return 1;
+  return Math.floor(relative / pace) + 1;
+}
+
+export function getPersonalPlanTotalDays(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): number {
+  const all = getAllChapters();
+  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
+  if (startIdx === -1) return 0;
+  return Math.ceil((all.length - startIdx) / pace);
+}
+
+export function getPersonalPlanDayChapters(
+  startBook: string,
+  startChapter: number,
+  pace: number,
+  dayNum: number
+): ChapterRef[] {
+  const all = getAllChapters();
+  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
+  if (startIdx === -1) return [];
+  const dayStartIdx = startIdx + (dayNum - 1) * pace;
+  return all.slice(dayStartIdx, dayStartIdx + pace);
+}
