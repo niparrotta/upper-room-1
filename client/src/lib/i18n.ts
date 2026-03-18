@@ -312,8 +312,8 @@ const resources = {
         verseRef7: "PSALM 27:1",
         verse8: "\"And we know that all things work together for good to them that love God.\"",
         verseRef8: "ROMANS 8:28",
-        shareTextWithTrack: "Today WE are listening to {{track}} in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}",
-        shareTextNoTrack: "Today WE are in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}",
+        shareTextWithTrack: "Today WE are listening to {{track}} in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER",
+        shareTextNoTrack: "Today WE are in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER",
         cardListeningTo: "Today WE are listening to",
         cardListeningDefault: "Today WE are in the Upper Room Global Community",
         cardInUpperRoom: "in the Upper Room Global Community",
@@ -325,10 +325,10 @@ const resources = {
         generating: "Creating...",
         copy: "Copy",
         copied: "Copied!",
-        hashtagReminder: "Share your journey with these hashtags",
-        hashtagReminderWalk: "Share your walk with these hashtags",
-        hashtagReminderTag: "Tag us when you share your journey",
-        hashtagReminderListening: "Share your listening time with these hashtags"
+        hashtagReminder: "",
+        hashtagReminderWalk: "",
+        hashtagReminderTag: "",
+        hashtagReminderListening: ""
       },
       community: {
         title: "Community",
@@ -906,8 +906,8 @@ const resources = {
         verseRef7: "SALMO 27:1",
         verse8: "\"Y sabemos que a los que aman a Dios, todas las cosas les ayudan a bien.\"",
         verseRef8: "ROMANOS 8:28",
-        shareTextWithTrack: "Hoy NOSOTROS estamos escuchando {{track}} en la Comunidad Global del Upper Room. Hasta ahora he pasado {{time}} con Nuestro PADRE\n\n{{hashtags}}",
-        shareTextNoTrack: "Hoy NOSOTROS estamos en la Comunidad Global del Upper Room. Hasta ahora he pasado {{time}} con Nuestro PADRE\n\n{{hashtags}}",
+        shareTextWithTrack: "Hoy NOSOTROS estamos escuchando {{track}} en la Comunidad Global del Upper Room. Hasta ahora he pasado {{time}} con Nuestro PADRE",
+        shareTextNoTrack: "Hoy NOSOTROS estamos en la Comunidad Global del Upper Room. Hasta ahora he pasado {{time}} con Nuestro PADRE",
         cardListeningTo: "Hoy NOSOTROS estamos escuchando",
         cardListeningDefault: "Hoy NOSOTROS estamos en la Comunidad Global del Upper Room",
         cardInUpperRoom: "en la Comunidad Global del Upper Room",
@@ -919,10 +919,10 @@ const resources = {
         generating: "Creando...",
         copy: "Copiar",
         copied: "Copiado!",
-        hashtagReminder: "Comparte tu camino con estos hashtags",
-        hashtagReminderWalk: "Comparte tu caminata con estos hashtags",
-        hashtagReminderTag: "Etiquétanos cuando compartas tu camino",
-        hashtagReminderListening: "Comparte tu tiempo de escucha con estos hashtags"
+        hashtagReminder: "",
+        hashtagReminderWalk: "",
+        hashtagReminderTag: "",
+        hashtagReminderListening: ""
       },
       community: {
         title: "Comunidad",
@@ -1496,8 +1496,8 @@ const resources = {
         verseRef7: "SALMO 27:1",
         verse8: "\"Or noi sappiamo che tutte le cose cooperano al bene di quelli che amano Dio.\"",
         verseRef8: "ROMANI 8:28",
-        shareTextWithTrack: "Oggi NOI stiamo ascoltando {{track}} nella Comunità Globale dell'Upper Room. Finora ho trascorso {{time}} con Nostro PADRE\n\n{{hashtags}}",
-        shareTextNoTrack: "Oggi NOI siamo nella Comunità Globale dell'Upper Room. Finora ho trascorso {{time}} con Nostro PADRE\n\n{{hashtags}}",
+        shareTextWithTrack: "Oggi NOI stiamo ascoltando {{track}} nella Comunità Globale dell'Upper Room. Finora ho trascorso {{time}} con Nostro PADRE",
+        shareTextNoTrack: "Oggi NOI siamo nella Comunità Globale dell'Upper Room. Finora ho trascorso {{time}} con Nostro PADRE",
         cardListeningTo: "Oggi NOI stiamo ascoltando",
         cardListeningDefault: "Oggi NOI siamo nella Comunità Globale dell'Upper Room",
         cardInUpperRoom: "nella Comunità Globale dell'Upper Room",
@@ -1509,10 +1509,10 @@ const resources = {
         copy: "Copia",
         generating: "Creazione...",
         copied: "Copiato!",
-        hashtagReminder: "Condividi il tuo cammino con questi hashtag",
-        hashtagReminderWalk: "Condividi la tua passeggiata con questi hashtag",
-        hashtagReminderTag: "Taggaci quando condividi il tuo cammino",
-        hashtagReminderListening: "Condividi il tuo tempo di ascolto con questi hashtag"
+        hashtagReminder: "",
+        hashtagReminderWalk: "",
+        hashtagReminderTag: "",
+        hashtagReminderListening: ""
       },
       community: {
         title: "Comunità",

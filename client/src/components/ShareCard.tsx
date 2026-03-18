@@ -65,12 +65,11 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
   const activeBg = uploadedPhoto || backgroundOptions[selectedBg].src;
 
   const timeFormatted = formatTotalTime(totalTime);
-  const hashtags = "#FatherFirst #TheUpperRoom #UpperRoomCommunity";
   const displayReading = readingName || t('share.scripture', 'Scripture');
 
   const shareText = readingName
-    ? t('share.shareTextWithTrack', "Today WE are listening to {{track}} in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { track: displayReading, time: timeFormatted, hashtags })
-    : t('share.shareTextNoTrack', "Today WE are in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER\n\n{{hashtags}}", { time: timeFormatted, hashtags });
+    ? t('share.shareTextWithTrack', "Today WE are listening to {{track}} in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER", { track: displayReading, time: timeFormatted })
+    : t('share.shareTextNoTrack', "Today WE are in the Upper Room Global Community. So far I have spent {{time}} with Our FATHER", { time: timeFormatted });
 
   const shareUrl = typeof window !== "undefined" ? window.location.origin + "/landing" : "";
   const fullShareText = `${shareText}\n${shareUrl}`;
@@ -473,20 +472,9 @@ export function ShareCard({ open, onOpenChange, totalTime, readingName }: ShareC
                     width: 40,
                     height: 2,
                     background: "rgba(212, 175, 55, 0.6)",
-                    margin: "0 auto 10px",
+                    margin: "0 auto",
                   }}
                 />
-                <p
-                  style={{
-                    fontSize: 11,
-                    color: "rgba(212, 175, 55, 0.85)",
-                    margin: 0,
-                    fontWeight: 600,
-                    letterSpacing: 1,
-                  }}
-                >
-                  {hashtags}
-                </p>
               </div>
             </div>
           </div>

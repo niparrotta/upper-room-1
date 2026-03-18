@@ -1,0 +1,97 @@
+Please redesign the Community page to make it cleaner, more focused, and more socially motivating, and remove all hashtag elements across the entire app.
+MAIN GOAL
+The Community page should feel like a living community of people spending time in the Word, not a stats dashboard.
+The overall app should feel premium, focused, and intentional. Hashtags should not exist anywhere in the experience.
+IMPORTANT
+Focus primarily on the Community page redesign in this prompt.
+However, hashtag removal must be applied globally across the entire app.
+Do not add new features
+Do not redesign unrelated pages beyond hashtag cleanup
+1. REORDER THE COMMUNITY PAGE STRUCTURE
+Change the layout to:
+Top header
+Community title and one short supporting line
+First main section
+Leaderboard or top listeners
+Second section
+Community stats
+Third section
+Map
+The leaderboard should be the main focus, not the map.
+2. REDUCE THE MAP SECTION
+The map is currently too dominant.
+Please:
+Reduce its height significantly
+Keep it as a secondary supporting section
+Make it feel lighter and less visually heavy
+3. IMPROVE THE LEADERBOARD
+The leaderboard is the strongest part of the page and should feel premium and motivating.
+Please:
+Make the top 3 stand out clearly
+Use gold for 1
+Silver for 2
+Bronze for 3
+Simplify all leaderboard rows
+Each row should only show:
+Rank
+Avatar
+Name
+Level
+Listening time
+Make rows cleaner, lighter, and easier to scan
+4. TIGHTEN COMMUNITY STATS
+The stats section should be more compact and refined.
+Please:
+Reduce visual bulk
+Improve spacing and alignment
+Keep only:
+Listening now
+Global listeners
+Countries
+Total time
+5. REMOVE “MY SETTINGS” FROM COMMUNITY PAGE
+Remove the “My Settings” button from this page.
+Settings belong in the Profile section, not Community.
+6. REMOVE HASHTAGS FROM COMMUNITY PAGE
+Delete the entire hashtag section at the bottom.
+Remove:
+FatherFirst
+TheUpperRoom
+UpperRoomCommunity
+Also remove any supporting text such as:
+“Share your listening time with these hashtags”
+Do not replace this section with anything.
+7. REMOVE HASHTAGS GLOBALLY ACROSS THE APP
+Apply this across the entire app, not just Community.
+Remove:
+All visible hashtags
+Any hashtag-style labels
+Any text encouraging sharing with hashtags
+Also:
+Clean up spacing after removal
+Ensure no empty gaps remain
+Keep layout balanced and intentional
+Do not replace hashtags with anything else
+8. DESIGN CONSISTENCY
+Keep:
+Dark background
+Gold accents
+Current brand identity
+Refine:
+Spacing
+Hierarchy
+Card weight
+Visual clarity
+The page should feel calmer, more premium, and more alive.
+9. LANGUAGE CONSISTENCY
+Apply all changes consistently across:
+English
+Spanish
+Italian
+10. TRACKING FOR THIS ROUND
+Community page reorder
+Smaller map
+Leaderboard as main focus
+Compact stats
+Remove My Settings
+Remove hashtags globally
