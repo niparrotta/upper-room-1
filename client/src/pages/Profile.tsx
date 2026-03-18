@@ -5,7 +5,7 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery } from "@tanstack/react-query";
-import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -226,12 +226,6 @@ export default function Profile() {
           <Button variant="outline" className="w-full justify-start" data-testid="link-profile-settings">
             <Settings className="w-4 h-4 mr-2" />
             {t('settings.title')}
-          </Button>
-        </Link>
-        <Link href="/about" className="block md:hidden">
-          <Button variant="outline" className="w-full justify-start" data-testid="link-profile-about-mobile">
-            <Info className="w-4 h-4 mr-2" />
-            {t('nav.aboutUs', 'About Us')}
           </Button>
         </Link>
         {userData?.isAdmin && (
