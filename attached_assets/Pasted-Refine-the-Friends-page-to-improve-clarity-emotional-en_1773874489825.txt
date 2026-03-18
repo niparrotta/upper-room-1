@@ -1,0 +1,77 @@
+Refine the Friends page to improve clarity, emotional engagement, and social motivation.
+MAIN GOAL
+The Friends page should make users feel connected, encouraged, and motivated to stay consistent.
+It should feel alive, not like a static list.
+1. REMOVE 0 MINUTE SIGNALS
+If a user has 0 listening time:
+Do not display the flame icon with 0
+Do not highlight inactivity
+Instead:
+Show nothing or a subtle neutral state
+This prevents negative perception.
+2. IMPROVE ACTIVE TODAY SECTION
+Replace:
+“ACTIVE TODAY (X)”
+With a more human and engaging label such as:
+“X friends in the Word today”
+Keep the count, but make it feel alive.
+3. PRIORITIZE ACTIVE USERS
+Active Today section should be the main focus.
+Ensure:
+It appears first
+It is visually stronger than other sections
+4. REFINE FRIEND CARDS
+Each friend card should show:
+Avatar
+Name
+Role
+Active status
+Listening time (only if greater than 0)
+Encourage button
+Reduce unnecessary visual clutter.
+Keep layout clean and easy to scan.
+5. ENHANCE ENCOURAGE BUTTON FEEDBACK
+When the Encourage button is pressed:
+Provide immediate visual feedback such as:
+Subtle animation
+Temporary state change (for example “Sent”)
+Do not add new features, only improve feedback.
+6. DE-EMPHASIZE “ALL FRIENDS”
+The “All Friends” section should feel secondary.
+Reduce:
+Visual weight
+Contrast
+Keep it clean but less dominant than Active Today.
+7. REFINE HEADER TEXT
+Replace the current supporting text with:
+“Stay consistent together”
+Keep it simple and aligned with the app’s tone.
+8. IMPROVE SEARCH SECTION
+Reduce visual dominance of the search bar.
+Keep it functional but lighter.
+Ensure spacing feels balanced.
+9. KEEP DESIGN LANGUAGE
+Maintain:
+Dark background
+Gold accents
+Typography
+Refine:
+Spacing
+Hierarchy
+Clarity
+10. GLOBAL CONSISTENCY RULE
+Apply all changes consistently across:
+English
+Spanish
+Italian
+IMPORTANT RULES
+Do not add new features
+Do not redesign other pages
+Focus only on Friends page refinement
+TRACKING FOR THIS ROUND
+Remove 0 minute signals
+Improve Active Today label
+Refine friend cards
+Improve Encourage feedback
+Reduce All Friends importance
+Refine header and search
