@@ -388,6 +388,7 @@ export type LeaderboardEntry = {
   totalScriptureTime: number;
   chaptersCompleted: number;
   journeyScore: number;
+  profileImageUrl: string | null;
 };
 
 export type GlobalListenerStats = {

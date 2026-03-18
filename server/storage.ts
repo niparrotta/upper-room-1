@@ -599,7 +599,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
-    const [results, chapterCounts, journeyScores] = await Promise.all([
+    const [results, chapterCounts, journeyScores, profileRows] = await Promise.all([
       db.select({
         userId: users.id,
         firstName: users.firstName,
@@ -624,13 +624,20 @@ export class DatabaseStorage implements IStorage {
         userId: userJourney.userId,
         score: userJourney.journeyScore,
       }).from(userJourney),
+      db.select({
+        userId: profiles.userId,
+        displayName: profiles.displayName,
+        profileImageUrl: profiles.profileImageUrl,
+      }).from(profiles),
     ]);
 
     const chapterMap = new Map(chapterCounts.map(r => [r.userId, Number(r.count)]));
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
+    const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
-      let name = r.displayName;
+      const prof = profileMap.get(r.userId);
+      let name = prof?.displayName || r.displayName;
       if (!name || name === "Walker") {
         const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ");
         if (fullName) {
@@ -648,6 +655,7 @@ export class DatabaseStorage implements IStorage {
         totalScriptureTime: Number(r.totalTime),
         chaptersCompleted: chapterMap.get(r.userId) || 0,
         journeyScore: scoreMap.get(r.userId) || 0,
+        profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
       };
     });
   }

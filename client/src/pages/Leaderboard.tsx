@@ -366,8 +366,19 @@ export default function Leaderboard() {
                   <div className={`text-sm font-bold w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${isTop3 ? rankColors[index] : 'bg-muted text-muted-foreground'}`}>
                     {index === 0 ? <Crown className="w-4 h-4" /> : `#${index + 1}`}
                   </div>
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                    <User className="w-4 h-4 text-primary" />
+                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                    {entry.profileImageUrl ? (
+                      <img
+                        src={entry.profileImageUrl}
+                        alt={entry.displayName}
+                        className="w-full h-full object-cover"
+                        onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`; }}
+                      />
+                    ) : (
+                      <span className="text-xs font-bold text-primary">
+                        {entry.isAnonymous ? <User className="w-4 h-4" /> : entry.displayName.charAt(0).toUpperCase()}
+                      </span>
+                    )}
                   </div>
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-foreground truncate text-sm" data-testid={`text-leaderboard-name-${index}`}>
