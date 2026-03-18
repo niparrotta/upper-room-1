@@ -135,44 +135,30 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
-          <p className="text-sm text-muted-foreground/70 mt-0.5" data-testid="text-profile-subtitle">{t('profile.subtitle', 'Your journey of time spent with HIM.')}</p>
-        </div>
-        {userData?.isAdmin && (
-          <Link href="/admin">
-            <Button variant="outline" size="sm" data-testid="link-admin-panel">
-              <Settings className="w-4 h-4 mr-2" />
-              {t('profile.adminPanel')}
-            </Button>
-          </Link>
-        )}
-      </div>
+    <div className="max-w-2xl mx-auto space-y-4 pb-6">
 
+      {/* 1. Profile Header */}
       <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
         <CardContent className="py-5 px-5">
           <div className="flex items-start gap-4">
             <Avatar src={avatarSrc} name={displayName} size="lg" />
             <div className="flex-1 min-w-0">
-              <p className="text-xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">{displayName}</p>
+              <p className="text-2xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">{displayName}</p>
               {username && (
                 <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-username">@{username}</p>
               )}
               {bio && (
-                <p className="text-sm text-foreground/80 mt-2 leading-relaxed" data-testid="text-bio">{bio}</p>
+                <p className="text-sm text-foreground/70 mt-2 leading-relaxed" data-testid="text-bio">{bio}</p>
               )}
             </div>
             <Button
-              variant="outline"
+              variant="ghost"
               size="sm"
               onClick={() => setEditOpen(true)}
-              className="flex-shrink-0 gap-1.5"
+              className="flex-shrink-0 text-muted-foreground hover:text-foreground -mt-0.5"
               data-testid="button-edit-profile"
             >
               <Pencil className="w-3.5 h-3.5" />
-              Edit
             </Button>
           </div>
         </CardContent>
@@ -184,118 +170,163 @@ export default function Profile() {
         </div>
       ) : (
         <>
+        {/* 2. Level Section */}
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-5 px-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-primary" />
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('profile.yourLevel', 'Your Level')}</p>
-              </div>
-              <p className="text-xs text-muted-foreground" data-testid="text-journey-score-label">
-                <span className="font-bold text-foreground" data-testid="text-journey-score">{journeyScore.toLocaleString()}</span> pts
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
+              {t('profile.yourLevel', 'Your Level')}
+            </p>
+            <div className="flex items-center justify-between mb-2.5">
+              <p className={`text-2xl font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">
+                {levelInfo.level.name}
+              </p>
+              <p className="text-sm text-muted-foreground" data-testid="text-journey-score-label">
+                <span className="font-bold text-foreground tabular-nums" data-testid="text-journey-score">{journeyScore.toLocaleString()}</span>
+                <span className="text-xs ml-1">pts</span>
               </p>
             </div>
-            <div className="flex items-center justify-between mb-2">
-              <p className={`text-lg font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">{levelInfo.level.name}</p>
+            <Progress value={levelInfo.progressPct} className="h-2.5" data-testid="progress-level" />
+            <div className="flex items-center justify-between mt-1.5">
+              {levelInfo.nextLevel ? (
+                <p className="text-[10px] text-muted-foreground">
+                  {journeyScore.toLocaleString()} / {levelInfo.nextLevel.minScore.toLocaleString()} pts
+                  {levelInfo.nextLevel.key === 'faithfulServant' && (
+                    <span className="ml-1 text-primary/60">+ faithfulness requirements</span>
+                  )}
+                </p>
+              ) : (
+                <p className="text-[10px] text-primary font-medium">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
+              )}
               {levelInfo.nextLevel && (
-                <p className="text-xs text-muted-foreground">
-                  {levelInfo.nextLevel.minScore - journeyScore} pts to {levelInfo.nextLevel.name}
+                <p className="text-[10px] text-muted-foreground">
+                  {(levelInfo.nextLevel.minScore - journeyScore).toLocaleString()} pts to {levelInfo.nextLevel.name}
                 </p>
               )}
             </div>
-            <Progress value={levelInfo.progressPct} className="h-2" data-testid="progress-level" />
-            {levelInfo.nextLevel ? (
-              <p className="text-[10px] text-muted-foreground mt-1.5">
-                {journeyScore.toLocaleString()} / {levelInfo.nextLevel.minScore.toLocaleString()} Journey Score
-                {levelInfo.nextLevel.key === 'faithfulServant' && (
-                  <span className="ml-1 text-primary/70">+ faithfulness requirements</span>
-                )}
-              </p>
-            ) : (
-              <p className="text-[10px] text-primary mt-1.5 font-medium">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
-            )}
           </CardContent>
         </Card>
 
-        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-          <CardContent className="py-6 space-y-5">
-            <div className="flex items-center justify-between">
-              <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
-              <p className="text-[10px] text-muted-foreground/50 italic hidden sm:block" data-testid="text-consistency-motto">{t('profile.consistencyMotto', 'Consistency over intensity.')}</p>
-            </div>
-            <div className="grid grid-cols-3 gap-3 text-center">
-              <div data-testid="stat-time-with-god">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Clock className="w-4 h-4 text-primary" />
+        {/* 3. Continue Listening */}
+        {playbackState && (
+          <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+            <CardContent className="py-4 px-5">
+              <div className="flex items-center justify-between gap-3">
+                <div className="min-w-0">
+                  <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1" data-testid="text-continue-title">
+                    {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}
+                  </p>
+                  <p className="text-foreground font-semibold text-sm leading-tight truncate" data-testid="text-current-book">
+                    {t(`bibleBooks.${playbackState.bookName}`, playbackState.bookName)}
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    {t('profile.chapterXofY', 'Chapter {{current}} of {{total}}', {
+                      current: playbackState.chapter,
+                      total: currentBook?.totalChapters || '?',
+                    })}
+                  </p>
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{timeDisplay}</p>
+                <Button
+                  size="sm"
+                  onClick={() => navigate(`/library?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
+                  className="flex-shrink-0 gap-1.5"
+                  data-testid="button-continue-listening"
+                >
+                  <Play className="w-3.5 h-3.5" />
+                  {t('profile.continueListening', 'Continue')}
+                </Button>
+              </div>
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 4. My Progress */}
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+          <CardContent className="py-5 px-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
+                {t('profile.myProgress', 'My Progress')}
+              </p>
+              <p className="text-[10px] text-muted-foreground/40 italic hidden sm:block" data-testid="text-consistency-motto">
+                {t('profile.consistencyMotto', 'Consistency over intensity.')}
+              </p>
+            </div>
+            <div className="grid grid-cols-3 gap-2 text-center">
+              <div className="py-2" data-testid="stat-time-with-god">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Clock className="w-3.5 h-3.5 text-primary" />
+                </div>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{timeDisplay}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time with God')}</p>
               </div>
-              <div data-testid="stat-active-days">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Target className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-active-days">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Target className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{activeDays}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{activeDays}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.activeDays', 'Active days')}</p>
               </div>
-              <div data-testid="stat-days-on-journey">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Calendar className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-days-on-journey">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Calendar className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{daysOnJourney}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{daysOnJourney}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.daysOnJourney', 'Days on journey')}</p>
               </div>
-              <div data-testid="stat-current-streak">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Flame className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-current-streak">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Flame className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{currentStreak}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{currentStreak}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Current streak')}</p>
               </div>
-              <div data-testid="stat-best-streak">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Star className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-best-streak">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Star className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{bestStreak}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{bestStreak}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bestStreak', 'Best streak')}</p>
               </div>
-              <div data-testid="stat-bible-completed">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Trophy className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-bible-completed">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <Trophy className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{bibleCompletions}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{bibleCompletions}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bibleCycles', 'Bible cycles')}</p>
               </div>
-              <div data-testid="stat-chapters-completed">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <BookOpen className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-chapters-completed">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <BookOpen className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalChaptersLifetime.toLocaleString()}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{totalChaptersLifetime.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
               </div>
-              <div data-testid="stat-books-completed">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <CheckCircle2 className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-books-completed">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <CheckCircle2 className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalBooksLifetime}</p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{totalBooksLifetime}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
-              <div data-testid="stat-current-cycle">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <TrendingUp className="w-4 h-4 text-primary" />
+              <div className="py-2" data-testid="stat-current-cycle">
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1">
+                  <TrendingUp className="w-3.5 h-3.5 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{currentCycleChapters} <span className="text-sm font-normal text-muted-foreground">/ 1189</span></p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">
+                  {currentCycleChapters}
+                  <span className="text-xs font-normal text-muted-foreground"> / 1189</span>
+                </p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentCycle', 'This cycle')}</p>
               </div>
             </div>
-            <div className="flex justify-center">
+            <div className="flex justify-center pt-1">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={handleShare}
+                className="gap-1.5 border-primary/20 text-primary hover:bg-primary/5 text-xs"
                 data-testid="button-share-journey"
               >
-                <Share2 className="w-3.5 h-3.5 mr-1.5" />
+                <Share2 className="w-3.5 h-3.5" />
                 {t('profile.shareYourJourney', 'Share your journey')}
               </Button>
             </div>
@@ -304,61 +335,30 @@ export default function Profile() {
         </>
       )}
 
-      {playbackState && (
-        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-          <CardContent className="py-6 space-y-4">
-            <p className="text-sm font-medium text-foreground" data-testid="text-continue-title">
-              {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}
-            </p>
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-foreground font-medium" data-testid="text-current-book">
-                  {t(`bibleBooks.${playbackState.bookName}`, playbackState.bookName)}
-                </p>
-                <p className="text-xs text-muted-foreground">
-                  {t('profile.chapterXofY', 'Chapter {{current}} of {{total}}', {
-                    current: playbackState.chapter,
-                    total: currentBook?.totalChapters || '?',
-                  })}
-                </p>
-              </div>
-              <Button
-                size="sm"
-                onClick={() => navigate(`/library?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
-                data-testid="button-continue-listening"
-              >
-                <Play className="w-3.5 h-3.5 mr-1.5" />
-                {t('profile.continueListening', 'Continue listening')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      <div className="space-y-2">
+      {/* 5. Bottom Actions */}
+      <div className="pt-2 border-t border-border/30 space-y-1">
         <Link href="/settings" className="block">
-          <Button variant="outline" className="w-full justify-start" data-testid="link-profile-settings">
-            <Settings className="w-4 h-4 mr-2" />
+          <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/30 transition-colors" data-testid="link-profile-settings">
+            <Settings className="w-4 h-4" />
             {t('settings.title')}
-          </Button>
+          </button>
         </Link>
         {userData?.isAdmin && (
-          <Link href="/admin" className="block md:hidden">
-            <Button variant="outline" className="w-full justify-start" data-testid="link-profile-admin-mobile">
-              <Shield className="w-4 h-4 mr-2" />
+          <Link href="/admin" className="block">
+            <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/30 transition-colors" data-testid="link-profile-admin">
+              <Shield className="w-4 h-4" />
               {t('profile.adminPanel')}
-            </Button>
+            </button>
           </Link>
         )}
-        <Button
-          variant="outline"
-          className="w-full border-destructive/30 text-destructive"
+        <button
+          className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-destructive/70 hover:text-destructive rounded-lg hover:bg-destructive/5 transition-colors"
           onClick={() => logout()}
           data-testid="button-profile-logout"
         >
-          <LogOut className="w-4 h-4 mr-2" />
+          <LogOut className="w-4 h-4" />
           {t('nav.signOut')}
-        </Button>
+        </button>
       </div>
 
       <ShareCard
