@@ -136,18 +136,8 @@ export function Navigation() {
             <img src={logoImage} alt={t('common.appName')} className="w-7 h-7 rounded-md object-cover shadow-md cursor-pointer" />
             <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
           </Link>
-          <div className="absolute right-0">
-            {isAuthenticated ? (
-              <Link href="/profile" data-testid="nav-mobile-header-profile">
-                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden border border-primary/20">
-                  {user?.profileImageUrl ? (
-                    <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
-                  ) : (
-                    <User className="w-4 h-4 text-muted-foreground" />
-                  )}
-                </div>
-              </Link>
-            ) : (
+          {!isAuthenticated && (
+            <div className="absolute right-0">
               <a
                 href={getLoginUrl()}
                 className="text-xs font-medium text-primary/70 hover:text-primary transition-colors"
@@ -155,8 +145,8 @@ export function Navigation() {
               >
                 {t('nav.signIn', 'Sign In')}
               </a>
-            )}
-          </div>
+            </div>
+          )}
         </div>
       </div>
 
