@@ -243,7 +243,7 @@ function PrivacySection() {
 function ContactSyncSection({ onSendRequest, sentIds }: { onSendRequest: (userId: string) => void; sentIds: Set<string> }) {
   const { toast } = useToast();
   const [contactResults, setContactResults] = useState<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>([]);
-  const [showEmailInput, setShowEmailInput] = useState(false);
+  const [showEmailInput, setShowEmailInput] = useState(() => typeof navigator !== 'undefined' && !('contacts' in navigator));
   const [emailInput, setEmailInput] = useState("");
   const [isSearching, setIsSearching] = useState(false);
   const [hasSearched, setHasSearched] = useState(false);
@@ -300,7 +300,11 @@ function ContactSyncSection({ onSendRequest, sentIds }: { onSendRequest: (userId
         <Users className="w-4 h-4 text-primary" />
         Find Friends Already on Upper Room
       </h3>
-      <p className="text-xs text-muted-foreground">See which of your contacts are already walking with us.</p>
+      <p className="text-xs text-muted-foreground">
+        {supportsContactPicker
+          ? "Tap below to check which contacts are already on Upper Room."
+          : "Paste the email addresses of people you know below to see who is already on Upper Room. iPhone does not allow websites to access contacts directly."}
+      </p>
 
       <div className="flex flex-col gap-2">
         {supportsContactPicker && (
@@ -316,7 +320,8 @@ function ContactSyncSection({ onSendRequest, sentIds }: { onSendRequest: (userId
             Check My Contacts
           </Button>
         )}
-        {!showEmailInput ? (
+
+        {supportsContactPicker && !showEmailInput && (
           <Button
             variant="ghost"
             size="sm"
@@ -325,14 +330,16 @@ function ContactSyncSection({ onSendRequest, sentIds }: { onSendRequest: (userId
             data-testid="button-show-email-input"
           >
             <Search className="w-3.5 h-3.5" />
-            {supportsContactPicker ? "Or enter emails manually" : "Enter email addresses to check"}
+            Or enter emails manually
           </Button>
-        ) : (
+        )}
+
+        {showEmailInput && (
           <div className="space-y-2">
             <textarea
               className="w-full text-sm bg-muted/40 border border-border rounded-xl px-3 py-2 resize-none placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/40"
               rows={3}
-              placeholder="Paste email addresses separated by commas or line breaks"
+              placeholder="Enter email addresses, separated by commas"
               value={emailInput}
               onChange={(e) => setEmailInput(e.target.value)}
               data-testid="textarea-email-input"
