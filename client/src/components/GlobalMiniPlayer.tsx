@@ -41,9 +41,10 @@ export function GlobalMiniPlayer() {
   const { data: userProgress } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [, setLocation] = useLocation();
+  const [location, setLocation] = useLocation();
 
   if (!currentTrack) return null;
+  if (location === '/') return null;
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
