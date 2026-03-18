@@ -240,12 +240,161 @@ function PrivacySection() {
   );
 }
 
+function ContactSyncSection({ onSendRequest, sentIds }: { onSendRequest: (userId: string) => void; sentIds: Set<string> }) {
+  const { toast } = useToast();
+  const [contactResults, setContactResults] = useState<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>([]);
+  const [showEmailInput, setShowEmailInput] = useState(false);
+  const [emailInput, setEmailInput] = useState("");
+  const [isSearching, setIsSearching] = useState(false);
+  const [hasSearched, setHasSearched] = useState(false);
+
+  const supportsContactPicker = typeof navigator !== 'undefined' && 'contacts' in navigator;
+
+  const searchByEmails = async (emails: string[]) => {
+    if (!emails.length) return;
+    setIsSearching(true);
+    setHasSearched(true);
+    try {
+      const res = await fetch('/api/social/search/emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails }),
+      });
+      const data = await res.json();
+      setContactResults(Array.isArray(data) ? data : []);
+    } catch {
+      toast({ description: "Could not search contacts. Please try again.", variant: "destructive" });
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const handleContactPicker = async () => {
+    try {
+      const contacts = await (navigator as any).contacts.select(['email'], { multiple: true });
+      const emails = contacts.flatMap((c: any) => c.email || []).filter(Boolean);
+      if (!emails.length) {
+        toast({ description: "No email addresses found in selected contacts." });
+        return;
+      }
+      await searchByEmails(emails);
+    } catch (err: any) {
+      if (err.name !== 'AbortError') {
+        toast({ description: "Could not access contacts.", variant: "destructive" });
+      }
+    }
+  };
+
+  const handleEmailSearch = async () => {
+    const emails = emailInput.split(/[\s,;]+/).map(e => e.trim()).filter(e => e.includes('@'));
+    if (!emails.length) {
+      toast({ description: "Please enter at least one valid email address." });
+      return;
+    }
+    await searchByEmails(emails);
+  };
+
+  return (
+    <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+      <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
+        <Users className="w-4 h-4 text-primary" />
+        Find Friends Already on Upper Room
+      </h3>
+      <p className="text-xs text-muted-foreground">See which of your contacts are already walking with us.</p>
+
+      <div className="flex flex-col gap-2">
+        {supportsContactPicker && (
+          <Button
+            variant="outline"
+            size="sm"
+            className="w-full gap-2"
+            onClick={handleContactPicker}
+            disabled={isSearching}
+            data-testid="button-contact-picker"
+          >
+            {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Users className="w-4 h-4" />}
+            Check My Contacts
+          </Button>
+        )}
+        {!showEmailInput ? (
+          <Button
+            variant="ghost"
+            size="sm"
+            className="w-full text-xs text-muted-foreground gap-1.5"
+            onClick={() => setShowEmailInput(true)}
+            data-testid="button-show-email-input"
+          >
+            <Search className="w-3.5 h-3.5" />
+            {supportsContactPicker ? "Or enter emails manually" : "Enter email addresses to check"}
+          </Button>
+        ) : (
+          <div className="space-y-2">
+            <textarea
+              className="w-full text-sm bg-muted/40 border border-border rounded-xl px-3 py-2 resize-none placeholder:text-muted-foreground/60 focus:outline-none focus:ring-1 focus:ring-primary/40"
+              rows={3}
+              placeholder="Paste email addresses separated by commas or line breaks"
+              value={emailInput}
+              onChange={(e) => setEmailInput(e.target.value)}
+              data-testid="textarea-email-input"
+            />
+            <Button
+              size="sm"
+              className="w-full gap-2"
+              onClick={handleEmailSearch}
+              disabled={isSearching || !emailInput.trim()}
+              data-testid="button-email-search"
+            >
+              {isSearching ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
+              Find Friends
+            </Button>
+          </div>
+        )}
+      </div>
+
+      {hasSearched && !isSearching && (
+        contactResults.length === 0 ? (
+          <p className="text-xs text-muted-foreground text-center pt-1">None of those contacts are on Upper Room yet. Invite them!</p>
+        ) : (
+          <div className="space-y-2 pt-1">
+            <p className="text-xs text-muted-foreground">{contactResults.length} contact{contactResults.length !== 1 ? 's' : ''} found on Upper Room</p>
+            {contactResults.map((c) => (
+              <div key={c.userId} className="flex items-center justify-between gap-3 bg-muted/40 rounded-xl px-3 py-2" data-testid={`contact-result-${c.userId}`}>
+                <div className="flex items-center gap-2 min-w-0">
+                  {c.profileImage ? (
+                    <img src={c.profileImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
+                  ) : (
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 text-sm font-bold text-primary">
+                      {c.displayName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <p className="text-sm font-medium text-foreground truncate">{c.displayName}</p>
+                    <p className="text-xs text-muted-foreground truncate">{c.email}</p>
+                  </div>
+                </div>
+                {sentIds.has(c.userId) ? (
+                  <span className="text-xs text-primary flex items-center gap-1"><CheckCircle className="w-3 h-3" /> Sent</span>
+                ) : (
+                  <Button size="sm" className="text-xs gap-1 h-7 flex-shrink-0" onClick={() => onSendRequest(c.userId)} data-testid={`button-add-contact-${c.userId}`}>
+                    <UserPlus className="w-3 h-3" />
+                    Add
+                  </Button>
+                )}
+              </div>
+            ))}
+          </div>
+        )
+      )}
+    </div>
+  );
+}
+
 export default function Friends() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<'friends' | 'notifications' | 'privacy'>('friends');
-  const [privacyOpen, setPrivacyOpen] = useState(false);
+  const [sentRequestIds, setSentRequestIds] = useState<Set<string>>(new Set());
 
   const { data: friends, isLoading: friendsLoading } = useQuery<FriendProgress[]>({
     queryKey: ['/api/social/friends'],
@@ -281,15 +430,20 @@ export default function Friends() {
 
   const sendRequestMutation = useMutation({
     mutationFn: (toUserId: string) => apiRequest("POST", "/api/social/friends/request", { toUserId }),
-    onSuccess: () => {
+    onSuccess: (_, toUserId) => {
       toast({ description: "Friend request sent" });
       setSearchResult('not-found');
       setSearchQuery("");
+      setSentRequestIds(prev => new Set(prev).add(toUserId));
     },
     onError: (err: any) => {
       toast({ description: err.message || "Could not send request", variant: "destructive" });
     },
   });
+
+  const handleSendRequest = (toUserId: string) => {
+    sendRequestMutation.mutate(toUserId);
+  };
 
   const respondMutation = useMutation({
     mutationFn: ({ friendId, status }: { friendId: number; status: 'accepted' | 'declined' }) =>
@@ -403,6 +557,8 @@ export default function Friends() {
               <p className="text-xs text-muted-foreground text-center">No user found. Try a different name or email.</p>
             )}
           </div>
+
+          <ContactSyncSection onSendRequest={handleSendRequest} sentIds={sentRequestIds} />
 
           <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
             <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">

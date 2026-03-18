@@ -136,6 +136,7 @@ export interface IStorage {
   getPendingFriendRequests(userId: string): Promise<Friend[]>;
   getFriendship(userId: string, friendId: string): Promise<Friend | null>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
+  searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
   getFriendProgressView(userId: string, friendId: string): Promise<{
     userId: string;
     username: string;
@@ -1442,6 +1443,37 @@ export class DatabaseStorage implements IStorage {
       activeToday,
       bibleCompletions: journey?.bibleCompletions || 0,
     };
+  }
+
+  async searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]> {
+    if (!emails.length) return [];
+    const normalizedEmails = emails.map(e => e.trim().toLowerCase()).filter(e => e.includes('@'));
+    if (!normalizedEmails.length) return [];
+
+    const matchedUsers = await db.select({
+      id: users.id,
+      email: users.email,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      profileImageUrl: users.profileImageUrl,
+    }).from(users).where(
+      sql`LOWER(${users.email}) = ANY(${normalizedEmails})`
+    );
+
+    const results: { userId: string; displayName: string; profileImage: string | null; email: string }[] = [];
+    for (const u of matchedUsers) {
+      if (u.id === currentUserId) continue;
+      const userSettings = await this.getUserSettings(u.id);
+      if (userSettings?.allowFindByEmail === false) continue;
+      const info = await this.getUserDisplayInfo(u.id);
+      results.push({
+        userId: u.id,
+        displayName: info.displayName,
+        profileImage: info.profileImage,
+        email: u.email || '',
+      });
+    }
+    return results;
   }
 
   async sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement> {

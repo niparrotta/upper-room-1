@@ -170,7 +170,8 @@ const userSettingsUpdateSchema = z.object({
   notificationsEnabled: z.boolean().optional(),
   scriptureReminderEnabled: z.boolean().optional(),
   scriptureReminderTime: z.string().optional(),
-  onboardingComplete: z.boolean().optional()
+  onboardingComplete: z.boolean().optional(),
+  dailyGoalChapters: z.number().int().min(1).max(25).optional(),
 });
 
 
@@ -1870,6 +1871,21 @@ export function registerBibleApiRoutes(app: Express) {
       if (!result) return res.json(null);
       if (result.userId === currentUserId) return res.json(null);
       res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Find users by email list (for contact sync)
+  app.post('/api/social/search/emails', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const currentUserId = (req.user as any).claims.sub;
+    const { emails } = req.body;
+    if (!Array.isArray(emails) || emails.length === 0) return res.status(400).json({ error: 'Invalid email list' });
+    if (emails.length > 100) return res.status(400).json({ error: 'Too many emails' });
+    try {
+      const results = await storage.searchUsersByEmails(emails, currentUserId);
+      res.json(results);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
