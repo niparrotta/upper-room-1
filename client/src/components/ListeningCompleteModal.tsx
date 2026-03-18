@@ -123,14 +123,14 @@ export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated, sh
             </div>
           </div>
         ) : (
-          <div className="space-y-6">
+          <div className="space-y-5">
             <h2 className="text-xl sm:text-2xl font-display font-bold text-foreground leading-snug" data-testid="text-community-headline">
               {t('listeningComplete.communityHeadline')}
             </h2>
 
-            <div className="text-sm sm:text-base text-muted-foreground leading-relaxed text-left space-y-4">
+            <div className="text-sm text-muted-foreground leading-relaxed text-left space-y-4">
               <p>{t('listeningComplete.communityLine1')}</p>
-              <p className="text-foreground/80">{t('listeningComplete.createAccountIntro', 'Create your free account to:')}</p>
+              <p className="text-foreground/75">{t('listeningComplete.createAccountIntro', 'Create your free account to:')}</p>
               <ul className="space-y-1.5 text-muted-foreground pl-1">
                 {['communityBenefit1', 'communityBenefit2', 'communityBenefit3', 'communityBenefit4'].map(key => (
                   <li key={key} className="flex items-start gap-2">
@@ -141,7 +141,10 @@ export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated, sh
               </ul>
             </div>
 
-            <div className="space-y-3">
+            <div className="space-y-2.5 pt-1">
+              <p className="text-xs text-muted-foreground/60 text-center leading-snug" data-testid="text-progress-not-saved">
+                {t('earlySignup.progressWarning')}
+              </p>
               <a href={getLoginUrl()} className="block">
                 <Button
                   className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-6 text-base rounded-xl shadow-lg shadow-primary/25"
@@ -150,11 +153,13 @@ export function ListeningCompleteModal({ open, onOpenChange, isAuthenticated, sh
                   {t('listeningComplete.createAccount')}
                 </Button>
               </a>
-
+              <p className="text-center text-[11px] text-muted-foreground/40" data-testid="text-track-time-modal">
+                {t('earlySignup.trackTime')}
+              </p>
               <Button
                 onClick={() => handleClose(false)}
                 variant="ghost"
-                className="w-full text-xs text-muted-foreground hover:text-foreground"
+                className="w-full text-xs text-muted-foreground/50 hover:text-muted-foreground py-2"
                 data-testid="button-listening-complete-close"
               >
                 {t('listeningComplete.maybeLater')}

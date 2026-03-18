@@ -123,14 +123,16 @@ const resources = {
         communityBenefit2: "Stay consistent",
         communityBenefit3: "See the global community grow",
         communityBenefit4: "Find walks near you",
-        createAccount: "Create free account",
+        createAccount: "Start your journey. Save your progress.",
         maybeLater: "Maybe later",
         whatIsThis: "What is this?",
         savedToProgress: "Saved to your progress.",
         viewProgress: "View progress"
       },
       earlySignup: {
-        createAccount: "Create free account to save progress",
+        createAccount: "Start your journey. Save your progress.",
+        progressWarning: "Your progress won't be saved without an account",
+        trackTime: "Track your time in the Word",
         resumeToast: "Welcome. Resuming where you left off."
       },
       presence: {
@@ -760,14 +762,16 @@ const resources = {
         communityBenefit2: "Mantener la consistencia",
         communityBenefit3: "Ver crecer la comunidad global",
         communityBenefit4: "Encontrar caminatas cerca de ti",
-        createAccount: "Crear cuenta gratuita",
+        createAccount: "Comienza tu camino. Guarda tu progreso.",
         maybeLater: "Quiz\u00e1s despu\u00e9s",
         whatIsThis: "\u00bfQu\u00e9 es esto?",
         savedToProgress: "Guardado en tu progreso.",
         viewProgress: "Ver progreso"
       },
       earlySignup: {
-        createAccount: "Crear cuenta gratuita para guardar progreso",
+        createAccount: "Comienza tu camino. Guarda tu progreso.",
+        progressWarning: "Tu progreso no se guardará sin una cuenta",
+        trackTime: "Sigue tu tiempo en la Palabra",
         resumeToast: "Bienvenido. Continuando donde lo dejaste."
       },
       presence: {
@@ -1393,14 +1397,16 @@ const resources = {
         communityBenefit2: "Restare costante",
         communityBenefit3: "Vedere crescere la comunit\u00e0 globale",
         communityBenefit4: "Trovare camminate vicino a te",
-        createAccount: "Crea account gratuito",
+        createAccount: "Inizia il tuo cammino. Salva i tuoi progressi.",
         maybeLater: "Forse dopo",
         whatIsThis: "Che cos'\u00e8 questo?",
         savedToProgress: "Salvato nel tuo progresso.",
         viewProgress: "Vedi progresso"
       },
       earlySignup: {
-        createAccount: "Crea account gratuito per salvare i progressi",
+        createAccount: "Inizia il tuo cammino. Salva i tuoi progressi.",
+        progressWarning: "I tuoi progressi non verranno salvati senza un account",
+        trackTime: "Monitora il tuo tempo nella Parola",
         resumeToast: "Benvenuto. Riprendiamo da dove avevi lasciato."
       },
       presence: {

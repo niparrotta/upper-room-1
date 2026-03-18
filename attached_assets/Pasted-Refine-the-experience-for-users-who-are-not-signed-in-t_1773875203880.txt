@@ -1,0 +1,75 @@
+Refine the experience for users who are not signed in to improve conversion, clarity, and visual balance, while keeping the experience smooth and uninterrupted.
+MAIN GOAL
+Encourage users to create an account by highlighting progress, continuity, and personal journey.
+Do not interrupt or block playback.
+1. IMPROVE CTA TEXT
+Replace:
+Create free account to save progress
+With:
+Start your journey. Save your progress.
+Keep it short, clear, and meaningful.
+2. ADD SUPPORTING TEXT (LOSS AVERSION)
+Add a small line above the CTA button:
+Your progress won’t be saved unless you create an account
+Keep it subtle but visible.
+3. INCREASE CTA VISIBILITY
+Make the CTA slightly more prominent:
+Increase spacing around it
+Ensure strong contrast
+Keep it aligned with the design language
+4. REDUCE CLOSE BUTTON EMPHASIS
+The close (X) button should remain, but:
+Reduce its visual dominance
+Ensure it does not compete with the CTA
+5. ADD LIGHT PROGRESSION CONTEXT
+Add a short supporting line near the CTA or under the player:
+Track your time in the Word
+Keep it subtle and aligned with the app tone.
+6. DO NOT INTERRUPT EXPERIENCE
+Do not block playback
+Do not force sign up immediately
+Allow users to explore freely
+The goal is to guide, not force.
+7. CENTER CHAPTER SELECTOR
+Refine the horizontal chapter selector (chapter pills).
+Requirements:
+The chapter row should be horizontally centered by default
+The currently active chapter should appear centered in the viewport
+When a user selects a different chapter, it should smoothly scroll into the center
+8. IMPROVE SPACING AND ALIGNMENT
+Ensure:
+Equal spacing between chapter pills
+No awkward left alignment or edge crowding
+Clean, balanced layout across all screen sizes
+9. KEEP INTERACTION SMOOTH
+Maintain:
+Horizontal scroll capability
+Smooth transitions when changing chapters
+10. KEEP DESIGN LANGUAGE
+Maintain:
+Dark background
+Gold accents
+Typography
+Refine:
+Spacing
+Hierarchy
+Clarity
+11. GLOBAL CONSISTENCY RULE
+Apply this experience consistently across:
+All entry points for non signed-in users
+All languages:
+English
+Spanish
+Italian
+IMPORTANT RULES
+Do not add new features
+Do not redesign other pages
+Focus only on improving conversion, clarity, and alignment for non signed-in users
+TRACKING FOR THIS ROUND
+Improve CTA
+Add supporting text
+Increase visibility
+Reduce close button emphasis
+Add progression context
+Center chapter selector
+Improve spacing and alignment

@@ -109,13 +109,16 @@ function SingleChapterPlayer({
   }, [chapter]);
 
   useEffect(() => {
-    if (!chipScrollRef.current) return;
-    const container = chipScrollRef.current;
-    const active = container.querySelector<HTMLElement>('[data-chapter-active="true"]');
-    if (active) {
-      const offset = active.offsetLeft - container.clientWidth / 2 + active.clientWidth / 2;
-      container.scrollTo({ left: Math.max(0, offset), behavior: 'smooth' });
-    }
+    const frame = requestAnimationFrame(() => {
+      if (!chipScrollRef.current) return;
+      const container = chipScrollRef.current;
+      const active = container.querySelector<HTMLElement>('[data-chapter-active="true"]');
+      if (active) {
+        const offset = active.offsetLeft - container.clientWidth / 2 + active.clientWidth / 2;
+        container.scrollTo({ left: Math.max(0, offset), behavior: 'smooth' });
+      }
+    });
+    return () => cancelAnimationFrame(frame);
   }, [chapter]);
 
   useEffect(() => {
@@ -326,7 +329,7 @@ function SingleChapterPlayer({
       {/* Chapter Chips - horizontal scrollable */}
       <div
         ref={chipScrollRef}
-        className="flex gap-2 overflow-x-auto pb-1 px-0.5 scrollbar-none"
+        className="flex gap-2 overflow-x-auto pb-1 px-3 scrollbar-none"
         data-testid="row-chapter-scroll"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
