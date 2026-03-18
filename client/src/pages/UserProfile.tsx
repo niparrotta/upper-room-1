@@ -7,8 +7,14 @@ import { useToast } from "@/hooks/use-toast";
 import { getLevel } from "@/lib/levels";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, BookOpen, Heart, UserPlus, UserMinus, Clock, ChevronRight } from "lucide-react";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, BookOpen, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
 import { Link } from "wouter";
+
+const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
+
+function isCurrentlyListening(updatedAt: string): boolean {
+  return Date.now() - new Date(updatedAt).getTime() < ACTIVE_THRESHOLD_MS;
+}
 
 const ENCOURAGE_MESSAGES = [
   "Keep going",
@@ -33,6 +39,7 @@ interface PublicProfile {
     bibleCompletions: number;
     daysOnJourney: number;
   } | null;
+  lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
 }
 
 function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string; size?: "xl" | "lg" }) {
@@ -203,6 +210,36 @@ export default function UserProfile() {
           </div>
         </CardContent>
       </Card>
+
+      {profile.lastListened && (
+        (() => {
+          const active = isCurrentlyListening(profile.lastListened.updatedAt);
+          return (
+            <Card className="bg-card/60 border-border/50" data-testid="card-currently-listening">
+              <CardContent className="py-3 px-4 flex items-center gap-3">
+                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-primary/15' : 'bg-muted/50'}`}>
+                  <Headphones className={`w-4 h-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
+                </div>
+                <div>
+                  <p className="text-xs text-muted-foreground">
+                    {active ? 'Currently Listening' : 'Last Listened'}
+                  </p>
+                  <p className="text-sm font-semibold text-foreground leading-tight" data-testid="text-currently-listening">
+                    {profile.lastListened.bookName} {profile.lastListened.chapter}
+                  </p>
+                </div>
+                {active && (
+                  <div className="ml-auto flex gap-0.5 items-end h-4">
+                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '40%', animationDelay: '0ms' }} />
+                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '70%', animationDelay: '150ms' }} />
+                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '55%', animationDelay: '300ms' }} />
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })()
+      )}
 
       {profile.stats ? (
         <div>

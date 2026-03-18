@@ -145,6 +145,7 @@ export interface IStorage {
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
     stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
+    lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
   searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
@@ -1381,11 +1382,12 @@ export class DatabaseStorage implements IStorage {
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
     stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
   }> {
-    const [displayInfo, prof, journey, targetSettings] = await Promise.all([
+    const [displayInfo, prof, journey, targetSettings, pb] = await Promise.all([
       this.getUserDisplayInfo(targetId),
       this.getProfile(targetId),
       this.getOrCreateJourney(targetId),
       this.getUserSettings(targetId),
+      this.getPlaybackState(targetId),
     ]);
 
     let friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends' = 'none';
@@ -1402,6 +1404,12 @@ export class DatabaseStorage implements IStorage {
 
     const showStats = targetSettings?.showProgressToFriends !== false || friendshipStatus === 'friends' || viewerId === targetId;
 
+    const lastListened = pb ? {
+      bookName: pb.bookName,
+      chapter: pb.chapter,
+      updatedAt: pb.updatedAt ? pb.updatedAt.toISOString() : new Date(0).toISOString(),
+    } : null;
+
     return {
       userId: targetId,
       displayName: displayInfo.displayName,
@@ -1417,6 +1425,7 @@ export class DatabaseStorage implements IStorage {
         bibleCompletions: journey?.bibleCompletions || 0,
         daysOnJourney: journey?.journeyDaysCompleted || 0,
       } : null,
+      lastListened,
     };
   }
 
