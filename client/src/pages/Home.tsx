@@ -609,6 +609,7 @@ export default function Home() {
   const [followAlongEnabled, setFollowAlongEnabled] = useState(false);
   const hasShownModalRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
+  const chapterScrollRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
 
   const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null }>({
@@ -864,6 +865,16 @@ export default function Home() {
   useEffect(() => {
     setFollowAlongEnabled(false);
     setCurrentTextContent('');
+  }, [currentChapterIndex]);
+
+  useEffect(() => {
+    if (!chapterScrollRef.current) return;
+    const container = chapterScrollRef.current;
+    const active = container.querySelector<HTMLElement>('[data-chapter-active="true"]');
+    if (active) {
+      const offset = active.offsetLeft - container.clientWidth / 2 + active.clientWidth / 2;
+      container.scrollTo({ left: offset, behavior: 'smooth' });
+    }
   }, [currentChapterIndex]);
 
   useEffect(() => {
@@ -1151,6 +1162,40 @@ export default function Home() {
         </div>
       )}
 
+      {hasStartedPlaying && activeAllChapters.length > 1 && !todayCompleted && (
+        <div
+          ref={chapterScrollRef}
+          className="flex gap-2 overflow-x-auto pb-1 px-0.5 scrollbar-none"
+          data-testid="row-chapter-scroll"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          {activeAllChapters.map((ch, i) => {
+            const isActive = i === currentChapterIndex;
+            const isDone = i < currentChapterIndex;
+            const prevCh = activeAllChapters[i - 1];
+            const showBook = i === 0 || prevCh?.bookName !== ch.bookName;
+            const label = showBook ? `${translateBook(ch.bookName)} ${ch.chapter}` : `${ch.chapter}`;
+            return (
+              <button
+                key={`${ch.bookName}-${ch.chapter}`}
+                data-chapter-active={isActive ? 'true' : 'false'}
+                onClick={() => { setCurrentChapterIndex(i); setIsAutoPlaying(true); }}
+                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                  isActive
+                    ? 'bg-primary text-primary-foreground shadow-sm'
+                    : isDone
+                    ? 'bg-primary/15 text-primary/50'
+                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                }`}
+                data-testid={`button-chapter-pill-${i}`}
+              >
+                {label}
+              </button>
+            );
+          })}
+        </div>
+      )}
+
       {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
         <div className="flex items-center justify-center gap-8 py-1" data-testid="row-progress-stats">
           <div className="flex items-center gap-2 text-muted-foreground/70">
@@ -1187,7 +1232,7 @@ export default function Home() {
         <WhyWeDoThis />
       )}
 
-      {hasStartedPlaying && activeInlineChapter && !todayCompleted && !isListeningMode && (
+      {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
         <div className="space-y-4">
           <div className="flex items-center justify-between px-1">
             <Button
