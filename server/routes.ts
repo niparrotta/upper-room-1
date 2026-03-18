@@ -2099,6 +2099,31 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // Public user profile — used by Friend Profile page
+  app.get('/api/social/user/:userId', async (req, res) => {
+    const targetId = req.params.userId;
+    const viewerId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+    try {
+      const profile = await storage.getPublicUserProfile(targetId, viewerId);
+      res.json(profile);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Remove a friend
+  app.delete('/api/social/friends/:friendUserId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const myId = (req.user as any).claims.sub;
+    const { friendUserId } = req.params;
+    try {
+      await storage.removeFriend(myId, friendUserId);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // ===================== END SOCIAL ROUTES =====================
 
   // Audio proxy endpoint - streams external audio to avoid CORS issues

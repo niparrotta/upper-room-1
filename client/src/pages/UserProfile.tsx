@@ -1,0 +1,376 @@
+import { useState } from "react";
+import { useParams, useLocation } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { queryClient, apiRequest } from "@/lib/queryClient";
+import { useAuth } from "@/hooks/use-auth";
+import { useToast } from "@/hooks/use-toast";
+import { getLevel } from "@/lib/levels";
+import { Button } from "@/components/ui/button";
+import { Card, CardContent } from "@/components/ui/card";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, BookOpen, Heart, UserPlus, UserMinus, Clock, ChevronRight } from "lucide-react";
+import { Link } from "wouter";
+
+const ENCOURAGE_MESSAGES = [
+  "Keep going",
+  "Stay faithful",
+  "Jump back in today",
+  "You are doing great",
+  "Today's reading is waiting for you",
+];
+
+interface PublicProfile {
+  userId: string;
+  displayName: string;
+  username: string | null;
+  profileImageUrl: string | null;
+  bio: string | null;
+  isOwnProfile: boolean;
+  friendshipStatus: "none" | "pending_sent" | "pending_received" | "friends";
+  stats: {
+    journeyScore: number;
+    currentStreak: number;
+    longestStreak: number;
+    bibleCompletions: number;
+    daysOnJourney: number;
+  } | null;
+}
+
+function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string; size?: "xl" | "lg" }) {
+  const dim = size === "xl" ? "w-24 h-24 sm:w-28 sm:h-28" : "w-16 h-16";
+  const textSize = size === "xl" ? "text-4xl sm:text-5xl" : "text-2xl";
+  const initials = name
+    ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
+    : "?";
+
+  if (src) {
+    return (
+      <img
+        src={src}
+        alt={name || "Profile"}
+        className={`${dim} rounded-full object-cover border-2 border-primary/30 shadow-lg`}
+      />
+    );
+  }
+  return (
+    <div className={`${dim} rounded-full bg-primary/15 border-2 border-primary/30 shadow-lg flex items-center justify-center flex-shrink-0`}>
+      <span className={`${textSize} font-bold text-primary`}>{initials}</span>
+    </div>
+  );
+}
+
+function StatBlock({
+  icon,
+  label,
+  value,
+  color = "text-primary",
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string | number;
+  color?: string;
+}) {
+  return (
+    <div className="flex flex-col items-center gap-1 bg-muted/30 rounded-2xl py-4 px-2">
+      <div className={`${color} mb-0.5`}>{icon}</div>
+      <span className="text-lg font-bold text-foreground leading-tight">{value}</span>
+      <span className="text-xs text-muted-foreground text-center leading-tight">{label}</span>
+    </div>
+  );
+}
+
+export default function UserProfile() {
+  const { userId } = useParams<{ userId: string }>();
+  const [, navigate] = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { toast } = useToast();
+  const [showEncourage, setShowEncourage] = useState(false);
+  const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+
+  const { data: profile, isLoading } = useQuery<PublicProfile>({
+    queryKey: ["/api/social/user", userId],
+    queryFn: async () => {
+      const res = await fetch(`/api/social/user/${userId}`);
+      if (!res.ok) throw new Error("Could not load profile");
+      return res.json();
+    },
+    enabled: !!userId,
+  });
+
+  const addFriendMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/social/friends/request", { toUserId: userId }),
+    onSuccess: () => {
+      toast({ description: "Friend request sent" });
+      queryClient.invalidateQueries({ queryKey: ["/api/social/user", userId] });
+    },
+    onError: (err: any) => {
+      toast({ description: err.message || "Could not send request", variant: "destructive" });
+    },
+  });
+
+  const encourageMutation = useMutation({
+    mutationFn: (message: string) =>
+      apiRequest("POST", "/api/social/encourage", { toUserId: userId, message }),
+    onSuccess: () => {
+      toast({ description: "Encouragement sent" });
+      setShowEncourage(false);
+    },
+    onError: (err: any) => {
+      toast({ description: err.message || "Could not send encouragement", variant: "destructive" });
+    },
+  });
+
+  const removeFriendMutation = useMutation({
+    mutationFn: () => apiRequest("DELETE", `/api/social/friends/${userId}`, {}),
+    onSuccess: () => {
+      toast({ description: "Friend removed" });
+      queryClient.invalidateQueries({ queryKey: ["/api/social/user", userId] });
+      queryClient.invalidateQueries({ queryKey: ["/api/social/friends"] });
+      setShowRemoveConfirm(false);
+    },
+    onError: (err: any) => {
+      toast({ description: err.message || "Could not remove friend", variant: "destructive" });
+    },
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex justify-center items-center min-h-[60vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-muted-foreground" />
+      </div>
+    );
+  }
+
+  if (!profile) {
+    return (
+      <div className="max-w-lg mx-auto px-4 py-16 text-center">
+        <p className="text-muted-foreground">This profile could not be found.</p>
+        <Button variant="ghost" className="mt-4" onClick={() => navigate("/friends")}>
+          <ArrowLeft className="w-4 h-4 mr-2" />
+          Back to Friends
+        </Button>
+      </div>
+    );
+  }
+
+  if (profile.isOwnProfile) {
+    navigate("/profile");
+    return null;
+  }
+
+  const level = getLevel(profile.stats?.journeyScore || 0);
+
+  return (
+    <div className="max-w-lg mx-auto px-4 pb-12 space-y-5">
+      <div className="pt-4 flex items-center gap-2">
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={() => navigate("/friends")}
+          className="gap-1.5 text-muted-foreground hover:text-foreground px-2"
+          data-testid="button-back-to-friends"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          Friends
+        </Button>
+      </div>
+
+      <Card className="bg-card/80 border-border/60 overflow-hidden">
+        <div className="h-16 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent" />
+        <CardContent className="pt-0 pb-6 px-6">
+          <div className="-mt-12 flex flex-col items-center text-center gap-3">
+            <Avatar src={profile.profileImageUrl} name={profile.displayName} size="xl" />
+            <div>
+              <h1 className="text-xl font-display font-bold text-foreground" data-testid="text-profile-name">
+                {profile.displayName}
+              </h1>
+              {profile.username && (
+                <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-profile-username">
+                  @{profile.username}
+                </p>
+              )}
+            </div>
+            <span
+              className={`text-xs font-semibold px-3 py-1 rounded-full border ${level.color} bg-primary/5 border-primary/20`}
+              data-testid="text-profile-level"
+            >
+              {level.name}
+            </span>
+            {profile.bio && (
+              <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mt-1" data-testid="text-profile-bio">
+                {profile.bio}
+              </p>
+            )}
+          </div>
+        </CardContent>
+      </Card>
+
+      {profile.stats ? (
+        <div>
+          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
+            Journey Progress
+          </h2>
+          <div className="grid grid-cols-3 gap-3">
+            <StatBlock
+              icon={<Flame className="w-5 h-5" />}
+              label="Day Streak"
+              value={profile.stats.currentStreak}
+              color="text-orange-500"
+            />
+            <StatBlock
+              icon={<Star className="w-5 h-5" />}
+              label="Journey Score"
+              value={profile.stats.journeyScore}
+              color="text-primary"
+            />
+            <StatBlock
+              icon={<BookOpen className="w-5 h-5" />}
+              label="Bible Cycles"
+              value={profile.stats.bibleCompletions}
+              color="text-blue-500"
+            />
+            <StatBlock
+              icon={<Calendar className="w-5 h-5" />}
+              label="Days Active"
+              value={profile.stats.daysOnJourney}
+              color="text-green-500"
+            />
+            <StatBlock
+              icon={<Clock className="w-5 h-5" />}
+              label="Best Streak"
+              value={profile.stats.longestStreak}
+              color="text-amber-500"
+            />
+            <div className="flex flex-col items-center gap-1 bg-muted/30 rounded-2xl py-4 px-2">
+              <div className="text-muted-foreground/50 mb-0.5">
+                <ChevronRight className="w-5 h-5" />
+              </div>
+              <span className="text-lg font-bold text-foreground leading-tight">{level.name}</span>
+              <span className="text-xs text-muted-foreground text-center leading-tight">Level</span>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Card className="bg-card/60 border-border/40">
+          <CardContent className="py-6 text-center text-sm text-muted-foreground">
+            This person has chosen to keep their progress private.
+          </CardContent>
+        </Card>
+      )}
+
+      {isAuthenticated && (
+        <div className="space-y-3 pt-1">
+          {profile.friendshipStatus === "friends" && (
+            <>
+              <div className="relative">
+                <Button
+                  className="w-full gap-2"
+                  onClick={() => setShowEncourage(!showEncourage)}
+                  data-testid="button-encourage"
+                >
+                  <Heart className="w-4 h-4" />
+                  Encourage {profile.displayName.split(" ")[0]}
+                </Button>
+                {showEncourage && (
+                  <div className="absolute bottom-full left-0 right-0 mb-2 bg-popover border border-border rounded-2xl shadow-xl p-2 space-y-1 z-20">
+                    {ENCOURAGE_MESSAGES.map((msg) => (
+                      <button
+                        key={msg}
+                        onClick={() => encourageMutation.mutate(msg)}
+                        disabled={encourageMutation.isPending}
+                        className="w-full text-left px-4 py-2.5 text-sm rounded-xl hover:bg-primary/10 text-foreground transition-colors"
+                        data-testid={`button-msg-${msg.replace(/\s+/g, "-").toLowerCase()}`}
+                      >
+                        {encourageMutation.isPending ? (
+                          <Loader2 className="w-3 h-3 animate-spin inline mr-2" />
+                        ) : null}
+                        {msg}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => setShowEncourage(false)}
+                      className="w-full text-center text-xs text-muted-foreground pt-1 pb-0.5"
+                    >
+                      Cancel
+                    </button>
+                  </div>
+                )}
+              </div>
+              {!showRemoveConfirm ? (
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="w-full text-muted-foreground hover:text-destructive text-xs gap-1.5"
+                  onClick={() => setShowRemoveConfirm(true)}
+                  data-testid="button-remove-friend"
+                >
+                  <UserMinus className="w-3.5 h-3.5" />
+                  Remove friend
+                </Button>
+              ) : (
+                <div className="flex gap-2">
+                  <Button
+                    variant="destructive"
+                    size="sm"
+                    className="flex-1 text-xs gap-1.5"
+                    onClick={() => removeFriendMutation.mutate()}
+                    disabled={removeFriendMutation.isPending}
+                    data-testid="button-confirm-remove"
+                  >
+                    {removeFriendMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <UserMinus className="w-3.5 h-3.5" />}
+                    Yes, remove
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 text-xs"
+                    onClick={() => setShowRemoveConfirm(false)}
+                    data-testid="button-cancel-remove"
+                  >
+                    Cancel
+                  </Button>
+                </div>
+              )}
+            </>
+          )}
+
+          {profile.friendshipStatus === "none" && (
+            <Button
+              className="w-full gap-2"
+              onClick={() => addFriendMutation.mutate()}
+              disabled={addFriendMutation.isPending}
+              data-testid="button-add-friend"
+            >
+              {addFriendMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <UserPlus className="w-4 h-4" />
+              )}
+              Add Friend
+            </Button>
+          )}
+
+          {profile.friendshipStatus === "pending_sent" && (
+            <Button variant="outline" className="w-full gap-2" disabled data-testid="button-pending-sent">
+              <Clock className="w-4 h-4" />
+              Request Sent
+            </Button>
+          )}
+
+          {profile.friendshipStatus === "pending_received" && (
+            <div className="space-y-2">
+              <p className="text-sm text-center text-muted-foreground">
+                {profile.displayName.split(" ")[0]} sent you a friend request
+              </p>
+              <Link href="/friends">
+                <Button variant="outline" className="w-full gap-2" data-testid="button-respond-request">
+                  <ChevronRight className="w-4 h-4" />
+                  Respond in Friends
+                </Button>
+              </Link>
+            </div>
+          )}
+        </div>
+      )}
+    </div>
+  );
+}

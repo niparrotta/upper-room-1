@@ -1,0 +1,118 @@
+We need to add a real Friend Profile experience to the app.
+Right now users can add friends, but we do not yet have a proper profile page for viewing another user’s account.
+We need users to be able to tap on a friend and open that friend’s profile.
+This does not need to copy Duolingo exactly, but it should offer the same core idea in our own Upper Room design language.
+Main goal
+Users should be able to view their own profile and also view their friends’ profiles in a clean, simple, encouraging way.
+Feature requirements
+Friend profile page
+When a user taps on a friend, open that friend’s profile page.
+The friend profile page should show:
+Profile picture
+Display name
+Username
+Level
+Journey Score or XP equivalent
+Current streak
+Days on journey
+Bible cycles completed
+Current reading plan if allowed
+Recent activity or simple progress summary if allowed
+Separate own profile from friend profile
+My profile and a friend’s profile should not be the same page.
+My profile should include:
+Edit Profile
+My stats
+My settings
+My friends
+A friend profile should include:
+Their public stats
+Their profile picture and name
+Button to add friend if not already friends
+Button to Exhort if already friends
+Button to remove friend or unfollow if needed
+Optional report or block actions later
+Privacy aware public profile
+Create public profile visibility rules.
+Users should be able to choose what friends can see.
+For now, default friend profile can show:
+Profile picture
+Name
+Username
+Level
+Current streak
+Bible cycles completed
+Journey Score
+Days on journey
+Optional later:
+Allow users to hide some stats in privacy settings
+Friends list should be clickable
+Wherever friends appear in the app, their profile image or name should be tappable.
+This should open their Friend Profile page.
+This includes:
+Friends list
+Friend streak area
+Notifications if relevant
+Social sections
+Friend profile actions
+If viewing a friend’s profile, show simple social actions:
+Exhort
+View shared streak if we have that
+Remove friend if needed
+If viewing a non friend public profile, show:
+Add Friend
+Upper Room design direction
+Use Duolingo only as inspiration for structure, not visual copying.
+The Upper Room version should feel:
+Cleaner
+Softer
+More reverent
+More mature
+Less game like
+Still warm and social
+Suggested friend profile layout
+Top section:
+Profile image
+Name
+Username
+Middle section:
+Level
+Journey Score
+Current streak
+Bible cycles
+Days on journey
+Lower section:
+Achievements or badges
+Friends in common if we add that later
+Exhort button or Add Friend button
+Navigation flow
+Add this flow:
+Tap friend from friends list
+Open friend profile
+Return easily back to my profile or friends list
+MVP priority
+For version one, build:
+Clickable friend profiles
+Public friend profile page
+Basic stats display
+Profile picture and username display
+Add Friend or Exhort button depending on relationship
+Main goal
+Users should not only have friends in name.
+They should be able to open and view those friends as real profiles inside the app.
+This should feel like a true social layer for Upper Room, but in our own design style, not a Duolingo copy.
+Shorter version
+We need proper Friend Profile pages.
+Users should be able to tap on a friend and open a public profile page showing:
+Profile picture
+Name
+Username
+Level
+Journey Score
+Current streak
+Days on journey
+Bible cycles
+Badges or achievements
+My own profile and a friend’s profile should be separate.
+Friend profiles should include actions like Add Friend or Exhort.
+Use Duolingo only as inspiration for structure, but design it in Upper Room style.

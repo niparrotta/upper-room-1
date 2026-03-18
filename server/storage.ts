@@ -135,6 +135,17 @@ export interface IStorage {
   getFriends(userId: string): Promise<Friend[]>;
   getPendingFriendRequests(userId: string): Promise<Friend[]>;
   getFriendship(userId: string, friendId: string): Promise<Friend | null>;
+  removeFriend(userId: string, friendId: string): Promise<void>;
+  getPublicUserProfile(targetId: string, viewerId: string | null): Promise<{
+    userId: string;
+    displayName: string;
+    username: string | null;
+    profileImageUrl: string | null;
+    bio: string | null;
+    isOwnProfile: boolean;
+    friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
+  }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
   searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
   getFriendProgressView(userId: string, friendId: string): Promise<{
@@ -1349,6 +1360,64 @@ export class DatabaseStorage implements IStorage {
       )
     );
     return row || null;
+  }
+
+  async removeFriend(userId: string, friendId: string): Promise<void> {
+    await db.delete(friends).where(
+      or(
+        and(eq(friends.userId, userId), eq(friends.friendId, friendId)),
+        and(eq(friends.userId, friendId), eq(friends.friendId, userId))
+      )
+    );
+  }
+
+  async getPublicUserProfile(targetId: string, viewerId: string | null): Promise<{
+    userId: string;
+    displayName: string;
+    username: string | null;
+    profileImageUrl: string | null;
+    bio: string | null;
+    isOwnProfile: boolean;
+    friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
+  }> {
+    const [displayInfo, prof, journey, targetSettings] = await Promise.all([
+      this.getUserDisplayInfo(targetId),
+      this.getProfile(targetId),
+      this.getOrCreateJourney(targetId),
+      this.getUserSettings(targetId),
+    ]);
+
+    let friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends' = 'none';
+    if (viewerId && viewerId !== targetId) {
+      const ship = await this.getFriendship(viewerId, targetId);
+      if (ship) {
+        if (ship.status === 'accepted') {
+          friendshipStatus = 'friends';
+        } else if (ship.status === 'pending') {
+          friendshipStatus = ship.userId === viewerId ? 'pending_sent' : 'pending_received';
+        }
+      }
+    }
+
+    const showStats = targetSettings?.showProgressToFriends !== false || friendshipStatus === 'friends' || viewerId === targetId;
+
+    return {
+      userId: targetId,
+      displayName: displayInfo.displayName,
+      username: prof?.username || null,
+      profileImageUrl: displayInfo.profileImage,
+      bio: prof?.bio || null,
+      isOwnProfile: viewerId === targetId,
+      friendshipStatus,
+      stats: showStats ? {
+        journeyScore: journey?.journeyScore || 0,
+        currentStreak: journey?.currentStreak || 0,
+        longestStreak: journey?.longestStreak || 0,
+        bibleCompletions: journey?.bibleCompletions || 0,
+        daysOnJourney: journey?.journeyDaysCompleted || 0,
+      } : null,
+    };
   }
 
   private async getUserDisplayInfo(userId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }> {

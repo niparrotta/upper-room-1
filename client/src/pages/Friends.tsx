@@ -9,9 +9,10 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, BookOpen, Star, Settings2 } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, BookOpen, Star, Settings2, ChevronRight } from "lucide-react";
 import { getLevel } from "@/lib/levels";
 import { getLoginUrl } from "@/lib/auth-utils";
+import { useLocation } from "wouter";
 
 const ENCOURAGE_MESSAGES = [
   "Keep going",
@@ -52,6 +53,7 @@ interface AppNotification {
 
 function FriendCard({ friend, myUserId }: { friend: FriendProgress; myUserId: string }) {
   const { toast } = useToast();
+  const [, navigate] = useLocation();
   const [showMessages, setShowMessages] = useState(false);
 
   const level = getLevel(friend.journeyScore);
@@ -68,19 +70,29 @@ function FriendCard({ friend, myUserId }: { friend: FriendProgress; myUserId: st
     },
   });
 
+  const goToProfile = () => navigate(`/user/${friend.userId}`);
+
   return (
     <div className="bg-card border border-border rounded-2xl p-4 space-y-3" data-testid={`card-friend-${friend.userId}`}>
       <div className="flex items-center gap-3">
-        {friend.profileImage ? (
-          <img src={friend.profileImage} alt={friend.displayName || friend.username} className="w-12 h-12 rounded-full object-cover" />
-        ) : (
-          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center">
-            <span className="text-primary font-bold text-lg">{(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}</span>
-          </div>
-        )}
+        <button onClick={goToProfile} className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
+          {friend.profileImage ? (
+            <img src={friend.profileImage} alt={friend.displayName || friend.username} className="w-12 h-12 rounded-full object-cover hover:opacity-80 transition-opacity" />
+          ) : (
+            <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-colors">
+              <span className="text-primary font-bold text-lg">{(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}</span>
+            </div>
+          )}
+        </button>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <p className="font-display font-bold text-foreground truncate">{friend.displayName || friend.username}</p>
+            <button
+              onClick={goToProfile}
+              className="font-display font-bold text-foreground truncate hover:text-primary transition-colors text-left"
+              data-testid={`button-friend-name-${friend.userId}`}
+            >
+              {friend.displayName || friend.username}
+            </button>
             {friend.activeToday && (
               <Badge className="bg-green-500/10 text-green-600 border-green-500/20 text-xs px-1.5 py-0" data-testid={`badge-active-${friend.userId}`}>Active today</Badge>
             )}
@@ -89,6 +101,9 @@ function FriendCard({ friend, myUserId }: { friend: FriendProgress; myUserId: st
             <span className="text-xs text-primary font-medium">{level.name}</span>
           </div>
         </div>
+        <button onClick={goToProfile} className="text-muted-foreground hover:text-foreground flex-shrink-0" data-testid={`button-friend-profile-${friend.userId}`}>
+          <ChevronRight className="w-4 h-4" />
+        </button>
       </div>
 
       <div className="grid grid-cols-3 gap-2">
