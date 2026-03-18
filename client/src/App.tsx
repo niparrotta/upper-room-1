@@ -1,8 +1,30 @@
-import { useEffect, useRef, Component, type ReactNode } from "react";
+import { useEffect, useRef, Component, type ReactNode, useState } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
+import { TooltipProvider } from "@/components/ui/tooltip";
+import NotFound from "@/pages/not-found";
+import Home from "@/pages/Home";
+import Profile from "@/pages/Profile";
+import Library from "@/pages/Library";
+import ReadingLibrary from "@/pages/ReadingLibrary";
+import Admin from "@/pages/Admin";
+import Settings from "@/pages/Settings";
+import Leaderboard from "@/pages/Leaderboard";
+import StartPage from "@/pages/StartPage";
+import Friends from "@/pages/Friends";
+import { Navigation } from "@/components/Navigation";
+import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
+import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useChapterTracking } from "@/hooks/use-chapter-tracking";
+import { useAuth } from "@/hooks/use-auth";
+import { Loader2, X, MessageCircle } from "lucide-react";
+import i18n from "@/lib/i18n";
+import { useTranslation } from "react-i18next";
+import { apiRequest } from "@/lib/queryClient";
+import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
+import bgStars from "@assets/bible-stars.jpg";
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -30,29 +52,6 @@ class ErrorBoundary extends Component<
     return this.props.children;
   }
 }
-import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import Home from "@/pages/Home";
-import Profile from "@/pages/Profile";
-import Library from "@/pages/Library";
-import ReadingLibrary from "@/pages/ReadingLibrary";
-import Admin from "@/pages/Admin";
-import Settings from "@/pages/Settings";
-import Leaderboard from "@/pages/Leaderboard";
-import StartPage from "@/pages/StartPage";
-import Friends from "@/pages/Friends";
-import { Navigation } from "@/components/Navigation";
-import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
-import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { useChapterTracking } from "@/hooks/use-chapter-tracking";
-import { useAuth } from "@/hooks/use-auth";
-import { Loader2, X, MessageCircle } from "lucide-react";
-import { useState } from "react";
-import i18n from "@/lib/i18n";
-import { useTranslation } from "react-i18next";
-import { apiRequest } from "@/lib/queryClient";
-import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
-import bgStars from "@assets/bible-stars.jpg";
 
 const WHATSAPP_NUMBER = "18458006491";
 
@@ -62,7 +61,7 @@ interface UserSettings {
   gender?: string;
 }
 
-function AppLayout({ children }: { children: React.ReactNode }) {
+function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
 

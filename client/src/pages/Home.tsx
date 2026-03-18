@@ -657,6 +657,7 @@ export default function Home() {
   const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
+  const globalAudio = useGlobalAudio();
 
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (!savedPlaybackState || pace === 5) return [];
@@ -708,7 +709,6 @@ export default function Home() {
     const daysSince = (Date.now() - lastShown.getTime()) / (1000 * 60 * 60 * 24);
     return daysSince >= 7;
   })();
-  const globalAudio = useGlobalAudio();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
