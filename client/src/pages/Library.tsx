@@ -510,6 +510,11 @@ export default function Library() {
     enabled: isAuthenticated,
   });
 
+  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+    queryKey: ['/api/progress/playback-state'],
+    enabled: isAuthenticated,
+  });
+
   const bookProgressMap = useMemo(() => {
     const map = new Map<string, BookProgressType>();
     if (bookProgressData) {
@@ -524,6 +529,20 @@ export default function Library() {
     const bp = bookProgressMap.get(bookName);
     return bp ? new Set(bp.completedChapters) : new Set();
   };
+
+  const getLastChapterForBook = (book: BookCurriculum): number | null => {
+    if (savedPlaybackState?.bookName === book.name) return savedPlaybackState.chapter;
+    const bp = bookProgressMap.get(book.name);
+    if (!bp || bp.completedChapters.length === 0) return null;
+    const maxCompleted = Math.max(...bp.completedChapters);
+    return Math.min(maxCompleted + 1, book.totalChapters);
+  };
+
+  const continueListeningBook = useMemo(() => {
+    if (!savedPlaybackState?.bookName) return null;
+    const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
+    return allBooks.find(b => b.name === savedPlaybackState.bookName) ?? null;
+  }, [savedPlaybackState]);
 
   const currentPlayingScripture = globalAudio.currentTrack?.type === 'scripture' 
     ? { bookName: globalAudio.currentTrack.bookName, chapter: globalAudio.currentTrack.chapter }
@@ -607,29 +626,65 @@ export default function Library() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <header className="flex items-center justify-between gap-4 flex-wrap">
-        <div>
-          <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
-          <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
-          <p className="text-sm text-primary italic mt-2" data-testid="text-faith-by-hearing">
-            "{t('info.scriptureQuote3')}" {t('info.scriptureQuote3Ref')}
-          </p>
-        </div>
-        <div className="flex gap-2 flex-wrap">
-          <Link href="/reading-library" data-testid="link-digital-bible">
-            <Button variant="outline" size="sm">
-              <BookMarked className="w-4 h-4 mr-2" />
-              {t('nav.digitalBible', 'Digital Bible')}
-            </Button>
-          </Link>
-          <Link href="/" data-testid="link-back-home">
-            <Button variant="outline" size="sm">
-              <ArrowLeft className="w-4 h-4 mr-2" />
-              {t('nav.todaysReading')}
-            </Button>
-          </Link>
+      <header>
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
+            <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
+          </div>
+          <div className="flex items-center gap-2 flex-shrink-0">
+            <Link href="/" data-testid="link-back-home">
+              <Button variant="default" size="sm">
+                <ArrowLeft className="w-4 h-4 mr-1.5" />
+                {t('nav.todaysReading')}
+              </Button>
+            </Link>
+            <Link href="/reading-library" data-testid="link-digital-bible">
+              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
+                <BookMarked className="w-4 h-4 mr-1.5" />
+                {t('nav.digitalBible', 'Digital Bible')}
+              </Button>
+            </Link>
+          </div>
         </div>
       </header>
+
+      {/* Continue Listening Card */}
+      {continueListeningBook && savedPlaybackState && (
+        <button
+          className="w-full text-left"
+          onClick={() => {
+            userNavigatedBack.current = false;
+            setSelectedBook(continueListeningBook);
+            setSelectedChapter(savedPlaybackState.chapter);
+          }}
+          data-testid="button-continue-listening"
+        >
+          <Card className="bg-primary/10 border-primary/40 hover:border-primary/70 transition-all shadow-md hover:shadow-lg">
+            <CardContent className="p-4">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
+                    <Play className="w-5 h-5 text-primary ml-0.5" />
+                  </div>
+                  <div>
+                    <p className="text-xs font-medium text-primary uppercase tracking-wider mb-0.5">Continue Listening</p>
+                    <p className="font-semibold text-foreground">
+                      {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)} {savedPlaybackState.chapter}
+                    </p>
+                    {savedPlaybackState.timeSeconds > 0 && (
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        Resume at {Math.floor(savedPlaybackState.timeSeconds / 60)}:{String(savedPlaybackState.timeSeconds % 60).padStart(2, '0')}
+                      </p>
+                    )}
+                  </div>
+                </div>
+                <Volume2 className="w-5 h-5 text-primary/60 flex-shrink-0" />
+              </div>
+            </CardContent>
+          </Card>
+        </button>
+      )}
 
       {/* Testament Toggle */}
       <div className="flex gap-2">
@@ -679,33 +734,43 @@ export default function Library() {
             const pct = bp ? bp.percentComplete : 0;
             const isComplete = completed >= book.totalChapters && completed > 0;
             const inProgress = completed > 0 && !isComplete;
+            const lastCh = getLastChapterForBook(book);
             return (
               <button
                 key={book.name}
-                onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); }}
+                onClick={() => {
+                  userNavigatedBack.current = false;
+                  setSelectedBook(book);
+                  if (lastCh !== null) setSelectedChapter(lastCh);
+                }}
                 className="text-left"
                 data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
               >
                 <Card className={`backdrop-blur-sm transition-all shadow-md hover:shadow-lg h-full ${
                   isComplete
                     ? "bg-primary/10 border-primary/50 shadow-primary/10"
-                    : "bg-card/70 border-primary/15 hover:border-primary/40"
+                    : inProgress
+                      ? "bg-card/70 border-primary/25 hover:border-primary/50"
+                      : "bg-card/70 border-primary/15 hover:border-primary/40"
                 }`}>
-                  <CardContent className="p-4">
+                  <CardContent className="p-4 flex flex-col gap-1.5">
                     <div className="flex items-start justify-between gap-1">
-                      <h3 className="font-medium text-foreground truncate">{t(`bibleBooks.${book.name}`, book.name)}</h3>
+                      <h3 className="font-medium text-foreground truncate leading-snug">{t(`bibleBooks.${book.name}`, book.name)}</h3>
                       {isComplete && <CheckCircle2 className="w-4 h-4 text-primary flex-shrink-0 mt-0.5" />}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {book.totalChapters} {t('bible.chapters')}
-                      {inProgress && ` \u00B7 ${completed}/${book.totalChapters}`}
                     </p>
-                    {inProgress && (
-                      <Progress value={pct} className="h-1 mt-2" />
-                    )}
-                    {isComplete && (
-                      <p className="text-[10px] text-primary font-medium mt-2">{t('bible.completed', 'Completed')}</p>
-                    )}
+                    {inProgress && <Progress value={pct} className="h-1 mt-0.5" />}
+                    <p className={`text-[11px] font-semibold mt-0.5 ${
+                      isComplete ? 'text-primary' : inProgress ? 'text-primary/80' : 'text-muted-foreground/60'
+                    }`}>
+                      {isComplete
+                        ? t('bible.completed', 'Completed')
+                        : inProgress
+                          ? `Continue \u00B7 Ch.\u00A0${lastCh}`
+                          : 'Start'}
+                    </p>
                   </CardContent>
                 </Card>
               </button>

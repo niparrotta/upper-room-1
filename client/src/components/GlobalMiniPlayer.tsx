@@ -259,14 +259,14 @@ export function GlobalMiniPlayer() {
 
   return (
     <div 
-      className="fixed left-0 right-0 mini-player-position bg-card border-t border-border shadow-lg z-50"
+      className="fixed left-0 right-0 mini-player-position bg-card/95 backdrop-blur-sm border-t border-border/50 shadow-md z-50"
       data-testid="global-mini-player"
     >
-      <Progress value={progressPercent} className="h-1 rounded-none" />
+      <Progress value={progressPercent} className="h-0.5 rounded-none" />
       
-      <div className="flex items-center gap-3 p-3">
-        <div className="w-10 h-10 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-          <Icon className="w-5 h-5 text-primary" />
+      <div className="flex items-center gap-2 px-3 py-1.5">
+        <div className="w-8 h-8 rounded-md bg-primary/10 flex items-center justify-center flex-shrink-0">
+          <Icon className="w-4 h-4 text-primary" />
         </div>
         
         <div
