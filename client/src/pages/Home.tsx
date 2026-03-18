@@ -21,7 +21,7 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { getNextChapters, formatChapterRange, ChapterRef } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, findCurrentPlanDay, getPlanDayChapters, getReadingPlanTotalDays } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
@@ -662,10 +662,20 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const globalAudio = useGlobalAudio();
 
+  const personalPlanDayNum = useMemo(() => {
+    if (!savedPlaybackState || pace === 5) return 1;
+    return findCurrentPlanDay(pace, savedPlaybackState.bookName, savedPlaybackState.chapter);
+  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace]);
+
+  const personalPlanTotalDays = useMemo(() => {
+    if (pace === 5) return 0;
+    return getReadingPlanTotalDays(pace);
+  }, [pace]);
+
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (!savedPlaybackState || pace === 5) return [];
-    return getNextChapters(savedPlaybackState.bookName, savedPlaybackState.chapter, pace);
-  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace]);
+    return getPlanDayChapters(pace, personalPlanDayNum);
+  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace, personalPlanDayNum]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
@@ -1117,8 +1127,10 @@ export default function Home() {
             {personalChapters.length > 0 ? formatChapterRange(personalChapters) : 'Today\'s Reading'}
           </h1>
           <div className="flex items-center justify-center gap-2 mb-1">
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
-            <span className="text-xs text-muted-foreground/55">Your {pace}-chapter pace</span>
+            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
+              Day {personalPlanDayNum}{personalPlanTotalDays > 0 ? ` of ${personalPlanTotalDays}` : ''}
+            </Badge>
+            <span className="text-xs text-muted-foreground/55">Your {pace}-chapter plan</span>
           </div>
         </div>
       )}

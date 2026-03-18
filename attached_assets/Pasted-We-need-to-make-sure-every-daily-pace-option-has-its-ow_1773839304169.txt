@@ -1,0 +1,98 @@
+We need to make sure every daily pace option has its own structured reading plan logic, not just a number of chapters.
+Right now the 5 chapter community plan already has logic behind it.
+Meaning, each day already maps to a specific set of chapters for that day.
+Example:
+Day 1 = specific 5 chapters
+Day 2 = next specific 5 chapters
+Day 3 = next specific 5 chapters
+That same kind of logic now needs to be built for every pace option in the app.
+The pace options are:
+1 chapter per day
+3 chapters per day
+5 chapters per day
+10 chapters per day
+15 chapters per day
+20 chapters per day
+25 chapters per day
+Important requirement
+Each option must have its own full day by day reading sequence.
+This means:
+The 1 chapter plan should have its own Day 1, Day 2, Day 3, etc.
+The 3 chapter plan should have its own Day 1, Day 2, Day 3, etc.
+The 5 chapter plan already exists and should stay tied to the community plan.
+The 10 chapter plan should have its own Day 1, Day 2, Day 3, etc.
+The 15 chapter plan should have its own full sequence
+The 20 chapter plan should have its own full sequence
+The 25 chapter plan should have its own full sequence
+Do not treat these as just chapter counts.
+Treat each one as a complete reading track with its own calendar and assigned chapter sets.
+How the logic should work
+Each pace option needs a predefined reading plan table or mapping.
+Example idea:
+1 chapter plan:
+Day 1 = Genesis 1
+Day 2 = Genesis 2
+Day 3 = Genesis 3
+3 chapter plan:
+Day 1 = Genesis 1 to Genesis 3
+Day 2 = Genesis 4 to Genesis 6
+Day 3 = Genesis 7 to Genesis 9
+5 chapter plan:
+Uses the existing global community breakdown
+10 chapter plan:
+Day 1 = first 10 chapters in that plan
+Day 2 = next 10 chapters
+Day 3 = next 10 chapters
+And the same principle for 15, 20, and 25.
+Important:
+Each plan must know exactly which chapters belong to each day.
+The app should not generate this loosely every time in a way that can drift or break.
+It should follow a defined sequence for each pace.
+User logic
+When a user chooses a pace, assign them to that plan.
+Then the app should know:
+what day number they are on in that plan
+what chapters belong to today for that plan
+what chapters belong to tomorrow
+what chapters belong to previous days
+how to autoplay the full chapter set for today
+Special rule for 5 chapter plan
+The 5 chapter plan is the community plan.
+That means if a user selects 5 chapters per day, their daily reading should match the global community reading for that day.
+The other plans:
+1
+3
+10
+15
+20
+25
+These should each have their own structured reading track separate from the community plan.
+What needs to be stored
+For each user, store:
+selected_daily_pace
+current_plan_day
+current_plan_cycle
+today_assigned_chapters
+For the app, create structured reading plan data for each pace option.
+Example concept:
+reading_plan_1
+reading_plan_3
+reading_plan_5
+reading_plan_10
+reading_plan_15
+reading_plan_20
+reading_plan_25
+Each reading plan should define:
+day_number
+start_book
+start_chapter
+end_book
+end_chapter
+chapter_list
+Autoplay requirement
+When the user presses play on today’s reading, autoplay the exact chapter list assigned for that day in their chosen plan.
+Example:
+If the user chose 10 chapters per day and today’s assigned set is Job 21 through Job 30, the app should queue and play those exact 10 chapters in order automatically.
+Main point
+Please do not treat the pace options as just numbers.
+Treat each pace option as its own complete day by day reading program with real chapter assignments, just like the 5 chapter community plan already works.

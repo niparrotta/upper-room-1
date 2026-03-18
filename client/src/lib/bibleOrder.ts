@@ -77,6 +77,11 @@ export interface ChapterRef {
   chapter: number;
 }
 
+export interface PlanDay {
+  day: number;
+  chapters: ChapterRef[];
+}
+
 let _allChapters: ChapterRef[] | null = null;
 
 function getAllChapters(): ChapterRef[] {
@@ -124,4 +129,42 @@ export function formatChapterRange(chapters: ChapterRef[]): string {
     return `${first.bookName} ${first.chapter}-${last.chapter}`;
   }
   return `${first.bookName} ${first.chapter} - ${last.bookName} ${last.chapter}`;
+}
+
+const _planCache: Map<number, PlanDay[]> = new Map();
+
+export function generateReadingPlan(chaptersPerDay: number): PlanDay[] {
+  if (_planCache.has(chaptersPerDay)) return _planCache.get(chaptersPerDay)!;
+  const all = getAllChapters();
+  const plan: PlanDay[] = [];
+  let dayNum = 1;
+  for (let i = 0; i < all.length; i += chaptersPerDay) {
+    plan.push({ day: dayNum++, chapters: all.slice(i, i + chaptersPerDay) });
+  }
+  _planCache.set(chaptersPerDay, plan);
+  return plan;
+}
+
+export function findCurrentPlanDay(
+  chaptersPerDay: number,
+  bookName: string,
+  chapter: number
+): number {
+  const plan = generateReadingPlan(chaptersPerDay);
+  const chapterIdx = getChapterIndex(bookName, chapter);
+  if (chapterIdx === -1) return 1;
+  const dayIndex = Math.floor(chapterIdx / chaptersPerDay);
+  return Math.min(dayIndex + 1, plan.length);
+}
+
+export function getPlanDayChapters(
+  chaptersPerDay: number,
+  dayNum: number
+): ChapterRef[] {
+  const plan = generateReadingPlan(chaptersPerDay);
+  return plan[dayNum - 1]?.chapters ?? [];
+}
+
+export function getReadingPlanTotalDays(chaptersPerDay: number): number {
+  return generateReadingPlan(chaptersPerDay).length;
 }
