@@ -172,6 +172,11 @@ const userSettingsUpdateSchema = z.object({
   scriptureReminderTime: z.string().optional(),
   onboardingComplete: z.boolean().optional(),
   dailyGoalChapters: z.number().int().min(1).max(25).optional(),
+  planType: z.enum(['community', 'personal']).optional(),
+  personalPlanStartBook: z.string().nullable().optional(),
+  personalPlanStartChapter: z.number().int().min(1).optional(),
+  personalPlanCurrentBook: z.string().nullable().optional(),
+  personalPlanCurrentChapter: z.number().int().min(1).optional(),
 });
 
 

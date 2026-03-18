@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
+import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -16,10 +17,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
 
 interface BibleVersion {
   id: string;
@@ -39,6 +41,11 @@ interface UserSettings {
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
   dailyGoalChapters: number;
+  planType: string;
+  personalPlanStartBook: string | null;
+  personalPlanStartChapter: number | null;
+  personalPlanCurrentBook: string | null;
+  personalPlanCurrentChapter: number | null;
 }
 
 export default function Settings() {
@@ -54,7 +61,10 @@ export default function Settings() {
   const [language, setLanguage] = useState(i18n.language || localStorage.getItem('i18nextLng') || 'en');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [dailyGoal, setDailyGoal] = useState(5);
+  const [planType, setPlanType] = useState<'community' | 'personal'>('community');
+  const [startBook, setStartBook] = useState<string>('Genesis');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
     queryFn: async () => {
@@ -67,12 +77,10 @@ export default function Settings() {
   useEffect(() => {
     if (settings) {
       setLanguage(settings.language || i18n.language || 'en');
-      if (settings.bibleVersionId) {
-        setBibleVersionId(settings.bibleVersionId);
-      }
-      if (settings.dailyGoalChapters) {
-        setDailyGoal(settings.dailyGoalChapters);
-      }
+      if (settings.bibleVersionId) setBibleVersionId(settings.bibleVersionId);
+      if (settings.dailyGoalChapters) setDailyGoal(settings.dailyGoalChapters);
+      if (settings.planType) setPlanType(settings.planType as 'community' | 'personal');
+      if (settings.personalPlanStartBook) setStartBook(settings.personalPlanStartBook);
     }
   }, [settings, i18n.language]);
 
@@ -91,9 +99,7 @@ export default function Settings() {
       return await apiRequest('PATCH', '/api/settings', data);
     },
     onSuccess: () => {
-      if (isAuthenticated) {
-        queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-      }
+      if (isAuthenticated) queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
     }
   });
 
@@ -103,16 +109,10 @@ export default function Settings() {
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
     document.documentElement.lang = lang;
-    
     if (isAuthenticated) {
-      try {
-        await updateSettingsMutation.mutateAsync({ language: lang });
-      } catch (error) {
-        console.error('Failed to save language preference:', error);
-      }
+      try { await updateSettingsMutation.mutateAsync({ language: lang }); } catch {}
       queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
     }
-    
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
@@ -122,23 +122,49 @@ export default function Settings() {
     setBibleVersionId(versionId);
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     if (isAuthenticated) {
-      try {
-        await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId });
-      } catch (error) {
-        console.error('Failed to save Bible version preference:', error);
-      }
+      try { await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId }); } catch {}
+    }
+  };
+
+  const handlePlanTypeChange = async (type: 'community' | 'personal') => {
+    setPlanType(type);
+    if (isAuthenticated) {
+      await updateSettingsMutation.mutateAsync({ planType: type });
+      toast({
+        title: type === 'community' ? 'Switched to Community Plan' : 'Switched to Personal Plan',
+        description: type === 'community'
+          ? 'You are now following the shared community reading'
+          : 'Set your pace and starting book below',
+      });
+    }
+  };
+
+  const handlePersonalPlanSave = async () => {
+    if (!isAuthenticated) return;
+    try {
+      await updateSettingsMutation.mutateAsync({
+        planType: 'personal',
+        dailyGoalChapters: dailyGoal,
+        personalPlanStartBook: startBook,
+        personalPlanStartChapter: 1,
+        personalPlanCurrentBook: startBook,
+        personalPlanCurrentChapter: 1,
+      });
+      toast({
+        title: 'Personal plan saved',
+        description: `${dailyGoal} chapters/day starting from ${startBook}`,
+      });
+    } catch {
+      toast({ title: 'Could not save plan', variant: 'destructive' });
     }
   };
 
   const handleSave = async () => {
     try {
-      await updateSettingsMutation.mutateAsync({
-        language,
-        bibleVersionId,
-      });
+      await updateSettingsMutation.mutateAsync({ language, bibleVersionId });
       toast({ title: t('common.success'), description: t('settings.savedSuccess') });
-    } catch (error) {
-      toast({ title: t('common.error'), variant: "destructive" });
+    } catch {
+      toast({ title: t('common.error'), variant: 'destructive' });
     }
   };
 
@@ -148,8 +174,8 @@ export default function Settings() {
       await apiRequest('DELETE', '/api/account');
       toast({ title: t('common.success'), description: t('settings.accountDeleted') });
       window.location.href = '/landing';
-    } catch (error) {
-      toast({ title: t('common.error'), variant: "destructive" });
+    } catch {
+      toast({ title: t('common.error'), variant: 'destructive' });
       setIsDeletingAccount(false);
     }
   };
@@ -215,11 +241,7 @@ export default function Settings() {
               </SelectTrigger>
               <SelectContent>
                 {bibleVersions.versions.map((version) => (
-                  <SelectItem 
-                    key={version.id} 
-                    value={version.id}
-                    data-testid={`option-bible-${version.abbreviation}`}
-                  >
+                  <SelectItem key={version.id} value={version.id} data-testid={`option-bible-${version.abbreviation}`}>
                     {version.nameLocal || version.name} ({version.abbreviation})
                   </SelectItem>
                 ))}
@@ -236,41 +258,144 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
               <Target className="w-5 h-5 text-primary" />
-              Daily Reading Pace
+              Reading Plan
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground mb-3">How many chapters would you like to read each day? Selecting 5 follows the shared community reading plan.</p>
-            <div className="flex gap-2 flex-wrap">
-              {[1, 3, 5, 10, 15, 20, 25].map((n) => (
-                <button
-                  key={n}
-                  onClick={async () => {
-                    setDailyGoal(n);
-                    if (isAuthenticated) {
-                      await updateSettingsMutation.mutateAsync({ dailyGoalChapters: n } as Partial<UserSettings>);
-                      toast({ title: 'Daily pace updated', description: n === 5 ? 'Following the community reading plan' : `${n} chapters per day` });
-                    }
-                  }}
-                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                    dailyGoal === n
-                      ? 'bg-primary text-primary-foreground'
-                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
-                  }`}
-                  data-testid={`button-goal-${n}`}
-                >
-                  {n} {n === 1 ? 'chapter' : 'chapters'}{n === 5 ? ' (community)' : ''}
-                </button>
-              ))}
+          <CardContent className="space-y-4">
+            <p className="text-sm text-muted-foreground">
+              Choose how you want to read through the Bible. Community follows the shared global reading.
+              Personal lets you set your own pace and starting point.
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                onClick={() => handlePlanTypeChange('community')}
+                className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left ${
+                  planType === 'community'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border bg-card hover:border-primary/40'
+                }`}
+                data-testid="button-plan-community"
+              >
+                <Users className={`w-6 h-6 ${planType === 'community' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <div className="text-center">
+                  <p className={`text-sm font-semibold ${planType === 'community' ? 'text-primary' : 'text-foreground'}`}>
+                    Community Plan
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Shared global reading</p>
+                </div>
+                {planType === 'community' && (
+                  <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
+                )}
+              </button>
+
+              <button
+                onClick={() => handlePlanTypeChange('personal')}
+                className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left ${
+                  planType === 'personal'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border bg-card hover:border-primary/40'
+                }`}
+                data-testid="button-plan-personal"
+              >
+                <User className={`w-6 h-6 ${planType === 'personal' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <div className="text-center">
+                  <p className={`text-sm font-semibold ${planType === 'personal' ? 'text-primary' : 'text-foreground'}`}>
+                    Personal Plan
+                  </p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Your own pace and path</p>
+                </div>
+                {planType === 'personal' && (
+                  <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
+                )}
+              </button>
             </div>
+
+            {planType === 'community' && (
+              <div className="bg-primary/5 border border-primary/15 rounded-xl p-4 text-sm text-muted-foreground">
+                You follow the shared reading with the global community. Everyone reads the same chapters each day.
+              </div>
+            )}
+          </CardContent>
+        </Card>
+      )}
+
+      {isAuthenticated && planType === 'personal' && (
+        <Card className="bg-card border-border border-primary/30">
+          <CardHeader>
+            <CardTitle className="text-lg text-foreground flex items-center gap-2">
+              <User className="w-5 h-5 text-primary" />
+              Personal Plan Setup
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">Daily chapters</p>
+              <p className="text-xs text-muted-foreground mb-3">How many chapters do you want to read each day?</p>
+              <div className="flex gap-2 flex-wrap">
+                {[1, 3, 5, 10, 15, 20, 25].map((n) => (
+                  <button
+                    key={n}
+                    onClick={() => setDailyGoal(n)}
+                    className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                      dailyGoal === n
+                        ? 'bg-primary text-primary-foreground'
+                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                    }`}
+                    data-testid={`button-goal-${n}`}
+                  >
+                    {n}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div>
+              <p className="text-sm font-medium text-foreground mb-2">Start from</p>
+              <p className="text-xs text-muted-foreground mb-3">
+                Which book do you want to start reading from? The app will continue in Bible order from there.
+              </p>
+              <Select value={startBook} onValueChange={setStartBook}>
+                <SelectTrigger className="w-full" data-testid="select-start-book">
+                  <SelectValue placeholder="Choose a book" />
+                </SelectTrigger>
+                <SelectContent className="max-h-72">
+                  {BIBLE_BOOKS_IN_ORDER.map((book) => (
+                    <SelectItem key={book.name} value={book.name} data-testid={`option-book-${book.name}`}>
+                      {book.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            </div>
+
+            {settings?.personalPlanCurrentBook && (
+              <div className="bg-card/60 border border-border rounded-lg p-3 text-xs text-muted-foreground">
+                Current progress: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
+                <span className="text-muted-foreground/60"> (saving new settings will restart from {startBook} 1)</span>
+              </div>
+            )}
+
+            <Button
+              onClick={handlePersonalPlanSave}
+              className="w-full gap-2"
+              disabled={updateSettingsMutation.isPending}
+              data-testid="button-save-personal-plan"
+            >
+              {updateSettingsMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin" />
+              ) : (
+                <Check className="w-4 h-4" />
+              )}
+              Save personal plan
+            </Button>
           </CardContent>
         </Card>
       )}
 
       {isAuthenticated && (
-        <Button 
-          onClick={handleSave} 
-          className="w-full" 
+        <Button
+          onClick={handleSave}
+          className="w-full"
           disabled={updateSettingsMutation.isPending}
           data-testid="button-save-settings"
         >
@@ -298,11 +423,10 @@ export default function Settings() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">{t('settings.deleteAccountDesc')}</p>
-            
             <AlertDialog>
               <AlertDialogTrigger asChild>
-                <Button 
-                  variant="destructive" 
+                <Button
+                  variant="destructive"
                   className="w-full"
                   disabled={isDeletingAccount}
                   data-testid="button-delete-account"
@@ -329,7 +453,7 @@ export default function Settings() {
                 </AlertDialogHeader>
                 <AlertDialogFooter>
                   <AlertDialogCancel data-testid="button-cancel-delete">{t('common.cancel')}</AlertDialogCancel>
-                  <AlertDialogAction 
+                  <AlertDialogAction
                     onClick={handleDeleteAccount}
                     className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                     data-testid="button-confirm-delete"

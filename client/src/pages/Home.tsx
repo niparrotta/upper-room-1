@@ -11,7 +11,7 @@ import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
-import { apiRequest } from "@/lib/queryClient";
+import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
@@ -644,7 +644,14 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const { data: userSettings, isLoading: userSettingsLoading } = useQuery<{ dailyGoalChapters: number }>({
+  const { data: userSettings, isLoading: userSettingsLoading } = useQuery<{
+    dailyGoalChapters: number;
+    planType: string;
+    personalPlanStartBook: string | null;
+    personalPlanStartChapter: number | null;
+    personalPlanCurrentBook: string | null;
+    personalPlanCurrentChapter: number | null;
+  }>({
     queryKey: ['/api/settings'],
     enabled: isAuthenticated,
   });
@@ -660,22 +667,30 @@ export default function Home() {
   const modeLoading = isAuthenticated && userSettingsLoading;
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
+  const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
 
+  const personalPlanBaseBook = userSettings?.personalPlanCurrentBook
+    || userSettings?.personalPlanStartBook
+    || 'Genesis';
+  const personalPlanBaseChapter = userSettings?.personalPlanCurrentChapter
+    || userSettings?.personalPlanStartChapter
+    || 1;
+
   const personalPlanDayNum = useMemo(() => {
-    if (!savedPlaybackState || pace === 5) return 1;
-    return findCurrentPlanDay(pace, savedPlaybackState.bookName, savedPlaybackState.chapter);
-  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace]);
+    if (planType !== 'personal') return 1;
+    return findCurrentPlanDay(pace, personalPlanBaseBook, personalPlanBaseChapter);
+  }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
 
   const personalPlanTotalDays = useMemo(() => {
-    if (pace === 5) return 0;
+    if (planType !== 'personal') return 0;
     return getReadingPlanTotalDays(pace);
-  }, [pace]);
+  }, [planType, pace]);
 
   const personalChapters: ChapterRef[] = useMemo(() => {
-    if (!savedPlaybackState || pace === 5) return [];
+    if (planType !== 'personal') return [];
     return getPlanDayChapters(pace, personalPlanDayNum);
-  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace, personalPlanDayNum]);
+  }, [planType, pace, personalPlanDayNum]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
@@ -739,10 +754,17 @@ export default function Home() {
       setTodayCompleted(true);
       if (isAuthenticated) {
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
+        const nextDayChapters = getPlanDayChapters(pace, personalPlanDayNum + 1);
+        if (nextDayChapters.length > 0) {
+          apiRequest('PATCH', '/api/settings', {
+            personalPlanCurrentBook: nextDayChapters[0].bookName,
+            personalPlanCurrentChapter: nextDayChapters[0].chapter,
+          }).then(() => queryClient.invalidateQueries({ queryKey: ['/api/settings'] })).catch(() => {});
+        }
       }
       setTimeout(() => setShowListeningModal(true), 2000);
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanDayNum]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
@@ -804,7 +826,7 @@ export default function Home() {
   useEffect(() => {
     if (isAuthenticated && userSettings && !hasAutoSwitchedRef.current) {
       hasAutoSwitchedRef.current = true;
-      if (userSettings.dailyGoalChapters !== 5) {
+      if (userSettings.planType === 'personal') {
         setViewMode('personal');
       }
     }
