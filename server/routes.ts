@@ -1862,12 +1862,13 @@ export function registerBibleApiRoutes(app: Express) {
   // Search for a user by name or email to add as friend
   app.get('/api/social/search', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const currentUserId = (req.user as any).claims.sub;
     const query = (req.query.q as string || '').trim();
     if (!query || query.length < 2) return res.status(400).json({ error: 'Query too short' });
     try {
       const result = await storage.searchUserByUsername(query);
       if (!result) return res.json(null);
-      if (result.userId === (req.user as any).id) return res.json(null);
+      if (result.userId === currentUserId) return res.json(null);
       res.json(result);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -1877,7 +1878,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Get friends list with progress
   app.get('/api/social/friends', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = (req.user as any).id;
+    const userId = (req.user as any).claims.sub;
     try {
       const friendRows = await storage.getFriends(userId);
       const friendIds = friendRows.map(f => f.userId === userId ? f.friendId : f.userId);
@@ -1893,7 +1894,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Get pending friend requests
   app.get('/api/social/friends/pending', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = (req.user as any).id;
+    const userId = (req.user as any).claims.sub;
     try {
       const pending = await storage.getPendingFriendRequests(userId);
       const withNames = await Promise.all(pending.map(async (fr) => {
@@ -1909,7 +1910,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Send a friend request
   app.post('/api/social/friends/request', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const fromUserId = (req.user as any).id;
+    const fromUserId = (req.user as any).claims.sub;
     const { toUserId } = req.body;
     if (!toUserId || toUserId === fromUserId) return res.status(400).json({ error: 'Invalid target user' });
     try {
@@ -1947,7 +1948,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Send encouragement to a friend
   app.post('/api/social/encourage', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const fromUserId = (req.user as any).id;
+    const fromUserId = (req.user as any).claims.sub;
     const { toUserId, message } = req.body;
     const PRESET_MESSAGES = [
       'Keep going',
@@ -1985,7 +1986,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Get notifications
   app.get('/api/social/notifications', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = (req.user as any).id;
+    const userId = (req.user as any).claims.sub;
     try {
       const notifs = await storage.getNotifications(userId);
       const unreadCount = await storage.getUnreadNotificationCount(userId);
@@ -1998,7 +1999,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Mark notifications as read
   app.post('/api/social/notifications/read', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = (req.user as any).id;
+    const userId = (req.user as any).claims.sub;
     try {
       await storage.markNotificationsRead(userId);
       res.json({ success: true });
@@ -2010,7 +2011,7 @@ export function registerBibleApiRoutes(app: Express) {
   // Update social/privacy settings
   app.patch('/api/social/privacy', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const userId = (req.user as any).id;
+    const userId = (req.user as any).claims.sub;
     const { allowFindByEmail, allowFindByUsername, showProgressToFriends, allowEncouragement, muteEncouragements, socialFeaturesEnabled } = req.body;
     try {
       const updated = await storage.updateUserSettings(userId, {
