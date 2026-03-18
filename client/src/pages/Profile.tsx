@@ -151,7 +151,7 @@ export default function Profile() {
         )}
       </div>
 
-      <Card className="bg-card border-border">
+      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
         <CardContent className="py-5 px-5">
           <div className="flex items-start gap-4">
             <Avatar src={avatarSrc} name={displayName} size="lg" />
@@ -184,7 +184,7 @@ export default function Profile() {
         </div>
       ) : (
         <>
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-5 px-5">
             <div className="flex items-center justify-between mb-3">
               <div className="flex items-center gap-2">
@@ -217,7 +217,7 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-6 space-y-5">
             <div className="flex items-center justify-between">
               <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider" data-testid="text-my-progress-label">{t('profile.myProgress', 'My Progress')}</p>
@@ -305,7 +305,7 @@ export default function Profile() {
       )}
 
       {playbackState && (
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-6 space-y-4">
             <p className="text-sm font-medium text-foreground" data-testid="text-continue-title">
               {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}

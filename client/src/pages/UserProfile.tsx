@@ -183,7 +183,7 @@ export default function UserProfile() {
         </Button>
       </div>
 
-      <Card className="bg-card/80 border-border/60 overflow-hidden">
+      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm overflow-hidden">
         <div className="h-16 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent" />
         <CardContent className="pt-0 pb-6 px-6">
           <div className="-mt-12 flex flex-col items-center text-center gap-3">
@@ -217,7 +217,7 @@ export default function UserProfile() {
         (() => {
           const active = isCurrentlyListening(profile.lastListened.updatedAt);
           return (
-            <Card className="bg-card/60 border-border/50" data-testid="card-currently-listening">
+            <Card className="bg-card/50 border-primary/15" data-testid="card-currently-listening">
               <CardContent className="py-3 px-4 flex items-center gap-3">
                 <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-primary/15' : 'bg-muted/50'}`}>
                   <Headphones className={`w-4 h-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
@@ -289,7 +289,7 @@ export default function UserProfile() {
           </div>
         </div>
       ) : (
-        <Card className="bg-card/60 border-border/40">
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-6 text-center text-sm text-muted-foreground">
             This person has chosen to keep their progress private.
           </CardContent>

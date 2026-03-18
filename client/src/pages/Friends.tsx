@@ -73,7 +73,7 @@ function FriendCard({ friend, myUserId }: { friend: FriendProgress; myUserId: st
   const goToProfile = () => navigate(`/user/${friend.userId}`);
 
   return (
-    <div className="bg-card border border-border rounded-2xl p-4 space-y-3" data-testid={`card-friend-${friend.userId}`}>
+    <div className="bg-card/70 border border-primary/15 rounded-2xl p-4 space-y-3 backdrop-blur-sm" data-testid={`card-friend-${friend.userId}`}>
       <div className="flex items-center gap-3">
         <button onClick={goToProfile} className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
           {friend.profileImage ? (
@@ -415,7 +415,7 @@ export default function Friends() {
 
       {activeTab === 'friends' && (
         <div className="space-y-4">
-          <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+          <div className="bg-card/70 border border-primary/15 rounded-2xl p-4 space-y-3 backdrop-blur-sm">
             <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
               <UserPlus className="w-4 h-4 text-primary" />
               Add a Friend
@@ -462,7 +462,7 @@ export default function Friends() {
             )}
           </div>
 
-          <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+          <div className="bg-card/70 border border-primary/15 rounded-2xl p-4 space-y-3 backdrop-blur-sm">
             <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
               <Link2 className="w-4 h-4 text-primary" />
               Invite a Friend
@@ -475,7 +475,7 @@ export default function Friends() {
           </div>
 
           {contactsApiAvailable && (
-            <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+            <div className="bg-card/70 border border-primary/15 rounded-2xl p-4 space-y-3 backdrop-blur-sm">
               <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
                 <Contact className="w-4 h-4 text-primary" />
                 People You May Know
@@ -590,7 +590,7 @@ export default function Friends() {
       )}
 
       {activeTab === 'privacy' && (
-        <div className="bg-card border border-border rounded-2xl p-4">
+        <div className="bg-card/70 border border-primary/15 rounded-2xl p-4 backdrop-blur-sm">
           <h3 className="text-sm font-display font-bold text-foreground mb-4 flex items-center gap-2">
             <Settings2 className="w-4 h-4 text-primary" />
             Privacy Settings

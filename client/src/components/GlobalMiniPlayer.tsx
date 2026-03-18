@@ -41,10 +41,10 @@ export function GlobalMiniPlayer() {
   const { data: userProgress } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
-  const [location, setLocation] = useLocation();
+  const [location] = useLocation();
 
   if (!currentTrack) return null;
-  if (location === '/') return null;
+  if (location === '/' || location === '/start') return null;
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
@@ -102,13 +102,7 @@ export function GlobalMiniPlayer() {
 
           <div className="text-center w-full max-w-sm">
             <h2
-              className="text-lg font-semibold text-foreground truncate cursor-pointer"
-              onClick={() => {
-                if (currentTrack.sourceRoute) {
-                  setExpanded(false);
-                  setLocation(currentTrack.sourceRoute);
-                }
-              }}
+              className="text-lg font-semibold text-foreground truncate"
               data-testid="text-expanded-player-title"
             >
               {currentTrack.title}

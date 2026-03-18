@@ -204,7 +204,7 @@ export default function Settings() {
         </div>
       </div>
 
-      <Card className="bg-card border-border">
+      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-lg text-foreground flex items-center gap-2">
             <Globe className="w-5 h-5 text-primary" />
@@ -225,7 +225,7 @@ export default function Settings() {
         </CardContent>
       </Card>
 
-      <Card className="bg-card border-border">
+      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
         <CardHeader>
           <CardTitle className="text-lg text-foreground flex items-center gap-2">
             <Book className="w-5 h-5 text-primary" />
@@ -256,7 +256,7 @@ export default function Settings() {
       </Card>
 
       {isAuthenticated && (
-        <Card className="bg-card border-border">
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
               <Target className="w-5 h-5 text-primary" />
@@ -322,7 +322,7 @@ export default function Settings() {
       )}
 
       {isAuthenticated && planType === 'personal' && (
-        <Card className="bg-card border-border border-primary/30">
+        <Card className="bg-card/70 border-primary/25 backdrop-blur-sm">
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
               <User className="w-5 h-5 text-primary" />
