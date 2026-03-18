@@ -1,11 +1,11 @@
-import { useEffect, useRef, Component } from "react";
+import { useEffect, useRef, Component, type ReactNode } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 
 class ErrorBoundary extends Component<
-  { children: React.ReactNode },
+  { children: ReactNode },
   { error: Error | null }
 > {
   state = { error: null };
