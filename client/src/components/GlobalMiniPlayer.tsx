@@ -44,7 +44,7 @@ export function GlobalMiniPlayer() {
   const [location] = useLocation();
 
   if (!currentTrack) return null;
-  if (location === '/' || location === '/start') return null;
+  if (location === '/' || location === '/start' || location.startsWith('/library')) return null;
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
