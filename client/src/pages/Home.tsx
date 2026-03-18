@@ -1442,7 +1442,7 @@ export default function Home() {
         </div>
       )}
 
-      {(() => {
+      {!modeLoading && (() => {
         const versesToShow = viewMode === 'personal' && personalVerses.length > 0 ? personalVerses : todaysVerses;
         return versesToShow.length > 0 && !isListeningMode ? (
           <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5">
