@@ -265,11 +265,15 @@ export default function Friends() {
   const { data: friends, isLoading: friendsLoading } = useQuery<FriendProgress[]>({
     queryKey: ['/api/social/friends'],
     enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: pending } = useQuery<PendingRequest[]>({
     queryKey: ['/api/social/friends/pending'],
     enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: true,
   });
 
   const { data: notifData } = useQuery<{ unreadCount: number }>({

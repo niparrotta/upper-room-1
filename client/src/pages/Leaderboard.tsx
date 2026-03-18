@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { useLocation } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -114,6 +115,7 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
 export default function Leaderboard() {
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
+  const [, navigate] = useLocation();
   const [showSettings, setShowSettings] = useState(false);
   const [displayName, setDisplayName] = useState("");
   const [isAnonymous, setIsAnonymous] = useState(false);
@@ -359,8 +361,9 @@ export default function Leaderboard() {
             return (
               <Card
                 key={entry.userId}
-                className={`bg-card/70 backdrop-blur-sm border-border ${isTop3 ? 'border-primary/30' : 'border-primary/10'}`}
+                className={`bg-card/70 backdrop-blur-sm border-border transition-colors ${isTop3 ? 'border-primary/30' : 'border-primary/10'} ${!entry.isAnonymous ? 'cursor-pointer hover:border-primary/40 hover:bg-card/90' : ''}`}
                 data-testid={`card-leaderboard-${index}`}
+                onClick={() => { if (!entry.isAnonymous) navigate(`/user/${entry.userId}`); }}
               >
                 <CardContent className="p-4 flex items-center gap-3 sm:gap-4">
                   <div className={`text-sm font-bold w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 ${isTop3 ? rankColors[index] : 'bg-muted text-muted-foreground'}`}>
@@ -394,10 +397,13 @@ export default function Leaderboard() {
                       </span>
                     </div>
                   </div>
-                  <div className="text-right flex-shrink-0">
+                  <div className="text-right flex-shrink-0 flex items-center gap-2">
                     <p className={`text-base font-bold ${isTop3 ? 'text-primary' : 'text-foreground'}`} data-testid={`text-leaderboard-time-${index}`}>
                       {formatTime(totalTime, t)}
                     </p>
+                    {!entry.isAnonymous && (
+                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-muted-foreground/50" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+                    )}
                   </div>
                 </CardContent>
               </Card>

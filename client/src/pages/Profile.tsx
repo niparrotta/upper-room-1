@@ -426,6 +426,9 @@ function EditProfileSheet({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/profiles/me'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/leaderboard'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/user'] });
       toast({ title: 'Profile updated' });
       onClose();
     },

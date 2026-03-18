@@ -1,0 +1,83 @@
+Please fix and expand the public profile and social profile system across the app.
+Right now there are two problems:
+If a user updates their profile name, profile picture, and bio, friends are not seeing those updates correctly on that user’s profile.
+From the Community board, users cannot properly tap into other people’s profiles, view their public profile, and send a friend request.
+We need one consistent public profile system that works everywhere in the app.
+Use one real public profile source everywhere
+When a user updates their profile in Edit Profile, those changes must appear everywhere that other users can see them.
+This includes:
+Friend profile pages
+Friends list cards
+Community board user cards
+Search results
+Suggested friends
+Any public profile preview in the app
+The fields that should display correctly are:
+Display name
+Username
+Profile picture
+Bio
+Do not use placeholder values, stale cached values, or a separate unsynced social profile object.
+All public profile views should pull from the same saved user profile record.
+Fix profile sync after edits
+If a user changes any of these fields:
+Name
+Username
+Profile picture
+Bio
+those updates should immediately appear in all public facing profile areas.
+Make sure the app refreshes or invalidates stale profile data after profile edits so old values do not continue showing.
+Add clickable profiles on the Community board
+On the Community board, users should be able to tap on another person’s name, picture, or user card and open that person’s public profile.
+This should work the same way friend profiles work.
+Add public profile viewing from Community board
+When a user opens someone’s profile from the Community board, they should be able to see that person’s public profile information, including:
+Profile picture
+Display name
+Username
+Bio
+Level
+Journey Score
+Current streak
+Bible cycles completed
+Days on journey
+Currently Listening if enabled
+This should feel like a real public profile page, not just a small preview.
+Add friend request action from Community board profiles
+If the viewer is not already friends with that person, show a clear button such as:
+Add Friend
+Tapping it should send a friend request or friend add action depending on how the social system is set up.
+If they are already friends, show the appropriate friend state instead, such as:
+Friends
+Following
+Exhort or Encourage button
+Make profile actions context aware
+If viewing your own profile:
+Show Edit Profile and your personal controls
+If viewing a friend’s profile:
+Show friend related actions such as Exhort and Remove Friend
+If viewing a public profile from the Community board and not yet friends:
+Show Add Friend
+The app should always understand whose profile is being viewed and show the correct actions.
+Keep public profile visibility consistent
+By default, other users should be able to see a user’s public profile fields:
+Name
+Username
+Profile picture
+Bio
+For now, make these visible across friends and community profiles.
+Privacy controls can be expanded later, but right now the basic public profile should work consistently.
+Make Community board feel social and connected
+The Community board should not just show activity.
+It should let users discover people, tap into profiles, and connect with them.
+Main flow we need:
+User sees someone on Community board
+User taps their card or profile image
+User opens their public profile
+User can read their profile
+User can send a friend request if not already connected
+Main goal
+Create one unified public profile system across the app.
+If I update my name, picture, or bio, people should see it.
+If I see someone in the Community board, I should be able to open their profile, view their public info, and send them a friend request from there.
+The public profile system should feel consistent, up to date, and connected everywhere in the app.
