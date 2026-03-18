@@ -428,7 +428,7 @@ function DailyReadingPlayer({
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
-          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
+          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, dayNumber - 1), "EEEE, MMMM d, yyyy")}</span>
         </div>
         
         <div className="flex items-center justify-between gap-4 mb-4">
@@ -527,7 +527,7 @@ function DailyReadingPlayer({
 
       {/* Read Along Text */}
       {currentTextContent && (
-        <ReadAlongText 
+        <FollowAlongText 
           textContent={currentTextContent} 
           title={`${translateBook(currentChapter.bookName)} ${currentChapter.chapter}`} 
         />

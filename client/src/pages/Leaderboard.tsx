@@ -245,7 +245,7 @@ export default function Leaderboard() {
 
               {globalStats.listenerLocations.length > 0 && (
                 <div className="mt-4 flex flex-wrap gap-2 justify-center">
-                  {[...new Set(globalStats.listenerLocations.map(loc => loc.country).filter(Boolean))].map((country, i) => (
+                  {Array.from(new Set(globalStats.listenerLocations.map(loc => loc.country).filter(Boolean))).map((country, i) => (
                     <span key={i} className="inline-flex items-center gap-1 text-xs bg-primary/10 text-primary px-2 py-1 rounded-full" data-testid={`location-tag-${i}`}>
                       <MapPin className="w-3 h-3" />
                       {country}

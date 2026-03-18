@@ -304,7 +304,7 @@ export default function Friends() {
         setContactSyncDone(true);
         return;
       }
-      const uniqueEmails = [...new Set(emails.map((e: string) => e.toLowerCase()))].slice(0, 100);
+      const uniqueEmails = Array.from(new Set(emails.map((e: string) => e.toLowerCase()))).slice(0, 100);
       const res = await fetch('/api/social/search/emails', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

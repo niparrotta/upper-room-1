@@ -1,0 +1,88 @@
+Please make this next round of fixes and refinements to the Audio Bible experience and app header. Focus on navigation, polish, and removing unnecessary UI.
+Main goal
+Make the app feel smooth, clean, and premium.
+Do not add new features. Only fix and refine what already exists.
+Important global rule
+All aesthetic and UI changes in this prompt must be implemented consistently across the full website, not just on one page or one language.
+This includes:
+English
+Spanish
+Italian
+Any design change, spacing change, header change, card style change, text styling change, or visual polish update must be reflected consistently across all 3 languages and all equivalent screens.
+Do not make the English version look one way and the other language versions look different.
+The structure, styling, spacing, and design quality should stay aligned across the full app.
+Fix navigation while audio is playing
+The audio is not resetting, but the page is incorrectly snapping back to the current playing view even when the user presses back.
+Fix this so:
+Do NOT auto redirect users to the current playing screen
+Do NOT override back button behavior
+Respect true navigation history at all times
+Correct behavior:
+Audio continues playing in the background
+User can freely navigate anywhere
+Pressing back goes to the correct previous page
+Only the mini player persists, not the full player screen
+Mini player only when audio is active
+Show the mini player ONLY when audio is actively playing or paused
+If no audio has been started, do NOT show the mini player at all
+If audio is stopped completely, hide the mini player
+The mini player should not exist unless there is an active listening session
+Remove Digital Bible
+Remove the Digital Bible button completely from the Audio Bible page
+Keep the interface focused and minimal
+Clean top header
+Once a user is signed in:
+Remove any sign in feeling or UI
+Center the The Upper Room logo in the header
+Keep only the profile icon on the right
+Make it feel like a native app header, not a website
+Apply this header cleanup consistently across the website in all 3 languages
+Refine Audio Bible page design
+Improve the visual feel without changing the theme:
+Increase spacing between sections
+Reduce heavy borders
+Slightly soften text from pure white to off white
+Use more subtle card edges and spacing
+Keep dark background and gold accents
+Goal:
+Make the UI feel calmer and more premium
+These visual refinements should be applied consistently anywhere this same design language appears across the website in all 3 languages.
+Improve Continue Listening card
+Make this the most important element on the page
+Slightly increase its visual weight
+Make it feel like the obvious first action
+This card style should also stay visually consistent across all language versions.
+Fix page movement and glitchiness
+When audio is playing and the user navigates:
+Remove any layout jumps or snapping
+Prevent page rerenders tied to playback state
+Keep UI stable at all times
+Mini player behavior
+Keep mini player persistent across pages ONLY when audio is active
+Ensure it does not block important UI
+Do NOT let it trigger navigation or route changes
+Global design consistency rule
+Any visual polish done in this round must be treated as part of the website design system.
+That means:
+Consistent spacing
+Consistent button styling
+Consistent card styling
+Consistent header alignment
+Consistent typography treatment
+Consistent hierarchy
+Apply this consistently across:
+English pages
+Spanish pages
+Italian pages
+Important rules
+Do NOT break audio playback
+Do NOT reset audio on navigation
+Do NOT force the user back into the player screen
+Do NOT add unrelated new features
+Focus only on stability, clarity, polish, and consistency across the whole site
+If needed, first identify shared components and update them at the component level so the design changes apply globally instead of patching individual pages one by one.
+And here is a shorter add on if you want to append it separately:
+Important:
+All aesthetic updates in this prompt must be implemented globally across the website and not just on one page.
+Apply them consistently in English, Spanish, and Italian.
+Use shared components or design system updates wherever possible so the full site stays visually aligned.

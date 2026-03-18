@@ -130,33 +130,33 @@ export function Navigation() {
       </nav>
 
       {/* Mobile Top Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-sidebar border-b border-sidebar-border z-40 px-4 py-3 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Link href="/start" data-testid="nav-mobile-logo">
-              <img src={logoImage} alt={t('common.appName')} className="w-8 h-8 rounded-md object-cover shadow-md cursor-pointer" />
-            </Link>
+      <div className="md:hidden fixed top-0 left-0 right-0 bg-sidebar border-b border-sidebar-border/50 z-40 px-4 py-2.5 shadow-sm">
+        <div className="relative flex items-center justify-center">
+          <Link href="/start" data-testid="nav-mobile-logo" className="flex items-center gap-2">
+            <img src={logoImage} alt={t('common.appName')} className="w-7 h-7 rounded-md object-cover shadow-md cursor-pointer" />
             <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
+          </Link>
+          <div className="absolute right-0">
+            {isAuthenticated ? (
+              <Link href="/profile" data-testid="nav-mobile-header-profile">
+                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden border border-primary/20">
+                  {user?.profileImageUrl ? (
+                    <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <User className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </div>
+              </Link>
+            ) : (
+              <a
+                href={getLoginUrl()}
+                className="text-xs font-medium text-primary/70 hover:text-primary transition-colors"
+                data-testid="nav-mobile-header-signin"
+              >
+                {t('nav.signIn', 'Sign In')}
+              </a>
+            )}
           </div>
-          {isAuthenticated ? (
-            <Link href="/profile" data-testid="nav-mobile-header-profile">
-              <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden">
-                {user?.profileImageUrl ? (
-                  <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
-                ) : (
-                  <User className="w-4 h-4 text-muted-foreground" />
-                )}
-              </div>
-            </Link>
-          ) : (
-            <a
-              href={getLoginUrl()}
-              className="text-xs font-medium text-primary hover:text-primary/80 transition-colors"
-              data-testid="nav-mobile-header-signin"
-            >
-              {t('nav.signIn', 'Sign In')}
-            </a>
-          )}
         </div>
       </div>
 

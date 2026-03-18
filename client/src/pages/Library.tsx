@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, BookMarked, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -501,7 +501,6 @@ export default function Library() {
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
-  const globalAudio = useGlobalAudio();
   const userNavigatedBack = useRef(false);
   const { isAuthenticated } = useAuth();
 
@@ -543,31 +542,6 @@ export default function Library() {
     const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
     return allBooks.find(b => b.name === savedPlaybackState.bookName) ?? null;
   }, [savedPlaybackState]);
-
-  const currentPlayingScripture = globalAudio.currentTrack?.type === 'scripture' 
-    ? { bookName: globalAudio.currentTrack.bookName, chapter: globalAudio.currentTrack.chapter }
-    : null;
-
-  useEffect(() => {
-    if (userNavigatedBack.current) return;
-    if (currentPlayingScripture?.bookName && currentPlayingScripture?.chapter && !selectedBook && !selectedChapter) {
-      const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
-      const book = allBooks.find(b => b.name === currentPlayingScripture.bookName);
-      if (book) {
-        setSelectedBook(book);
-        setSelectedChapter(currentPlayingScripture.chapter);
-      }
-    }
-  }, [currentPlayingScripture?.bookName, currentPlayingScripture?.chapter, selectedBook, selectedChapter]);
-
-  useEffect(() => {
-    if (!currentPlayingScripture?.chapter || !selectedBook || !selectedChapter) return;
-    if (selectedBook.name !== currentPlayingScripture.bookName) return;
-    if (userNavigatedBack.current) return;
-    if (currentPlayingScripture.chapter !== selectedChapter) {
-      setSelectedChapter(currentPlayingScripture.chapter);
-    }
-  }, [currentPlayingScripture?.chapter]);
 
   useEffect(() => {
     if (searchString) {
@@ -626,26 +600,18 @@ export default function Library() {
 
   return (
     <div className="space-y-6 max-w-4xl mx-auto">
-      <header>
+      <header className="pb-2">
         <div className="flex items-start justify-between gap-3">
           <div>
-            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{t('bible.audioBible')}</h1>
-            <p className="text-muted-foreground mt-1">{t('bible.listenToScripture')}</p>
+            <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground/90">{t('bible.audioBible')}</h1>
+            <p className="text-muted-foreground/80 mt-1 text-sm">{t('bible.listenToScripture')}</p>
           </div>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <Link href="/" data-testid="link-back-home">
-              <Button variant="default" size="sm">
-                <ArrowLeft className="w-4 h-4 mr-1.5" />
-                {t('nav.todaysReading')}
-              </Button>
-            </Link>
-            <Link href="/reading-library" data-testid="link-digital-bible">
-              <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground">
-                <BookMarked className="w-4 h-4 mr-1.5" />
-                {t('nav.digitalBible', 'Digital Bible')}
-              </Button>
-            </Link>
-          </div>
+          <Link href="/" data-testid="link-back-home" className="flex-shrink-0 mt-1">
+            <Button variant="ghost" size="sm" className="text-muted-foreground hover:text-foreground gap-1.5">
+              <ArrowLeft className="w-4 h-4" />
+              {t('nav.todaysReading')}
+            </Button>
+          </Link>
         </div>
       </header>
 
@@ -660,16 +626,16 @@ export default function Library() {
           }}
           data-testid="button-continue-listening"
         >
-          <Card className="bg-primary/10 border-primary/40 hover:border-primary/70 transition-all shadow-md hover:shadow-lg">
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0">
-                    <Play className="w-5 h-5 text-primary ml-0.5" />
+          <Card className="bg-primary/15 border-primary/50 hover:bg-primary/20 hover:border-primary/70 transition-all shadow-lg hover:shadow-xl">
+            <CardContent className="p-5">
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4">
+                  <div className="w-12 h-12 rounded-xl bg-primary/25 flex items-center justify-center flex-shrink-0 shadow-inner">
+                    <Play className="w-6 h-6 text-primary ml-0.5" />
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-primary uppercase tracking-wider mb-0.5">Continue Listening</p>
-                    <p className="font-semibold text-foreground">
+                    <p className="text-[11px] font-semibold text-primary uppercase tracking-widest mb-1">Continue Listening</p>
+                    <p className="text-lg font-bold text-foreground/90 leading-tight">
                       {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)} {savedPlaybackState.chapter}
                     </p>
                     {savedPlaybackState.timeSeconds > 0 && (
@@ -679,7 +645,9 @@ export default function Library() {
                     )}
                   </div>
                 </div>
-                <Volume2 className="w-5 h-5 text-primary/60 flex-shrink-0" />
+                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/20 flex-shrink-0">
+                  <Volume2 className="w-4 h-4 text-primary" />
+                </div>
               </div>
             </CardContent>
           </Card>
@@ -691,7 +659,7 @@ export default function Library() {
         <Button
           variant={activeTestament === "Old Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("Old Testament")}
-          className="flex-1 shadow-md"
+          className={`flex-1 ${activeTestament !== "Old Testament" ? "border-primary/20 text-foreground/70 hover:border-primary/40" : ""}`}
           data-testid="button-old-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -700,7 +668,7 @@ export default function Library() {
         <Button
           variant={activeTestament === "New Testament" ? "default" : "outline"}
           onClick={() => setActiveTestament("New Testament")}
-          className="flex-1 shadow-md"
+          className={`flex-1 ${activeTestament !== "New Testament" ? "border-primary/20 text-foreground/70 hover:border-primary/40" : ""}`}
           data-testid="button-new-testament"
         >
           <Book className="w-4 h-4 mr-2" />
@@ -710,22 +678,21 @@ export default function Library() {
 
       {/* Search */}
       <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
+        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
         <Input
           type="text"
           placeholder={t('bible.searchBooks')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-10 h-12 text-base bg-card/70 backdrop-blur-sm border-primary/15"
+          className="pl-9 h-11 text-sm bg-card/50 backdrop-blur-sm border-primary/10 placeholder:text-muted-foreground/50"
           data-testid="input-search-books"
         />
       </div>
 
       {/* Books Grid */}
       <section>
-        <h2 className="text-lg font-display font-bold text-foreground mb-4 flex items-center gap-2 drop-shadow-sm">
-          <Book className="w-5 h-5 text-primary" />
-          {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} ({filteredBooks(activeTestament).length} {t('bible.books')})
+        <h2 className="text-sm font-semibold text-muted-foreground/70 mb-3 flex items-center gap-2 uppercase tracking-wider">
+          {activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} &middot; {filteredBooks(activeTestament).length} {t('bible.books')}
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {filteredBooks(activeTestament).map((book) => {
