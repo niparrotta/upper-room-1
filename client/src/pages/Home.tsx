@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X, ListMusic, User } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, BookOpen, SkipForward, SkipBack, Pause, CheckCircle, ChevronLeft, Globe, Share2, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -21,9 +21,8 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, getNextChapters, findPersonalPlanDayNumber, getPersonalPlanTotalDays, getPersonalPlanDayChapters } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, getNextChapters, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
-import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
@@ -661,7 +660,6 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const hasAutoSwitchedRef = useRef(false);
   const modeLoading = isAuthenticated && userSettingsLoading;
@@ -696,63 +694,12 @@ export default function Home() {
     return getNextChapters(personalPlanBaseBook, personalPlanBaseChapter, pace);
   }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
 
-  const planScheduleDays = useMemo(() => {
-    if (planType !== 'personal' || personalPlanTotalDays === 0) return [];
-    const BEFORE = 5;
-    const AFTER = 7;
-    const start = Math.max(1, personalPlanDayNum - BEFORE);
-    const end = Math.min(personalPlanTotalDays, personalPlanDayNum + AFTER);
-    return Array.from({ length: end - start + 1 }, (_, i) => {
-      const day = start + i;
-      const chapters = getPersonalPlanDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, day);
-      return { day, chapters };
-    });
-  }, [planType, pace, personalPlanDayNum, personalPlanTotalDays, personalPlanStartBook, personalPlanStartChapter]);
-
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
     chapter: ch.chapter,
     title: `${ch.bookName} ${ch.chapter}`,
   }));
   const currentPersonalInlineChapter = personalInlineChapters[currentChapterIndex] || null;
-
-  const handlePlayPersonalReading = useCallback(async () => {
-    if (personalChapters.length === 0) return;
-    setPersonalPlayLoading(true);
-    try {
-      const audioResults = await Promise.all(
-        personalChapters.map(ch =>
-          fetch(`/api/bible/audio/${encodeURIComponent(ch.bookName)}/${ch.chapter}`)
-            .then(r => r.json())
-            .then(d => ({ ...ch, audioUrl: (d.audioUrl as string | null) }))
-            .catch(() => ({ ...ch, audioUrl: null }))
-        )
-      );
-      const validTracks = audioResults
-        .filter(r => r.audioUrl)
-        .map(r => ({
-          type: 'scripture' as const,
-          audioUrl: r.audioUrl!,
-          title: `${r.bookName} ${r.chapter}`,
-          bookName: r.bookName,
-          chapter: r.chapter,
-          subtitle: 'Personal Daily Reading',
-        }));
-      if (validTracks.length === 0) {
-        toast({ title: 'No audio available for these chapters', variant: 'destructive' });
-        return;
-      }
-      globalAudio.clearChapterQueue();
-      globalAudio.play(validTracks[0]);
-      if (validTracks.length > 1) {
-        globalAudio.setChapterQueue(validTracks.slice(1));
-      }
-    } catch {
-      toast({ title: 'Could not load audio. Please try again.', variant: 'destructive' });
-    } finally {
-      setPersonalPlayLoading(false);
-    }
-  }, [personalChapters, globalAudio, toast]);
 
   const handleHeroPlayPersonal = () => {
     if (personalChapters.length === 0) return;
@@ -918,11 +865,6 @@ export default function Home() {
   const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
   const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
   
-  const todaysVerses = staticReading ? getVersesForReading(staticReading.readings) : [];
-  const personalVerses = personalChapters.length > 0
-    ? getVersesForReading(personalChapters.map(ch => ({ book: ch.bookName, startChapter: ch.chapter, endChapter: ch.chapter })))
-    : [];
-  
   const canGoPrevious = displayDay > 1;
   const canGoNext = displayDay < READING_PLAN.length;
   const isViewingToday = displayDay === currentDay;
@@ -1087,6 +1029,27 @@ export default function Home() {
 
   const readingRef = staticReading ? formatReadingReference(staticReading, translateBook) : '';
 
+  const effectiveViewMode = (viewMode === 'personal' && personalChapters.length > 0) ? 'personal' : 'community';
+
+  const activeBookImage = effectiveViewMode === 'personal'
+    ? getBookImage(personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')
+    : getBookImage(staticReading?.readings[0]?.book || '');
+
+  const activeTitleText = effectiveViewMode === 'personal'
+    ? formatChapterRange(personalChapters)
+    : (staticReadingTitle || t('home.todaysReading'));
+
+  const activeGoToNext = effectiveViewMode === 'personal' ? goToNextPersonalChapter : goToNextChapter;
+  const activeFullRef = effectiveViewMode === 'personal' ? formatChapterRange(personalChapters) : readingRef;
+  const activeAllChapters = effectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
+
+  const displayPlanChapters = (planType === 'personal' && isAuthenticated) ? pace : (staticChapterCount || 5);
+  const unifiedDayNum = effectiveViewMode === 'personal' ? personalPlanDayNum : dayNumber;
+  const unifiedTotalDays = effectiveViewMode === 'personal' ? personalPlanTotalDays : READING_PLAN.length;
+  const todayDateStr = format(new Date(), "EEEE, MMMM d, yyyy");
+
+  const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
+
   return (
     <div className="max-w-2xl mx-auto space-y-8">
       {!isListeningMode && !todayCompleted && globalStats && globalStats.listenersToday > 0 && (
@@ -1095,101 +1058,25 @@ export default function Home() {
         </p>
       )}
 
-      {!modeLoading && viewMode === 'community' && planType === 'personal' && !isListeningMode && (
-        <div className="flex items-center justify-between gap-3 bg-primary/8 border border-primary/20 rounded-xl px-4 py-3">
-          <div className="flex items-center gap-2 min-w-0">
-            <BookOpen className="w-4 h-4 text-primary flex-shrink-0" />
-            <p className="text-sm text-muted-foreground truncate">Viewing community reading</p>
-          </div>
-          <Button
-            size="sm"
-            variant="outline"
-            className="flex-shrink-0 border-primary/30 text-primary hover:bg-primary/10 text-xs gap-1.5 h-8"
-            onClick={() => {
-              setViewMode('personal');
-              setCurrentChapterIndex(0);
-              setHasStartedPlaying(false);
-              setIsAutoPlaying(false);
-              setCurrentTextContent('');
-            }}
-            data-testid="button-return-to-personal-plan"
-          >
-            <User className="w-3.5 h-3.5" />
-            My Plan
-          </Button>
-        </div>
-      )}
-
-      {!modeLoading && viewMode === 'community' && !isListeningMode && (
-        <div className="pt-2">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
+      {!modeLoading && !personalStillLoading && !isListeningMode && !todayCompleted && (
+        <div className="text-center space-y-2 pt-2">
+          <div className="flex items-center justify-center gap-2 text-muted-foreground/70">
             <Calendar className="w-3.5 h-3.5" />
-            <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
+            <span className="text-xs font-medium tracking-wide">{todayDateStr}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-2" data-testid="text-home-title">
-            {t('home.todaysReading')}
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-home-title">
+            {activeTitleText}
           </h1>
-          <div className="flex items-center justify-between gap-4 px-2">
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full hover:bg-primary/10"
-              onClick={() => setViewingDay(displayDay - 1)}
-              disabled={!canGoPrevious}
-              data-testid="button-previous-day"
-            >
-              <ChevronLeft className="w-5 h-5" />
-            </Button>
-            <div className="flex items-center gap-2">
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
-              <span className="text-xs text-muted-foreground/55">{t('home.ofTheJourney', 'of the journey')}</span>
-            </div>
-            <Button
-              variant="ghost"
-              size="icon"
-              className="rounded-full hover:bg-primary/10"
-              onClick={() => setViewingDay(displayDay + 1)}
-              disabled={!canGoNext}
-              data-testid="button-next-day"
-            >
-              <ChevronRight className="w-5 h-5" />
-            </Button>
-          </div>
-          {!isViewingToday && (
-            <div className="flex justify-center mt-1">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="text-xs h-auto py-1 px-2 text-primary"
-                onClick={() => setViewingDay(null)}
-                data-testid="button-go-to-today"
-              >
-                {t('home.goToToday', 'Go to Today')}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {!modeLoading && viewMode === 'personal' && !isListeningMode && !todayCompleted && (
-        <div className="pt-2">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
-            <Calendar className="w-3.5 h-3.5" />
-            <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
-          </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
-            {personalChapters.length > 0 ? formatChapterRange(personalChapters) : 'Today\'s Reading'}
-          </h1>
-          <div className="flex items-center justify-center gap-2 mb-1">
+          <div className="flex items-center justify-center gap-2">
             <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
-              Day {personalPlanDayNum}{personalPlanTotalDays > 0 ? ` of ${personalPlanTotalDays}` : ''}
+              {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
             </Badge>
-            <span className="text-xs text-muted-foreground/55">Your {pace}-chapter plan</span>
+            <span className="text-xs text-muted-foreground/55">Your {displayPlanChapters}-chapter plan</span>
           </div>
         </div>
       )}
 
-      {modeLoading && (
+      {(modeLoading || personalStillLoading) && (
         <div
           className="relative rounded-2xl overflow-hidden bg-card border border-border h-64 sm:h-72 flex items-center justify-center"
           data-testid="card-loading-player"
@@ -1198,218 +1085,100 @@ export default function Home() {
         </div>
       )}
 
-      {!modeLoading && viewMode === 'community' && (
+      {!modeLoading && !personalStillLoading && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden"
           data-testid="card-todays-reading"
         >
-          {staticReading && (
-            <>
-              <div className="relative w-full h-64 sm:h-72">
-                <img
-                  src={getBookImage(staticReading.readings[0]?.book || '')}
-                  alt={staticReading.readings[0]?.book || ''}
-                  className="w-full h-full object-cover"
-                  data-testid="img-book-hero"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
-              </div>
+          <div className="relative w-full h-64 sm:h-72">
+            <img
+              src={activeBookImage}
+              alt={activeTitleText}
+              className="w-full h-full object-cover"
+              data-testid="img-book-hero"
+            />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+          </div>
 
-              {!hasStartedPlaying ? (
-                <div
-                  className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
-                  onClick={handleHeroPlay}
+          {!hasStartedPlaying ? (
+            <div
+              className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
+              onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+            >
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
+                <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
+              </div>
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
+                {activeTitleText}
+              </h2>
+              <p className="text-white/70 text-sm drop-shadow-md">
+                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')} today
+              </p>
+            </div>
+          ) : todayCompleted && !isAuthenticated ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+              <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                {t('home.todaysListeningComplete')}
+              </h2>
+            </div>
+          ) : activeInlineChapter ? (
+            <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+              <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
+              </h2>
+              <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
+                {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
+              </p>
+              <div className="flex items-center gap-3 w-full max-w-sm">
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
+                  disabled={currentChapterIndex === 0}
+                  onClick={goToPrevChapter}
+                  data-testid="button-prev-chapter"
                 >
-                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
-                    <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
-                    {staticReadingTitle}
-                  </h2>
-                  <p className="text-white/70 text-sm drop-shadow-md">
-                    {t('home.chaptersToday', { count: staticChapterCount })}
-                  </p>
-                </div>
-              ) : todayCompleted && !isAuthenticated ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-                  <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                    {t('home.todaysListeningComplete')}
-                  </h2>
-                </div>
-              ) : currentInlineChapter && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-                  <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                    {translateBook(currentInlineChapter.bookName)} {currentInlineChapter.chapter}
-                  </h2>
-                  <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
-                    {t('home.chapterOf', { current: currentChapterIndex + 1, total: inlineChapters.length })}
-                  </p>
-
-                  <div className="flex items-center gap-3 w-full max-w-sm">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                      disabled={currentChapterIndex === 0}
-                      onClick={goToPrevChapter}
-                      data-testid="button-prev-chapter"
-                    >
-                      <SkipBack className="w-5 h-5" />
-                    </Button>
-
-                    <HomeAudioBiblePlayer
-                      bookName={currentInlineChapter.bookName}
-                      chapter={currentInlineChapter.chapter}
-                      title={currentInlineChapter.title}
-                      fullReference={readingRef}
-                      onEnded={goToNextChapter}
-                      onTextLoaded={setCurrentTextContent}
-                      autoPlay={isAutoPlaying}
-                      onPlayStarted={() => setIsAutoPlaying(true)}
-                    />
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                      disabled={currentChapterIndex === inlineChapters.length - 1}
-                      onClick={goToNextChapter}
-                      data-testid="button-next-chapter"
-                    >
-                      <SkipForward className="w-5 h-5" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
-
-      {!modeLoading && viewMode === 'personal' && (
-        <div
-          ref={playerRef}
-          className="relative rounded-2xl overflow-hidden"
-          data-testid="card-personal-reading"
-        >
-          {savedPlaybackStateLoading && personalChapters.length === 0 ? (
-            <div className="relative rounded-2xl overflow-hidden bg-card/20 border border-border h-64 sm:h-72 flex items-center justify-center">
-              <Loader2 className="w-8 h-8 text-primary/40 animate-spin" />
-            </div>
-          ) : personalChapters.length > 0 ? (
-            <>
-              <div className="relative w-full h-64 sm:h-72">
-                <img
-                  src={getBookImage(personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')}
-                  alt={personalChapters[currentChapterIndex]?.bookName || ''}
-                  className="w-full h-full object-cover"
-                  data-testid="img-book-hero-personal"
+                  <SkipBack className="w-5 h-5" />
+                </Button>
+                <HomeAudioBiblePlayer
+                  bookName={activeInlineChapter.bookName}
+                  chapter={activeInlineChapter.chapter}
+                  title={activeInlineChapter.title}
+                  fullReference={activeFullRef}
+                  onEnded={activeGoToNext}
+                  onTextLoaded={setCurrentTextContent}
+                  autoPlay={isAutoPlaying}
+                  onPlayStarted={() => setIsAutoPlaying(true)}
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+                <Button
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
+                  disabled={currentChapterIndex === activeAllChapters.length - 1}
+                  onClick={activeGoToNext}
+                  data-testid="button-next-chapter"
+                >
+                  <SkipForward className="w-5 h-5" />
+                </Button>
               </div>
-
-              {personalPlayLoading ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-                  <Loader2 className="w-12 h-12 text-white/80 animate-spin mb-3" data-testid="spinner-personal-loading" />
-                  <p className="text-white/80 text-sm font-medium drop-shadow-lg">
-                    Loading {pace} chapters...
-                  </p>
-                </div>
-              ) : !hasStartedPlaying ? (
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6 gap-0">
-                  <div
-                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-110 cursor-pointer"
-                    onClick={handleHeroPlayPersonal}
-                    data-testid="button-play-hero-personal"
-                  >
-                    <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
-                  </div>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                    {formatChapterRange(personalChapters)}
-                  </h2>
-                  <p className="text-white/70 text-sm drop-shadow-md mb-4">
-                    {pace} {pace === 1 ? 'chapter' : 'chapters'} today
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={e => { e.stopPropagation(); handlePlayPersonalReading(); }}
-                    className="border-white/30 text-white/80 hover:bg-white/10 hover:text-white bg-black/20 backdrop-blur-sm text-xs gap-1.5"
-                    data-testid="button-play-all-background"
-                  >
-                    <ListMusic className="w-3.5 h-3.5" />
-                    Play all in background player
-                  </Button>
-                </div>
-              ) : currentPersonalInlineChapter && (
-                <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
-                  <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                    {translateBook(currentPersonalInlineChapter.bookName)} {currentPersonalInlineChapter.chapter}
-                  </h2>
-                  <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
-                    {t('home.chapterOf', { current: currentChapterIndex + 1, total: personalInlineChapters.length })}
-                  </p>
-
-                  <div className="flex items-center gap-3 w-full max-w-sm">
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                      disabled={currentChapterIndex === 0}
-                      onClick={goToPrevChapter}
-                      data-testid="button-prev-chapter-personal"
-                    >
-                      <SkipBack className="w-5 h-5" />
-                    </Button>
-
-                    <HomeAudioBiblePlayer
-                      bookName={currentPersonalInlineChapter.bookName}
-                      chapter={currentPersonalInlineChapter.chapter}
-                      title={currentPersonalInlineChapter.title}
-                      fullReference={formatChapterRange(personalChapters)}
-                      onEnded={goToNextPersonalChapter}
-                      onTextLoaded={setCurrentTextContent}
-                      autoPlay={isAutoPlaying}
-                      onPlayStarted={() => setIsAutoPlaying(true)}
-                    />
-
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                      disabled={currentChapterIndex === personalInlineChapters.length - 1}
-                      onClick={goToNextPersonalChapter}
-                      data-testid="button-next-chapter-personal"
-                    >
-                      <SkipForward className="w-5 h-5" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <div className="bg-card border border-border rounded-2xl p-8 text-center">
-              <BookOpen className="w-10 h-10 text-muted-foreground/40 mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground">Start listening to track your place, then your personal chapters will appear here.</p>
             </div>
-          )}
+          ) : null}
         </div>
       )}
 
       {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
-        <div className="flex items-center justify-center gap-6 py-1" data-testid="row-progress-stats">
-          <div className="flex items-center gap-1.5 text-muted-foreground/70">
-            <Flame className="w-3.5 h-3.5 text-primary/60" />
-            <span className="text-xs font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
+        <div className="flex items-center justify-center gap-8 py-1" data-testid="row-progress-stats">
+          <div className="flex items-center gap-2 text-muted-foreground/70">
+            <Flame className="w-4 h-4 text-primary/60" />
+            <span className="text-sm font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
           </div>
           {progress.totalScriptureTime > 0 && (
-            <div className="flex items-center gap-1.5 text-muted-foreground/70">
-              <Clock className="w-3.5 h-3.5 text-primary/60" />
-              <span className="text-xs font-medium">{formatTime(progress.totalScriptureTime)}</span>
+            <div className="flex items-center gap-2 text-muted-foreground/70">
+              <Clock className="w-4 h-4 text-primary/60" />
+              <span className="text-sm font-medium">{formatTime(progress.totalScriptureTime)}</span>
             </div>
           )}
         </div>
@@ -1426,10 +1195,7 @@ export default function Home() {
       {isListeningMode && (
         <p className="text-center text-xs text-muted-foreground/50" data-testid="text-part-of-listening">
           {isAuthenticated && activeInlineChapter
-            ? (() => {
-                const total = viewMode === 'personal' ? personalInlineChapters.length : inlineChapters.length;
-                return `${translateBook(activeInlineChapter.bookName)} · ${t('home.chapterOf', { current: currentChapterIndex + 1, total })} · ${Math.round(((currentChapterIndex + 1) / total) * 100)}%`;
-              })()
+            ? `${translateBook(activeInlineChapter.bookName)} · ${t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })} · ${Math.round(((currentChapterIndex + 1) / activeAllChapters.length) * 100)}%`
             : t('home.partOfListening')
           }
         </p>
@@ -1442,7 +1208,7 @@ export default function Home() {
             size="sm"
             className="text-xs text-muted-foreground hover:text-primary gap-1.5"
             onClick={() => {
-              const title = staticReadingTitle || 'Today\'s Listening';
+              const title = activeTitleText || 'Today\'s Listening';
               const text = `${title}\n#FatherFirst #TheUpperRoom #UpperRoomCommunity`;
               if (navigator.share) {
                 navigator.share({ title: 'The Upper Room', text }).catch(() => {});
@@ -1459,7 +1225,6 @@ export default function Home() {
         </div>
       )}
 
-
       {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
         <WhyWeDoThis />
       )}
@@ -1467,7 +1232,7 @@ export default function Home() {
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
         <div className="space-y-4">
           <div className="flex flex-wrap justify-center gap-2">
-            {(viewMode === 'personal' ? personalInlineChapters : inlineChapters).map((ch, i) => (
+            {activeAllChapters.map((ch, i) => (
               <Button
                 key={`${ch.bookName}-${ch.chapter}`}
                 variant={i === currentChapterIndex ? "default" : "outline"}
@@ -1488,151 +1253,6 @@ export default function Home() {
             />
           )}
         </div>
-      )}
-
-      {viewMode === 'personal' && !isListeningMode && planScheduleDays.length > 0 && (
-        <div className="space-y-2" data-testid="card-plan-schedule">
-          <div className="flex items-center gap-2 px-1">
-            <Calendar className="w-4 h-4 text-primary/70" />
-            <p className="text-sm font-medium text-foreground">Your {pace}-Chapter Plan</p>
-            <span className="text-xs text-muted-foreground ml-auto">{personalPlanTotalDays} days total</span>
-          </div>
-          <div className="overflow-x-auto -mx-1 px-1 pb-1">
-            <div className="flex gap-2" style={{ width: 'max-content' }}>
-              {planScheduleDays.map(({ day, chapters }) => {
-                const isToday = day === personalPlanDayNum;
-                const isPast = day < personalPlanDayNum;
-                const first = chapters[0];
-                const last = chapters[chapters.length - 1];
-                const rangeLabel = first && last
-                  ? first.bookName === last.bookName
-                    ? `${translateBook(first.bookName)} ${first.chapter}${chapters.length > 1 ? ` - ${last.chapter}` : ''}`
-                    : `${translateBook(first.bookName)} ${first.chapter} - ${translateBook(last.bookName)} ${last.chapter}`
-                  : '';
-                return (
-                  <div
-                    key={day}
-                    className={`flex-shrink-0 w-44 rounded-xl border p-3 space-y-1 ${
-                      isToday
-                        ? 'bg-primary/10 border-primary/40 ring-1 ring-primary/30'
-                        : isPast
-                        ? 'bg-muted/30 border-border/40 opacity-60'
-                        : 'bg-card/60 border-border/50'
-                    }`}
-                    data-testid={`card-plan-day-${day}`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <span className={`text-xs font-semibold ${isToday ? 'text-primary' : isPast ? 'text-muted-foreground' : 'text-foreground/80'}`}>
-                        Day {day}
-                      </span>
-                      {isToday && (
-                        <span className="text-xs bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-medium">Today</span>
-                      )}
-                      {isPast && (
-                        <CheckCircle className="w-3.5 h-3.5 text-muted-foreground/50" />
-                      )}
-                    </div>
-                    <p className="text-xs text-muted-foreground leading-snug">{rangeLabel}</p>
-                    <p className="text-xs text-muted-foreground/60">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</p>
-                  </div>
-                );
-              })}
-            </div>
-          </div>
-        </div>
-      )}
-
-      {viewMode === 'personal' && !isListeningMode && !todayCompleted && staticReading && (
-        <div className="bg-card/40 border border-border/60 rounded-2xl p-4 space-y-3" data-testid="card-community-reading">
-          <div className="flex items-center gap-2">
-            <Users className="w-4 h-4 text-muted-foreground" />
-            <p className="text-sm font-medium text-muted-foreground">Community Reading</p>
-          </div>
-          <div>
-            <p className="text-xs text-muted-foreground/70 mb-0.5">{t('home.dayNumber', { day: dayNumber })}</p>
-            <p className="text-sm font-medium text-foreground">{staticReadingTitle}</p>
-          </div>
-          <Button
-            variant="outline"
-            className="w-full gap-2 border-primary/20 text-primary hover:bg-primary/5"
-            onClick={() => {
-              setViewMode('community');
-              setCurrentChapterIndex(0);
-              setHasStartedPlaying(false);
-              setIsAutoPlaying(false);
-              setCurrentTextContent('');
-            }}
-            data-testid="button-follow-community"
-          >
-            <Users className="w-4 h-4" />
-            Follow along with the community (5 chapters)
-          </Button>
-        </div>
-      )}
-
-      {!modeLoading && (() => {
-        const versesToShow = viewMode === 'personal' && personalVerses.length > 0 ? personalVerses : todaysVerses;
-        return versesToShow.length > 0 && !isListeningMode ? (
-          <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-4 h-4 text-primary" />
-              <h3 className="text-sm font-display font-bold text-foreground">
-                {t('home.encouragement', { defaultValue: 'Words of Encouragement' })}
-              </h3>
-            </div>
-            <div className="space-y-3">
-              {versesToShow.map((verse, index) => (
-                <div key={index} className="border-l-2 border-primary/30 pl-3">
-                  <p className="text-foreground text-sm leading-relaxed italic mb-0.5">
-                    "{getVerseText(verse, currentLanguage)}"
-                  </p>
-                  <p className="text-primary/60 text-xs font-semibold">
-                    {verse.reference}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-        ) : null;
-      })()}
-
-      {hasUploadedChapters && downloadableUrls.length > 0 && (
-        <button
-          onClick={handleDownloadChapters}
-          className="w-full"
-          disabled={isDownloading || allCached}
-          data-testid="button-download-chapters"
-        >
-          <Card className={`border-border hover-elevate ${allCached ? 'bg-green-500/10 border-green-500/30' : 'bg-card'}`}>
-            <CardContent className="p-4 flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0 ${allCached ? 'bg-green-500/20' : 'bg-muted'}`}>
-                {isDownloading ? (
-                  <Loader2 className="w-6 h-6 text-primary animate-spin" />
-                ) : allCached ? (
-                  <CheckCircle className="w-6 h-6 text-green-500" />
-                ) : (
-                  <Download className="w-6 h-6 text-muted-foreground" />
-                )}
-              </div>
-              <div className="flex-1 text-left">
-                <h3 className="text-base font-display font-bold text-foreground mb-0.5">
-                  {allCached ? t('home.downloaded') : isDownloading ? t('home.downloading') : t('home.downloadForOffline')}
-                </h3>
-                <p className="text-xs text-muted-foreground">
-                  {isDownloading
-                    ? `${downloadedCount}/${downloadableUrls.length} ${t('home2.chapters')}`
-                    : allCached
-                      ? t('home.readyOffline')
-                      : t('home.chaptersSaved', { cached: cachedCount, total: downloadableUrls.length })
-                  }
-                </p>
-              </div>
-              {!isOnline && (
-                <WifiOff className="w-5 h-5 text-yellow-500" />
-              )}
-            </CardContent>
-          </Card>
-        </button>
       )}
 
       <ListeningCompleteModal

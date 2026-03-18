@@ -1,0 +1,71 @@
+PROMPT:
+Further simplify the “Today’s Reading” screen to make it fully focused, calm, and distraction-free across ALL reading plans.
+GOAL:
+Create a clean, non-scrolling experience where the only clear action is to press play, regardless of which plan the user selected.
+This must work consistently for:
+1 chapter
+3 chapters
+5 chapters (community or independent)
+10, 15, 20, 25 chapters
+1. UNIVERSAL PLAN DISPLAY (IMPORTANT)
+At the top, always display:
+“Day X of Y”
+“Your [X]-chapter plan”
+Rules:
+Dynamically reflect the user’s selected plan
+If user is on 5 chapters:
+If following community → still show “Your 5-chapter plan”
+Do NOT change layout between plans
+Do NOT show different UI for different plans
+Consistency is critical
+2. REMOVE PLAN SECTION
+Remove the entire “Your Plan” section (Day cards)
+Applies to ALL plans
+Do NOT show daily breakdown cards anywhere on this screen
+3. REMOVE COMMUNITY SECTION
+Remove “Community Reading” block from this screen
+Even for users following the community plan
+Community belongs ONLY in the Community tab
+4. REMOVE WORDS OF ENCOURAGEMENT
+Remove this section completely for all users
+5. SIMPLIFY PROGRESS ROW
+Keep only:
+🔥 Streak (days)
+⏱ Time spent
+Rules:
+Centered under the main card
+Slightly larger text
+Minimal styling
+Same layout for all plans
+6. “WHY WE DO THIS” (COLLAPSED ONLY)
+Keep ONLY the title
+Fully collapsed by default
+No preview text
+Expand only on click
+7. MAIN CARD (SAME FOR ALL PLANS)
+Inside the main card always show:
+Reading title (example: Psalms 100–114)
+“X chapters today” (based on selected plan)
+Large play button
+This must dynamically adjust based on plan size
+8. FINAL LAYOUT STRUCTURE (ALL USERS)
+Header
+Date
+Reading title
+“Day X of Y”
+“Your [X]-chapter plan”
+Main image card
+Title
+“X chapters today”
+Large play button
+Progress row
+🔥 Streak
+⏱ Time
+“Why we do this” (collapsed title only)
+No additional sections below
+IMPORTANT RULES
+Do NOT add new features
+Do NOT change colors or branding
+Do NOT create different layouts per plan
+Everything must feel identical across all plans
+Only content changes, never structure
