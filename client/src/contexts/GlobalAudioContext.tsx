@@ -22,6 +22,7 @@ interface GlobalAudioContextType {
   error: string | null;
   playbackRate: number;
   sleepTimerRemaining: number | null;
+  chapterQueueLength: number;
   play: (track: AudioTrack) => void;
   loadTrack: (track: AudioTrack, startTime?: number) => void;
   pause: () => void;
@@ -33,6 +34,8 @@ interface GlobalAudioContextType {
   setPlaybackRate: (rate: number) => void;
   setSleepTimer: (minutes: number | null) => void;
   setAutoAdvanceTrack: (track: AudioTrack | null) => void;
+  setChapterQueue: (tracks: AudioTrack[]) => void;
+  clearChapterQueue: () => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -48,6 +51,7 @@ export function useGlobalAudio() {
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
+  const chapterQueueRef = useRef<AudioTrack[]>([]);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -57,6 +61,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [playbackRate, setPlaybackRateState] = useState(1);
   const [sleepTimerRemaining, setSleepTimerRemaining] = useState<number | null>(null);
+  const [chapterQueueLength, setChapterQueueLength] = useState(0);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Create audio element on mount
@@ -90,6 +95,30 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handleEnded = () => {
       console.log('[GlobalAudio] Ended');
+      // Chapter queue takes priority over single auto-advance
+      const queue = chapterQueueRef.current;
+      if (queue.length > 0) {
+        const nextTrack = queue[0];
+        chapterQueueRef.current = queue.slice(1);
+        setChapterQueueLength(chapterQueueRef.current.length);
+        autoAdvanceTrackRef.current = null;
+        console.log('[GlobalAudio] Queue advancing to:', nextTrack.title);
+        setCurrentTrack(nextTrack);
+        setCurrentTime(0);
+        setDuration(0);
+        setHasEnded(false);
+        setError(null);
+        setIsLoading(true);
+        try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
+        audio.src = nextTrack.audioUrl;
+        audio.play().catch((err) => {
+          if (err.name !== 'AbortError') {
+            setError('Audio playback failed. Please try again.');
+            setIsLoading(false);
+          }
+        });
+        return;
+      }
       const nextTrack = autoAdvanceTrackRef.current;
       if (nextTrack) {
         autoAdvanceTrackRef.current = null;
@@ -302,6 +331,17 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const setAutoAdvanceTrack = useCallback((track: AudioTrack | null) => {
     autoAdvanceTrackRef.current = track;
+  }, []);
+
+  const setChapterQueue = useCallback((tracks: AudioTrack[]) => {
+    chapterQueueRef.current = tracks;
+    setChapterQueueLength(tracks.length);
+  }, []);
+
+  const clearChapterQueue = useCallback(() => {
+    chapterQueueRef.current = [];
+    setChapterQueueLength(0);
+    autoAdvanceTrackRef.current = null;
   }, []);
 
   const handleSetPlaybackRate = useCallback((rate: number) => {
@@ -571,6 +611,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         error,
         playbackRate,
         sleepTimerRemaining,
+        chapterQueueLength,
         play,
         loadTrack,
         pause,
@@ -582,6 +623,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         setPlaybackRate: handleSetPlaybackRate,
         setSleepTimer: handleSetSleepTimer,
         setAutoAdvanceTrack,
+        setChapterQueue,
+        clearChapterQueue,
       }}
     >
       {children}

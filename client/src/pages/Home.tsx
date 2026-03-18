@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useCallback } from "react";
+import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
@@ -21,6 +21,7 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
+import { getNextChapters, formatChapterRange, ChapterRef } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getVersesForReading, getVerseText, EncouragingVerse } from "@/lib/encouragingVerses";
 import { getBookImage } from "@/lib/bookImages";
@@ -643,6 +644,63 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
+  const { data: userSettings } = useQuery<{ dailyGoalChapters: number }>({
+    queryKey: ['/api/settings'],
+    enabled: isAuthenticated,
+  });
+
+  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+    queryKey: ['/api/progress/playback-state'],
+    enabled: isAuthenticated,
+  });
+
+  const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
+
+  const pace = userSettings?.dailyGoalChapters ?? 5;
+
+  const personalChapters: ChapterRef[] = useMemo(() => {
+    if (!savedPlaybackState || pace === 5) return [];
+    return getNextChapters(savedPlaybackState.bookName, savedPlaybackState.chapter, pace);
+  }, [savedPlaybackState?.bookName, savedPlaybackState?.chapter, pace]);
+
+  const handlePlayPersonalReading = useCallback(async () => {
+    if (personalChapters.length === 0) return;
+    setPersonalPlayLoading(true);
+    try {
+      const audioResults = await Promise.all(
+        personalChapters.map(ch =>
+          fetch(`/api/bible/audio/${encodeURIComponent(ch.bookName)}/${ch.chapter}`)
+            .then(r => r.json())
+            .then(d => ({ ...ch, audioUrl: (d.audioUrl as string | null) }))
+            .catch(() => ({ ...ch, audioUrl: null }))
+        )
+      );
+      const validTracks = audioResults
+        .filter(r => r.audioUrl)
+        .map(r => ({
+          type: 'scripture' as const,
+          audioUrl: r.audioUrl!,
+          title: `${r.bookName} ${r.chapter}`,
+          bookName: r.bookName,
+          chapter: r.chapter,
+          subtitle: 'Personal Daily Reading',
+        }));
+      if (validTracks.length === 0) {
+        toast({ title: 'No audio available for these chapters', variant: 'destructive' });
+        return;
+      }
+      globalAudio.clearChapterQueue();
+      globalAudio.play(validTracks[0]);
+      if (validTracks.length > 1) {
+        globalAudio.setChapterQueue(validTracks.slice(1));
+      }
+    } catch {
+      toast({ title: 'Could not load audio. Please try again.', variant: 'destructive' });
+    } finally {
+      setPersonalPlayLoading(false);
+    }
+  }, [personalChapters, globalAudio, toast]);
+
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
     if (!journeyData?.lastPostListenModalShownAt) return true;
@@ -955,8 +1013,11 @@ export default function Home() {
             <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
-            {t('home.todaysReading')}
+            {isAuthenticated && pace !== 5 ? "Today's Community Reading" : t('home.todaysReading')}
           </h1>
+          {isAuthenticated && pace !== 5 && (
+            <p className="text-center text-xs text-muted-foreground/70 mb-1">Shared with everyone</p>
+          )}
           {!hasStartedPlaying && (
             <p className="text-center text-sm text-primary/80 font-medium mt-2 mb-3" data-testid="text-gold-emphasis">
               {t('home.quietTheMind', 'Quiet the mind. Calm your emotions.')}
@@ -1131,6 +1192,64 @@ export default function Home() {
             <Share2 className="w-3.5 h-3.5" />
             {t('home.shareReading')}
           </Button>
+        </div>
+      )}
+
+      {isAuthenticated && !isListeningMode && (
+        <div className="space-y-3" data-testid="card-your-daily-reading">
+          <div className="flex items-center gap-2">
+            <BookOpen className="w-4 h-4 text-primary" />
+            <h2 className="text-base font-display font-bold text-foreground">Your Daily Reading</h2>
+          </div>
+          {pace === 5 ? (
+            <div className="bg-primary/5 border border-primary/10 rounded-2xl p-4 text-center">
+              <p className="text-sm font-medium text-primary mb-0.5">Following the community plan</p>
+              <p className="text-xs text-muted-foreground">Your 5-chapter daily reading matches the shared community reading above.</p>
+            </div>
+          ) : personalChapters.length > 0 ? (
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+              <div>
+                <p className="text-xs text-muted-foreground font-medium uppercase tracking-wide mb-1">Your {pace}-chapter pace</p>
+                <p className="text-sm font-medium text-foreground">{formatChapterRange(personalChapters)}</p>
+              </div>
+              <div className="flex flex-wrap gap-1.5">
+                {personalChapters.map((ch, i) => (
+                  <span
+                    key={`${ch.bookName}-${ch.chapter}-${i}`}
+                    className="px-2 py-0.5 rounded-full bg-primary/10 text-primary text-xs font-medium"
+                    data-testid={`badge-personal-chapter-${i}`}
+                  >
+                    {ch.bookName} {ch.chapter}
+                  </span>
+                ))}
+              </div>
+              <Button
+                className="w-full gap-2"
+                onClick={handlePlayPersonalReading}
+                disabled={personalPlayLoading}
+                data-testid="button-play-personal-reading"
+              >
+                {personalPlayLoading ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Loading {pace} chapters...
+                  </>
+                ) : (
+                  <>
+                    <Play className="w-4 h-4" />
+                    Play All {pace} Chapters
+                  </>
+                )}
+              </Button>
+              <p className="text-xs text-muted-foreground text-center">
+                Chapters will play in sequence without stopping. You can change your daily pace in Settings.
+              </p>
+            </div>
+          ) : savedPlaybackState ? (
+            <div className="bg-card border border-border rounded-2xl p-4 text-center">
+              <p className="text-sm text-muted-foreground">Update your daily pace in Settings to see your personal reading here.</p>
+            </div>
+          ) : null}
         </div>
       )}
 

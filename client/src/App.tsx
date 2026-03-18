@@ -13,6 +13,7 @@ import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
+import Friends from "@/pages/Friends";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -219,6 +220,9 @@ function Router() {
       </Route>
       <Route path="/leaderboard">
         <AppLayout><Leaderboard /></AppLayout>
+      </Route>
+      <Route path="/friends">
+        <AppLayout><Friends /></AppLayout>
       </Route>
       <Route path="/landing">
         <Redirect to="/start" />

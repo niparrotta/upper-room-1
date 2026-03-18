@@ -144,6 +144,13 @@ export const userSettings = pgTable("user_settings", {
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
   scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
   dailyGoalChapters: integer("daily_goal_chapters").default(5).notNull(),
+  // Social / privacy settings
+  allowFindByEmail: boolean("allow_find_by_email").default(true),
+  allowFindByUsername: boolean("allow_find_by_username").default(true),
+  showProgressToFriends: boolean("show_progress_to_friends").default(true),
+  allowEncouragement: boolean("allow_encouragement").default(true),
+  muteEncouragements: boolean("mute_encouragements").default(false),
+  socialFeaturesEnabled: boolean("social_features_enabled").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -281,6 +288,35 @@ export const playbackState = pgTable("playback_state", {
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 
+// Friends (accountability connections between users)
+export const friends = pgTable("friends", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  friendId: text("friend_id").notNull(),
+  status: text("status").notNull().default("pending"), // pending | accepted | declined
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
+// Encouragements (one-tap messages between friends)
+export const encouragements = pgTable("encouragements", {
+  id: serial("id").primaryKey(),
+  fromUserId: text("from_user_id").notNull(),
+  toUserId: text("to_user_id").notNull(),
+  message: text("message").notNull(),
+  sentAt: timestamp("sent_at").defaultNow(),
+});
+
+// In-app notifications
+export const notifications = pgTable("notifications", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  type: text("type").notNull(), // encouragement | friend_request | friend_accepted
+  fromUserId: text("from_user_id"),
+  message: text("message").notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+
 // RELATIONS
 export const profilesRelations = relations(profiles, ({ one }) => ({
 }));
@@ -303,6 +339,9 @@ export const insertLeaderboardSettingsSchema = createInsertSchema(leaderboardSet
 export const insertChapterCompletionSchema = createInsertSchema(chapterCompletions).omit({ id: true, completedAt: true });
 export const insertUserJourneySchema = createInsertSchema(userJourney).omit({ id: true, createdAt: true });
 export const insertPlaybackStateSchema = createInsertSchema(playbackState).omit({ id: true, updatedAt: true });
+export const insertFriendSchema = createInsertSchema(friends).omit({ id: true, createdAt: true });
+export const insertEncouragementSchema = createInsertSchema(encouragements).omit({ id: true, sentAt: true });
+export const insertNotificationSchema = createInsertSchema(notifications).omit({ id: true, createdAt: true });
 
 // TYPES
 export type Profile = typeof profiles.$inferSelect;
@@ -322,6 +361,9 @@ export type LeaderboardSettings = typeof leaderboardSettings.$inferSelect;
 export type ChapterCompletion = typeof chapterCompletions.$inferSelect;
 export type UserJourney = typeof userJourney.$inferSelect;
 export type PlaybackState = typeof playbackState.$inferSelect;
+export type Friend = typeof friends.$inferSelect;
+export type Encouragement = typeof encouragements.$inferSelect;
+export type Notification = typeof notifications.$inferSelect;
 
 export type BookProgress = {
   bookName: string;

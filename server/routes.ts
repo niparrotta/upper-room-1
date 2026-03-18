@@ -1857,6 +1857,178 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // ===================== SOCIAL ROUTES =====================
+
+  // Search for a user by name or email to add as friend
+  app.get('/api/social/search', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const query = (req.query.q as string || '').trim();
+    if (!query || query.length < 2) return res.status(400).json({ error: 'Query too short' });
+    try {
+      const result = await storage.searchUserByUsername(query);
+      if (!result) return res.json(null);
+      if (result.userId === (req.user as any).id) return res.json(null);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get friends list with progress
+  app.get('/api/social/friends', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).id;
+    try {
+      const friendRows = await storage.getFriends(userId);
+      const friendIds = friendRows.map(f => f.userId === userId ? f.friendId : f.userId);
+      const progressList = await Promise.all(
+        friendIds.map(fId => storage.getFriendProgressView(userId, fId))
+      );
+      res.json(progressList.filter(Boolean));
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get pending friend requests
+  app.get('/api/social/friends/pending', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).id;
+    try {
+      const pending = await storage.getPendingFriendRequests(userId);
+      const withNames = await Promise.all(pending.map(async (fr) => {
+        const info = await storage.getFriendProgressView(userId, fr.userId);
+        return { ...fr, senderName: info?.displayName || 'A user' };
+      }));
+      res.json(withNames);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Send a friend request
+  app.post('/api/social/friends/request', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const fromUserId = (req.user as any).id;
+    const { toUserId } = req.body;
+    if (!toUserId || toUserId === fromUserId) return res.status(400).json({ error: 'Invalid target user' });
+    try {
+      const existing = await storage.getFriendship(fromUserId, toUserId);
+      if (existing) return res.status(409).json({ error: 'Friend request already exists' });
+      const friend = await storage.sendFriendRequest(fromUserId, toUserId);
+      // Notify the target user
+      const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
+      await storage.createNotification(toUserId, 'friend_request', fromUserId, `${senderInfo?.displayName || 'Someone'} sent you a friend request`);
+      res.json(friend);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Accept or decline a friend request
+  app.post('/api/social/friends/respond', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const { friendId, status } = req.body;
+    if (!friendId || !['accepted', 'declined'].includes(status)) {
+      return res.status(400).json({ error: 'Invalid request' });
+    }
+    try {
+      const updated = await storage.respondToFriendRequest(Number(friendId), status);
+      if (status === 'accepted') {
+        const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
+        await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, `${recipientInfo?.displayName || 'Someone'} accepted your friend request`);
+      }
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Send encouragement to a friend
+  app.post('/api/social/encourage', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const fromUserId = (req.user as any).id;
+    const { toUserId, message } = req.body;
+    const PRESET_MESSAGES = [
+      'Keep going',
+      'Stay faithful',
+      'Jump back in today',
+      'You are doing great',
+      "Today's reading is waiting for you",
+    ];
+    if (!toUserId || !message || !PRESET_MESSAGES.includes(message)) {
+      return res.status(400).json({ error: 'Invalid encouragement' });
+    }
+    try {
+      // Rate limiting: max 3 per friend per day, max 10 total per day
+      const perFriend = await storage.getDailyEncouragementCount(fromUserId, toUserId);
+      if (perFriend >= 3) return res.status(429).json({ error: 'Limit reached for this friend today' });
+      const total = await storage.getTotalDailyEncouragementCount(fromUserId);
+      if (total >= 10) return res.status(429).json({ error: 'Daily encouragement limit reached' });
+
+      // Check if target allows encouragements
+      const targetSettings = await storage.getUserSettings(toUserId);
+      if (targetSettings?.allowEncouragement === false) {
+        return res.status(403).json({ error: 'This user does not accept encouragements' });
+      }
+
+      const enc = await storage.sendEncouragement(fromUserId, toUserId, message);
+      const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
+      const notifMessage = `${senderInfo?.displayName || 'Someone'} encouraged you: "${message}"`;
+      await storage.createNotification(toUserId, 'encouragement', fromUserId, notifMessage);
+      res.json({ success: true, encouragement: enc });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get notifications
+  app.get('/api/social/notifications', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).id;
+    try {
+      const notifs = await storage.getNotifications(userId);
+      const unreadCount = await storage.getUnreadNotificationCount(userId);
+      res.json({ notifications: notifs, unreadCount });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Mark notifications as read
+  app.post('/api/social/notifications/read', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).id;
+    try {
+      await storage.markNotificationsRead(userId);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Update social/privacy settings
+  app.patch('/api/social/privacy', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).id;
+    const { allowFindByEmail, allowFindByUsername, showProgressToFriends, allowEncouragement, muteEncouragements, socialFeaturesEnabled } = req.body;
+    try {
+      const updated = await storage.updateUserSettings(userId, {
+        allowFindByEmail,
+        allowFindByUsername,
+        showProgressToFriends,
+        allowEncouragement,
+        muteEncouragements,
+        socialFeaturesEnabled,
+      });
+      res.json(updated);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ===================== END SOCIAL ROUTES =====================
+
   // Audio proxy endpoint - streams external audio to avoid CORS issues
   app.get('/api/audio-proxy', async (req, res) => {
     try {

@@ -5,15 +5,17 @@ import {
   userSettings, readingPlan, chapterVideos,
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   chapterCompletions, playbackState, userJourney,
+  friends, encouragements, notifications,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
   type UserSettings,
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
   type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats,
-  type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress
+  type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
+  type Friend, type Encouragement, type Notification
 } from "@shared/schema";
-import { eq, desc, sql, and, gte, asc } from "drizzle-orm";
+import { eq, desc, sql, and, gte, asc, or, lt } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -126,6 +128,35 @@ export interface IStorage {
 
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
+
+  // Social - Friends
+  sendFriendRequest(fromUserId: string, toUserId: string): Promise<Friend>;
+  respondToFriendRequest(friendId: number, status: 'accepted' | 'declined'): Promise<Friend>;
+  getFriends(userId: string): Promise<Friend[]>;
+  getPendingFriendRequests(userId: string): Promise<Friend[]>;
+  getFriendship(userId: string, friendId: string): Promise<Friend | null>;
+  searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
+  getFriendProgressView(userId: string, friendId: string): Promise<{
+    userId: string;
+    username: string;
+    displayName: string | null;
+    profileImage: string | null;
+    currentStreak: number;
+    journeyScore: number;
+    activeToday: boolean;
+    bibleCompletions: number;
+  } | null>;
+
+  // Social - Encouragements
+  sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement>;
+  getDailyEncouragementCount(fromUserId: string, toUserId: string): Promise<number>;
+  getTotalDailyEncouragementCount(fromUserId: string): Promise<number>;
+
+  // Social - Notifications
+  createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification>;
+  getNotifications(userId: string): Promise<Notification[]>;
+  getUnreadNotificationCount(userId: string): Promise<number>;
+  markNotificationsRead(userId: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1266,6 +1297,217 @@ export class DatabaseStorage implements IStorage {
 
     return score;
   }
+
+  // ==================== SOCIAL FEATURES ====================
+
+  async sendFriendRequest(fromUserId: string, toUserId: string): Promise<Friend> {
+    const [friend] = await db.insert(friends).values({
+      userId: fromUserId,
+      friendId: toUserId,
+      status: 'pending',
+    }).returning();
+    return friend;
+  }
+
+  async respondToFriendRequest(friendId: number, status: 'accepted' | 'declined'): Promise<Friend> {
+    const [updated] = await db.update(friends)
+      .set({ status })
+      .where(eq(friends.id, friendId))
+      .returning();
+    return updated;
+  }
+
+  async getFriends(userId: string): Promise<Friend[]> {
+    return db.select().from(friends).where(
+      and(
+        or(eq(friends.userId, userId), eq(friends.friendId, userId)),
+        eq(friends.status, 'accepted')
+      )
+    );
+  }
+
+  async getPendingFriendRequests(userId: string): Promise<Friend[]> {
+    return db.select().from(friends).where(
+      and(eq(friends.friendId, userId), eq(friends.status, 'pending'))
+    );
+  }
+
+  async getFriendship(userId: string, friendId: string): Promise<Friend | null> {
+    const [row] = await db.select().from(friends).where(
+      or(
+        and(eq(friends.userId, userId), eq(friends.friendId, friendId)),
+        and(eq(friends.userId, friendId), eq(friends.friendId, userId))
+      )
+    );
+    return row || null;
+  }
+
+  private async getUserDisplayInfo(userId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }> {
+    const [user] = await db.select({
+      id: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      profileImageUrl: users.profileImageUrl,
+      email: users.email,
+    }).from(users).where(eq(users.id, userId));
+
+    const [lbSettings] = await db.select({ displayName: leaderboardSettings.displayName })
+      .from(leaderboardSettings).where(eq(leaderboardSettings.userId, userId));
+
+    let displayName = lbSettings?.displayName || null;
+    if (!displayName && user) {
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
+      const emailName = user.email?.split('@')[0] || null;
+      displayName = fullName || emailName || "Walker";
+    }
+    return { userId, displayName: displayName || "Walker", profileImage: user?.profileImageUrl || null };
+  }
+
+  async searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null> {
+    // Search by display name (case-insensitive) or email prefix
+    const lbRows = await db.select({
+      userId: leaderboardSettings.userId,
+      displayName: leaderboardSettings.displayName,
+    }).from(leaderboardSettings).where(
+      sql`LOWER(${leaderboardSettings.displayName}) LIKE LOWER(${'%' + query + '%'})`
+    );
+
+    if (lbRows.length === 0) {
+      // Try email search
+      const [userRow] = await db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, profileImageUrl: users.profileImageUrl })
+        .from(users).where(sql`LOWER(${users.email}) LIKE LOWER(${'%' + query + '%'})`);
+      if (!userRow) return null;
+      const settings = await this.getUserSettings(userRow.id);
+      if (settings?.allowFindByUsername === false) return null;
+      const displayName = [userRow.firstName, userRow.lastName].filter(Boolean).join(" ") || userRow.email?.split('@')[0] || "Walker";
+      return { userId: userRow.id, username: displayName, displayName, profileImage: userRow.profileImageUrl };
+    }
+
+    const firstMatch = lbRows[0];
+    const settings = await this.getUserSettings(firstMatch.userId);
+    if (settings?.allowFindByUsername === false) return null;
+
+    const [userRow] = await db.select({ profileImageUrl: users.profileImageUrl }).from(users).where(eq(users.id, firstMatch.userId));
+    return {
+      userId: firstMatch.userId,
+      username: firstMatch.displayName || "Walker",
+      displayName: firstMatch.displayName,
+      profileImage: userRow?.profileImageUrl || null,
+    };
+  }
+
+  async getFriendProgressView(userId: string, friendId: string): Promise<{
+    userId: string;
+    username: string;
+    displayName: string | null;
+    profileImage: string | null;
+    currentStreak: number;
+    journeyScore: number;
+    activeToday: boolean;
+    bibleCompletions: number;
+  } | null> {
+    const [user] = await db.select().from(users).where(eq(users.id, friendId));
+    if (!user) return null;
+
+    const info = await this.getUserDisplayInfo(friendId);
+
+    const settings = await this.getUserSettings(friendId);
+    if (settings?.showProgressToFriends === false) {
+      return {
+        userId: info.userId,
+        username: info.displayName,
+        displayName: info.displayName,
+        profileImage: info.profileImage,
+        currentStreak: 0,
+        journeyScore: 0,
+        activeToday: false,
+        bibleCompletions: 0,
+      };
+    }
+
+    const [journey] = await db.select().from(userJourney).where(eq(userJourney.userId, friendId));
+    const today = new Date().toISOString().split('T')[0];
+    const [activityRow] = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(scriptureProgress)
+      .where(and(eq(scriptureProgress.userId, friendId), sql`DATE(${scriptureProgress.completedAt}) = ${today}`));
+    const activeToday = Number(activityRow?.count || 0) > 0;
+
+    return {
+      userId: info.userId,
+      username: info.displayName,
+      displayName: info.displayName,
+      profileImage: info.profileImage,
+      currentStreak: journey?.currentStreak || 0,
+      journeyScore: journey?.journeyScore || 0,
+      activeToday,
+      bibleCompletions: journey?.bibleCompletions || 0,
+    };
+  }
+
+  async sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement> {
+    const [enc] = await db.insert(encouragements).values({
+      fromUserId,
+      toUserId,
+      message,
+    }).returning();
+    return enc;
+  }
+
+  async getDailyEncouragementCount(fromUserId: string, toUserId: string): Promise<number> {
+    const today = new Date().toISOString().split('T')[0];
+    const [row] = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(encouragements)
+      .where(and(
+        eq(encouragements.fromUserId, fromUserId),
+        eq(encouragements.toUserId, toUserId),
+        sql`DATE(${encouragements.sentAt}) = ${today}`
+      ));
+    return Number(row?.count || 0);
+  }
+
+  async getTotalDailyEncouragementCount(fromUserId: string): Promise<number> {
+    const today = new Date().toISOString().split('T')[0];
+    const [row] = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(encouragements)
+      .where(and(
+        eq(encouragements.fromUserId, fromUserId),
+        sql`DATE(${encouragements.sentAt}) = ${today}`
+      ));
+    return Number(row?.count || 0);
+  }
+
+  async createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification> {
+    const [notif] = await db.insert(notifications).values({
+      userId,
+      type,
+      fromUserId,
+      message,
+      isRead: false,
+    }).returning();
+    return notif;
+  }
+
+  async getNotifications(userId: string): Promise<Notification[]> {
+    return db.select().from(notifications)
+      .where(eq(notifications.userId, userId))
+      .orderBy(desc(notifications.createdAt))
+      .limit(50);
+  }
+
+  async getUnreadNotificationCount(userId: string): Promise<number> {
+    const [row] = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(notifications)
+      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+    return Number(row?.count || 0);
+  }
+
+  async markNotificationsRead(userId: string): Promise<void> {
+    await db.update(notifications)
+      .set({ isRead: true })
+      .where(eq(notifications.userId, userId));
+  }
+
+  // ==================== END SOCIAL FEATURES ====================
 
   async backfillJourneyScores(): Promise<{ usersUpdated: number }> {
     const journeys = await db.select({

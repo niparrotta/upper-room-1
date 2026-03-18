@@ -236,20 +236,20 @@ export default function Settings() {
           <CardHeader>
             <CardTitle className="text-lg text-foreground flex items-center gap-2">
               <Target className="w-5 h-5 text-primary" />
-              Daily Goal
+              Daily Reading Pace
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <p className="text-sm text-muted-foreground mb-3">How many chapters do you want to complete each day?</p>
+            <p className="text-sm text-muted-foreground mb-3">How many chapters would you like to read each day? Selecting 5 follows the shared community reading plan.</p>
             <div className="flex gap-2 flex-wrap">
-              {[1, 3, 5, 10, 15].map((n) => (
+              {[1, 3, 5, 10, 15, 20, 25].map((n) => (
                 <button
                   key={n}
                   onClick={async () => {
                     setDailyGoal(n);
                     if (isAuthenticated) {
                       await updateSettingsMutation.mutateAsync({ dailyGoalChapters: n } as Partial<UserSettings>);
-                      toast({ title: 'Daily goal updated', description: `${n} chapter${n > 1 ? 's' : ''} per day` });
+                      toast({ title: 'Daily pace updated', description: n === 5 ? 'Following the community reading plan' : `${n} chapters per day` });
                     }
                   }}
                   className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
@@ -259,7 +259,7 @@ export default function Settings() {
                   }`}
                   data-testid={`button-goal-${n}`}
                 >
-                  {n} {n === 1 ? 'chapter' : 'chapters'}
+                  {n} {n === 1 ? 'chapter' : 'chapters'}{n === 5 ? ' (community)' : ''}
                 </button>
               ))}
             </div>

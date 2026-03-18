@@ -1,0 +1,89 @@
+Add a personal daily pace system that is separate from the global community reading plan.
+We now need two different reading modes in the app:
+Global Community Reading
+This is the shared community reading plan.
+These are the chapters everyone is following together for that day.
+This should stay available as its own section called “Today’s Community Reading.”
+For example, if the global plan for today is 5 chapters, that stays fixed and visible for everyone.
+Personal Daily Reading Plan
+This is each user’s own selected pace.
+Users should be able to choose their own daily chapter target from these options:
+1 chapter per day
+3 chapters per day
+5 chapters per day
+10 chapters per day
+15 chapters per day
+20 chapters per day
+25 chapters per day
+Important clarification:
+The 5 chapter option should mean the user is following the global community plan.
+The 1, 3, 10, 15, 20, and 25 chapter options are personal pace options.
+So only the 5 chapter option is tied to the community reading.
+The others are separate personal plans.
+Required behavior
+If someone chooses 10 chapters per day, their personal daily reading should automatically queue and play those 10 chapters in order.
+Example:
+If their personal plan for today is Job 21 through Job 30, the player should continue automatically through all 10 chapters without stopping unless the user manually pauses.
+This personal daily reading autoplay should not replace or overwrite the global community reading section.
+Both should exist at the same time.
+How the logic should work
+Today’s Community Reading
+This always shows the shared global reading for that day.
+Example: today’s 5 community chapters.
+Your Daily Reading
+This shows the user’s selected pace and assigned chapters for that day.
+If the user selected 5 chapters per day:
+Their daily reading should match the global community reading.
+They are following the community track.
+If the user selected 1, 3, 10, 15, 20, or 25 chapters per day:
+Their daily reading should be generated from their own personal pace and progress.
+This is separate from the community track.
+Tracking rules
+Track community reading completion separately from personal reading completion.
+Important:
+A user may complete:
+only the community reading
+only their personal reading
+or both
+Special case:
+If the user selected the 5 chapter option, then their personal daily reading is the same as the community reading for that day.
+Autoplay logic
+For any personal daily reading plan, when the user presses play, the app should queue the full set of assigned chapters for that day and continue automatically from one chapter to the next without stopping.
+This must continue even if the user switches tabs.
+Settings update
+Add a user setting called Daily Reading Pace with these values:
+1
+3
+5
+10
+15
+20
+25
+Rules:
+5 = follow the global community reading plan
+1, 3, 10, 15, 20, 25 = personal reading plans
+Allow users to change this later in settings.
+UI suggestion
+Use two clearly labeled sections:
+Today’s Community Reading
+Shared with everyone
+Your Daily Reading
+Based on your selected pace
+If the user selected 5 chapters, show that they are following the community plan.
+If they selected another number, show their own custom assigned chapters for the day.
+Main goal
+Build the app so users can always see the global community reading, while also having their own personal daily pace.
+Only the 5 chapter option should mean they are following the community plan.
+All other pace options should be treated as separate personal plans.
+And here is a shorter version:
+We need two separate reading tracks in the app:
+Today’s Community Reading
+This is the global shared 5 chapter reading for everyone.
+Your Daily Reading
+This is based on the user’s selected pace.
+Users can choose:
+1, 3, 5, 10, 15, 20, 25 chapters per day
+Important correction:
+Only the 5 chapter option means the user is following the community plan.
+The 1, 3, 10, 15, 20, and 25 chapter options are personal plans.
+If a user chooses 10 chapters, the app should automatically queue and play all 10 chapters for that day in order without stopping, even if they switch tabs.

@@ -42,6 +42,8 @@ Preferred communication style: Simple, everyday language.
 - **Leaderboard with Journey Score**: `getLeaderboard` returns both `chaptersCompleted` and `journeyScore` per user. Level badges on leaderboard use Journey Score.
 - **Geolocation**: Auto-detection of user location for global listener stats.
 - **Event Translation**: Server-side AI translation for event titles and descriptions.
+- **Personal Daily Pace**: `client/src/lib/bibleOrder.ts` provides canonical Bible order and `getNextChapters()` helper. Settings support paces [1,3,5,10,15,20,25] labeled "Daily Reading Pace". Home.tsx shows a "Your Daily Reading" card with chapters queued for gapless playback via GlobalAudioContext chapter queue (`setChapterQueue`, `clearChapterQueue`, `chapterQueueLength`).
+- **Social Accountability (Friends)**: DB tables: `friends`, `encouragements`, `notifications`. Privacy columns on `userSettings`: `allowFindByEmail`, `allowFindByUsername`, `showProgressToFriends`, `allowEncouragement`, `muteEncouragements`, `socialFeaturesEnabled`. API routes under `/api/social/*`. Friends page at `/friends` with 3 tabs (Friends, Notifications, Privacy). Encouragement messages are preset (5 options), rate-limited to 3/friend/day and 10 total/day. Notification badge on Friends nav item updates every 60 seconds. User search uses leaderboard `displayName` or email prefix.
 
 ## External Dependencies
 

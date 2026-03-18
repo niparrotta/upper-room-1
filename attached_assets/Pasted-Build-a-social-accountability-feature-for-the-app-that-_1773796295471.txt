@@ -1,0 +1,113 @@
+Build a social accountability feature for the app that allows users to connect with friends, see each other’s progress, and send encouragement to help each other stay consistent in the Word.
+Main goal
+Users should be able to support each other in a simple, encouraging, and non competitive way.
+This should feel like accountability, not social media.
+Friends System
+Allow users to add friends in the app.
+Ways to add friends:
+Search by username
+Search by email
+Invite by share link
+Optional future support for syncing contacts
+Each user should have a Friends section in their profile or dashboard.
+Invite Friends
+Add a section called Invite Friends.
+Users should be able to:
+Share an invite link
+Send an invite by email
+Optionally sync phone contacts if supported
+If contact syncing is not available yet, still build invite by link and email now.
+Friend Progress View
+Users should be able to see simple progress for each friend.
+Show:
+Current streak
+Level
+Today’s reading completed or not
+Bible cycles completed
+Recent activity like “active today”
+Do not create a leaderboard.
+Keep this encouraging, not competitive.
+Encourage Feature (replaces nudge)
+Add a button on each friend profile called:
+Encourage
+This allows users to send a quick encouragement message.
+Use preset messages for now:
+Keep going
+Stay faithful
+Jump back in today
+You are doing great
+Today’s reading is waiting for you
+This should be one tap and fast.
+Notifications
+When a user receives encouragement:
+Show:
+In app notification
+Optional push notification
+Example:
+Nicola encouraged you to stay consistent today
+Rules for encouragement
+Users can only send encouragement to friends
+Limit encouragements to prevent spam
+Example limits:
+Max 3 encouragements per friend per day
+Max 10 total encouragements per day
+Allow users to mute encouragements if they want.
+Privacy Settings
+Each user should have control over social features.
+Settings:
+Allow others to find me by email
+Allow others to find me by username
+Show my progress to friends
+Allow encouragement messages
+Mute encouragement notifications
+Disable social features completely
+UI sections to add
+Friends
+Invite Friends
+Encouragements
+Notifications
+Privacy settings
+Each friend card should show:
+Profile image
+Username
+Level
+Current streak
+Today’s reading status
+Encourage button
+Scoring integration
+Tie this lightly into the Journey Score system.
+Examples:
+Send encouragement = 1 point (daily cap)
+Invite a friend who joins = 10 points
+Keep community points low so they do not outweigh Scripture engagement.
+MVP priority
+Build in this order:
+Phase 1
+Invite by link
+Add friend by username or email
+Friends list
+View friend progress
+Encourage button
+In app notifications
+Phase 2
+Contact syncing with permission
+Push notifications
+Expanded social features
+Product tone
+Everything should feel:
+Encouraging
+Simple
+Clean
+Faith based
+Non competitive
+This is not social media.
+This is accountability and encouragement.
+Short version:
+Replace “nudge” with “Encourage.”
+Users can:
+Add friends
+Invite friends
+See friend progress
+Tap “Encourage” to send a quick message
+No leaderboard.
+Keep it simple and encouraging.
