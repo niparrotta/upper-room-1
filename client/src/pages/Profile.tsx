@@ -422,7 +422,7 @@ function EditProfileSheet({
 
   const saveProfileMutation = useMutation({
     mutationFn: async (data: { displayName: string; username: string; bio: string; profileImageUrl?: string | null }) => {
-      return apiRequest('PATCH', '/api/profiles/update', data);
+      return apiRequest('PATCH', '/api/profiles/me', data);
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/profiles/me'] });
