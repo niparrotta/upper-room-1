@@ -9,7 +9,7 @@ import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, BookOpen, Star, Settings2, ChevronRight } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, BookOpen, Star, Settings2, ChevronRight, Contact } from "lucide-react";
 import { getLevel } from "@/lib/levels";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -281,6 +281,44 @@ export default function Friends() {
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
 
+  const [contactSuggestions, setContactSuggestions] = useState<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>([]);
+  const [isSyncingContacts, setIsSyncingContacts] = useState(false);
+  const [contactSyncDone, setContactSyncDone] = useState(false);
+  const contactsApiAvailable = !!(navigator as any).contacts;
+
+  const handleContactSync = async () => {
+    if (!(navigator as any).contacts) return;
+    setIsSyncingContacts(true);
+    try {
+      const contacts = await (navigator as any).contacts.select(['email', 'name'], { multiple: true });
+      const emails: string[] = [];
+      for (const c of contacts) {
+        if (c.email) emails.push(...c.email.filter(Boolean));
+      }
+      if (emails.length === 0) {
+        setContactSuggestions([]);
+        setContactSyncDone(true);
+        return;
+      }
+      const uniqueEmails = [...new Set(emails.map((e: string) => e.toLowerCase()))].slice(0, 100);
+      const res = await fetch('/api/social/search/emails', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ emails: uniqueEmails }),
+      });
+      if (!res.ok) throw new Error('Search failed');
+      const matched = await res.json();
+      const friendIds = new Set((friends || []).map(f => f.userId));
+      const filtered = matched.filter((u: { userId: string }) => !friendIds.has(u.userId));
+      setContactSuggestions(filtered);
+      setContactSyncDone(true);
+    } catch {
+      toast({ description: 'Could not load contacts', variant: 'destructive' });
+    } finally {
+      setIsSyncingContacts(false);
+    }
+  };
+
   const handleSearch = async () => {
     if (!searchQuery.trim() || searchQuery.length < 2) return;
     setIsSearching(true);
@@ -353,10 +391,10 @@ export default function Friends() {
 
       <div className="flex gap-2 border-b border-border pb-1">
         {[
-          { key: 'friends', label: 'Friends', count: friends?.length },
-          { key: 'notifications', label: 'Notifications', count: notifData?.unreadCount || 0 },
-          { key: 'privacy', label: 'Privacy' },
-        ].map(({ key, label, count }) => (
+          { key: 'friends', label: 'Friends', badge: pending?.length || 0 },
+          { key: 'notifications', label: 'Notifications', badge: notifData?.unreadCount || 0 },
+          { key: 'privacy', label: 'Privacy', badge: 0 },
+        ].map(({ key, label, badge }) => (
           <button
             key={key}
             onClick={() => setActiveTab(key as typeof activeTab)}
@@ -364,8 +402,8 @@ export default function Friends() {
             data-testid={`tab-${key}`}
           >
             {label}
-            {typeof count === 'number' && count > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">{count}</span>
+            {badge > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 text-xs bg-primary text-primary-foreground rounded-full">{badge}</span>
             )}
           </button>
         ))}
@@ -431,6 +469,78 @@ export default function Friends() {
               Share Invite Link
             </Button>
           </div>
+
+          {contactsApiAvailable && (
+            <div className="bg-card border border-border rounded-2xl p-4 space-y-3">
+              <h3 className="text-sm font-display font-bold text-foreground flex items-center gap-2">
+                <Contact className="w-4 h-4 text-primary" />
+                People You May Know
+              </h3>
+              {!contactSyncDone ? (
+                <>
+                  <p className="text-xs text-muted-foreground">
+                    Let the app check your contacts to see if anyone you know is already on Upper Room. Nothing is saved or shared.
+                  </p>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="w-full gap-2"
+                    onClick={handleContactSync}
+                    disabled={isSyncingContacts}
+                    data-testid="button-sync-contacts"
+                  >
+                    {isSyncingContacts ? <Loader2 className="w-4 h-4 animate-spin" /> : <Contact className="w-4 h-4" />}
+                    {isSyncingContacts ? 'Checking contacts...' : 'Find from Contacts'}
+                  </Button>
+                </>
+              ) : contactSuggestions.length > 0 ? (
+                <div className="space-y-2">
+                  {contactSuggestions.map((s) => {
+                    const sentToThis = sendRequestMutation.variables === s.userId && sendRequestMutation.isSuccess;
+                    return (
+                      <div key={s.userId} className="flex items-center justify-between gap-3 bg-muted/30 rounded-xl p-3" data-testid={`suggestion-${s.userId}`}>
+                        <div className="flex items-center gap-2 min-w-0">
+                          {s.profileImage ? (
+                            <img src={s.profileImage} className="w-9 h-9 rounded-full object-cover flex-shrink-0" alt="" />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                              {(s.displayName || "?").charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="text-sm font-medium text-foreground truncate">{s.displayName}</span>
+                        </div>
+                        {sentToThis ? (
+                          <span className="text-xs text-muted-foreground">Sent</span>
+                        ) : (
+                          <Button
+                            size="sm"
+                            onClick={() => sendRequestMutation.mutate(s.userId)}
+                            disabled={sendRequestMutation.isPending}
+                            className="gap-1.5 text-xs flex-shrink-0"
+                            data-testid={`button-suggest-add-${s.userId}`}
+                          >
+                            <UserPlus className="w-3 h-3" />
+                            Add
+                          </Button>
+                        )}
+                      </div>
+                    );
+                  })}
+                  <button
+                    onClick={() => setContactSyncDone(false)}
+                    className="w-full text-xs text-muted-foreground hover:text-foreground pt-1 transition-colors"
+                    data-testid="button-resync-contacts"
+                  >
+                    Refresh
+                  </button>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground text-center py-2">
+                  No contacts found who are on Upper Room yet.
+                </p>
+              )}
+            </div>
+          )}
 
           {pending && pending.length > 0 && (
             <div className="space-y-2">

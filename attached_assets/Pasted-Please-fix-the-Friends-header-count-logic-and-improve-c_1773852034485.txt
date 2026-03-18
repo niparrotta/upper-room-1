@@ -1,0 +1,45 @@
+Please fix the Friends header count logic and improve contact based friend suggestions.
+Fix the number next to “Friends”
+Right now it shows “Friends 2” at the top, which looks like there are 2 new requests or notifications.
+That is confusing.
+Please change this behavior.
+The number next to Friends should not look like an unread badge unless it actually represents unread friend requests or new friend related notifications.
+If it is only showing the total number of friends, remove that badge style completely.
+Better options:
+Show just “Friends” with no number
+Or show “Friends (2)” in normal text, not badge style
+Only use a highlighted badge if there are actual unread requests or new actions
+Add contact based friend suggestions only with permission
+If the app is allowed to sync contacts, then we should be able to suggest people the user may know who are already using Upper Room.
+Add this logic:
+If the user grants contact permission:
+Check their contacts against existing Upper Room users
+Show a section like:
+Suggested Friends
+People You May Know
+From Your Contacts
+Only show users who are already on the app
+Keep contact sync optional and permission based
+Do not do this automatically.
+Only do it if the user explicitly allows contact syncing.
+If permission is denied or not granted:
+Do not show contact based suggestions
+Just keep search by username or email and invite by link
+Suggested friend section behavior
+If contact syncing is enabled and matches are found:
+Show a Suggested Friends section above or below Your Friends
+Each suggested user card can show:
+Profile picture
+Name
+Username
+Level if wanted
+Add Friend button
+If no matches are found:
+Do not show an empty section
+UI goal
+The Friends page should feel clean and clear.
+Do not make the top Friends number look like a notification badge unless it is truly an unread badge.
+If it is just the friend count, display it in a non notification style.
+Main goal:
+Fix the confusing Friends count at the top
+Add optional friend suggestions from synced contacts if those contacts are already using Upper Room
