@@ -649,7 +649,7 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+  const { data: savedPlaybackState, isLoading: savedPlaybackStateLoading } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
   });
@@ -657,7 +657,7 @@ export default function Home() {
   const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const hasAutoSwitchedRef = useRef(false);
-  const modeLoading = isAuthenticated && userSettingsLoading;
+  const modeLoading = isAuthenticated && (userSettingsLoading || savedPlaybackStateLoading);
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const globalAudio = useGlobalAudio();
@@ -1114,17 +1114,12 @@ export default function Home() {
             <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
           </div>
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
-            Today's Reading
+            {personalChapters.length > 0 ? formatChapterRange(personalChapters) : 'Today\'s Reading'}
           </h1>
           <div className="flex items-center justify-center gap-2 mb-1">
             <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">{t('home.dayNumber', { day: dayNumber })}</Badge>
             <span className="text-xs text-muted-foreground/55">Your {pace}-chapter pace</span>
           </div>
-          {!hasStartedPlaying && personalChapters.length > 0 && (
-            <p className="text-center text-sm text-primary/80 font-medium mt-2 mb-1" data-testid="text-gold-emphasis">
-              {formatChapterRange(personalChapters)}
-            </p>
-          )}
         </div>
       )}
 
