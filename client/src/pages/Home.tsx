@@ -655,12 +655,9 @@ export default function Home() {
   });
 
   const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
-  const [viewMode, setViewMode] = useState<'personal' | 'community'>(() => {
-    try {
-      return (localStorage.getItem('viewMode') as 'personal' | 'community') || 'community';
-    } catch { return 'community'; }
-  });
+  const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const hasAutoSwitchedRef = useRef(false);
+  const modeLoading = isAuthenticated && userSettingsLoading;
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const globalAudio = useGlobalAudio();
@@ -799,10 +796,6 @@ export default function Home() {
       hasAutoSwitchedRef.current = true;
       if (userSettings.dailyGoalChapters !== 5) {
         setViewMode('personal');
-        try { localStorage.setItem('viewMode', 'personal'); } catch {}
-      } else {
-        setViewMode('community');
-        try { localStorage.removeItem('viewMode'); } catch {}
       }
     }
   }, [isAuthenticated, userSettings]);
@@ -1058,7 +1051,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'community' && !isListeningMode && (
+      {!modeLoading && viewMode === 'community' && !isListeningMode && (
         <div className="pt-2">
           <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
             <Calendar className="w-3.5 h-3.5" />
@@ -1114,7 +1107,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'personal' && !isListeningMode && !todayCompleted && (
+      {!modeLoading && viewMode === 'personal' && !isListeningMode && !todayCompleted && (
         <div className="pt-2">
           <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
             <Calendar className="w-3.5 h-3.5" />
@@ -1130,7 +1123,16 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'community' && (
+      {modeLoading && (
+        <div
+          className="relative rounded-2xl overflow-hidden bg-card border border-border h-64 sm:h-72 flex items-center justify-center"
+          data-testid="card-loading-player"
+        >
+          <Loader2 className="w-8 h-8 text-primary/40 animate-spin" />
+        </div>
+      )}
+
+      {!modeLoading && viewMode === 'community' && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden"
@@ -1221,7 +1223,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'personal' && (
+      {!modeLoading && viewMode === 'personal' && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden"
