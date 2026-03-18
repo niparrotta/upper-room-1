@@ -9,6 +9,7 @@ import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
+import { getBookImage } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
@@ -238,8 +239,10 @@ function SingleChapterPlayer({
   const translatedBook = t(`bibleBooks.${bookName}`, bookName);
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
 
+  const bookImage = getBookImage(bookName);
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-5 max-w-4xl mx-auto">
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -249,136 +252,135 @@ function SingleChapterPlayer({
         {t('bible.backToChapters', 'Back to Chapters')}
       </button>
 
-      <header className="text-center">
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground">{translatedBook}</h1>
-        <p className="text-xl text-primary mt-2">{t('bible.chapter', 'Chapter')} {chapter}</p>
-      </header>
+      {/* Hero Image Card - matches Today's Reading layout */}
+      <div className="relative rounded-2xl overflow-hidden shadow-xl">
+        <div className="relative w-full h-56 sm:h-64">
+          <img
+            src={bookImage}
+            alt={translatedBook}
+            className="w-full h-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/50 to-black/15" />
+        </div>
 
-      {/* Audio Player */}
-      {isFetching ? (
-        <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
-          <CardContent className="p-8 flex flex-col items-center justify-center">
-            <Loader2 className="w-10 h-10 animate-spin text-primary mb-4" />
-            <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
-            <p className="text-sm text-muted-foreground">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
-          </CardContent>
-        </Card>
-      ) : error || !chapterData?.audioUrl ? (
-        <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
-          <CardContent className="p-8 flex flex-col items-center justify-center">
-            <BookOpen className="w-12 h-12 text-muted-foreground mb-4" />
-            {chapterData?.audioComingSoon ? (
-              <>
-                <p className="text-foreground font-medium">{t('bible.audioComingSoon', 'Audio Coming Soon')}</p>
-                <p className="text-sm text-muted-foreground mt-1">{t('bible.readTextBelow', 'Read the scripture text below')}</p>
-              </>
-            ) : (
-              <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
-            )}
-          </CardContent>
-        </Card>
-      ) : (
-        <Card className="bg-card/80 backdrop-blur-sm border-primary/20 overflow-hidden shadow-xl">
-          <CardContent className="p-6">
-            <div className="flex items-center gap-3">
-              <Button 
-                size="icon" 
-                variant="ghost"
+        {isFetching ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            <Loader2 className="w-10 h-10 animate-spin text-primary" />
+            <p className="text-white/80 text-sm">{t('bible.loadingAudio', 'Loading audio...')}</p>
+          </div>
+        ) : error || !chapterData?.audioUrl ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6">
+            <BookOpen className="w-10 h-10 text-white/50 mb-1" />
+            <h2 className="text-xl font-display font-bold text-white text-center">{translatedBook}</h2>
+            <p className="text-primary font-medium">{t('bible.chapter', 'Chapter')} {chapter}</p>
+            <p className="text-white/60 text-sm mt-1">
+              {chapterData?.audioComingSoon
+                ? t('bible.audioComingSoon', 'Audio Coming Soon')
+                : t('bible.audioNotAvailable', 'Audio not available')}
+            </p>
+          </div>
+        ) : (
+          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 gap-1">
+            <p className="text-white/60 text-[11px] tracking-widest uppercase mb-1">
+              {isPlaying ? t('home.nowPlaying', 'Now Playing') : t('bible.audioNarration', 'Audio Bible')}
+            </p>
+            <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight">
+              {translatedBook}
+            </h2>
+            <p className="text-primary text-base font-semibold drop-shadow-md mb-3">
+              {t('bible.chapter', 'Chapter')} {chapter}
+              {duration > 0 && (
+                <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
+              )}
+            </p>
+
+            <div className="flex items-center gap-5">
+              <button
                 onClick={() => globalAudio.seekRelative(-15)}
                 disabled={isLoading}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-rewind-15"
-                title={t('bible.rewind15', 'Rewind 15 seconds')}
               >
                 <Undo2 className="w-5 h-5" />
-              </Button>
-              
-              <Button 
-                size="icon" 
-                variant="default"
+              </button>
+
+              <button
                 onClick={togglePlay}
                 disabled={isLoading}
+                className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 disabled:opacity-60"
                 data-testid="button-play-audio"
               >
                 {isLoading ? (
-                  <Loader2 className="w-5 h-5 animate-spin" />
+                  <Loader2 className="w-7 h-7 text-primary-foreground animate-spin" />
                 ) : isPlaying ? (
-                  <Pause className="w-5 h-5" />
+                  <Pause className="w-7 h-7 text-primary-foreground" />
                 ) : (
-                  <Play className="w-5 h-5 ml-0.5" />
+                  <Play className="w-7 h-7 text-primary-foreground ml-0.5" />
                 )}
-              </Button>
-              
-              <Button 
-                size="icon" 
-                variant="ghost"
+              </button>
+
+              <button
                 onClick={() => globalAudio.seekRelative(15)}
                 disabled={isLoading}
+                className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-forward-15"
-                title={t('bible.forward15', 'Forward 15 seconds')}
               >
                 <Redo2 className="w-5 h-5" />
-              </Button>
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
 
-              <div className="flex-1 space-y-2">
-                <Slider
-                  value={[progress]}
-                  onValueChange={handleSeek}
-                  max={100}
-                  step={0.1}
-                  className="cursor-pointer"
-                  data-testid="slider-audio-progress"
-                />
-                <div className="flex justify-between text-xs text-muted-foreground">
-                  <span>{formatTime(currentTime)}</span>
-                  <span>{formatTime(duration)}</span>
-                </div>
-              </div>
-            </div>
-            
-            <div className="mt-4 flex items-center justify-between gap-2 text-sm text-muted-foreground">
-              <div className="flex items-center gap-2">
-                <Volume2 className="w-4 h-4" />
-                <span>{t('bible.audioNarration', 'Audio Bible - KJV')}</span>
-              </div>
-              <Button
-                variant={continuousPlay ? "default" : "outline"}
-                size="sm"
-                onClick={() => setContinuousPlay(!continuousPlay)}
-                data-testid="button-toggle-continuous-play"
-                title={t('bible.continuousPlay', 'Continuous Play')}
-              >
-                <ChevronRight className="w-3 h-3 mr-1" />
-                {t('bible.autoPlay', 'Auto')}
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
+      {/* Seek Bar (below hero card) */}
+      {chapterData?.audioUrl && !error && (
+        <div className="space-y-1.5 px-1">
+          <Slider
+            value={[progress]}
+            onValueChange={handleSeek}
+            max={100}
+            step={0.1}
+            className="cursor-pointer"
+            data-testid="slider-audio-progress"
+          />
+          <div className="flex justify-between text-xs text-muted-foreground/70">
+            <span>{formatTime(currentTime)}</span>
+            <span>{formatTime(duration)}</span>
+          </div>
+        </div>
       )}
 
-      {/* Chapter Navigation Buttons */}
-      <div className="flex items-center justify-between gap-4">
+      {/* Auto-play + Chapter Navigation */}
+      <div className="flex items-center justify-between gap-3">
         <Button
           variant="outline"
           onClick={() => onSelectChapter(chapter - 1)}
           disabled={chapter <= 1}
-          className="flex-1 bg-card/70 backdrop-blur-sm"
+          className="flex-1 bg-card/70 backdrop-blur-sm border-primary/15"
           data-testid="button-previous-chapter"
         >
-          <ChevronLeft className="w-4 h-4 mr-2" />
+          <ChevronLeft className="w-4 h-4 mr-1.5" />
           {t('bible.previousChapter', 'Previous')}
         </Button>
-        <div className="text-center text-sm text-muted-foreground">
-          {chapter} / {totalChapters}
-        </div>
+        <Button
+          variant={continuousPlay ? "default" : "outline"}
+          size="sm"
+          onClick={() => setContinuousPlay(!continuousPlay)}
+          className={`flex-shrink-0 text-xs px-3 ${!continuousPlay ? 'border-primary/15 text-muted-foreground' : ''}`}
+          data-testid="button-toggle-continuous-play"
+        >
+          <ChevronRight className="w-3 h-3 mr-1" />
+          {t('bible.autoPlay', 'Auto')}
+        </Button>
         <Button
           variant="outline"
           onClick={() => onSelectChapter(chapter + 1)}
           disabled={chapter >= totalChapters}
-          className="flex-1 bg-card/70 backdrop-blur-sm"
+          className="flex-1 bg-card/70 backdrop-blur-sm border-primary/15"
           data-testid="button-next-chapter"
         >
           {t('bible.nextChapter', 'Next')}
-          <ChevronRight className="w-4 h-4 ml-2" />
+          <ChevronRight className="w-4 h-4 ml-1.5" />
         </Button>
       </div>
 
