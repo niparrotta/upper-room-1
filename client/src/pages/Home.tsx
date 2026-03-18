@@ -644,7 +644,7 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const { data: userSettings } = useQuery<{ dailyGoalChapters: number }>({
+  const { data: userSettings, isLoading: userSettingsLoading } = useQuery<{ dailyGoalChapters: number }>({
     queryKey: ['/api/settings'],
     enabled: isAuthenticated,
   });
@@ -657,6 +657,7 @@ export default function Home() {
   const [personalPlayLoading, setPersonalPlayLoading] = useState(false);
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const hasAutoSwitchedRef = useRef(false);
+  const modeLoading = isAuthenticated && userSettingsLoading;
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const globalAudio = useGlobalAudio();
@@ -1047,7 +1048,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'community' && !isListeningMode && (
+      {!modeLoading && viewMode === 'community' && !isListeningMode && (
         <div className="pt-2">
           <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
             <Calendar className="w-3.5 h-3.5" />
@@ -1103,7 +1104,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'personal' && !isListeningMode && !todayCompleted && (
+      {!modeLoading && viewMode === 'personal' && !isListeningMode && !todayCompleted && (
         <div className="pt-2">
           <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
             Today's Reading
@@ -1119,7 +1120,16 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'community' && (
+      {modeLoading && (
+        <div
+          className="relative rounded-2xl overflow-hidden bg-card border border-border h-64 sm:h-72 flex items-center justify-center"
+          data-testid="card-loading-player"
+        >
+          <Loader2 className="w-8 h-8 text-primary/40 animate-spin" />
+        </div>
+      )}
+
+      {!modeLoading && viewMode === 'community' && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden"
@@ -1210,7 +1220,7 @@ export default function Home() {
         </div>
       )}
 
-      {viewMode === 'personal' && (
+      {!modeLoading && viewMode === 'personal' && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden"
@@ -1405,7 +1415,7 @@ export default function Home() {
             data-testid="button-follow-community"
           >
             <Users className="w-4 h-4" />
-            Follow along with the community
+            Follow along with the community (5 chapters)
           </Button>
         </div>
       )}
