@@ -144,10 +144,6 @@ function SingleChapterPlayer({
   }, [chapterData?.textContent]);
 
   useEffect(() => {
-    setCurrentTextContent('');
-  }, [bookName, chapter]);
-
-  useEffect(() => {
     pendingAutoPlay.current = false;
     lastPlayedChapter.current = '';
   }, [bookName]);
@@ -178,6 +174,33 @@ function SingleChapterPlayer({
       });
     }
   }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
+
+  const { data: nextChapterData } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', bookName, chapter + 1, language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter + 1}?language=${language}`);
+      if (!res.ok) throw new Error('Failed to fetch next chapter');
+      return res.json();
+    },
+    enabled: chapter < totalChapters && continuousPlay,
+    staleTime: 1000 * 60 * 60,
+  });
+
+  useEffect(() => {
+    if (isPlaying && continuousPlay && chapter < totalChapters && nextChapterData?.audioUrl) {
+      globalAudio.setAutoAdvanceTrack({
+        type: 'scripture',
+        audioUrl: nextChapterData.audioUrl,
+        title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter + 1}`,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName,
+        chapter: chapter + 1,
+        sourceRoute: window.location.pathname,
+      });
+    } else if (!isPlaying || !continuousPlay) {
+      globalAudio.setAutoAdvanceTrack(null);
+    }
+  }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, bookName, globalAudio, t]);
 
   const togglePlay = async () => {
     if (!chapterData?.audioUrl) return;
@@ -517,6 +540,15 @@ export default function Library() {
       }
     }
   }, [currentPlayingScripture?.bookName, currentPlayingScripture?.chapter, selectedBook, selectedChapter]);
+
+  useEffect(() => {
+    if (!currentPlayingScripture?.chapter || !selectedBook || !selectedChapter) return;
+    if (selectedBook.name !== currentPlayingScripture.bookName) return;
+    if (userNavigatedBack.current) return;
+    if (currentPlayingScripture.chapter !== selectedChapter) {
+      setSelectedChapter(currentPlayingScripture.chapter);
+    }
+  }, [currentPlayingScripture?.chapter]);
 
   useEffect(() => {
     if (searchString) {

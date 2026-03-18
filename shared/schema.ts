@@ -143,6 +143,7 @@ export const userSettings = pgTable("user_settings", {
   notificationsEnabled: boolean("notifications_enabled").default(true), // ON by default
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
   scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
+  dailyGoalChapters: integer("daily_goal_chapters").default(5).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -333,6 +334,7 @@ export type LeaderboardEntry = {
   displayName: string;
   isAnonymous: boolean;
   totalScriptureTime: number;
+  chaptersCompleted: number;
 };
 
 export type GlobalListenerStats = {

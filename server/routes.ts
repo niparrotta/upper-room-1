@@ -336,9 +336,12 @@ export async function registerRoutes(
         await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
         broadcastUpdatedStats();
         if (req.isAuthenticated()) {
-          storage.autoIncrementJourneyIfReady(userId).catch(err => {
-            console.error('Auto journey increment error:', err);
-          });
+          storage.getUserSettings(userId).then(userSettings => {
+            const dailyGoal = userSettings?.dailyGoalChapters ?? 5;
+            storage.autoIncrementJourneyIfReady(userId, dailyGoal).catch(err => {
+              console.error('Auto journey increment error:', err);
+            });
+          }).catch(err => console.error('Failed to get user settings:', err));
         }
       }
       
@@ -365,9 +368,12 @@ export async function registerRoutes(
       const userId = user.claims.sub;
       const data = api.progress.chapterComplete.input.parse(req.body);
       await storage.markChapterComplete(userId, data.bookName, data.chapter);
-      storage.autoIncrementJourneyIfReady(userId).catch(err => {
-        console.error('Auto journey increment error:', err);
-      });
+      storage.getUserSettings(userId).then(userSettings => {
+        const dailyGoal = userSettings?.dailyGoalChapters ?? 5;
+        storage.autoIncrementJourneyIfReady(userId, dailyGoal).catch(err => {
+          console.error('Auto journey increment error:', err);
+        });
+      }).catch(err => console.error('Failed to get user settings:', err));
       res.status(201).json({ success: true });
     } catch (err) {
       console.error(err);

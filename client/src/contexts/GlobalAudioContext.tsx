@@ -32,6 +32,7 @@ interface GlobalAudioContextType {
   clearEnded: () => void;
   setPlaybackRate: (rate: number) => void;
   setSleepTimer: (minutes: number | null) => void;
+  setAutoAdvanceTrack: (track: AudioTrack | null) => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -46,6 +47,7 @@ export function useGlobalAudio() {
 
 export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -88,9 +90,29 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handleEnded = () => {
       console.log('[GlobalAudio] Ended');
-      setIsPlaying(false);
-      setHasEnded(true);
-      try { sessionStorage.removeItem('__current_track'); } catch {}
+      const nextTrack = autoAdvanceTrackRef.current;
+      if (nextTrack) {
+        autoAdvanceTrackRef.current = null;
+        console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title);
+        setCurrentTrack(nextTrack);
+        setCurrentTime(0);
+        setDuration(0);
+        setHasEnded(false);
+        setError(null);
+        setIsLoading(true);
+        try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
+        audio.src = nextTrack.audioUrl;
+        audio.play().catch((err) => {
+          if (err.name !== 'AbortError') {
+            setError('Audio playback failed. Please try again.');
+            setIsLoading(false);
+          }
+        });
+      } else {
+        setIsPlaying(false);
+        setHasEnded(true);
+        try { sessionStorage.removeItem('__current_track'); } catch {}
+      }
     };
     const handleError = () => {
       const err = audio.error;
@@ -278,6 +300,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setHasEnded(false);
   }, []);
 
+  const setAutoAdvanceTrack = useCallback((track: AudioTrack | null) => {
+    autoAdvanceTrackRef.current = track;
+  }, []);
+
   const handleSetPlaybackRate = useCallback((rate: number) => {
     setPlaybackRateState(rate);
     if (audioRef.current) {
@@ -442,8 +468,21 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       navigator.mediaSession.setActionHandler('stop', handleStop);
       navigator.mediaSession.setActionHandler('seekbackward', handleSeekBackward);
       navigator.mediaSession.setActionHandler('seekforward', handleSeekForward);
-      // Scripture audio doesn't have playlist, so no next/previous handlers
-      navigator.mediaSession.setActionHandler('nexttrack', null);
+      navigator.mediaSession.setActionHandler('nexttrack', () => {
+        const nextTrack = autoAdvanceTrackRef.current;
+        if (nextTrack && audioRef.current) {
+          autoAdvanceTrackRef.current = null;
+          setCurrentTrack(nextTrack);
+          setCurrentTime(0);
+          setDuration(0);
+          setHasEnded(false);
+          setError(null);
+          setIsLoading(true);
+          try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
+          audioRef.current.src = nextTrack.audioUrl;
+          audioRef.current.play().catch(console.error);
+        }
+      });
       navigator.mediaSession.setActionHandler('previoustrack', null);
       console.log('[MediaSession] Scripture handlers set up');
     } catch (err) {
@@ -542,6 +581,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         clearEnded,
         setPlaybackRate: handleSetPlaybackRate,
         setSleepTimer: handleSetSleepTimer,
+        setAutoAdvanceTrack,
       }}
     >
       {children}

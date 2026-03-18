@@ -528,22 +528,30 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
-    const results = await db.select({
-      userId: users.id,
-      firstName: users.firstName,
-      lastName: users.lastName,
-      email: users.email,
-      displayName: leaderboardSettings.displayName,
-      isAnonymous: leaderboardSettings.isAnonymous,
-      totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
-    })
-      .from(users)
-      .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
-      .innerJoin(scriptureProgress, eq(users.id, scriptureProgress.userId))
-      .where(eq(leaderboardSettings.showOnLeaderboard, true))
-      .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
-      .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
-      .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`);
+    const [results, chapterCounts] = await Promise.all([
+      db.select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        displayName: leaderboardSettings.displayName,
+        isAnonymous: leaderboardSettings.isAnonymous,
+        totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+      })
+        .from(users)
+        .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
+        .innerJoin(scriptureProgress, eq(users.id, scriptureProgress.userId))
+        .where(eq(leaderboardSettings.showOnLeaderboard, true))
+        .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
+        .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
+        .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`),
+      db.select({
+        userId: chapterCompletions.userId,
+        count: sql<number>`COUNT(*)`,
+      }).from(chapterCompletions).groupBy(chapterCompletions.userId),
+    ]);
+
+    const chapterMap = new Map(chapterCounts.map(r => [r.userId, Number(r.count)]));
 
     return results.map(r => {
       let name = r.displayName;
@@ -562,6 +570,7 @@ export class DatabaseStorage implements IStorage {
         displayName: r.isAnonymous ? "Anonymous Walker" : name,
         isAnonymous: r.isAnonymous ?? false,
         totalScriptureTime: Number(r.totalTime),
+        chaptersCompleted: chapterMap.get(r.userId) || 0,
       };
     });
   }
@@ -787,9 +796,26 @@ export class DatabaseStorage implements IStorage {
 
   async getOrCreateJourney(userId: string): Promise<UserJourney> {
     const [existing] = await db.select().from(userJourney).where(eq(userJourney.userId, userId));
-    if (existing) return existing;
-    const [created] = await db.insert(userJourney).values({ userId }).returning();
-    return created;
+    if (!existing) {
+      const [created] = await db.insert(userJourney).values({ userId }).returning();
+      return created;
+    }
+    if (existing.currentStreak > 0 && existing.lastJourneyDayCompletedAt) {
+      const lastDate = existing.lastJourneyDayCompletedAt instanceof Date
+        ? existing.lastJourneyDayCompletedAt.toISOString().split('T')[0]
+        : String(existing.lastJourneyDayCompletedAt).split('T')[0];
+      const yesterdayDate = new Date();
+      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
+      const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
+      if (lastDate < yesterdayStr) {
+        const [reset] = await db.update(userJourney)
+          .set({ currentStreak: 0 })
+          .where(eq(userJourney.userId, userId))
+          .returning();
+        return reset;
+      }
+    }
+    return existing;
   }
 
   async incrementJourneyDay(userId: string): Promise<UserJourney> {
@@ -883,9 +909,9 @@ export class DatabaseStorage implements IStorage {
     return Number(result.count) || 0;
   }
 
-  async autoIncrementJourneyIfReady(userId: string): Promise<void> {
+  async autoIncrementJourneyIfReady(userId: string, chaptersPerDay: number = 5): Promise<void> {
     const todayCount = await this.countTodayChapterCompletions(userId);
-    if (todayCount >= 5) {
+    if (todayCount >= chaptersPerDay) {
       await this.incrementJourneyDay(userId);
     }
   }

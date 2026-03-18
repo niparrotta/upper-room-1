@@ -12,6 +12,7 @@ import { Switch } from "@/components/ui/switch";
 import { Label } from "@/components/ui/label";
 import { Trophy, BookOpen, User, Settings, Loader2, Eye, EyeOff, Crown, Globe, Users, MapPin, Clock, Radio } from "lucide-react";
 import type { LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
+import { getLevel } from "@/lib/levels";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -372,9 +373,14 @@ export default function Leaderboard() {
                     <p className="font-medium text-foreground truncate text-sm" data-testid={`text-leaderboard-name-${index}`}>
                       {entry.displayName}
                     </p>
-                    <div className="flex items-center gap-1 text-xs text-muted-foreground mt-0.5">
-                      <BookOpen className="w-3 h-3" />
-                      <span>{formatTime(entry.totalScriptureTime, t)} {t('community.listening')}</span>
+                    <div className="flex items-center gap-2 mt-0.5">
+                      <div className="flex items-center gap-1 text-xs text-muted-foreground">
+                        <BookOpen className="w-3 h-3" />
+                        <span>{formatTime(entry.totalScriptureTime, t)} {t('community.listening')}</span>
+                      </div>
+                      <span className={`text-[10px] font-semibold ${getLevel(entry.chaptersCompleted).color}`}>
+                        {getLevel(entry.chaptersCompleted).name}
+                      </span>
                     </div>
                   </div>
                   <div className="text-right flex-shrink-0">

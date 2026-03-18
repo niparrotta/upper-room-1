@@ -16,7 +16,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -38,6 +38,7 @@ interface UserSettings {
   notificationsEnabled: boolean;
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
+  dailyGoalChapters: number;
 }
 
 export default function Settings() {
@@ -52,6 +53,7 @@ export default function Settings() {
 
   const [language, setLanguage] = useState(i18n.language || localStorage.getItem('i18nextLng') || 'en');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
+  const [dailyGoal, setDailyGoal] = useState(5);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -67,6 +69,9 @@ export default function Settings() {
       setLanguage(settings.language || i18n.language || 'en');
       if (settings.bibleVersionId) {
         setBibleVersionId(settings.bibleVersionId);
+      }
+      if (settings.dailyGoalChapters) {
+        setDailyGoal(settings.dailyGoalChapters);
       }
     }
   }, [settings, i18n.language]);
@@ -225,6 +230,42 @@ export default function Settings() {
           )}
         </CardContent>
       </Card>
+
+      {isAuthenticated && (
+        <Card className="bg-card border-border">
+          <CardHeader>
+            <CardTitle className="text-lg text-foreground flex items-center gap-2">
+              <Target className="w-5 h-5 text-primary" />
+              Daily Goal
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <p className="text-sm text-muted-foreground mb-3">How many chapters do you want to complete each day?</p>
+            <div className="flex gap-2 flex-wrap">
+              {[1, 3, 5, 10, 15].map((n) => (
+                <button
+                  key={n}
+                  onClick={async () => {
+                    setDailyGoal(n);
+                    if (isAuthenticated) {
+                      await updateSettingsMutation.mutateAsync({ dailyGoalChapters: n } as Partial<UserSettings>);
+                      toast({ title: 'Daily goal updated', description: `${n} chapter${n > 1 ? 's' : ''} per day` });
+                    }
+                  }}
+                  className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
+                    dailyGoal === n
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  }`}
+                  data-testid={`button-goal-${n}`}
+                >
+                  {n} {n === 1 ? 'chapter' : 'chapters'}
+                </button>
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      )}
 
       {isAuthenticated && (
         <Button 

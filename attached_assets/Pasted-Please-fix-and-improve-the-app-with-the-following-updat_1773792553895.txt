@@ -1,0 +1,94 @@
+Please fix and improve the app with the following updates.
+Background audio playback must continue
+When a user is listening to the Audio Bible and switches to another tab, the audio should continue normally.
+When one chapter ends, it should automatically move to the next chapter and keep playing even if the user has not returned to the Audio Bible page.
+The playback flow should not depend on the user staying on that tab.
+Floating audio controls are blocking content
+The floating audio controls that follow the user around the app are sometimes covering important content at the bottom of the screen.
+Examples:
+In Audio Bible, the controls can cover the last chapters in the list.
+In the Admin page, the controls can block buttons like Sign Out.
+Please fix this so the page content always remains fully visible and scrollable.
+Add proper bottom spacing or reposition the player so it never blocks clickable content.
+Add a rewards and progression system
+Create a progression and motivation system similar to Duolingo.
+Users should earn rewards based on:
+Time listened
+Chapters completed
+Books completed
+Streak consistency
+Also add social motivation features where users can add friends or contacts and encourage each other, similar to nudges in Duolingo.
+Add spiritual levels
+Create different user levels to make the journey feel fun and motivating.
+Example progression:
+New Christian
+Disciple
+Follower
+Servant
+Teacher
+Pastor
+Or another level structure that fits the brand
+Users should be able to see their own progress and also see other users’ progress in a community style way.
+Add optional background sound modes
+Allow users to choose extra listening modes while playing Scripture audio.
+Examples:
+Chillstep
+485 Hz
+Nature sounds
+These should be optional layers that can play with the Bible audio, with volume controls if possible.
+Fix profile tracking and chapter completion logic
+The app should mark a chapter as completed and visually color it in once the user has listened to at least 90 percent of that chapter.
+This tracking should update immediately and correctly in the user profile and progress system.
+Fix Read Along when switching chapters
+When a user switches between chapters in Audio Bible, then goes back, the Read Along option sometimes disappears.
+Please fix this so Read Along always appears correctly for the selected chapter.
+Let users choose their own pace
+Right now the community may follow 5 chapters per day, but users should be able to choose their own pace.
+Examples:
+1 chapter per day
+5 chapters per day
+15 chapters per day
+Ask users for their preferred pace when they sign up.
+Existing users should be able to change this later in settings.
+The app should then track their progress according to their selected pace while still showing the community rhythm if needed.
+Add sharing and referral features
+Create a feature that lets users easily share the app with others.
+Goal:
+Help users invite people to sign up
+Encourage organic growth
+Allow sharing of progress, streaks, milestones, or app links
+Fix My Days on Journey and Streak calculations
+The My Days on Journey and Streak numbers are currently incorrect.
+Please audit and fix the logic for me and all users.
+Make sure these numbers are based on the correct start date, activity history, and actual listening behavior.
+Important overall goal
+This app should feel like Duolingo for Christians.
+It should be simple, motivating, community driven, and accurate in tracking progress.
+Please focus on:
+Reliable playback
+Accurate tracking
+Better user experience
+Motivation through levels, rewards, and streaks
+A cleaner interface that never blocks important content
+If helpful, you can also organize this into:
+Critical bugs
+UX fixes
+New features
+Tracking and progress improvements
+Here is an even more technical version if you want to give Replit a stronger product build prompt:
+Build and fix the app so it functions like a polished Scripture listening platform with Duolingo style engagement. Prioritize the following:
+Critical fixes
+Background playback must continue across tabs and auto advance to the next chapter without requiring the user to return to the Audio Bible page
+Floating audio controls must never overlap or block page content or action buttons
+Read Along must always remain available when switching chapters and returning
+Chapter completion should trigger at 90 percent listened and update UI instantly
+Days on Journey and Streak must be recalculated correctly for all users
+Feature upgrades
+Add progression levels for users
+Add rewards based on listening time, books completed, streaks, and consistency
+Add social accountability features such as friends, nudges, and visible progress
+Add optional layered background audio such as chillstep, 485 Hz, and nature sounds
+Allow each user to choose their own daily pace and update tracking logic accordingly
+Add sharing and referral tools to help users invite others
+Product direction
+The experience should feel like a Christian Duolingo with Scripture, progress, streaks, levels, motivation, and community accountability.

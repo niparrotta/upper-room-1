@@ -5,12 +5,14 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery } from "@tanstack/react-query";
-import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock } from "lucide-react";
+import { User, LogOut, Settings, Shield, Info, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney } from "@shared/schema";
+import { getLevelProgress } from "@/lib/levels";
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -54,8 +56,20 @@ export default function Profile() {
   const totalBooksCompleted = books ? books.filter(b => b.completedChapters.length >= b.totalChapters).length : 0;
   const totalChapters = 1189;
   const totalBibleBooks = 66;
+  const levelInfo = getLevelProgress(totalCompleted);
 
   const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
+
+  const handleShare = async () => {
+    const shareText = `I'm a ${levelInfo.level.name} in The Upper Room. ${totalCompleted} chapters completed, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
+    if (navigator.share) {
+      try {
+        await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
+      } catch { setShareOpen(true); }
+    } else {
+      setShareOpen(true);
+    }
+  };
   const journeyDays = journey?.journeyDaysCompleted || 0;
   const currentStreak = journey?.currentStreak || 0;
   const bibleCompletions = journey?.bibleCompletions || 0;
@@ -86,6 +100,7 @@ export default function Profile() {
           <Loader2 className="w-6 h-6 animate-spin text-primary" />
         </div>
       ) : (
+        <>
         <Card className="bg-card border-border">
           <CardContent className="py-6 space-y-5">
             <div className="flex items-center justify-between">
@@ -140,7 +155,7 @@ export default function Profile() {
               <Button
                 variant="outline"
                 size="sm"
-                onClick={() => setShareOpen(true)}
+                onClick={handleShare}
                 data-testid="button-share-journey"
               >
                 <Share2 className="w-3.5 h-3.5 mr-1.5" />
@@ -149,6 +164,30 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
+
+        <Card className="bg-card border-border">
+          <CardContent className="py-5 px-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Your Level</p>
+              </div>
+            </div>
+            <div className="flex items-center justify-between mb-2">
+              <p className={`text-lg font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">{levelInfo.level.name}</p>
+              {levelInfo.nextLevel && (
+                <p className="text-xs text-muted-foreground">{levelInfo.nextLevel.name} in {levelInfo.nextLevel.minChapters - totalCompleted} chapters</p>
+              )}
+            </div>
+            <Progress value={levelInfo.progressPct} className="h-2" data-testid="progress-level" />
+            {levelInfo.nextLevel ? (
+              <p className="text-[10px] text-muted-foreground mt-1.5">{totalCompleted} / {levelInfo.nextLevel.minChapters} chapters</p>
+            ) : (
+              <p className="text-[10px] text-primary mt-1.5 font-medium">You have reached the highest level</p>
+            )}
+          </CardContent>
+        </Card>
+        </>
       )}
 
       {playbackState && (

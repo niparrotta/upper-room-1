@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle, RotateCcw, RotateCw, Share2, ChevronUp, ChevronDown, Moon, Gauge } from "lucide-react";
+import { Play, Pause, X, Loader2, Book, Sparkles, AlertCircle, RotateCcw, RotateCw, Share2, ChevronUp, ChevronDown, Moon, Gauge, Wind } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
@@ -8,6 +8,13 @@ import { ShareCard } from "@/components/ShareCard";
 import { useAuth } from "@/hooks/use-auth";
 import { useProgress } from "@/hooks/use-progress";
 import { useLocation } from "wouter";
+
+const AMBIENT_OPTIONS = [
+  { label: "Off", value: null },
+  { label: "Rain", value: "https://cdn.pixabay.com/audio/2022/03/10/audio_e158dbe6d0.mp3" },
+  { label: "Nature", value: "https://cdn.pixabay.com/audio/2022/03/24/audio_ebe87e9e55.mp3" },
+  { label: "Focus", value: "https://cdn.pixabay.com/audio/2022/01/18/audio_d0c6ff1f47.mp3" },
+];
 
 const SPEED_OPTIONS = [0.75, 1, 1.25, 1.5];
 const SLEEP_OPTIONS = [
@@ -41,6 +48,37 @@ export function GlobalMiniPlayer() {
   const [shareOpen, setShareOpen] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [, setLocation] = useLocation();
+  const [selectedAmbient, setSelectedAmbient] = useState<string | null>(null);
+  const [ambientVolume, setAmbientVolume] = useState(30);
+  const ambientRef = useRef<HTMLAudioElement | null>(null);
+
+  useEffect(() => {
+    if (selectedAmbient) {
+      if (!ambientRef.current) {
+        ambientRef.current = new Audio();
+        ambientRef.current.loop = true;
+      }
+      ambientRef.current.src = selectedAmbient;
+      ambientRef.current.volume = ambientVolume / 100;
+      ambientRef.current.play().catch(() => {});
+    } else {
+      if (ambientRef.current) {
+        ambientRef.current.pause();
+        ambientRef.current.src = '';
+      }
+    }
+    return () => {
+      if (!selectedAmbient && ambientRef.current) {
+        ambientRef.current.pause();
+      }
+    };
+  }, [selectedAmbient]);
+
+  useEffect(() => {
+    if (ambientRef.current) {
+      ambientRef.current.volume = ambientVolume / 100;
+    }
+  }, [ambientVolume]);
 
   if (!currentTrack) return null;
 
@@ -229,6 +267,45 @@ export function GlobalMiniPlayer() {
               </div>
             </div>
           </div>
+
+          <div className="flex items-center justify-between w-full max-w-sm">
+            <div className="flex items-center gap-2 text-sm text-muted-foreground">
+              <Wind className="w-4 h-4" />
+              <span>Ambient</span>
+            </div>
+            <div className="flex gap-1">
+              {AMBIENT_OPTIONS.map(opt => (
+                <button
+                  key={opt.label}
+                  onClick={() => setSelectedAmbient(opt.value)}
+                  className={`px-2.5 py-1 rounded-full text-xs font-medium transition-colors ${
+                    selectedAmbient === opt.value
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                  }`}
+                  data-testid={`button-ambient-${opt.label.toLowerCase()}`}
+                >
+                  {opt.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
+          {selectedAmbient && (
+            <div className="flex items-center gap-3 w-full max-w-sm">
+              <span className="text-xs text-muted-foreground w-12">Volume</span>
+              <Slider
+                value={[ambientVolume]}
+                onValueChange={(v) => setAmbientVolume(v[0])}
+                max={100}
+                min={0}
+                step={5}
+                className="flex-1 cursor-pointer"
+                data-testid="slider-ambient-volume"
+              />
+              <span className="text-xs text-muted-foreground w-8 text-right">{ambientVolume}%</span>
+            </div>
+          )}
 
           {isAuthenticated && (
             <Button
