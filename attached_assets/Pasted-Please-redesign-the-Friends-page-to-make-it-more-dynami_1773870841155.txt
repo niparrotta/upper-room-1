@@ -1,0 +1,78 @@
+Please redesign the Friends page to make it more dynamic, relational, and motivating.
+MAIN GOAL
+The Friends page should feel alive and social, like people are actively walking together in the Word.
+Not a static list, but a living experience.
+1. SPLIT INTO SECTIONS
+Create two sections:
+First section:
+Active Today
+Show only friends who are active today
+Second section:
+All Friends
+Show the rest of the list
+Active users should feel prioritized and more visible.
+2. SIMPLIFY FRIEND CARDS
+Current cards are too bulky.
+Please redesign each friend row to be lighter and easier to scan.
+Keep:
+Avatar
+Name
+Level
+Active status
+Change stats display:
+Instead of large boxes, use inline or compact chips:
+Streak
+Score
+Cycles
+Make them smaller, cleaner, and horizontally aligned.
+3. IMPROVE ENCOURAGE INTERACTION
+Upgrade the Encourage button to feel interactive and rewarding.
+Add:
+Tap feedback animation (subtle pulse or highlight)
+Temporary state change after click (example: “Encouraged”)
+Do not make it complex, just more alive.
+4. REDUCE TOP SECTION FRICTION
+The “Add a Friend” and “Invite a Friend” sections are too heavy.
+Please:
+Keep search functionality
+Keep invite option
+But reduce their visual weight:
+Less padding
+Less dominance
+Cleaner layout
+This page should prioritize interaction, not setup.
+5. REMOVE PRIVACY TAB
+Remove the Privacy tab from the Friends page.
+Privacy settings should be handled in Profile, not here.
+6. IMPROVE VISUAL HIERARCHY
+Active users should stand out more than inactive ones.
+Use:
+Subtle highlight
+Stronger text
+Slight visual emphasis
+Inactive users should feel quieter.
+7. KEEP DESIGN LANGUAGE CONSISTENT
+Keep:
+Dark background
+Gold accents
+Current brand identity
+Refine:
+Spacing
+Card weight
+Typography hierarchy
+Make everything feel lighter and smoother.
+8. LANGUAGE CONSISTENCY
+Apply all changes across:
+English
+Spanish
+Italian
+9. IMPORTANT RULES
+Do not add new unrelated features
+Do not redesign other pages
+Focus only on Friends page UX and visual improvement
+TRACKING FOR THIS ROUND
+Active Today section
+Simplified friend cards
+Improved Encourage interaction
+Lighter top section
+Remove Privacy tab
