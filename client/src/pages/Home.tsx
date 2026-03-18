@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, BookOpen, SkipForward, SkipBack, Pause, CheckCircle, ChevronLeft, Globe, Share2, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, BookOpen, SkipForward, SkipBack, Pause, CheckCircle, ChevronLeft, Globe, Flame, X, List } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -19,6 +19,8 @@ import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
 import { formatChapterRange, ChapterRef, getNextChapters, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
@@ -40,51 +42,20 @@ function formatTime(seconds: number): string {
 }
 
 
-function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { t } = useTranslation();
-
+function FollowAlongText({ textContent, title }: { textContent: string; title: string }) {
   return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
-      <Card className="bg-card border-border">
-        <CollapsibleTrigger asChild>
-          <button className="w-full" data-testid="button-toggle-read-along">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-primary" />
-                </div>
-                <div className="text-left">
-                  <h3 className="font-display font-bold text-foreground">{t('home.readAlong')}</h3>
-                  <p className="text-sm text-muted-foreground">{t('home.readAlongDesc')}</p>
-                </div>
-              </div>
-              {isOpen ? (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
-              )}
-            </CardContent>
-          </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="px-4 pb-4">
-            <div className="bg-muted/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">
-              <h4 className="font-display font-bold text-primary mb-3">{title}</h4>
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                {textContent.split('\n').map((paragraph, i) => (
-                  paragraph.trim() && (
-                    <p key={i} className="text-foreground leading-relaxed mb-3">
-                      {paragraph}
-                    </p>
-                  )
-                ))}
-              </div>
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Card>
-    </Collapsible>
+    <div className="max-h-[420px] overflow-y-auto px-1">
+      <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
+      <div>
+        {textContent.split('\n').map((paragraph, i) =>
+          paragraph.trim() ? (
+            <p key={i} className="text-foreground/65 leading-8 mb-4 text-sm">
+              {paragraph}
+            </p>
+          ) : null
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -634,6 +605,8 @@ export default function Home() {
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
   const [showListeningModal, setShowListeningModal] = useState(false);
   const [todayCompleted, setTodayCompleted] = useState(false);
+  const [showChaptersModal, setShowChaptersModal] = useState(false);
+  const [followAlongEnabled, setFollowAlongEnabled] = useState(false);
   const hasShownModalRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
@@ -889,8 +862,12 @@ export default function Home() {
   }, [displayDay]);
 
   useEffect(() => {
-    startTimeRef.current = Date.now();
+    setFollowAlongEnabled(false);
     setCurrentTextContent('');
+  }, [currentChapterIndex]);
+
+  useEffect(() => {
+    startTimeRef.current = Date.now();
     return () => {
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
       if (elapsed > 5 && activeInlineChapter) {
@@ -1131,6 +1108,11 @@ export default function Home() {
               </h2>
               <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
                 {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
+                {globalAudio.duration > 0 && (
+                  <span className="text-white/50 font-normal">
+                    {' '}&bull; {Math.round((globalAudio.currentTime / globalAudio.duration) * 100)}% complete
+                  </span>
+                )}
               </p>
               <div className="flex items-center gap-3 w-full max-w-sm">
                 <Button
@@ -1201,59 +1183,79 @@ export default function Home() {
         </p>
       )}
 
-      {hasStartedPlaying && !isListeningMode && !todayCompleted && (
-        <div className="flex items-center justify-center gap-3">
-          <Button
-            variant="ghost"
-            size="sm"
-            className="text-xs text-muted-foreground hover:text-primary gap-1.5"
-            onClick={() => {
-              const title = activeTitleText || 'Today\'s Listening';
-              const text = `${title}\n#FatherFirst #TheUpperRoom #UpperRoomCommunity`;
-              if (navigator.share) {
-                navigator.share({ title: 'The Upper Room', text }).catch(() => {});
-              } else {
-                navigator.clipboard.writeText(text);
-                toast({ title: t('home.shareReading'), description: 'Copied to clipboard' });
-              }
-            }}
-            data-testid="button-share-reading"
-          >
-            <Share2 className="w-3.5 h-3.5" />
-            {t('home.shareReading')}
-          </Button>
-        </div>
-      )}
-
       {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
         <WhyWeDoThis />
       )}
 
-      {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
+      {hasStartedPlaying && activeInlineChapter && !todayCompleted && !isListeningMode && (
         <div className="space-y-4">
-          <div className="flex flex-wrap justify-center gap-2">
-            {activeAllChapters.map((ch, i) => (
-              <Button
-                key={`${ch.bookName}-${ch.chapter}`}
-                variant={i === currentChapterIndex ? "default" : "outline"}
-                size="sm"
-                onClick={() => { setCurrentChapterIndex(i); setIsAutoPlaying(true); }}
-                className="text-xs"
-                data-testid={`button-chapter-${i}`}
-              >
-                {translateBook(ch.bookName)} {ch.chapter}
-              </Button>
-            ))}
+          <div className="flex items-center justify-between px-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              className="text-xs text-muted-foreground hover:text-primary gap-1.5"
+              onClick={() => setShowChaptersModal(true)}
+              data-testid="button-view-chapters"
+            >
+              <List className="w-3.5 h-3.5" />
+              View Chapters
+            </Button>
+            {currentTextContent && (
+              <div className="flex items-center gap-2">
+                <label
+                  htmlFor="follow-along-toggle"
+                  className="text-xs text-muted-foreground cursor-pointer select-none"
+                >
+                  Follow Along
+                </label>
+                <Switch
+                  id="follow-along-toggle"
+                  checked={followAlongEnabled}
+                  onCheckedChange={setFollowAlongEnabled}
+                  data-testid="switch-follow-along"
+                />
+              </div>
+            )}
           </div>
 
-          {currentTextContent && (
-            <ReadAlongText
+          {followAlongEnabled && currentTextContent && (
+            <FollowAlongText
               textContent={currentTextContent}
               title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
             />
           )}
         </div>
       )}
+
+      <Dialog open={showChaptersModal} onOpenChange={setShowChaptersModal}>
+        <DialogContent className="max-w-xs" data-testid="dialog-view-chapters">
+          <DialogHeader>
+            <DialogTitle className="font-display">Chapters</DialogTitle>
+            <DialogDescription className="sr-only">Select a chapter to jump to it</DialogDescription>
+          </DialogHeader>
+          <div className="flex flex-col gap-1.5 max-h-72 overflow-y-auto py-1">
+            {activeAllChapters.map((ch, i) => (
+              <button
+                key={`${ch.bookName}-${ch.chapter}`}
+                onClick={() => {
+                  setCurrentChapterIndex(i);
+                  setIsAutoPlaying(true);
+                  setShowChaptersModal(false);
+                }}
+                className={`w-full text-left px-3 py-2 rounded-lg text-sm transition-colors ${
+                  i === currentChapterIndex
+                    ? 'bg-primary text-primary-foreground font-medium'
+                    : 'text-foreground hover:bg-muted'
+                }`}
+                data-testid={`button-chapter-${i}`}
+              >
+                {i < currentChapterIndex && <span className="mr-2 text-green-500 text-xs">done</span>}
+                {translateBook(ch.bookName)} {ch.chapter}
+              </button>
+            ))}
+          </div>
+        </DialogContent>
+      </Dialog>
 
       <ListeningCompleteModal
         open={showListeningModal}
