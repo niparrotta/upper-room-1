@@ -1,8 +1,35 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, Component } from "react";
 import { Switch, Route, Redirect } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
+
+class ErrorBoundary extends Component<
+  { children: React.ReactNode },
+  { error: Error | null }
+> {
+  state = { error: null };
+  static getDerivedStateFromError(error: Error) { return { error }; }
+  render() {
+    if (this.state.error) {
+      return (
+        <div className="min-h-screen bg-[#0a0f1e] flex flex-col items-center justify-center p-6 text-center">
+          <div className="text-amber-400 text-4xl mb-4">!</div>
+          <h1 className="text-white text-xl font-bold mb-2">Something went wrong</h1>
+          <p className="text-white/60 text-sm mb-6">The page could not load. Please try refreshing.</p>
+          <button
+            onClick={() => { window.location.reload(); }}
+            className="px-6 py-2 bg-amber-500 text-white rounded-full text-sm font-medium"
+          >
+            Refresh
+          </button>
+          <p className="text-white/30 text-xs mt-6 max-w-xs break-all">{String((this.state.error as Error).message)}</p>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
 import { TooltipProvider } from "@/components/ui/tooltip";
 import NotFound from "@/pages/not-found";
 import Home from "@/pages/Home";
@@ -242,16 +269,18 @@ function ChapterTracker() {
 
 function App() {
   return (
-    <QueryClientProvider client={queryClient}>
-      <GlobalAudioProvider>
-        <TooltipProvider>
-          <Toaster />
-          <Router />
-          <GlobalMiniPlayer />
-          <ChapterTracker />
-        </TooltipProvider>
-      </GlobalAudioProvider>
-    </QueryClientProvider>
+    <ErrorBoundary>
+      <QueryClientProvider client={queryClient}>
+        <GlobalAudioProvider>
+          <TooltipProvider>
+            <Toaster />
+            <Router />
+            <GlobalMiniPlayer />
+            <ChapterTracker />
+          </TooltipProvider>
+        </GlobalAudioProvider>
+      </QueryClientProvider>
+    </ErrorBoundary>
   );
 }
 

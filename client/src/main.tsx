@@ -2,48 +2,53 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-// Force clear ALL caches and update service worker - one-time nuclear cache bust
 const CACHE_BUST_VERSION = 'v6';
-const cacheKey = 'cache-bust-done';
-const storedVersion = localStorage.getItem(cacheKey);
+
+function safeLocalStorage(action: 'get' | 'set', key: string, value?: string): string | null {
+  try {
+    if (action === 'get') return localStorage.getItem(key);
+    if (action === 'set' && value !== undefined) localStorage.setItem(key, value);
+  } catch {}
+  return null;
+}
+
+const storedVersion = safeLocalStorage('get', 'cache-bust-done');
 
 if (storedVersion !== CACHE_BUST_VERSION) {
-  console.log('[CacheBust] Clearing all caches, version:', CACHE_BUST_VERSION);
-  
-  // Clear all caches
   if ('caches' in window) {
-    caches.keys().then(keys => {
-      keys.forEach(key => {
-        console.log('[CacheBust] Deleting cache:', key);
-        caches.delete(key);
-      });
-    });
+    try {
+      caches.keys().then(keys => {
+        keys.forEach(key => caches.delete(key));
+      }).catch(() => {});
+    } catch {}
   }
-  
-  // Unregister all service workers and re-register fresh
+
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(registrations => {
-      registrations.forEach(registration => {
-        console.log('[CacheBust] Unregistering service worker');
-        registration.unregister();
+    try {
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        registrations.forEach(registration => registration.unregister());
+        safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
+        window.location.reload();
+      }).catch(() => {
+        safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
       });
-      // Mark as done so we don't do this every time
-      localStorage.setItem(cacheKey, CACHE_BUST_VERSION);
-      // Reload to get fresh content
-      window.location.reload();
-    });
+    } catch {
+      safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
+    }
   } else {
-    localStorage.setItem(cacheKey, CACHE_BUST_VERSION);
+    safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
   }
 } else {
-  // Normal service worker update check
   if ('serviceWorker' in navigator) {
-    navigator.serviceWorker.getRegistrations().then(registrations => {
-      registrations.forEach(registration => {
-        registration.update();
-      });
-    });
+    try {
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        registrations.forEach(registration => registration.update());
+      }).catch(() => {});
+    } catch {}
   }
 }
 
-createRoot(document.getElementById("root")!).render(<App />);
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  createRoot(rootElement).render(<App />);
+}
