@@ -1140,38 +1140,16 @@ export default function Home() {
                   </span>
                 )}
               </p>
-              <div className="flex items-center gap-3 w-full max-w-sm">
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                  disabled={currentChapterIndex === 0}
-                  onClick={goToPrevChapter}
-                  data-testid="button-prev-chapter"
-                >
-                  <SkipBack className="w-5 h-5" />
-                </Button>
-                <HomeAudioBiblePlayer
-                  bookName={activeInlineChapter.bookName}
-                  chapter={activeInlineChapter.chapter}
-                  title={activeInlineChapter.title}
-                  fullReference={activeFullRef}
-                  onEnded={activeGoToNext}
-                  onTextLoaded={setCurrentTextContent}
-                  autoPlay={isAutoPlaying}
-                  onPlayStarted={() => setIsAutoPlaying(true)}
-                />
-                <Button
-                  variant="ghost"
-                  size="icon"
-                  className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
-                  disabled={currentChapterIndex === activeAllChapters.length - 1}
-                  onClick={activeGoToNext}
-                  data-testid="button-next-chapter"
-                >
-                  <SkipForward className="w-5 h-5" />
-                </Button>
-              </div>
+              <HomeAudioBiblePlayer
+                bookName={activeInlineChapter.bookName}
+                chapter={activeInlineChapter.chapter}
+                title={activeInlineChapter.title}
+                fullReference={activeFullRef}
+                onEnded={activeGoToNext}
+                onTextLoaded={setCurrentTextContent}
+                autoPlay={isAutoPlaying}
+                onPlayStarted={() => setIsAutoPlaying(true)}
+              />
             </div>
           ) : null}
         </div>

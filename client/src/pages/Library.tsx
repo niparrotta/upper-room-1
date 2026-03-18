@@ -1,10 +1,10 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, ChevronUp, ChevronDown, Volume2, ChevronLeft, ChevronRight, Undo2, Redo2, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Switch } from "@/components/ui/switch";
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
@@ -15,53 +15,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
 
-function ReadAlongText({ textContent, title }: { textContent: string; title: string }) {
-  const [isOpen, setIsOpen] = useState(false);
-  const { t } = useTranslation();
-
-  return (
-    <Collapsible open={isOpen} onOpenChange={setIsOpen} className="w-full">
-      <Card className="bg-card/70 backdrop-blur-sm border-primary/15 shadow-md">
-        <CollapsibleTrigger asChild>
-          <button className="w-full" data-testid="button-toggle-read-along">
-            <CardContent className="p-4 flex items-center justify-between">
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
-                  <BookOpen className="w-5 h-5 text-primary" />
-                </div>
-                <div className="text-left">
-                  <h3 className="font-display font-bold text-foreground">{t('home.readAlong', 'Read Along')}</h3>
-                  <p className="text-sm text-muted-foreground">{t('home.readAlongDesc', 'Read scripture while listening')}</p>
-                </div>
-              </div>
-              {isOpen ? (
-                <ChevronUp className="w-5 h-5 text-muted-foreground" />
-              ) : (
-                <ChevronDown className="w-5 h-5 text-muted-foreground" />
-              )}
-            </CardContent>
-          </button>
-        </CollapsibleTrigger>
-        <CollapsibleContent>
-          <div className="px-4 pb-4">
-            <div className="bg-muted/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">
-              <h4 className="font-display font-bold text-primary mb-3">{title}</h4>
-              <div className="prose prose-sm dark:prose-invert max-w-none">
-                {textContent.split('\n').map((paragraph, i) => (
-                  paragraph.trim() && (
-                    <p key={i} className="text-foreground leading-relaxed mb-3">
-                      {paragraph}
-                    </p>
-                  )
-                ))}
-              </div>
-            </div>
-          </div>
-        </CollapsibleContent>
-      </Card>
-    </Collapsible>
-  );
-}
 
 interface ChapterData {
   audioUrl: string | null;
@@ -99,11 +52,13 @@ function SingleChapterPlayer({
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
-  const [continuousPlay, setContinuousPlay] = useState(true);
+  const continuousPlay = true;
+  const [readAlongEnabled, setReadAlongEnabled] = useState(false);
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(undefined);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
+  const chipScrollRef = useRef<HTMLDivElement>(null);
 
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
@@ -148,6 +103,20 @@ function SingleChapterPlayer({
     pendingAutoPlay.current = false;
     lastPlayedChapter.current = '';
   }, [bookName]);
+
+  useEffect(() => {
+    setReadAlongEnabled(false);
+  }, [chapter]);
+
+  useEffect(() => {
+    if (!chipScrollRef.current) return;
+    const container = chipScrollRef.current;
+    const active = container.querySelector<HTMLElement>('[data-chapter-active="true"]');
+    if (active) {
+      const offset = active.offsetLeft - container.clientWidth / 2 + active.clientWidth / 2;
+      container.scrollTo({ left: Math.max(0, offset), behavior: 'smooth' });
+    }
+  }, [chapter]);
 
   useEffect(() => {
     if (isThisChapterPlaying && globalAudio.hasEnded && continuousPlay && chapter < totalChapters) {
@@ -350,82 +319,70 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Auto-play + Chapter Navigation */}
-      <div className="flex items-center justify-between gap-3">
-        <Button
-          variant="outline"
-          onClick={() => onSelectChapter(chapter - 1)}
-          disabled={chapter <= 1}
-          className="flex-1 bg-card/70 backdrop-blur-sm border-primary/15"
-          data-testid="button-previous-chapter"
-        >
-          <ChevronLeft className="w-4 h-4 mr-1.5" />
-          {t('bible.previousChapter', 'Previous')}
-        </Button>
-        <Button
-          variant={continuousPlay ? "default" : "outline"}
-          size="sm"
-          onClick={() => setContinuousPlay(!continuousPlay)}
-          className={`flex-shrink-0 text-xs px-3 ${!continuousPlay ? 'border-primary/15 text-muted-foreground' : ''}`}
-          data-testid="button-toggle-continuous-play"
-        >
-          <ChevronRight className="w-3 h-3 mr-1" />
-          {t('bible.autoPlay', 'Auto')}
-        </Button>
-        <Button
-          variant="outline"
-          onClick={() => onSelectChapter(chapter + 1)}
-          disabled={chapter >= totalChapters}
-          className="flex-1 bg-card/70 backdrop-blur-sm border-primary/15"
-          data-testid="button-next-chapter"
-        >
-          {t('bible.nextChapter', 'Next')}
-          <ChevronRight className="w-4 h-4 ml-1.5" />
-        </Button>
+      {/* Chapter Chips - horizontal scrollable */}
+      <div
+        ref={chipScrollRef}
+        className="flex gap-2 overflow-x-auto pb-1 px-0.5 scrollbar-none"
+        data-testid="row-chapter-scroll"
+        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+      >
+        {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
+          const isComplete = completedChapters.has(ch);
+          const isCurrent = ch === chapter;
+          return (
+            <button
+              key={ch}
+              data-chapter-active={isCurrent ? 'true' : 'false'}
+              onClick={() => onSelectChapter(ch)}
+              className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                isCurrent
+                  ? 'bg-primary text-primary-foreground shadow-sm'
+                  : isComplete
+                  ? 'bg-primary/15 text-primary/50'
+                  : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+              }`}
+              data-testid={`button-chapter-chip-${ch}`}
+            >
+              {ch}
+              {isComplete && !isCurrent && <CheckCircle2 className="inline w-2.5 h-2.5 ml-0.5 -mt-0.5" />}
+            </button>
+          );
+        })}
       </div>
 
-      {/* Read Along Text */}
+      {/* Read Along Toggle */}
       {currentTextContent && (
-        <ReadAlongText 
-          textContent={currentTextContent} 
-          title={`${translatedBook} ${chapter}`} 
-        />
+        <div className="flex items-center justify-end px-1 gap-2">
+          <label
+            htmlFor="read-along-toggle"
+            className="text-xs text-muted-foreground cursor-pointer select-none"
+          >
+            {t('home.readAlong', 'Read Along')}
+          </label>
+          <Switch
+            id="read-along-toggle"
+            checked={readAlongEnabled}
+            onCheckedChange={setReadAlongEnabled}
+            data-testid="switch-read-along"
+          />
+        </div>
       )}
 
-      {/* Chapter Navigation */}
-      <Card className="bg-card/70 backdrop-blur-sm border-primary/15 shadow-md">
-        <CardContent className="p-4">
-          <h3 className="font-display font-bold text-foreground mb-3">{t('bible.selectChapter', 'Select Chapter')}</h3>
-          <div className="grid grid-cols-5 sm:grid-cols-8 md:grid-cols-10 gap-2">
-            {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
-              const isComplete = completedChapters.has(ch);
-              const isCurrent = ch === chapter;
-              return (
-                <Button
-                  key={ch}
-                  variant={isCurrent ? "default" : "outline"}
-                  size="sm"
-                  onClick={() => onSelectChapter(ch)}
-                  className={isCurrent
-                    ? ""
-                    : isComplete
-                      ? "bg-primary/15 border-primary/40 text-primary hover:bg-primary/25"
-                      : "bg-card/50 backdrop-blur-sm border-primary/15 hover:border-primary/40"
-                  }
-                  data-testid={`button-chapter-${ch}`}
-                >
-                  {isComplete && !isCurrent ? (
-                    <span className="flex items-center gap-0.5">
-                      {ch}
-                      <CheckCircle2 className="w-3 h-3 ml-0.5" />
-                    </span>
-                  ) : ch}
-                </Button>
-              );
-            })}
+      {/* Read Along Text */}
+      {currentTextContent && readAlongEnabled && (
+        <div className="bg-muted/50 rounded-xl p-4 max-h-[400px] overflow-y-auto">
+          <h4 className="font-display font-bold text-primary mb-3">{translatedBook} {chapter}</h4>
+          <div className="prose prose-sm dark:prose-invert max-w-none">
+            {currentTextContent.split('\n').map((paragraph, i) =>
+              paragraph.trim() ? (
+                <p key={i} className="text-foreground leading-relaxed mb-3">
+                  {paragraph}
+                </p>
+              ) : null
+            )}
           </div>
-        </CardContent>
-      </Card>
+        </div>
+      )}
     </div>
   );
 }
