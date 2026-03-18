@@ -4,7 +4,7 @@ import { storage } from "./storage";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
-import { objectStorageClient } from "./replit_integrations/object_storage";
+import { objectStorageClient, ObjectStorageService, ObjectNotFoundError } from "./replit_integrations/object_storage";
 import { z } from "zod";
 import multer from "multer";
 import { randomUUID } from "crypto";
@@ -246,12 +246,24 @@ export async function registerRoutes(
     const userId = user.claims.sub;
     const { displayName, username, bio, profileImageUrl } = req.body;
     const profile = await storage.updateProfile(userId, {
-      ...(displayName !== undefined && { displayName }),
+      ...(displayName !== undefined && displayName !== '' && { displayName }),
       ...(username !== undefined && { username }),
       ...(bio !== undefined && { bio }),
       ...(profileImageUrl !== undefined && { profileImageUrl }),
     });
     res.json(profile);
+  });
+
+  const objectStorageService = new ObjectStorageService();
+
+  app.get(/^\/objects\/(.+)$/, async (req, res) => {
+    try {
+      const objectFile = await objectStorageService.getObjectEntityFile(req.path);
+      await objectStorageService.downloadObject(objectFile, res);
+    } catch (err: any) {
+      if (err.name === 'ObjectNotFoundError') return res.status(404).json({ error: 'Not found' });
+      res.status(500).json({ error: 'Could not serve file' });
+    }
   });
 
   const photoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
@@ -261,19 +273,23 @@ export async function registerRoutes(
     if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
 
     try {
-      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
-      if (!bucketId) return res.status(500).json({ error: 'Storage not configured' });
+      const objectService = new ObjectStorageService();
+      const privateDir = objectService.getPrivateObjectDir();
 
       const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : 'jpg';
-      const objectName = `public/profile-photos/${randomUUID()}.${ext}`;
-      const bucket = objectStorageClient.bucket(bucketId);
+      const fileId = `profile-photos/${randomUUID()}.${ext}`;
+
+      const fullPath = `${privateDir}/${fileId}`;
+      const pathParts = fullPath.startsWith('/') ? fullPath.slice(1).split('/') : fullPath.split('/');
+      const bucketName = pathParts[0];
+      const objectName = pathParts.slice(1).join('/');
+
+      const bucket = objectStorageClient.bucket(bucketName);
       const file = bucket.file(objectName);
-
       await file.save(req.file.buffer, { contentType: req.file.mimetype });
-      await file.makePublic();
 
-      const publicUrl = `https://storage.googleapis.com/${bucketId}/${objectName}`;
-      res.json({ url: publicUrl });
+      const objectPath = `/objects/${fileId}`;
+      res.json({ url: objectPath });
     } catch (err) {
       console.error('[profile] photo upload error:', err);
       res.status(500).json({ error: 'Upload failed' });

@@ -1,4 +1,4 @@
-import { useState, useRef, useCallback } from "react";
+import { useState, useRef, useCallback, useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -412,12 +412,12 @@ function EditProfileSheet({
     setRemovePhoto(false);
   }, [currentProfile, currentDisplayName]);
 
+  useEffect(() => {
+    if (open) initForm();
+  }, [open]);
+
   const handleOpenChange = (isOpen: boolean) => {
-    if (isOpen) {
-      initForm();
-    } else {
-      onClose();
-    }
+    if (!isOpen) onClose();
   };
 
   const saveProfileMutation = useMutation({
