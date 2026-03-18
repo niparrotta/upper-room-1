@@ -154,7 +154,7 @@ export interface IStorage {
   getTotalDailyEncouragementCount(fromUserId: string): Promise<number>;
 
   // Social - Notifications
-  createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification>;
+  createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification | null>;
   getNotifications(userId: string): Promise<Notification[]>;
   getUnreadNotificationCount(userId: string): Promise<number>;
   markNotificationsRead(userId: string): Promise<void>;
@@ -1508,7 +1508,22 @@ export class DatabaseStorage implements IStorage {
     return Number(row?.count || 0);
   }
 
-  async createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification> {
+  async createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification | null> {
+    const today = new Date().toISOString().slice(0, 10);
+
+    if (type === 'encouragement' && fromUserId) {
+      const [existing] = await db.select({ id: notifications.id })
+        .from(notifications)
+        .where(and(
+          eq(notifications.userId, userId),
+          eq(notifications.type, 'encouragement'),
+          eq(notifications.fromUserId, fromUserId),
+          sql`DATE(${notifications.createdAt}) = ${today}`
+        ))
+        .limit(1);
+      if (existing) return null;
+    }
+
     const [notif] = await db.insert(notifications).values({
       userId,
       type,
@@ -1520,6 +1535,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getNotifications(userId: string): Promise<Notification[]> {
+    const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
+
+    await db.delete(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        sql`${notifications.createdAt} < ${cutoff}`
+      ));
+
     return db.select().from(notifications)
       .where(eq(notifications.userId, userId))
       .orderBy(desc(notifications.createdAt))
@@ -1527,9 +1550,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUnreadNotificationCount(userId: string): Promise<number> {
+    const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
     const [row] = await db.select({ count: sql<number>`COUNT(*)` })
       .from(notifications)
-      .where(and(eq(notifications.userId, userId), eq(notifications.isRead, false)));
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.isRead, false),
+        sql`${notifications.createdAt} >= ${cutoff}`
+      ));
     return Number(row?.count || 0);
   }
 
