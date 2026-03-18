@@ -1233,8 +1233,8 @@ export default function Home() {
             <>
               <div className="relative w-full h-64 sm:h-72">
                 <img
-                  src={getBookImage(personalChapters[0]?.bookName || '')}
-                  alt={personalChapters[0]?.bookName || ''}
+                  src={getBookImage(personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')}
+                  alt={personalChapters[currentChapterIndex]?.bookName || ''}
                   className="w-full h-full object-cover"
                   data-testid="img-book-hero-personal"
                 />
@@ -1248,21 +1248,73 @@ export default function Home() {
                     Loading {pace} chapters...
                   </p>
                 </div>
-              ) : (
-                <div
-                  className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
-                  onClick={handlePlayPersonalReading}
-                  data-testid="button-play-hero-personal"
-                >
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110">
+              ) : !hasStartedPlaying ? (
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-6 gap-0">
+                  <div
+                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-110 cursor-pointer"
+                    onClick={handleHeroPlayPersonal}
+                    data-testid="button-play-hero-personal"
+                  >
                     <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
                   </div>
-                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                     {formatChapterRange(personalChapters)}
                   </h2>
-                  <p className="text-white/70 text-sm drop-shadow-md">
-                    Play All {pace} {pace === 1 ? 'Chapter' : 'Chapters'}
+                  <p className="text-white/70 text-sm drop-shadow-md mb-4">
+                    {pace} {pace === 1 ? 'chapter' : 'chapters'} today
                   </p>
+                  <button
+                    onClick={e => { e.stopPropagation(); handlePlayPersonalReading(); }}
+                    className="text-white/50 text-xs underline underline-offset-2 hover:text-white/80 transition-colors"
+                    data-testid="button-play-all-background"
+                  >
+                    Play all in background player
+                  </button>
+                </div>
+              ) : currentPersonalInlineChapter && (
+                <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+                  <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
+                  <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                    {translateBook(currentPersonalInlineChapter.bookName)} {currentPersonalInlineChapter.chapter}
+                  </h2>
+                  <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
+                    {t('home.chapterOf', { current: currentChapterIndex + 1, total: personalInlineChapters.length })}
+                  </p>
+
+                  <div className="flex items-center gap-3 w-full max-w-sm">
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
+                      disabled={currentChapterIndex === 0}
+                      onClick={goToPrevChapter}
+                      data-testid="button-prev-chapter-personal"
+                    >
+                      <SkipBack className="w-5 h-5" />
+                    </Button>
+
+                    <HomeAudioBiblePlayer
+                      bookName={currentPersonalInlineChapter.bookName}
+                      chapter={currentPersonalInlineChapter.chapter}
+                      title={currentPersonalInlineChapter.title}
+                      fullReference={formatChapterRange(personalChapters)}
+                      onEnded={goToNextPersonalChapter}
+                      onTextLoaded={setCurrentTextContent}
+                      autoPlay={isAutoPlaying}
+                      onPlayStarted={() => setIsAutoPlaying(true)}
+                    />
+
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="rounded-full text-white hover:bg-white/20 w-10 h-10 flex-shrink-0"
+                      disabled={currentChapterIndex === personalInlineChapters.length - 1}
+                      onClick={goToNextPersonalChapter}
+                      data-testid="button-next-chapter-personal"
+                    >
+                      <SkipForward className="w-5 h-5" />
+                    </Button>
+                  </div>
                 </div>
               )}
             </>
