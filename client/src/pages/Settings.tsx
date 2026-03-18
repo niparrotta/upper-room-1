@@ -63,6 +63,7 @@ export default function Settings() {
   const [dailyGoal, setDailyGoal] = useState(5);
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
   const [startBook, setStartBook] = useState<string>('Genesis');
+  const [startChapter, setStartChapter] = useState<number>(1);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
@@ -81,6 +82,7 @@ export default function Settings() {
       if (settings.dailyGoalChapters) setDailyGoal(settings.dailyGoalChapters);
       if (settings.planType) setPlanType(settings.planType as 'community' | 'personal');
       if (settings.personalPlanStartBook) setStartBook(settings.personalPlanStartBook);
+      if (settings.personalPlanStartChapter) setStartChapter(settings.personalPlanStartChapter);
     }
   }, [settings, i18n.language]);
 
@@ -146,13 +148,13 @@ export default function Settings() {
         planType: 'personal',
         dailyGoalChapters: dailyGoal,
         personalPlanStartBook: startBook,
-        personalPlanStartChapter: 1,
+        personalPlanStartChapter: startChapter,
         personalPlanCurrentBook: startBook,
-        personalPlanCurrentChapter: 1,
+        personalPlanCurrentChapter: startChapter,
       });
       toast({
         title: 'Personal plan saved',
-        description: `${dailyGoal} chapters/day starting from ${startBook}`,
+        description: `${dailyGoal} chapters/day starting from ${startBook} ${startChapter}`,
       });
     } catch {
       toast({ title: 'Could not save plan', variant: 'destructive' });
@@ -352,26 +354,46 @@ export default function Settings() {
             <div>
               <p className="text-sm font-medium text-foreground mb-2">Start from</p>
               <p className="text-xs text-muted-foreground mb-3">
-                Which book do you want to start reading from? The app will continue in Bible order from there.
+                Which book and chapter do you want to start from? The app will continue in Bible order from there.
               </p>
-              <Select value={startBook} onValueChange={setStartBook}>
-                <SelectTrigger className="w-full" data-testid="select-start-book">
-                  <SelectValue placeholder="Choose a book" />
-                </SelectTrigger>
-                <SelectContent className="max-h-72">
-                  {BIBLE_BOOKS_IN_ORDER.map((book) => (
-                    <SelectItem key={book.name} value={book.name} data-testid={`option-book-${book.name}`}>
-                      {book.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
+              <div className="flex gap-2">
+                <Select value={startBook} onValueChange={(val) => { setStartBook(val); setStartChapter(1); }}>
+                  <SelectTrigger className="flex-1" data-testid="select-start-book">
+                    <SelectValue placeholder="Book" />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-72">
+                    {BIBLE_BOOKS_IN_ORDER.map((book) => (
+                      <SelectItem key={book.name} value={book.name} data-testid={`option-book-${book.name}`}>
+                        {book.name}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Select
+                  value={String(startChapter)}
+                  onValueChange={(val) => setStartChapter(Number(val))}
+                >
+                  <SelectTrigger className="w-24" data-testid="select-start-chapter">
+                    <SelectValue placeholder="Ch." />
+                  </SelectTrigger>
+                  <SelectContent className="max-h-60">
+                    {Array.from(
+                      { length: BIBLE_BOOKS_IN_ORDER.find(b => b.name === startBook)?.chapters ?? 1 },
+                      (_, i) => i + 1
+                    ).map((ch) => (
+                      <SelectItem key={ch} value={String(ch)}>
+                        {ch}
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+              </div>
             </div>
 
             {settings?.personalPlanCurrentBook && (
               <div className="bg-card/60 border border-border rounded-lg p-3 text-xs text-muted-foreground">
                 Current progress: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
-                <span className="text-muted-foreground/60"> (saving new settings will restart from {startBook} 1)</span>
+                <span className="text-muted-foreground/60"> (saving will restart from {startBook} {startChapter})</span>
               </div>
             )}
 

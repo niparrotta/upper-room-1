@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X, ListMusic } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X, ListMusic, User } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -692,6 +692,19 @@ export default function Home() {
     return getPlanDayChapters(pace, personalPlanDayNum);
   }, [planType, pace, personalPlanDayNum]);
 
+  const planScheduleDays = useMemo(() => {
+    if (planType !== 'personal' || personalPlanTotalDays === 0) return [];
+    const BEFORE = 5;
+    const AFTER = 7;
+    const start = Math.max(1, personalPlanDayNum - BEFORE);
+    const end = Math.min(personalPlanTotalDays, personalPlanDayNum + AFTER);
+    return Array.from({ length: end - start + 1 }, (_, i) => {
+      const day = start + i;
+      const chapters = getPlanDayChapters(pace, day);
+      return { day, chapters };
+    });
+  }, [planType, pace, personalPlanDayNum, personalPlanTotalDays]);
+
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
     chapter: ch.chapter,
@@ -1083,6 +1096,31 @@ export default function Home() {
         </div>
       )}
 
+      {!modeLoading && viewMode === 'community' && planType === 'personal' && !isListeningMode && (
+        <div className="flex items-center justify-between gap-3 bg-primary/8 border border-primary/20 rounded-xl px-4 py-3">
+          <div className="flex items-center gap-2 min-w-0">
+            <BookOpen className="w-4 h-4 text-primary flex-shrink-0" />
+            <p className="text-sm text-muted-foreground truncate">Viewing community reading</p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            className="flex-shrink-0 border-primary/30 text-primary hover:bg-primary/10 text-xs gap-1.5 h-8"
+            onClick={() => {
+              setViewMode('personal');
+              setCurrentChapterIndex(0);
+              setHasStartedPlaying(false);
+              setIsAutoPlaying(false);
+              setCurrentTextContent('');
+            }}
+            data-testid="button-return-to-personal-plan"
+          >
+            <User className="w-3.5 h-3.5" />
+            My Plan
+          </Button>
+        </div>
+      )}
+
       {!modeLoading && viewMode === 'community' && !isListeningMode && (
         <div className="pt-2">
           <div className="flex items-center justify-center gap-2 text-muted-foreground/70 mb-1">
@@ -1448,6 +1486,58 @@ export default function Home() {
               title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
             />
           )}
+        </div>
+      )}
+
+      {viewMode === 'personal' && !isListeningMode && planScheduleDays.length > 0 && (
+        <div className="space-y-2" data-testid="card-plan-schedule">
+          <div className="flex items-center gap-2 px-1">
+            <Calendar className="w-4 h-4 text-primary/70" />
+            <p className="text-sm font-medium text-foreground">Your {pace}-Chapter Plan</p>
+            <span className="text-xs text-muted-foreground ml-auto">{personalPlanTotalDays} days total</span>
+          </div>
+          <div className="overflow-x-auto -mx-1 px-1 pb-1">
+            <div className="flex gap-2" style={{ width: 'max-content' }}>
+              {planScheduleDays.map(({ day, chapters }) => {
+                const isToday = day === personalPlanDayNum;
+                const isPast = day < personalPlanDayNum;
+                const first = chapters[0];
+                const last = chapters[chapters.length - 1];
+                const rangeLabel = first && last
+                  ? first.bookName === last.bookName
+                    ? `${translateBook(first.bookName)} ${first.chapter}${chapters.length > 1 ? ` - ${last.chapter}` : ''}`
+                    : `${translateBook(first.bookName)} ${first.chapter} - ${translateBook(last.bookName)} ${last.chapter}`
+                  : '';
+                return (
+                  <div
+                    key={day}
+                    className={`flex-shrink-0 w-44 rounded-xl border p-3 space-y-1 ${
+                      isToday
+                        ? 'bg-primary/10 border-primary/40 ring-1 ring-primary/30'
+                        : isPast
+                        ? 'bg-muted/30 border-border/40 opacity-60'
+                        : 'bg-card/60 border-border/50'
+                    }`}
+                    data-testid={`card-plan-day-${day}`}
+                  >
+                    <div className="flex items-center justify-between">
+                      <span className={`text-xs font-semibold ${isToday ? 'text-primary' : isPast ? 'text-muted-foreground' : 'text-foreground/80'}`}>
+                        Day {day}
+                      </span>
+                      {isToday && (
+                        <span className="text-xs bg-primary text-primary-foreground rounded-full px-2 py-0.5 font-medium">Today</span>
+                      )}
+                      {isPast && (
+                        <CheckCircle className="w-3.5 h-3.5 text-muted-foreground/50" />
+                      )}
+                    </div>
+                    <p className="text-xs text-muted-foreground leading-snug">{rangeLabel}</p>
+                    <p className="text-xs text-muted-foreground/60">{chapters.length} {chapters.length === 1 ? 'chapter' : 'chapters'}</p>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
         </div>
       )}
 
