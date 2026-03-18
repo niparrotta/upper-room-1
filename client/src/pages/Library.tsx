@@ -211,7 +211,7 @@ function SingleChapterPlayer({
   const bookImage = getBookImage(bookName);
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto">
+    <div className="space-y-4 max-w-4xl mx-auto">
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -276,7 +276,11 @@ function SingleChapterPlayer({
               <button
                 onClick={togglePlay}
                 disabled={isLoading}
-                className="w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center transition-transform duration-200 hover:scale-105 active:scale-95 disabled:opacity-60"
+                className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-primary flex items-center justify-center transition-all duration-300 disabled:opacity-60 ${
+                  isPlaying
+                    ? 'shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
+                    : 'shadow-2xl shadow-primary/40 hover:scale-105 active:scale-95'
+                }`}
                 data-testid="button-play-audio"
               >
                 {isLoading ? (
@@ -303,13 +307,13 @@ function SingleChapterPlayer({
 
       {/* Seek Bar (below hero card) */}
       {chapterData?.audioUrl && !error && (
-        <div className="space-y-1.5 px-1">
+        <div className="space-y-1.5 px-1 -mt-1">
           <Slider
             value={[progress]}
             onValueChange={handleSeek}
             max={100}
             step={0.1}
-            className="cursor-pointer"
+            className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
             data-testid="slider-audio-progress"
           />
           <div className="flex justify-between text-xs text-muted-foreground/70">
@@ -352,13 +356,10 @@ function SingleChapterPlayer({
 
       {/* Read Along Toggle */}
       {currentTextContent && (
-        <div className="flex items-center justify-end px-1 gap-2">
-          <label
-            htmlFor="read-along-toggle"
-            className="text-xs text-muted-foreground cursor-pointer select-none"
-          >
+        <div className="flex items-center justify-between px-1 pt-1">
+          <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
             {t('home.readAlong', 'Read Along')}
-          </label>
+          </span>
           <Switch
             id="read-along-toggle"
             checked={readAlongEnabled}

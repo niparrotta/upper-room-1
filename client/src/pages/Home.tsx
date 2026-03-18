@@ -284,7 +284,11 @@ function HomeAudioBiblePlayer({
   return (
     <div className="flex flex-col items-center w-full">
       <div
-        className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center cursor-pointer transition-transform duration-300 hover:scale-110 mb-4"
+        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center cursor-pointer transition-all duration-300 mb-4 ${
+          isPlaying
+            ? 'shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
+            : 'shadow-2xl shadow-primary/40 hover:scale-110'
+        }`}
         onClick={togglePlay}
         data-testid="button-home-play-audio"
       >
@@ -302,7 +306,7 @@ function HomeAudioBiblePlayer({
           onValueChange={handleSeek}
           max={100}
           step={0.1}
-          className="cursor-pointer"
+          className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
           data-testid="slider-home-audio-progress"
         />
         <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow">
@@ -1064,7 +1068,7 @@ export default function Home() {
   const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-8">
+    <div className="max-w-2xl mx-auto space-y-5">
       {!isListeningMode && !todayCompleted && globalStats && globalStats.listenersToday > 0 && (
         <p className="text-xs text-muted-foreground/50 text-center pt-2" data-testid="text-social-stats">
           {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
@@ -1229,27 +1233,15 @@ export default function Home() {
         </div>
       )}
 
-      {isListeningMode && (
-        <p className="text-center text-xs text-muted-foreground/50" data-testid="text-part-of-listening">
-          {isAuthenticated && activeInlineChapter
-            ? `${translateBook(activeInlineChapter.bookName)} · ${t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })} · ${Math.round(((currentChapterIndex + 1) / activeAllChapters.length) * 100)}%`
-            : t('home.partOfListening')
-          }
-        </p>
-      )}
-
       {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
         <WhyWeDoThis />
       )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && currentTextContent && (
-        <div className="flex items-center justify-end px-1">
-          <label
-            htmlFor="follow-along-toggle"
-            className="text-xs text-muted-foreground cursor-pointer select-none mr-2"
-          >
-            Follow Along
-          </label>
+        <div className="flex items-center justify-between px-1 pt-1">
+          <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
+            {t('home.followAlong', 'Follow Along')}
+          </span>
           <Switch
             id="follow-along-toggle"
             checked={followAlongEnabled}
