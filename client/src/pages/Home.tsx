@@ -76,9 +76,19 @@ function WhyWeDoThis() {
   return (
     <Collapsible open={isOpen} onOpenChange={handleToggle}>
       <CollapsibleTrigger asChild>
-        <button className="w-full flex items-center justify-center gap-2 text-xs text-muted-foreground/60 hover:text-muted-foreground transition-colors py-2" data-testid="button-why-we-do-this">
-          <span>{t('home.whyWeDoThis', 'Why we do this')}</span>
-          {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+        <button
+          className="w-full text-center space-y-1.5 py-3 group"
+          data-testid="button-why-we-do-this"
+        >
+          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground/60 group-hover:text-muted-foreground transition-colors">
+            <span className="font-medium">{t('home.whyWeDoThis', 'Why we do this')}</span>
+            {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+          </div>
+          {!isOpen && (
+            <p className="text-[11px] text-muted-foreground/40 italic leading-relaxed max-w-xs mx-auto">
+              {t('presence.line1')}
+            </p>
+          )}
         </button>
       </CollapsibleTrigger>
       <CollapsibleContent>
@@ -1063,18 +1073,17 @@ export default function Home() {
 
       {!modeLoading && !personalStillLoading && !isListeningMode && !todayCompleted && (
         <div className="text-center space-y-2 pt-2">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground/70">
-            <Calendar className="w-3.5 h-3.5" />
-            <span className="text-xs font-medium tracking-wide">{todayDateStr}</span>
+          <div className="flex items-center justify-center gap-2 text-muted-foreground/50">
+            <Calendar className="w-3 h-3" />
+            <span className="text-[11px] font-medium tracking-widest uppercase">{todayDateStr}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground" data-testid="text-home-title">
-            {activeTitleText}
-          </h1>
           <div className="flex items-center justify-center gap-2">
             <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
               {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
             </Badge>
-            <span className="text-xs text-muted-foreground/55">Your {displayPlanChapters}-chapter plan</span>
+            <span className="text-xs text-muted-foreground/50">
+              {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
+            </span>
           </div>
         </div>
       )}
@@ -1109,6 +1118,9 @@ export default function Home() {
               className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
               onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
             >
+              <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
+                {t('home.todaySession', "Today's reading")}
+              </p>
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
                 <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
               </div>
@@ -1190,17 +1202,22 @@ export default function Home() {
       )}
 
       {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
-        <div className="flex items-center justify-center gap-8 py-1" data-testid="row-progress-stats">
-          <div className="flex items-center gap-2 text-muted-foreground/70">
-            <Flame className="w-4 h-4 text-primary/60" />
-            <span className="text-sm font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
-          </div>
-          {progress.totalScriptureTime > 0 && (
+        <div className="space-y-2" data-testid="row-progress-stats">
+          <p className="text-center text-[10px] font-medium tracking-widest uppercase text-muted-foreground/35">
+            {t('home.yourJourney', 'Your journey')}
+          </p>
+          <div className="flex items-center justify-center gap-8">
             <div className="flex items-center gap-2 text-muted-foreground/70">
-              <Clock className="w-4 h-4 text-primary/60" />
-              <span className="text-sm font-medium">{formatTime(progress.totalScriptureTime)}</span>
+              <Flame className="w-4 h-4 text-primary/60" />
+              <span className="text-sm font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
             </div>
-          )}
+            {progress.totalScriptureTime > 0 && (
+              <div className="flex items-center gap-2 text-muted-foreground/70">
+                <Clock className="w-4 h-4 text-primary/60" />
+                <span className="text-sm font-medium">{formatTime(progress.totalScriptureTime)}</span>
+              </div>
+            )}
+          </div>
         </div>
       )}
 

@@ -1,0 +1,71 @@
+Refine the audio playing state across the entire app to remove duplication, improve hierarchy, and make the experience more focused and consistent everywhere audio is played.
+Main goal
+When audio is playing, the UI should feel clean, intentional, and centered around listening.
+Any player related improvements in this prompt must be applied globally across the app, not just on Today’s Reading.
+Important global rule
+Any design, layout, hierarchy, spacing, control, or behavior change related to the audio player must be implemented consistently everywhere audio playback exists.
+This includes:
+Today’s Reading
+Audio Bible
+Personal plans
+Community plans
+Any other screen that uses the player
+Do not patch only one page.
+Use shared components or shared player logic wherever possible so the playback experience stays unified across the whole app.
+Remove duplicate information
+Currently chapter title and progress appear multiple times in the playing state.
+Keep these only once inside the player card:
+Chapter title
+Chapter progress
+Remove any repeated versions outside the player.
+Apply this rule consistently across the full app.
+Reposition Follow Along
+The Follow Along toggle feels disconnected.
+Move it so it sits directly above the scripture text and clearly belongs to the reading section.
+Apply this placement consistently across all playback screens.
+Clean page structure
+When audio is playing, the layout should follow this structure:
+Player
+Chapter selector
+Scripture section
+No extra repeated elements between these sections.
+Use this same structure anywhere the player experience appears in the app.
+Tighten spacing
+Reduce unnecessary vertical gaps between:
+Player and chapter selector
+Chapter selector and scripture
+Make the flow tighter, cleaner, and more intentional across all audio playback screens.
+Enhance active player feel
+When audio is playing, add subtle visual feedback:
+Slight glow or emphasis on play or pause button
+Slightly stronger progress bar
+Keep it minimal and premium, not flashy.
+Apply this player state consistently everywhere.
+Keep one unified player system
+Do not let Today’s Reading and Audio Bible feel like different playback systems.
+Unify:
+Play or pause button behavior
+Progress bar styling
+Chapter progress display
+Follow Along behavior
+Chapter selector placement
+Spacing and hierarchy
+Visual emphasis when playing
+There should be one shared playback experience across the whole app.
+Language consistency
+Apply these changes across:
+English
+Spanish
+Italian
+Important rules
+Do not add new unrelated features
+Do not redesign unrelated pages
+Focus only on audio player refinement and consistency
+Use shared components where possible so the entire app stays unified
+Tracking for this round
+Remove duplicate player info
+Reposition Follow Along
+Clean layout flow
+Tighten spacing
+Enhance active player feel
+Apply all of this globally across the full app
