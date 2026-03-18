@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, Sparkles, BookOpen, SkipForward, SkipBack, Pause, Download, CheckCircle, WifiOff, Users, ChevronLeft, Globe, Share2, Flame, X, ListMusic } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -1267,13 +1267,16 @@ export default function Home() {
                   <p className="text-white/70 text-sm drop-shadow-md mb-4">
                     {pace} {pace === 1 ? 'chapter' : 'chapters'} today
                   </p>
-                  <button
+                  <Button
+                    variant="outline"
+                    size="sm"
                     onClick={e => { e.stopPropagation(); handlePlayPersonalReading(); }}
-                    className="text-white/50 text-xs underline underline-offset-2 hover:text-white/80 transition-colors"
+                    className="border-white/30 text-white/80 hover:bg-white/10 hover:text-white bg-black/20 backdrop-blur-sm text-xs gap-1.5"
                     data-testid="button-play-all-background"
                   >
+                    <ListMusic className="w-3.5 h-3.5" />
                     Play all in background player
-                  </button>
+                  </Button>
                 </div>
               ) : currentPersonalInlineChapter && (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
