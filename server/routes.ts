@@ -6,7 +6,10 @@ import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_int
 import { registerChatRoutes } from "./replit_integrations/chat";
 import { objectStorageClient } from "./replit_integrations/object_storage";
 import { z } from "zod";
+import multer from "multer";
+import { randomUUID } from "crypto";
 import { format } from "date-fns";
+
 import OpenAI from "openai";
 import path from "path";
 import fs from "fs";
@@ -241,9 +244,40 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
-    
-    const profile = await storage.updateProfile(userId, req.body);
+    const { displayName, username, bio, profileImageUrl } = req.body;
+    const profile = await storage.updateProfile(userId, {
+      ...(displayName !== undefined && { displayName }),
+      ...(username !== undefined && { username }),
+      ...(bio !== undefined && { bio }),
+      ...(profileImageUrl !== undefined && { profileImageUrl }),
+    });
     res.json(profile);
+  });
+
+  const photoUpload = multer({ storage: multer.memoryStorage(), limits: { fileSize: 5 * 1024 * 1024 } });
+
+  app.post('/api/profile/upload-photo', photoUpload.single('photo'), async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    if (!req.file) return res.status(400).json({ error: 'No file uploaded' });
+
+    try {
+      const bucketId = process.env.DEFAULT_OBJECT_STORAGE_BUCKET_ID;
+      if (!bucketId) return res.status(500).json({ error: 'Storage not configured' });
+
+      const ext = req.file.mimetype === 'image/png' ? 'png' : req.file.mimetype === 'image/webp' ? 'webp' : 'jpg';
+      const objectName = `public/profile-photos/${randomUUID()}.${ext}`;
+      const bucket = objectStorageClient.bucket(bucketId);
+      const file = bucket.file(objectName);
+
+      await file.save(req.file.buffer, { contentType: req.file.mimetype });
+      await file.makePublic();
+
+      const publicUrl = `https://storage.googleapis.com/${bucketId}/${objectName}`;
+      res.json({ url: publicUrl });
+    } catch (err) {
+      console.error('[profile] photo upload error:', err);
+      res.status(500).json({ error: 'Upload failed' });
+    }
   });
 
   // Readings

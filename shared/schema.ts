@@ -14,6 +14,9 @@ export const profiles = pgTable("profiles", {
   subscriptionStatus: text("subscription_status").default("free").notNull(),
   voiceId: text("voice_id"), // For ElevenLabs custom voice
   bio: text("bio"),
+  displayName: text("display_name"),
+  username: text("username"),
+  profileImageUrl: text("profile_image_url"),
   hasVoiceCloning: boolean("has_voice_cloning").default(true).notNull(), // Voice cloning enabled for all users (free)
 });
 
