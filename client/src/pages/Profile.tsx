@@ -5,14 +5,14 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery } from "@tanstack/react-query";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, CheckCircle2, Trophy, Flame, Calendar, Clock, TrendingUp, Star, Target } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney } from "@shared/schema";
-import { getLevelProgress } from "@/lib/levels";
+import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -52,16 +52,45 @@ export default function Profile() {
     );
   }
 
-  const totalCompleted = books ? books.reduce((sum, b) => sum + b.completedChapters.length, 0) : 0;
-  const totalBooksCompleted = books ? books.filter(b => b.completedChapters.length >= b.totalChapters).length : 0;
-  const totalChapters = 1189;
-  const totalBibleBooks = 66;
-  const levelInfo = getLevelProgress(totalCompleted);
+  // Current cycle stats (from books query)
+  const currentCycleChapters = books ? books.reduce((sum, b) => sum + b.completedChapters.length, 0) : 0;
+  const currentCycleBooks = books ? books.filter(b => b.completedChapters.length >= b.totalChapters).length : 0;
+
+  // Lifetime stats
+  const bibleCompletions = journey?.bibleCompletions || 0;
+  const totalChaptersLifetime = bibleCompletions * 1189 + currentCycleChapters;
+  const totalBooksLifetime = bibleCompletions * 66 + currentCycleBooks;
+
+  // Journey stats
+  const journeyScore = journey?.journeyScore || 0;
+  const activeDays = journey?.journeyDaysCompleted || 0;
+  const currentStreak = journey?.currentStreak || 0;
+  const bestStreak = journey?.longestStreak || 0;
+
+  // Days on Journey (total calendar days since account creation)
+  const daysOnJourney = journey?.createdAt
+    ? Math.max(1, Math.floor((Date.now() - new Date(journey.createdAt).getTime()) / 86400000))
+    : 0;
+
+  // Time stats
+  const totalSeconds = progress?.totalScriptureTime || 0;
+  const totalHours = Math.floor(totalSeconds / 3600);
+  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
+  const timeDisplay = totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`;
+
+  // Level calculation with Faithful Servant context
+  const faithfulCtx: FaithfulServantContext = {
+    bibleCompletions,
+    totalHoursInWord: totalHours,
+    activeDays,
+    longestStreak: bestStreak,
+  };
+  const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
 
   const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
 
   const handleShare = async () => {
-    const shareText = `I'm a ${levelInfo.level.name} in The Upper Room. ${totalCompleted} chapters completed, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
+    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${journeyScore} Journey Score, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
@@ -70,13 +99,6 @@ export default function Profile() {
       setShareOpen(true);
     }
   };
-  const journeyDays = journey?.journeyDaysCompleted || 0;
-  const currentStreak = journey?.currentStreak || 0;
-  const bibleCompletions = journey?.bibleCompletions || 0;
-  const totalSeconds = progress?.totalScriptureTime || 0;
-  const totalHours = Math.floor(totalSeconds / 3600);
-  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
-  const timeDisplay = totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6">
@@ -101,6 +123,41 @@ export default function Profile() {
         </div>
       ) : (
         <>
+        {/* Level Card */}
+        <Card className="bg-card border-border">
+          <CardContent className="py-5 px-5">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <TrendingUp className="w-4 h-4 text-primary" />
+                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">{t('profile.yourLevel', 'Your Level')}</p>
+              </div>
+              <p className="text-xs text-muted-foreground" data-testid="text-journey-score-label">
+                <span className="font-bold text-foreground" data-testid="text-journey-score">{journeyScore.toLocaleString()}</span> pts
+              </p>
+            </div>
+            <div className="flex items-center justify-between mb-2">
+              <p className={`text-lg font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">{levelInfo.level.name}</p>
+              {levelInfo.nextLevel && (
+                <p className="text-xs text-muted-foreground">
+                  {levelInfo.nextLevel.minScore - journeyScore} pts to {levelInfo.nextLevel.name}
+                </p>
+              )}
+            </div>
+            <Progress value={levelInfo.progressPct} className="h-2" data-testid="progress-level" />
+            {levelInfo.nextLevel ? (
+              <p className="text-[10px] text-muted-foreground mt-1.5">
+                {journeyScore.toLocaleString()} / {levelInfo.nextLevel.minScore.toLocaleString()} Journey Score
+                {levelInfo.nextLevel.key === 'faithfulServant' && (
+                  <span className="ml-1 text-primary/70">+ faithfulness requirements</span>
+                )}
+              </p>
+            ) : (
+              <p className="text-[10px] text-primary mt-1.5 font-medium">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
+            )}
+          </CardContent>
+        </Card>
+
+        {/* Stats Grid */}
         <Card className="bg-card border-border">
           <CardContent className="py-6 space-y-5">
             <div className="flex items-center justify-between">
@@ -115,11 +172,18 @@ export default function Profile() {
                 <p className="text-xl font-display font-bold text-foreground">{timeDisplay}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time with God')}</p>
               </div>
+              <div data-testid="stat-active-days">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
+                  <Target className="w-4 h-4 text-primary" />
+                </div>
+                <p className="text-xl font-display font-bold text-foreground">{activeDays}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.activeDays', 'Active days')}</p>
+              </div>
               <div data-testid="stat-days-on-journey">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <Calendar className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{journeyDays}</p>
+                <p className="text-xl font-display font-bold text-foreground">{daysOnJourney}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.daysOnJourney', 'Days on journey')}</p>
               </div>
               <div data-testid="stat-current-streak">
@@ -129,26 +193,40 @@ export default function Profile() {
                 <p className="text-xl font-display font-bold text-foreground">{currentStreak}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Current streak')}</p>
               </div>
+              <div data-testid="stat-best-streak">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
+                  <Star className="w-4 h-4 text-primary" />
+                </div>
+                <p className="text-xl font-display font-bold text-foreground">{bestStreak}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bestStreak', 'Best streak')}</p>
+              </div>
+              <div data-testid="stat-bible-completed">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
+                  <Trophy className="w-4 h-4 text-primary" />
+                </div>
+                <p className="text-xl font-display font-bold text-foreground">{bibleCompletions}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bibleCycles', 'Bible cycles')}</p>
+              </div>
               <div data-testid="stat-chapters-completed">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <BookOpen className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalChapters}</span></p>
+                <p className="text-xl font-display font-bold text-foreground">{totalChaptersLifetime.toLocaleString()}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
               </div>
               <div data-testid="stat-books-completed">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
                   <CheckCircle2 className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{totalBooksCompleted} <span className="text-sm font-normal text-muted-foreground">/ {totalBibleBooks}</span></p>
+                <p className="text-xl font-display font-bold text-foreground">{totalBooksLifetime}</p>
                 <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
-              <div data-testid="stat-bible-completed">
+              <div data-testid="stat-current-cycle">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Trophy className="w-4 h-4 text-primary" />
+                  <TrendingUp className="w-4 h-4 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground">{bibleCompletions} <span className="text-sm font-normal text-muted-foreground">{bibleCompletions === 1 ? t('profile.time', 'time') : t('profile.times', 'times')}</span></p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.bibleCompleted', 'Bible completed')}</p>
+                <p className="text-xl font-display font-bold text-foreground">{currentCycleChapters} <span className="text-sm font-normal text-muted-foreground">/ 1189</span></p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentCycle', 'This cycle')}</p>
               </div>
             </div>
             <div className="flex justify-center">
@@ -162,29 +240,6 @@ export default function Profile() {
                 {t('profile.shareYourJourney', 'Share your journey')}
               </Button>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card className="bg-card border-border">
-          <CardContent className="py-5 px-5">
-            <div className="flex items-center justify-between mb-3">
-              <div className="flex items-center gap-2">
-                <TrendingUp className="w-4 h-4 text-primary" />
-                <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider">Your Level</p>
-              </div>
-            </div>
-            <div className="flex items-center justify-between mb-2">
-              <p className={`text-lg font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">{levelInfo.level.name}</p>
-              {levelInfo.nextLevel && (
-                <p className="text-xs text-muted-foreground">{levelInfo.nextLevel.name} in {levelInfo.nextLevel.minChapters - totalCompleted} chapters</p>
-              )}
-            </div>
-            <Progress value={levelInfo.progressPct} className="h-2" data-testid="progress-level" />
-            {levelInfo.nextLevel ? (
-              <p className="text-[10px] text-muted-foreground mt-1.5">{totalCompleted} / {levelInfo.nextLevel.minChapters} chapters</p>
-            ) : (
-              <p className="text-[10px] text-primary mt-1.5 font-medium">You have reached the highest level</p>
-            )}
           </CardContent>
         </Card>
         </>

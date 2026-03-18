@@ -267,6 +267,7 @@ export const userJourney = pgTable("user_journey", {
   currentRunNumber: integer("current_run_number").default(1).notNull(),
   currentStreak: integer("current_streak").default(0).notNull(),
   longestStreak: integer("longest_streak").default(0).notNull(),
+  journeyScore: integer("journey_score").default(0).notNull(),
   lastPostListenModalShownAt: timestamp("last_post_listen_modal_shown_at"),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -335,6 +336,7 @@ export type LeaderboardEntry = {
   isAnonymous: boolean;
   totalScriptureTime: number;
   chaptersCompleted: number;
+  journeyScore: number;
 };
 
 export type GlobalListenerStats = {

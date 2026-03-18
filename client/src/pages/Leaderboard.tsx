@@ -378,8 +378,8 @@ export default function Leaderboard() {
                         <BookOpen className="w-3 h-3" />
                         <span>{formatTime(entry.totalScriptureTime, t)} {t('community.listening')}</span>
                       </div>
-                      <span className={`text-[10px] font-semibold ${getLevel(entry.chaptersCompleted).color}`}>
-                        {getLevel(entry.chaptersCompleted).name}
+                      <span className={`text-[10px] font-semibold ${getLevel(entry.journeyScore).color}`}>
+                        {getLevel(entry.journeyScore).name}
                       </span>
                     </div>
                   </div>

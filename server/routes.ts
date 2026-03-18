@@ -205,6 +205,9 @@ export async function registerRoutes(
     return storage.backfillAllUserJourneys();
   }).then(result => {
     console.log(`[startup] Journey backfill: ${result.usersProcessed} users scanned, ${result.usersUpdated} journeys updated`);
+    return storage.backfillJourneyScores();
+  }).then(result => {
+    console.log(`[startup] Journey score backfill: ${result.usersUpdated} users scored`);
   }).catch(err => console.error("[startup] Backfill error:", err));
 
   // Register Integration Routes

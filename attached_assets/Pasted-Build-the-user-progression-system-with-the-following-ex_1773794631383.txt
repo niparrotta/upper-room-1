@@ -1,0 +1,366 @@
+Build the user progression system with the following exact structure and logic. This should work with the tracking system already discussed, including chapter completion at 90 percent, streaks, days on journey, Bible cycles, community pacing, and profile stats.
+Core product direction
+This app should feel like a Christian version of Duolingo, but more reverent and meaningful.
+The goal is not to measure holiness.
+The goal is to reward faithfulness, consistency, and long term time in the Word.
+Important principle:
+Identity in Christ is not earned.
+Progress in the app is a journey of consistency and discipleship.
+Because of that, level names should reflect growth in the journey, not spiritual superiority.
+Final level system
+Use these 11 levels in this exact order:
+Level 1
+Seeker
+Level 2
+Listener
+Level 3
+Rooted
+Level 4
+Disciple
+Level 5
+Steward
+Level 6
+Servant
+Level 7
+Builder
+Level 8
+Shepherd
+Level 9
+Watchman
+Level 10
+Ambassador
+Level 11
+Faithful Servant
+Faithful Servant is the highest main level.
+Important design rule for levels
+Levels should not unlock too easily, but they also should not feel impossible.
+Early levels should come faster so users feel momentum.
+Middle levels should require real consistency.
+Later levels should require months of faithful use.
+The final level should feel meaningful and earned.
+A user should not reach the highest level by only listening heavily for a few days.
+The system must reward steady long term engagement.
+Main progression model
+Create a hidden score called Journey Score.
+Journey Score determines the user’s level.
+Journey Score should come from 4 categories:
+A. Time in the Word
+B. Completion progress
+C. Consistency
+D. Community engagement
+Recommended weighting:
+40 percent from Time in the Word
+30 percent from Completion progress
+20 percent from Consistency
+10 percent from Community engagement
+This weighting should be built into how points are awarded.
+Journey Score logic
+Use the following point system as the base model.
+A. Time in the Word points
+Award 1 point for every 5 meaningful minutes of listening or reading.
+Rules:
+Only count activity if the user listened or engaged for at least 2 minutes.
+Cap full daily time points at 180 minutes per day.
+After 180 minutes in one day, award reduced points at 25 percent rate for any extra time.
+This prevents people from gaming the system with very long single day sessions.
+Example:
+0 to 180 minutes earns full points
+181 minutes and above earns reduced bonus points only
+B. Completion progress points
+Award points only when a chapter is truly completed.
+A chapter counts as completed when the user does one of these:
+Listens to at least 90 percent of the chapter audio
+Reads through and actively engages with at least 90 percent of the read along content
+Or completes a combined read and listen session that reaches 90 percent total engagement
+Points:
+3 points per completed chapter
+20 points per completed book
+150 points per completed full Bible cycle
+The app should visually mark the chapter completed immediately once the 90 percent threshold is reached.
+C. Consistency points
+Award consistency bonuses based on meaningful daily engagement.
+A day counts as active if the user does at least one of the following:
+Completes 1 chapter
+Or listens or reads for at least 10 meaningful minutes
+Or completes their custom daily target if their target is smaller
+Consistency bonuses:
+1 point for each active day
+5 bonus points at 3 day streak
+10 bonus points at 7 day streak
+20 bonus points at 14 day streak
+35 bonus points at 30 day streak
+75 bonus points at 90 day streak
+These streak bonuses should be awarded once when the streak milestone is reached.
+The streak should continue counting daily afterward.
+D. Community engagement points
+Keep this category meaningful but small so it does not overpower Scripture engagement.
+Examples:
+Invite a friend who signs up = 10 points
+Send a nudge = 1 point with daily cap of 3
+Share a milestone = 2 points with daily cap of 2
+Complete a shared community day = 3 points
+Community points should remain secondary to listening and completion.
+Level thresholds
+Use these Journey Score thresholds:
+Level 1
+Seeker
+0 to 49
+Level 2
+Listener
+50 to 149
+Level 3
+Rooted
+150 to 349
+Level 4
+Disciple
+350 to 699
+Level 5
+Steward
+700 to 1199
+Level 6
+Servant
+1200 to 1899
+Level 7
+Builder
+1900 to 2799
+Level 8
+Shepherd
+2800 to 3999
+Level 9
+Watchman
+4000 to 5499
+Level 10
+Ambassador
+5500 to 7499
+Level 11
+Faithful Servant
+7500 and above, plus final qualification rules below
+Special rule for Faithful Servant
+Faithful Servant should not unlock from score alone.
+To reach Faithful Servant, the user must meet both:
+A. Journey Score of at least 7500
+and
+B. Minimum faithfulness requirements
+Minimum faithfulness requirements:
+At least 2 completed full Bible cycles
+At least 120 total meaningful hours in the Word
+At least 90 active days
+At least 1 streak of 30 days or more at some point in their history
+This makes the final level meaningful.
+It ensures the final level reflects endurance and consistency, not just speed.
+What happens after Faithful Servant
+The journey should not end.
+After reaching Faithful Servant, continue tracking growth through ongoing stats, not new main levels.
+Keep increasing:
+Bible cycles completed
+Hours in the Word
+Books completed
+Chapters completed
+Best streak
+Days on journey
+Optional future enhancement:
+Add Faithful Servant tiers:
+Faithful Servant I
+Faithful Servant II
+Faithful Servant III
+But for now, keep Faithful Servant as the final main level and continue growing the lifetime stats after that.
+Bible cycle logic
+A Bible cycle means completing the full Bible once.
+When the user finishes all books and chapters in the Bible:
+Increase Bible Cycles Completed by 1
+Award 150 Journey Score points
+Show a completion celebration
+Automatically begin the next cycle
+Important:
+Finishing one full Bible cycle is not the end.
+The app must continue tracking future cycles.
+Users can complete multiple cycles over time.
+Example:
+Cycle 1 complete
+Cycle 2 complete
+Cycle 3 in progress
+For profile display, show:
+Bible Cycles Completed
+Current Cycle Progress
+Total Chapters Completed Lifetime
+Total Books Completed Lifetime
+How chapter completion should work
+A chapter is completed at 90 percent.
+Once the user reaches 90 percent:
+Mark the chapter complete immediately
+Color it in immediately in the UI
+Update profile progress immediately
+Award chapter completion points immediately
+Check whether the book is now complete
+Check whether the Bible cycle is now complete
+If the user listens again later, it can still count toward listening time, but should not repeatedly award chapter completion points for the same cycle unless a new cycle has started.
+Pace system integration
+Users should be able to choose their own pace.
+On signup, ask:
+What pace do you want to follow?
+Options:
+1 chapter per day
+5 chapters per day
+15 chapters per day
+Custom
+Store this as the user’s daily target.
+Existing users should be able to change it later in settings.
+This pace should affect:
+Daily goal completion
+Progress display
+Personal encouragement messages
+Important:
+The user’s level should not depend on choosing a higher pace.
+Someone doing 1 chapter per day faithfully should still be able to rise through the levels over time.
+Profile stats to display
+Show these profile stats clearly:
+Current Level
+Journey Score
+Bible Cycles Completed
+Current Cycle Progress
+Total Chapters Completed
+Total Books Completed
+Hours in the Word
+Current Streak
+Best Streak
+Days on Journey
+Active Days
+Chosen Pace
+Important distinction:
+Days on Journey = total days since the user started
+Active Days = number of days with meaningful engagement
+Current Streak = current consecutive active days
+Best Streak = longest streak ever
+Do not confuse these values.
+Read along and completion integration
+Make sure this tier system works with both listening and read along.
+If the user completes 90 percent by read along, it should count.
+If the user completes 90 percent by audio, it should count.
+If the user does both in one session, combine progress correctly.
+When switching chapters, the read along option must still appear correctly.
+Chapter completion state must persist correctly when moving between chapters.
+Social layer logic
+The social side should feel encouraging, not prideful or overly competitive.
+Do not build a public holiness leaderboard.
+Instead, show progress in gentle ways such as:
+On a 12 day streak
+Completed Job this month
+2 Bible cycles completed
+Walking faithfully this week
+Read with friends today
+Allow users to:
+Add friends
+Nudge friends
+Share milestones
+Invite others to join
+This should motivate without turning the app into a competition.
+Reward ideas tied to progress
+Instead of meaningless coins, use rewards that fit the spiritual and app experience.
+Examples:
+Book completion badges
+Bible cycle badges
+Streak badges
+Milestone celebrations
+New ambient sound options
+Special profile themes
+Encouragement messages
+Community recognition moments
+Examples of badges:
+First 7 day streak
+First book completed
+New Testament completed
+Psalms completed
+100 hours in the Word
+2 Bible cycles completed
+Faithful for 90 days
+Database fields needed
+Make sure the system stores at least the following fields for each user:
+current_level
+journey_score
+total_minutes_in_word
+total_hours_in_word
+current_streak
+best_streak
+days_on_journey
+active_days
+daily_target_type
+daily_target_value
+total_chapters_completed_lifetime
+total_books_completed_lifetime
+current_cycle_number
+current_cycle_completed_chapters
+current_cycle_completed_books
+bible_cycles_completed
+longest_qualifying_streak
+friend_invites_count
+nudges_sent_count
+shared_milestones_count
+last_active_date
+account_start_date
+Also store per chapter progress so the app can correctly track:
+percent_listened
+percent_read
+completion_status
+completion_timestamp
+cycle_number
+Daily active day logic
+A day counts as active if the user completes at least one meaningful session on that calendar day.
+A meaningful session means:
+1 completed chapter
+or
+10 meaningful minutes in the Word
+or
+completion of the user’s custom daily target if smaller
+Use the user’s local timezone for calculating each day.
+Anti gaming rules
+To keep levels honest, add these rules:
+Do not count accidental autoplay or abandoned sessions as meaningful listening
+Only count listening time when playback is active and the session appears genuine
+Cap full daily time points at 180 minutes
+Do not repeatedly award completion points for the same chapter in the same cycle
+Do not let rapid skipping through chapters trigger false completions
+Require 90 percent real progress for chapter completion
+Level up behavior
+When a user crosses a threshold:
+Update their level immediately
+Show a tasteful level up celebration
+Display the new level name
+Optionally show a short encouragement message
+Keep the tone reverent, clean, and motivating.
+Not flashy. Not childish.
+Product philosophy for the UI copy
+The app should speak like this:
+Faithful
+Consistent
+Encouraging
+Simple
+Grounded in discipleship
+It should not sound like:
+You are better than others
+You are holier than others
+You won the Bible
+This is about returning daily to the Word.
+Final implementation summary
+Implement an 11 level progression system based on Journey Score and faithfulness metrics.
+Final levels:
+Seeker
+Listener
+Rooted
+Disciple
+Steward
+Servant
+Builder
+Shepherd
+Watchman
+Ambassador
+Faithful Servant
+Use Journey Score from:
+Time in the Word
+Completion progress
+Consistency
+Community engagement
+Use the thresholds listed above.
+Require additional minimum faithfulness conditions for Faithful Servant.
+Track Bible cycles, not just one time completion.
+Keep all stats growing after the highest level is reached.
+Make the system feel motivating, accurate, spiritual, and sustainable.

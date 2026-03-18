@@ -22,8 +22,8 @@ Preferred communication style: Simple, everyday language.
 - **Internationalization (i18n)**: Support for English, Spanish, and Italian.
 - **Authentication**: Optional sign-in via Replit's OpenID Connect, enabling progress tracking and profile features. Main app pages are publicly accessible.
 - **Progress Tracking**: Dual system for "Daily Journey" (streaks, days completed) and "Bible Run" (chapters, books, Bible completions). Chapter completion tracked automatically when listening passes 90%.
-- **Spiritual Levels**: 6-level progression system based on chapters completed - New Christian (0-9), Disciple (10-49), Follower (50-149), Servant (150-299), Teacher (300-499), Pastor (500+). Shown on Profile and Leaderboard.
-- **Profile Page**: Displays 6 stats (time, days, streak, chapters, books, Bible completions) plus level card with progress bar. Share button uses Web Share API with formatted message including level and streak.
+- **Journey Score Progression**: 11-level system based on a hidden Journey Score (not raw chapters). Levels: Seeker (0), Listener (50), Rooted (150), Disciple (350), Steward (700), Servant (1200), Builder (1900), Shepherd (2800), Watchman (4000), Ambassador (5500), Faithful Servant (7500+). Faithful Servant also requires: 2+ Bible cycles, 120+ hours, 90+ active days, 30+ day streak ever. Score awarded from: time in Word (1pt/5min, 180min/day cap), chapter completions (3pts each), book completions (20pts each), Bible cycles (150pts), and consistency (1pt/active day + streak milestone bonuses). Score backfilled from historical data at startup.
+- **Profile Page**: Level card showing Journey Score and progress to next level. 3x3 stats grid: Time with God, Active Days, Days on Journey, Current Streak, Best Streak, Bible Cycles, Chapters Completed (lifetime), Books Completed (lifetime), Current Cycle progress. Share button uses Web Share API.
 - **Playback Persistence**: User playback position (book, chapter, time) saved and restored across sessions and after authentication.
 - **Audio Bible**: Browse all books and chapters with audio, 15-second rewind/fast-forward, and auto-resume. Read Along shows old text while new chapter loads.
 - **Digital Bible**: Text-only access to scripture, integrated within the Audio Bible page.
@@ -39,7 +39,7 @@ Preferred communication style: Simple, everyday language.
 - **Progress Recalculation**: Idempotent backfill and recalculation endpoints for journey progress and overall listening statistics. Chapter completions are automatically backfilled from scripture_progress history on startup.
 - **Dynamic Daily Goal**: `autoIncrementJourneyIfReady` uses per-user `dailyGoalChapters` from settings (default 5). Journey day increments when user hits their custom goal.
 - **Streak Auto-reset**: `getOrCreateJourney` automatically resets the current streak to 0 if last activity was more than 1 day ago (no manual intervention needed).
-- **Leaderboard with Chapters**: `getLeaderboard` now returns `chaptersCompleted` per user for level display.
+- **Leaderboard with Journey Score**: `getLeaderboard` returns both `chaptersCompleted` and `journeyScore` per user. Level badges on leaderboard use Journey Score.
 - **Geolocation**: Auto-detection of user location for global listener stats.
 - **Event Translation**: Server-side AI translation for event titles and descriptions.
 

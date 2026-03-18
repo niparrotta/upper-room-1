@@ -106,6 +106,7 @@ export interface IStorage {
 
   // Backfill
   backfillChapterCompletionsFromProgress(): Promise<{ usersProcessed: number; completionsCreated: number }>;
+  backfillJourneyScores(): Promise<{ usersUpdated: number }>;
 
   // Journey Tracking
   getOrCreateJourney(userId: string): Promise<UserJourney>;
@@ -185,7 +186,45 @@ export class DatabaseStorage implements IStorage {
       ...(lat ? { latitude: lat } : {}),
       ...(lng ? { longitude: lng } : {}),
     }).returning();
+
+    // Award time-in-Word journey points (1 pt per 5 meaningful minutes, 180 min/day cap)
+    this.awardTimePoints(userId, durationSeconds).catch(() => {});
+
     return progress;
+  }
+
+  private async awardTimePoints(userId: string, newSeconds: number): Promise<void> {
+    const todayStr = new Date().toISOString().split('T')[0];
+    const [todayTotal] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`,
+    }).from(scriptureProgress)
+      .where(and(
+        eq(scriptureProgress.userId, userId),
+        sql`DATE(completed_at) = ${todayStr}`
+      ));
+
+    const totalNow = Number(todayTotal.total);
+    const totalBefore = Math.max(0, totalNow - newSeconds);
+    const capSeconds = 180 * 60;
+
+    const pointsFor = (secs: number) => {
+      const capped = Math.min(secs, capSeconds);
+      const extra = Math.max(0, secs - capSeconds);
+      return Math.floor(capped / 300) + Math.floor((extra / 300) * 0.25);
+    };
+
+    const pts = pointsFor(totalNow) - pointsFor(totalBefore);
+    if (pts > 0) {
+      await this.awardJourneyPoints(userId, pts);
+    }
+  }
+
+  private async awardJourneyPoints(userId: string, points: number): Promise<void> {
+    if (points <= 0) return;
+    await this.getOrCreateJourney(userId);
+    await db.update(userJourney)
+      .set({ journeyScore: sql`${userJourney.journeyScore} + ${points}` })
+      .where(eq(userJourney.userId, userId));
   }
 
   async getUserProgress(userId: string): Promise<UserProgress> {
@@ -528,7 +567,7 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getLeaderboard(): Promise<LeaderboardEntry[]> {
-    const [results, chapterCounts] = await Promise.all([
+    const [results, chapterCounts, journeyScores] = await Promise.all([
       db.select({
         userId: users.id,
         firstName: users.firstName,
@@ -549,9 +588,14 @@ export class DatabaseStorage implements IStorage {
         userId: chapterCompletions.userId,
         count: sql<number>`COUNT(*)`,
       }).from(chapterCompletions).groupBy(chapterCompletions.userId),
+      db.select({
+        userId: userJourney.userId,
+        score: userJourney.journeyScore,
+      }).from(userJourney),
     ]);
 
     const chapterMap = new Map(chapterCounts.map(r => [r.userId, Number(r.count)]));
+    const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
 
     return results.map(r => {
       let name = r.displayName;
@@ -571,6 +615,7 @@ export class DatabaseStorage implements IStorage {
         isAnonymous: r.isAnonymous ?? false,
         totalScriptureTime: Number(r.totalTime),
         chaptersCompleted: chapterMap.get(r.userId) || 0,
+        journeyScore: scoreMap.get(r.userId) || 0,
       };
     });
   }
@@ -753,6 +798,27 @@ export class DatabaseStorage implements IStorage {
     if (existing.length > 0) return existing[0];
     const [result] = await db.insert(chapterCompletions).values({ userId, bookName, chapter, runNumber }).returning();
 
+    // 3 Journey Score points per newly completed chapter
+    this.awardJourneyPoints(userId, 3).catch(() => {});
+
+    // 20 pts if this chapter completes the book
+    const bookTotal = DatabaseStorage.BOOK_CHAPTER_COUNTS[bookName] || 0;
+    if (bookTotal > 0) {
+      db.select({ c: sql<number>`COUNT(*)` })
+        .from(chapterCompletions)
+        .where(and(
+          eq(chapterCompletions.userId, userId),
+          eq(chapterCompletions.bookName, bookName),
+          eq(chapterCompletions.runNumber, runNumber)
+        ))
+        .then(([row]) => {
+          if (Number(row?.c) === bookTotal) {
+            this.awardJourneyPoints(userId, 20).catch(() => {});
+          }
+        })
+        .catch(() => {});
+    }
+
     this.checkAndCompleteBibleRun(userId).catch(() => {});
 
     return result;
@@ -855,6 +921,27 @@ export class DatabaseStorage implements IStorage {
       ))
       .returning();
     if (updated.length === 0) return journey;
+
+    // 1 consistency point per active day
+    let consistencyPts = 1;
+
+    // Streak milestone bonuses (awarded once when milestone is first reached)
+    const prevStreak = journey.currentStreak;
+    const milestones = [
+      { days: 3, bonus: 5 },
+      { days: 7, bonus: 10 },
+      { days: 14, bonus: 20 },
+      { days: 30, bonus: 35 },
+      { days: 90, bonus: 75 },
+    ];
+    for (const { days, bonus } of milestones) {
+      if (newStreak >= days && prevStreak < days) {
+        consistencyPts += bonus;
+      }
+    }
+
+    await this.awardJourneyPoints(userId, consistencyPts);
+
     return updated[0];
   }
 
@@ -885,6 +972,9 @@ export class DatabaseStorage implements IStorage {
         return { completed: false, bibleCompletions: journey.bibleCompletions };
       }
     }
+
+    // Full Bible cycle complete: award 150 pts (book points already awarded in markChapterComplete)
+    await this.awardJourneyPoints(userId, 150);
 
     const [updated] = await db.update(userJourney)
       .set({
@@ -1111,6 +1201,93 @@ export class DatabaseStorage implements IStorage {
       }
     }
     return { usersProcessed: allUsers.length, usersUpdated };
+  }
+
+  private async computeJourneyScore(userId: string): Promise<number> {
+    let score = 0;
+
+    // A. Time in the Word: 1 pt per 5 min, 180 min/day cap, 25% after cap
+    const dailyTime = await db.select({
+      dateKey: sql<string>`DATE(completed_at)`,
+      totalSeconds: sql<number>`SUM(duration_seconds)`,
+    }).from(scriptureProgress)
+      .where(eq(scriptureProgress.userId, userId))
+      .groupBy(sql`DATE(completed_at)`);
+
+    const capSeconds = 180 * 60;
+    for (const day of dailyTime) {
+      const total = Number(day.totalSeconds);
+      const capped = Math.min(total, capSeconds);
+      const extra = Math.max(0, total - capSeconds);
+      score += Math.floor(capped / 300) + Math.floor((extra / 300) * 0.25);
+    }
+
+    // B. Completion: 3 pts per chapter
+    const allCompletions = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(chapterCompletions)
+      .where(eq(chapterCompletions.userId, userId));
+    const totalChapters = Number(allCompletions[0]?.count || 0);
+    score += totalChapters * 3;
+
+    // 20 pts per completed book (per run)
+    const byBookRun = await db.select({
+      bookName: chapterCompletions.bookName,
+      runNumber: chapterCompletions.runNumber,
+      count: sql<number>`COUNT(*)`,
+    }).from(chapterCompletions)
+      .where(eq(chapterCompletions.userId, userId))
+      .groupBy(chapterCompletions.bookName, chapterCompletions.runNumber);
+
+    for (const row of byBookRun) {
+      const required = DatabaseStorage.BOOK_CHAPTER_COUNTS[row.bookName] || 0;
+      if (Number(row.count) >= required && required > 0) {
+        score += 20;
+      }
+    }
+
+    // 150 pts per Bible cycle
+    const journey = await db.select({ bibleCompletions: userJourney.bibleCompletions, journeyDaysCompleted: userJourney.journeyDaysCompleted, longestStreak: userJourney.longestStreak })
+      .from(userJourney)
+      .where(eq(userJourney.userId, userId));
+    if (journey[0]) {
+      score += journey[0].bibleCompletions * 150;
+
+      // C. Consistency: 1 pt per active day
+      score += journey[0].journeyDaysCompleted;
+
+      // Approximate streak milestone bonuses from longestStreak history
+      const ls = journey[0].longestStreak;
+      if (ls >= 3) score += 5;
+      if (ls >= 7) score += 10;
+      if (ls >= 14) score += 20;
+      if (ls >= 30) score += 35;
+      if (ls >= 90) score += 75;
+    }
+
+    return score;
+  }
+
+  async backfillJourneyScores(): Promise<{ usersUpdated: number }> {
+    const journeys = await db.select({
+      userId: userJourney.userId,
+      score: userJourney.journeyScore,
+    }).from(userJourney).where(eq(userJourney.journeyScore, 0));
+
+    let usersUpdated = 0;
+    for (const j of journeys) {
+      try {
+        const score = await this.computeJourneyScore(j.userId);
+        if (score > 0) {
+          await db.update(userJourney)
+            .set({ journeyScore: score })
+            .where(eq(userJourney.userId, j.userId));
+          usersUpdated++;
+        }
+      } catch (err) {
+        console.error(`[backfill] Journey score backfill failed for user ${j.userId}:`, err);
+      }
+    }
+    return { usersUpdated };
   }
 }
 
