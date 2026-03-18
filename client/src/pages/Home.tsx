@@ -1088,16 +1088,11 @@ export default function Home() {
   const readingRef = staticReading ? formatReadingReference(staticReading, translateBook) : '';
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
-      {!isListeningMode && !todayCompleted && (
-        <div className="text-center pt-3 pb-1" data-testid="text-social-proof">
-          {!isAuthenticated && <p className="text-sm text-muted-foreground">{t('home.socialProof')}</p>}
-          {globalStats && globalStats.listenersToday > 0 && (
-            <p className="text-xs text-muted-foreground/60 mt-1" data-testid="text-social-stats">
-              {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
-            </p>
-          )}
-        </div>
+    <div className="max-w-2xl mx-auto space-y-8">
+      {!isListeningMode && !todayCompleted && globalStats && globalStats.listenersToday > 0 && (
+        <p className="text-xs text-muted-foreground/50 text-center pt-2" data-testid="text-social-stats">
+          {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
+        </p>
       )}
 
       {!modeLoading && viewMode === 'community' && planType === 'personal' && !isListeningMode && (
@@ -1131,14 +1126,9 @@ export default function Home() {
             <Calendar className="w-3.5 h-3.5" />
             <span className="text-xs font-medium tracking-wide">{format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")}</span>
           </div>
-          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-1" data-testid="text-home-title">
+          <h1 className="text-2xl sm:text-3xl font-display font-bold text-foreground text-center mb-2" data-testid="text-home-title">
             {t('home.todaysReading')}
           </h1>
-          {!hasStartedPlaying && (
-            <p className="text-center text-sm text-primary/80 font-medium mt-2 mb-3" data-testid="text-gold-emphasis">
-              {t('home.quietTheMind', 'Quiet the mind. Calm your emotions.')}
-            </p>
-          )}
           <div className="flex items-center justify-between gap-4 px-2">
             <Button
               variant="ghost"
@@ -1231,8 +1221,8 @@ export default function Home() {
                   className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
                   onClick={handleHeroPlay}
                 >
-                  <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
-                    <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
+                  <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
+                    <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
                     {staticReadingTitle}
@@ -1331,11 +1321,11 @@ export default function Home() {
               ) : !hasStartedPlaying ? (
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-6 gap-0">
                   <div
-                    className="w-20 h-20 sm:w-24 sm:h-24 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-110 cursor-pointer"
+                    className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 hover:scale-110 cursor-pointer"
                     onClick={handleHeroPlayPersonal}
                     data-testid="button-play-hero-personal"
                   >
-                    <Play className="w-8 h-8 sm:w-10 sm:h-10 text-primary-foreground ml-1" />
+                    <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
                   </div>
                   <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                     {formatChapterRange(personalChapters)}
@@ -1410,6 +1400,21 @@ export default function Home() {
         </div>
       )}
 
+      {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
+        <div className="flex items-center justify-center gap-6 py-1" data-testid="row-progress-stats">
+          <div className="flex items-center gap-1.5 text-muted-foreground/70">
+            <Flame className="w-3.5 h-3.5 text-primary/60" />
+            <span className="text-xs font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
+          </div>
+          {progress.totalScriptureTime > 0 && (
+            <div className="flex items-center gap-1.5 text-muted-foreground/70">
+              <Clock className="w-3.5 h-3.5 text-primary/60" />
+              <span className="text-xs font-medium">{formatTime(progress.totalScriptureTime)}</span>
+            </div>
+          )}
+        </div>
+      )}
+
       {todayCompleted && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5 text-center" data-testid="card-completed-today">
           <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
@@ -1456,15 +1461,7 @@ export default function Home() {
 
 
       {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
-        <div className="md:hidden">
-          <WhyWeDoThis />
-        </div>
-      )}
-
-      {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
-        <div className="hidden md:block space-y-4">
-          <PresenceExplanationBlock />
-        </div>
+        <WhyWeDoThis />
       )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
