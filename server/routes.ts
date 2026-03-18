@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import type { LeaderboardEntry } from "@shared/schema";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
@@ -1005,11 +1006,35 @@ export async function registerRoutes(
     }
   });
 
-  // Leaderboard (public)
+  // Leaderboard (public) - time-based, top 25, with user rank if authenticated
   app.get('/api/leaderboard', async (req, res) => {
     try {
-      const entries = await storage.getLeaderboard();
-      res.json(entries);
+      let allEntries = await storage.getTimedLeaderboard(24);
+      let period: '24h' | '7d' = '24h';
+
+      if (allEntries.length < 5) {
+        allEntries = await storage.getTimedLeaderboard(24 * 7);
+        period = '7d';
+      }
+
+      const entries = allEntries.slice(0, 25);
+
+      let myRank: { rank: number; entry: LeaderboardEntry; above: LeaderboardEntry | null; below: LeaderboardEntry | null } | null = null;
+      const authUser = req.user as any;
+      if (authUser?.claims?.sub) {
+        const userId = authUser.claims.sub;
+        const myIndex = allEntries.findIndex(e => e.userId === userId);
+        if (myIndex !== -1) {
+          myRank = {
+            rank: myIndex + 1,
+            entry: allEntries[myIndex],
+            above: myIndex > 0 ? allEntries[myIndex - 1] : null,
+            below: myIndex < allEntries.length - 1 ? allEntries[myIndex + 1] : null,
+          };
+        }
+      }
+
+      res.json({ entries, period, myRank });
     } catch (err) {
       console.error('Leaderboard error:', err);
       res.status(500).json({ message: "Failed to fetch leaderboard" });

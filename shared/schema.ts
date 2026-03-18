@@ -391,6 +391,17 @@ export type LeaderboardEntry = {
   profileImageUrl: string | null;
 };
 
+export type TimedLeaderboardResponse = {
+  entries: LeaderboardEntry[];
+  period: '24h' | '7d';
+  myRank: {
+    rank: number;
+    entry: LeaderboardEntry;
+    above: LeaderboardEntry | null;
+    below: LeaderboardEntry | null;
+  } | null;
+};
+
 export type GlobalListenerStats = {
   listenersToday: number;
   totalTimeToday: number;

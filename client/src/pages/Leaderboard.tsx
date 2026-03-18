@@ -1,18 +1,14 @@
-import { useState, useRef, useEffect } from "react";
+import { useRef, useEffect } from "react";
 import { useTranslation } from "react-i18next";
-import { useQuery, useMutation } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
-import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Switch } from "@/components/ui/switch";
-import { Label } from "@/components/ui/label";
-import { Trophy, User, Settings, Loader2, Eye, EyeOff, Crown, Globe, Users, Clock, Radio } from "lucide-react";
-import type { LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
+import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio } from "lucide-react";
+import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getLevel } from "@/lib/levels";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -21,16 +17,10 @@ function formatTime(seconds: number, t: (key: string, fallback?: string) => stri
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   if (hours > 0) {
-    return `${hours}${t('time.hours')} ${minutes}${t('time.minutes')}`;
+    return `${hours}${t('time.hours', 'h')} ${minutes}${t('time.minutes', 'm')}`;
   }
-  return `${minutes}${t('time.minutes')}`;
+  return `${minutes}${t('time.minutes', 'm')}`;
 }
-
-const medalColors = [
-  { bg: "bg-yellow-500/20 border border-yellow-400/50", text: "text-yellow-400", icon: "text-yellow-400" },
-  { bg: "bg-slate-400/15 border border-slate-400/40", text: "text-slate-300", icon: "text-slate-300" },
-  { bg: "bg-amber-700/20 border border-amber-600/40", text: "text-amber-500", icon: "text-amber-500" },
-];
 
 function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLocations"] }) {
   const mapRef = useRef<HTMLDivElement>(null);
@@ -38,7 +28,6 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
-
     const map = L.map(mapRef.current, {
       center: [20, 0],
       zoom: 2,
@@ -47,68 +36,121 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
       zoomControl: false,
       attributionControl: false,
     });
-
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', {
-      attribution: '',
-    }).addTo(map);
-
+    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '' }).addTo(map);
     mapInstance.current = map;
-
-    return () => {
-      map.remove();
-      mapInstance.current = null;
-    };
+    return () => { map.remove(); mapInstance.current = null; };
   }, []);
 
   useEffect(() => {
     if (!mapInstance.current) return;
-
     const map = mapInstance.current;
     map.eachLayer((layer) => {
-      if (layer instanceof L.Marker || layer instanceof L.CircleMarker) {
-        map.removeLayer(layer);
-      }
+      if (layer instanceof L.Marker || layer instanceof L.CircleMarker) map.removeLayer(layer);
     });
-
     const validLocations = locations.filter(loc => {
       const lat = parseFloat(loc.lat);
       const lng = parseFloat(loc.lng);
       return !isNaN(lat) && !isNaN(lng) && !(lat === 0 && lng === 0);
     });
-
     validLocations.forEach(loc => {
-      const lat = parseFloat(loc.lat);
-      const lng = parseFloat(loc.lng);
-
-      L.circleMarker([lat, lng], {
-        radius: 6,
-        fillColor: 'hsl(45, 93%, 47%)',
-        color: 'hsl(45, 93%, 60%)',
-        weight: 2,
-        opacity: 0.9,
-        fillOpacity: 0.7,
+      L.circleMarker([parseFloat(loc.lat), parseFloat(loc.lng)], {
+        radius: 6, fillColor: 'hsl(45, 93%, 47%)', color: 'hsl(45, 93%, 60%)',
+        weight: 2, opacity: 0.9, fillOpacity: 0.7,
       }).addTo(map).bindPopup(
-        `<div style="font-family:system-ui,sans-serif;min-width:100px;">
-          <strong>${loc.country}</strong>
-          ${loc.city ? `<br/><span style="color:#999;font-size:12px;">${loc.city}</span>` : ''}
-        </div>`
+        `<div style="font-family:system-ui,sans-serif;min-width:100px;"><strong>${loc.country}</strong>${loc.city ? `<br/><span style="color:#999;font-size:12px;">${loc.city}</span>` : ''}</div>`
       );
     });
-
     if (validLocations.length > 0) {
-      const bounds = L.latLngBounds(
-        validLocations.map(loc => [parseFloat(loc.lat), parseFloat(loc.lng)] as [number, number])
-      );
+      const bounds = L.latLngBounds(validLocations.map(loc => [parseFloat(loc.lat), parseFloat(loc.lng)] as [number, number]));
       map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
     }
   }, [locations]);
 
+  return <div ref={mapRef} className="w-full h-[180px] sm:h-[200px] rounded-xl overflow-hidden" data-testid="map-listeners" />;
+}
+
+function RankBadge({ index }: { index: number }) {
+  if (index === 0) return <Crown className="w-4 h-4 text-yellow-400" />;
+  if (index === 1) return <span className="text-slate-300 font-bold text-sm">2</span>;
+  if (index === 2) return <span className="text-amber-500 font-bold text-sm">3</span>;
+  return <span className="text-muted-foreground/50 font-semibold text-xs tabular-nums">{index + 1}</span>;
+}
+
+function LeaderRow({
+  entry,
+  index,
+  onClick,
+}: {
+  entry: LeaderboardEntry;
+  index: number;
+  rank?: number;
+  onClick?: () => void;
+  highlight?: boolean;
+}) {
+  const { t: rawT } = useTranslation();
+  const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
+  const isTop3 = index < 3;
+  const level = getLevel(entry.journeyScore);
+
+  const top3Styles = [
+    'bg-yellow-500/8 border border-yellow-400/20',
+    'bg-slate-400/6 border border-slate-400/15',
+    'bg-amber-700/8 border border-amber-600/15',
+  ];
+
   return (
     <div
-      ref={mapRef}
-      className="w-full h-[180px] sm:h-[200px] rounded-xl overflow-hidden"
-      data-testid="map-listeners"
-    />
+      className={`flex items-center gap-3 px-3 rounded-xl transition-colors
+        ${isTop3 ? `${top3Styles[index]} py-3` : 'py-2 hover:bg-card/40 border border-transparent'}
+        ${!entry.isAnonymous && onClick ? 'cursor-pointer' : ''}
+      `}
+      onClick={() => { if (!entry.isAnonymous && onClick) onClick(); }}
+      data-testid={`row-leaderboard-${index}`}
+    >
+      <div className="w-6 flex items-center justify-center flex-shrink-0">
+        <RankBadge index={index} />
+      </div>
+
+      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
+        {entry.profileImageUrl ? (
+          <img
+            src={entry.profileImageUrl}
+            alt={entry.displayName}
+            className="w-full h-full object-cover"
+            onError={(e) => {
+              (e.target as HTMLImageElement).style.display = 'none';
+              (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`;
+            }}
+          />
+        ) : (
+          <span className="text-xs font-bold text-primary">
+            {entry.isAnonymous ? <User className="w-3.5 h-3.5" /> : entry.displayName.charAt(0).toUpperCase()}
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <p className={`font-medium truncate leading-tight ${isTop3 ? 'text-sm text-foreground' : 'text-xs text-foreground/90'}`} data-testid={`text-leaderboard-name-${index}`}>
+          {entry.displayName}
+        </p>
+        <p className={`text-[10px] mt-0.5 ${
+          index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : index === 2 ? 'text-amber-500/80' : 'text-muted-foreground/60'
+        }`}>
+          {level.name}
+        </p>
+      </div>
+
+      <div className="flex items-center gap-1.5 flex-shrink-0">
+        <p className={`font-semibold tabular-nums ${
+          isTop3 ? 'text-sm text-primary' : 'text-xs text-foreground/70'
+        }`} data-testid={`text-leaderboard-time-${index}`}>
+          {formatTime(entry.totalScriptureTime, t)}
+        </p>
+        {!entry.isAnonymous && onClick && (
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        )}
+      </div>
+    </div>
   );
 }
 
@@ -117,12 +159,8 @@ export default function Leaderboard() {
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
-  const [showSettings, setShowSettings] = useState(false);
-  const [displayName, setDisplayName] = useState("");
-  const [isAnonymous, setIsAnonymous] = useState(false);
-  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
 
-  const { data: entries, isLoading } = useQuery<LeaderboardEntry[]>({
+  const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
     queryKey: ["/api/leaderboard"],
   });
 
@@ -133,46 +171,30 @@ export default function Leaderboard() {
   });
   useLiveStats();
 
-  const { data: mySettings } = useQuery({
-    queryKey: ["/api/leaderboard/settings"],
-    enabled: isAuthenticated,
-  });
-
-  const updateSettings = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest("POST", "/api/leaderboard/settings", {
-        displayName,
-        isAnonymous,
-        showOnLeaderboard,
-      });
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/leaderboard/settings"] });
-      setShowSettings(false);
-    },
-  });
-
-  const handleOpenSettings = () => {
-    if (mySettings) {
-      setDisplayName((mySettings as any).displayName || "");
-      setIsAnonymous((mySettings as any).isAnonymous || false);
-      setShowOnLeaderboard((mySettings as any).showOnLeaderboard ?? true);
-    }
-    setShowSettings(true);
-  };
+  const entries = leaderboard?.entries ?? [];
+  const period = leaderboard?.period ?? '24h';
+  const myRank = leaderboard?.myRank ?? null;
+  const showYourPosition = isAuthenticated && myRank !== null && myRank.rank > 25;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-5">
       {/* Header */}
-      <div className="space-y-0.5">
-        <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-title">
-          {t('community.title', 'Community')}
-        </h1>
-        <p className="text-sm text-muted-foreground">
-          {t('community.subtitle', "See who's been spending time with FATHER")}
-        </p>
+      <div className="flex items-end justify-between">
+        <div className="space-y-0.5">
+          <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-title">
+            {t('community.title', 'Community')}
+          </h1>
+          <p className="text-sm text-muted-foreground">
+            {t('community.subtitle', "See who's been spending time with FATHER")}
+          </p>
+        </div>
+        <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+          period === '24h'
+            ? 'bg-primary/10 border-primary/20 text-primary'
+            : 'bg-muted/50 border-border text-muted-foreground'
+        }`}>
+          {period === '24h' ? t('community.activeToday', 'Active Today') : t('community.activeWeek', 'This Week')}
+        </span>
       </div>
 
       {/* Join Prompt for non-authenticated */}
@@ -199,12 +221,12 @@ export default function Leaderboard() {
         <div className="flex justify-center py-12">
           <Loader2 className="w-8 h-8 animate-spin text-primary" />
         </div>
-      ) : !entries || entries.length === 0 ? (
+      ) : entries.length === 0 ? (
         <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
           <CardContent className="p-8 text-center">
             <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
             <p className="text-foreground font-medium mb-2">
-              {t('community.empty', 'No one in the community yet')}
+              {t('community.empty', 'No activity yet')}
             </p>
             <p className="text-sm text-muted-foreground">
               {t('community.emptyDesc', 'Start listening to Scripture and be the first to join!')}
@@ -212,142 +234,15 @@ export default function Leaderboard() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-2">
-          {/* Settings toggle for authenticated users */}
-          {isAuthenticated && (
-            <div className="flex justify-end mb-1">
-              <button
-                onClick={handleOpenSettings}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                data-testid="button-leaderboard-settings"
-              >
-                <Settings className="w-3.5 h-3.5" />
-                {t('community.mySettings', 'My Settings')}
-              </button>
-            </div>
-          )}
-
-          {/* Settings Panel */}
-          {showSettings && (
-            <Card className="bg-card border-primary/20 mb-2">
-              <CardHeader className="pb-3">
-                <CardTitle className="text-base">{t('community.settingsTitle', 'Your Community Settings')}</CardTitle>
-              </CardHeader>
-              <CardContent className="space-y-4">
-                <div>
-                  <Label htmlFor="display-name">{t('community.displayName', 'Display Name')}</Label>
-                  <Input
-                    id="display-name"
-                    value={displayName}
-                    onChange={(e) => setDisplayName(e.target.value)}
-                    placeholder={t('community.displayNamePlaceholder', 'Your name in the community')}
-                    data-testid="input-display-name"
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <EyeOff className="w-4 h-4 text-muted-foreground" />
-                    <Label htmlFor="anonymous">{t('community.stayAnonymous', 'Stay Anonymous')}</Label>
-                  </div>
-                  <Switch
-                    id="anonymous"
-                    checked={isAnonymous}
-                    onCheckedChange={setIsAnonymous}
-                    data-testid="switch-anonymous"
-                  />
-                </div>
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <Eye className="w-4 h-4 text-muted-foreground" />
-                    <Label htmlFor="show">{t('community.showOnBoard', 'Show in Community')}</Label>
-                  </div>
-                  <Switch
-                    id="show"
-                    checked={showOnLeaderboard}
-                    onCheckedChange={setShowOnLeaderboard}
-                    data-testid="switch-show-leaderboard"
-                  />
-                </div>
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => updateSettings.mutate()}
-                    disabled={updateSettings.isPending}
-                    data-testid="button-save-settings"
-                  >
-                    {updateSettings.isPending ? t('community.saving', 'Saving...') : t('community.save', 'Save')}
-                  </Button>
-                  <Button variant="outline" onClick={() => setShowSettings(false)}>
-                    {t('common.cancel', 'Cancel')}
-                  </Button>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {entries.map((entry, index) => {
-            const isTop3 = index < 3;
-            const medal = medalColors[index];
-            return (
-              <Card
-                key={entry.userId}
-                className={`backdrop-blur-sm transition-colors ${
-                  isTop3
-                    ? 'bg-card/80 border-primary/20 shadow-sm'
-                    : 'bg-card/60 border-primary/10'
-                } ${!entry.isAnonymous ? 'cursor-pointer hover:border-primary/35 hover:bg-card/90' : ''}`}
-                data-testid={`card-leaderboard-${index}`}
-                onClick={() => { if (!entry.isAnonymous) navigate(`/user/${entry.userId}`); }}
-              >
-                <CardContent className="p-3.5 flex items-center gap-3">
-                  {/* Rank badge */}
-                  <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 text-xs font-bold ${
-                    isTop3 ? `${medal.bg} ${medal.text}` : 'bg-muted/50 text-muted-foreground'
-                  }`}>
-                    {index === 0 ? <Crown className="w-4 h-4" /> : `${index + 1}`}
-                  </div>
-
-                  {/* Avatar */}
-                  <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                    {entry.profileImageUrl ? (
-                      <img
-                        src={entry.profileImageUrl}
-                        alt={entry.displayName}
-                        className="w-full h-full object-cover"
-                        onError={(e) => {
-                          (e.target as HTMLImageElement).style.display = 'none';
-                          (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`;
-                        }}
-                      />
-                    ) : (
-                      <span className="text-xs font-bold text-primary">
-                        {entry.isAnonymous ? <User className="w-4 h-4" /> : entry.displayName.charAt(0).toUpperCase()}
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Name + Level */}
-                  <div className="flex-1 min-w-0">
-                    <p className="font-medium text-foreground truncate text-sm leading-tight" data-testid={`text-leaderboard-name-${index}`}>
-                      {entry.displayName}
-                    </p>
-                    <p className={`text-xs mt-0.5 font-medium ${isTop3 ? medal.text : 'text-muted-foreground'}`}>
-                      {getLevel(entry.journeyScore).name}
-                    </p>
-                  </div>
-
-                  {/* Listening time */}
-                  <div className="text-right flex-shrink-0 flex items-center gap-1.5">
-                    <p className={`text-sm font-semibold tabular-nums ${isTop3 ? 'text-primary' : 'text-foreground/80'}`} data-testid={`text-leaderboard-time-${index}`}>
-                      {formatTime(entry.totalScriptureTime, t)}
-                    </p>
-                    {!entry.isAnonymous && (
-                      <svg xmlns="http://www.w3.org/2000/svg" className="w-3.5 h-3.5 text-muted-foreground/40" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-                    )}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })}
+        <div className="space-y-0.5">
+          {entries.map((entry, index) => (
+            <LeaderRow
+              key={entry.userId}
+              entry={entry}
+              index={index}
+              onClick={() => navigate(`/user/${entry.userId}`)}
+            />
+          ))}
         </div>
       )}
 
@@ -361,21 +256,13 @@ export default function Leaderboard() {
             <div className="grid grid-cols-4 gap-2">
               <div className="text-center" data-testid="stat-listening-now">
                 <Radio className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">
-                  {globalStats.listeningNow || 0}
-                </p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                  {t('community.listeningNow', 'Listening now')}
-                </p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.listeningNow || 0}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
               </div>
               <div className="text-center" data-testid="stat-listeners">
                 <Users className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">
-                  {globalStats.totalListenersAllTime}
-                </p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                  {t('community.globalListeners', 'Global listeners')}
-                </p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.totalListenersAllTime}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
               </div>
               <div className="text-center" data-testid="stat-countries">
                 <Globe className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
@@ -384,12 +271,8 @@ export default function Leaderboard() {
               </div>
               <div className="text-center" data-testid="stat-total-time">
                 <Clock className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">
-                  {formatTime(globalStats.totalTimeAllTime, t)}
-                </p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">
-                  {t('community.totalTime', 'Total time')}
-                </p>
+                <p className="text-lg font-display font-bold text-foreground leading-tight">{formatTime(globalStats.totalTimeAllTime, t)}</p>
+                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.totalTime', 'Total time')}</p>
               </div>
             </div>
           </CardContent>
@@ -403,6 +286,58 @@ export default function Leaderboard() {
             <ListenerMap locations={globalStats.listenerLocations} />
           </CardContent>
         </Card>
+      )}
+
+      {/* Your Position - shown when authenticated and outside top 25 */}
+      {showYourPosition && (
+        <div className="space-y-1" data-testid="section-your-position">
+          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1">
+            {t('community.yourPosition', 'Your Position')}
+          </p>
+          <div className="space-y-0.5">
+            {myRank.above && (
+              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-50">
+                <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank - 1}</span>
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-primary">{myRank.above.displayName.charAt(0).toUpperCase()}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
+                </div>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, t)}</p>
+              </div>
+            )}
+
+            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border border-primary/20" data-testid="row-my-rank">
+              <span className="w-6 text-center text-sm font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
+              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
+                {myRank.entry.profileImageUrl ? (
+                  <img src={myRank.entry.profileImageUrl} alt={myRank.entry.displayName} className="w-full h-full object-cover" />
+                ) : (
+                  <span className="text-xs font-bold text-primary">{myRank.entry.displayName.charAt(0).toUpperCase()}</span>
+                )}
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-primary truncate">{myRank.entry.displayName}</p>
+                <p className="text-[10px] text-primary/60">{getLevel(myRank.entry.journeyScore).name}</p>
+              </div>
+              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, t)}</p>
+            </div>
+
+            {myRank.below && (
+              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-50">
+                <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank + 1}</span>
+                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <span className="text-xs font-bold text-primary">{myRank.below.displayName.charAt(0).toUpperCase()}</span>
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
+                </div>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, t)}</p>
+              </div>
+            )}
+          </div>
+        </div>
       )}
     </div>
   );

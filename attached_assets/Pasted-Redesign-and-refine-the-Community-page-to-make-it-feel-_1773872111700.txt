@@ -1,0 +1,101 @@
+Redesign and refine the Community page to make it feel alive, competitive, and focused on active users.
+MAIN GOAL
+The Community page should feel like a live, meaningful leaderboard of people actively spending time in the Word.
+Not a static list of all users.
+1. FILTER OUT INACTIVE USERS
+Do not display users with:
+0 minutes listened
+No activity
+Only show users who have actual listening time.
+The leaderboard must represent real engagement.
+2. USE TIME BASED LEADERBOARD
+Do not use lifetime totals.
+Instead, rank users by:
+Listening time in the last 24 hours
+If there is not enough data, fallback to:
+Last 7 days
+3. LIMIT LEADERBOARD SIZE
+Do not show an infinite list.
+Limit the leaderboard to:
+Top 25 users maximum
+This keeps the page focused and meaningful.
+4. ADD “YOUR POSITION” SECTION
+Always show the current user’s position, even if they are not in the top 25.
+Display:
+User’s rank
+Users directly above and below
+Example:
+Rank 182
+Rank 183 ← current user
+Rank 184
+This section should appear below the Top 25.
+5. REMOVE “MY SETTINGS”
+Completely remove the “My Settings” button from the Community page.
+Settings belong in Profile only.
+6. IMPROVE LEADERBOARD ROW DESIGN
+Refine existing rows:
+Reduce vertical padding
+Make rows more compact
+Improve scroll speed
+Rows should feel fast and easy to scan.
+7. IMPROVE RANK VISIBILITY
+Make rank more prominent:
+Slightly larger
+Higher contrast
+Top 3 must clearly stand out:
+Gold for rank 1
+Silver for rank 2
+Bronze for rank 3
+8. ENHANCE TOP 3
+Top 3 users should feel elite.
+Add subtle visual emphasis:
+Slightly stronger color
+Clear distinction from other rows
+Keep it clean and not overdesigned.
+9. REDUCE CARD HEAVINESS
+Current rows feel too boxed.
+Refine:
+Reduce border weight
+Softer edges
+Flatter, more modern feel
+10. TIGHTEN SPACING
+Reduce unnecessary vertical space between rows.
+Goal:
+Higher density
+Faster scrolling
+More energy
+11. KEEP PAGE STRUCTURE
+Maintain this order:
+Header
+Leaderboard (Top 25)
+Community stats
+Map (smaller, secondary)
+Your Position section
+The leaderboard remains the main focus.
+12. KEEP DESIGN LANGUAGE CONSISTENT
+Keep:
+Dark background
+Gold accents
+Typography
+Refine:
+Spacing
+Hierarchy
+Clarity
+13. LANGUAGE CONSISTENCY
+Apply all changes across:
+English
+Spanish
+Italian
+IMPORTANT RULES
+Do not add unrelated features
+Do not redesign other pages
+Focus only on Community page logic and UI
+TRACKING FOR THIS ROUND
+Filter inactive users
+Time based leaderboard
+Top 25 limit
+Your position section
+Remove My Settings
+Tighter rows
+Better rank visibility
+Cleaner spacing
