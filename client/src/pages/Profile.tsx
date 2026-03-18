@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, X, Check, Trash2 } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2 } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
