@@ -376,7 +376,8 @@ const resources = {
       },
       friends: {
         title: "Friends",
-        subtitle: "Encourage each other and stay consistent in the Word.",
+        subtitle: "Stay consistent together",
+        friendsInWordToday: "{{count}} friends in the Word today",
         accountabilityTitle: "Accountability with Friends",
         accountabilityDesc: "Sign in to connect with friends, encourage each other, and stay consistent in the Word.",
         signInToConnect: "Sign In to Connect",
@@ -1012,7 +1013,8 @@ const resources = {
       },
       friends: {
         title: "Amigos",
-        subtitle: "Anímense mutuamente y sean constantes en la Palabra.",
+        subtitle: "Mantente constante juntos",
+        friendsInWordToday: "{{count}} amigos en la Palabra hoy",
         accountabilityTitle: "Responsabilidad con Amigos",
         accountabilityDesc: "Inicia sesión para conectarte con amigos, animarse mutuamente y ser constante en la Palabra.",
         signInToConnect: "Inicia Sesión para Conectar",
@@ -1644,7 +1646,8 @@ const resources = {
       },
       friends: {
         title: "Amici",
-        subtitle: "Incoraggiatevi a vicenda e siate costanti nella Parola.",
+        subtitle: "Rimanete costanti insieme",
+        friendsInWordToday: "{{count}} amici nella Parola oggi",
         accountabilityTitle: "Responsabilità con gli Amici",
         accountabilityDesc: "Accedi per connetterti con gli amici, incoraggiarvi a vicenda e rimanere costanti nella Parola.",
         signInToConnect: "Accedi per Connetterti",

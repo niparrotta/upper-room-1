@@ -48,11 +48,12 @@ interface AppNotification {
   createdAt: string;
 }
 
-function FriendCard({ friend }: { friend: FriendProgress }) {
+function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed?: boolean }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [showMessages, setShowMessages] = useState(false);
   const [encouraged, setEncouraged] = useState(false);
+  const [heartBurst, setHeartBurst] = useState(false);
 
   const level = getLevel(friend.journeyScore);
 
@@ -62,7 +63,9 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
     onSuccess: () => {
       setShowMessages(false);
       setEncouraged(true);
-      setTimeout(() => setEncouraged(false), 2500);
+      setHeartBurst(true);
+      setTimeout(() => setHeartBurst(false), 600);
+      setTimeout(() => setEncouraged(false), 3000);
     },
     onError: (err: any) => {
       toast({ description: err.message || "Could not send encouragement", variant: "destructive" });
@@ -74,13 +77,15 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   return (
     <div
       className={`relative rounded-xl border backdrop-blur-sm transition-colors ${
-        friend.activeToday
-          ? 'bg-card/85 border-green-500/20 shadow-sm'
-          : 'bg-card/55 border-primary/10'
+        dimmed
+          ? 'bg-card/40 border-border/20'
+          : friend.activeToday
+            ? 'bg-card/85 border-green-500/20 shadow-sm'
+            : 'bg-card/55 border-primary/10'
       }`}
       data-testid={`card-friend-${friend.userId}`}
     >
-      {friend.activeToday && (
+      {friend.activeToday && !dimmed && (
         <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-green-500/50 rounded-full" />
       )}
 
@@ -90,11 +95,11 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             <img
               src={friend.profileImage}
               alt={friend.displayName || friend.username}
-              className="w-10 h-10 rounded-full object-cover hover:opacity-80 transition-opacity"
+              className={`w-10 h-10 rounded-full object-cover hover:opacity-80 transition-opacity ${dimmed ? 'opacity-60' : ''}`}
             />
           ) : (
-            <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center hover:bg-primary/20 transition-colors">
-              <span className={`font-bold text-base ${friend.activeToday ? 'text-primary' : 'text-primary/60'}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors ${dimmed ? 'bg-primary/5' : 'bg-primary/10'}`}>
+              <span className={`font-bold text-base ${dimmed ? 'text-primary/35' : friend.activeToday ? 'text-primary' : 'text-primary/60'}`}>
                 {(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}
               </span>
             </div>
@@ -105,12 +110,14 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           <div className="flex items-center gap-2 flex-wrap">
             <button
               onClick={goToProfile}
-              className={`font-medium text-sm truncate text-left transition-colors hover:text-primary ${friend.activeToday ? 'text-foreground' : 'text-foreground/70'}`}
+              className={`font-medium text-sm truncate text-left transition-colors hover:text-primary ${
+                dimmed ? 'text-foreground/40' : friend.activeToday ? 'text-foreground' : 'text-foreground/70'
+              }`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
               {friend.displayName || friend.username}
             </button>
-            {friend.activeToday && (
+            {friend.activeToday && !dimmed && (
               <span className="text-[10px] font-semibold text-green-500 uppercase tracking-wide" data-testid={`badge-active-${friend.userId}`}>
                 Active today
               </span>
@@ -118,19 +125,25 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </div>
 
           <div className="flex items-center gap-3 mt-1">
-            <span className={`text-xs font-medium ${friend.activeToday ? level.color : 'text-muted-foreground'}`}>
+            <span className={`text-xs font-medium ${dimmed ? 'text-muted-foreground/30' : friend.activeToday ? level.color : 'text-muted-foreground'}`}>
               {level.name}
             </span>
-            <span className="text-muted-foreground/30 text-xs">·</span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`text-streak-${friend.userId}`}>
-              <Flame className="w-3 h-3 text-orange-500/70" />
-              {friend.currentStreak}
-            </span>
-            <span className="flex items-center gap-1 text-xs text-muted-foreground">
-              <Star className="w-3 h-3 text-primary/60" />
-              {friend.journeyScore}
-            </span>
-            {friend.bibleCompletions > 0 && (
+            {friend.currentStreak > 0 && (
+              <>
+                <span className="text-muted-foreground/30 text-xs">·</span>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`text-streak-${friend.userId}`}>
+                  <Flame className="w-3 h-3 text-orange-500/70" />
+                  {friend.currentStreak}
+                </span>
+              </>
+            )}
+            {!dimmed && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <Star className="w-3 h-3 text-primary/60" />
+                {friend.journeyScore}
+              </span>
+            )}
+            {!dimmed && friend.bibleCompletions > 0 && (
               <span className="flex items-center gap-1 text-xs text-muted-foreground">
                 <BookOpen className="w-3 h-3 text-blue-400/60" />
                 {friend.bibleCompletions}
@@ -139,55 +152,69 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="relative">
-            <button
-              onClick={() => !encouraged && setShowMessages(!showMessages)}
-              disabled={encourageMutation.isPending || encouraged}
-              className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
-                encouraged
-                  ? 'bg-green-500/10 border-green-500/30 text-green-500 scale-95'
-                  : encourageMutation.isPending
-                  ? 'border-primary/15 text-muted-foreground'
-                  : 'border-primary/20 text-primary hover:bg-primary/8 active:scale-95'
-              }`}
-              data-testid={`button-encourage-${friend.userId}`}
-            >
-              <Heart className={`w-3 h-3 ${encouraged ? 'fill-green-500 text-green-500' : ''} ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
-              <span>{encouraged ? 'Encouraged' : 'Encourage'}</span>
-            </button>
+        {!dimmed && (
+          <div className="flex items-center gap-1.5 flex-shrink-0">
+            <div className="relative">
+              <button
+                onClick={() => !encouraged && setShowMessages(!showMessages)}
+                disabled={encourageMutation.isPending || encouraged}
+                className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
+                  encouraged
+                    ? 'bg-green-500/10 border-green-500/30 text-green-500'
+                    : encourageMutation.isPending
+                    ? 'border-primary/15 text-muted-foreground'
+                    : 'border-primary/20 text-primary hover:bg-primary/8 active:scale-95'
+                }`}
+                data-testid={`button-encourage-${friend.userId}`}
+              >
+                <Heart className={`w-3 h-3 transition-all duration-300 ${
+                  heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500 text-green-500' : ''
+                } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
+                <span className="transition-all duration-200">{encouraged ? 'Sent' : 'Encourage'}</span>
+              </button>
 
-            {showMessages && !encouraged && (
-              <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-xl p-1.5 space-y-0.5 z-20">
-                {ENCOURAGE_MESSAGES.map((msg) => (
+              {showMessages && !encouraged && (
+                <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-xl p-1.5 space-y-0.5 z-20">
+                  {ENCOURAGE_MESSAGES.map((msg) => (
+                    <button
+                      key={msg}
+                      onClick={() => encourageMutation.mutate(msg)}
+                      disabled={encourageMutation.isPending}
+                      className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-primary/10 text-foreground transition-colors leading-snug"
+                      data-testid={`button-msg-${msg.replace(/\s+/g, '-').toLowerCase()}`}
+                    >
+                      {msg}
+                    </button>
+                  ))}
                   <button
-                    key={msg}
-                    onClick={() => encourageMutation.mutate(msg)}
-                    disabled={encourageMutation.isPending}
-                    className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-primary/10 text-foreground transition-colors leading-snug"
-                    data-testid={`button-msg-${msg.replace(/\s+/g, '-').toLowerCase()}`}
+                    onClick={() => setShowMessages(false)}
+                    className="w-full text-center text-xs text-muted-foreground/60 pt-1 pb-0.5 hover:text-muted-foreground transition-colors"
                   >
-                    {msg}
+                    Cancel
                   </button>
-                ))}
-                <button
-                  onClick={() => setShowMessages(false)}
-                  className="w-full text-center text-xs text-muted-foreground/60 pt-1 pb-0.5 hover:text-muted-foreground transition-colors"
-                >
-                  Cancel
-                </button>
-              </div>
-            )}
-          </div>
+                </div>
+              )}
+            </div>
 
+            <button
+              onClick={goToProfile}
+              className="text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+              data-testid={`button-friend-profile-${friend.userId}`}
+            >
+              <ChevronRight className="w-4 h-4" />
+            </button>
+          </div>
+        )}
+
+        {dimmed && (
           <button
             onClick={goToProfile}
-            className="text-muted-foreground/40 hover:text-muted-foreground transition-colors"
+            className="text-muted-foreground/25 hover:text-muted-foreground/50 transition-colors flex-shrink-0"
             data-testid={`button-friend-profile-${friend.userId}`}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-        </div>
+        )}
       </div>
     </div>
   );
@@ -381,7 +408,7 @@ export default function Friends() {
           {t('friends.title', 'Friends')}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">
-          {t('friends.subtitle', 'Encourage each other and stay consistent in the Word.')}
+          {t('friends.subtitle', 'Stay consistent together')}
         </p>
       </div>
 
@@ -407,22 +434,23 @@ export default function Friends() {
 
       {activeTab === 'friends' && (
         <div className="space-y-5">
-          {/* Add / Invite - compact combined card */}
-          <div className="bg-card/60 border border-primary/10 rounded-xl p-3 backdrop-blur-sm space-y-2">
+          {/* Add / Invite */}
+          <div className="bg-card/40 border border-border/30 rounded-xl p-3 backdrop-blur-sm space-y-2">
             <div className="flex gap-2">
               <Input
                 placeholder={t('friends.searchPlaceholder', 'Search by username or email')}
                 value={searchQuery}
                 onChange={(e) => { setSearchQuery(e.target.value); setSearchResult(null); }}
                 onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
-                className="flex-1 h-9 text-sm"
+                className="flex-1 h-9 text-sm bg-transparent border-border/40 placeholder:text-muted-foreground/50 focus:border-primary/40"
                 data-testid="input-friend-search"
               />
               <Button
                 onClick={handleSearch}
                 disabled={isSearching || searchQuery.length < 2}
                 size="icon"
-                className="h-9 w-9 flex-shrink-0"
+                variant="outline"
+                className="h-9 w-9 flex-shrink-0 border-border/40 hover:border-primary/40"
                 data-testid="button-friend-search"
               >
                 {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
@@ -461,7 +489,7 @@ export default function Friends() {
 
             <button
               onClick={handleShareInvite}
-              className="flex items-center gap-2 text-xs text-muted-foreground hover:text-foreground transition-colors w-full justify-center py-0.5"
+              className="flex items-center gap-2 text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors w-full justify-center py-0.5"
               data-testid="button-invite-friend"
             >
               <Link2 className="w-3.5 h-3.5" />
@@ -471,16 +499,16 @@ export default function Friends() {
 
           {/* Contacts API */}
           {contactsApiAvailable && (
-            <div className="bg-card/55 border border-primary/10 rounded-xl p-3 backdrop-blur-sm space-y-2">
-              <p className="text-xs font-medium text-foreground flex items-center gap-1.5">
-                <Contact className="w-3.5 h-3.5 text-primary" />
+            <div className="bg-card/40 border border-border/25 rounded-xl p-3 backdrop-blur-sm space-y-2">
+              <p className="text-xs font-medium text-foreground/70 flex items-center gap-1.5">
+                <Contact className="w-3.5 h-3.5 text-primary/60" />
                 {t('friends.peopleYouKnow', 'People You May Know')}
               </p>
               {!contactSyncDone ? (
                 <Button
                   variant="outline"
                   size="sm"
-                  className="w-full gap-2 text-xs h-8 border-primary/15"
+                  className="w-full gap-2 text-xs h-8 border-border/30"
                   onClick={handleContactSync}
                   disabled={isSyncingContacts}
                   data-testid="button-sync-contacts"
@@ -567,29 +595,33 @@ export default function Friends() {
             </div>
           ) : friends && friends.length > 0 ? (
             <div className="space-y-5">
+              {/* Active Today - primary section */}
               {activeToday.length > 0 && (
                 <div className="space-y-2">
                   <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block" />
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
-                      {t('friends.activeToday', 'Active Today')} ({activeToday.length})
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse" />
+                    <p className="text-sm font-semibold text-foreground/80">
+                      {t('friends.friendsInWordToday', '{{count}} friends in the Word today', { count: activeToday.length })}
                     </p>
                   </div>
-                  {activeToday.map((f) => (
-                    <FriendCard key={f.userId} friend={f} />
-                  ))}
+                  <div className="space-y-2">
+                    {activeToday.map((f) => (
+                      <FriendCard key={f.userId} friend={f} />
+                    ))}
+                  </div>
                 </div>
               )}
 
+              {/* Not active - secondary section */}
               {notActiveToday.length > 0 && (
                 <div className="space-y-2">
                   {activeToday.length > 0 && (
-                    <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                    <p className="text-xs font-medium text-muted-foreground/50 uppercase tracking-wide mt-1">
                       {t('friends.allFriends', 'All Friends')} ({friends.length})
                     </p>
                   )}
                   {notActiveToday.map((f) => (
-                    <FriendCard key={f.userId} friend={f} />
+                    <FriendCard key={f.userId} friend={f} dimmed={activeToday.length > 0} />
                   ))}
                 </div>
               )}
