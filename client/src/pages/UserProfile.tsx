@@ -55,17 +55,20 @@ function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string
     ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
     : "?";
 
+  const glowStyle = { boxShadow: '0 0 20px hsl(var(--primary) / 0.18), 0 0 6px hsl(var(--primary) / 0.10)' };
+
   if (src) {
     return (
       <img
         src={src}
         alt={name || "Profile"}
         className={`${dim} rounded-full object-cover border-2 border-primary/30 shadow-lg`}
+        style={glowStyle}
       />
     );
   }
   return (
-    <div className={`${dim} rounded-full bg-primary/15 border-2 border-primary/30 shadow-lg flex items-center justify-center flex-shrink-0`}>
+    <div className={`${dim} rounded-full bg-primary/15 border-2 border-primary/30 shadow-lg flex items-center justify-center flex-shrink-0`} style={glowStyle}>
       <span className={`${textSize} font-bold text-primary`}>{initials}</span>
     </div>
   );
@@ -189,7 +192,7 @@ export default function UserProfile() {
   console.log(`[UserProfile] userId=${userId} currentTitle=${profile.stats?.currentTitle ?? 'n/a'} titleIndex=${profile.stats?.currentTitle ? ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(profile.stats.currentTitle) : -1}`);
 
   return (
-    <div className="max-w-lg mx-auto px-4 pb-12 space-y-5">
+    <div className="max-w-lg mx-auto px-4 pb-12 space-y-5 animate-fade-in">
       <div className="pt-4 flex items-center gap-2">
         <Button
           variant="ghost"
@@ -233,6 +236,11 @@ export default function UserProfile() {
                 );
               })()}
             </div>
+            {!profile.bio && (
+              <p className="text-[11px] text-muted-foreground/40 tracking-wide mt-0.5">
+                Walking in the Word
+              </p>
+            )}
             {profile.bio && (
               <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mt-1" data-testid="text-profile-bio">
                 {profile.bio}
@@ -262,7 +270,7 @@ export default function UserProfile() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    {active ? 'Currently Listening' : 'Last Listened'}
+                    {active ? 'Currently Listening' : 'Last in the Word'}
                   </p>
                   <p className="text-sm font-semibold text-foreground leading-tight" data-testid="text-currently-listening">
                     {profile.lastListened.bookName} {profile.lastListened.chapter}
@@ -291,7 +299,7 @@ export default function UserProfile() {
           </h2>
           <div className="grid grid-cols-3 gap-3">
             <StatBlock
-              icon={<Flame className="w-5 h-5" />}
+              icon={<Flame className="w-5 h-5 drop-shadow-[0_0_5px_rgba(249,115,22,0.45)]" />}
               label="Day Streak"
               value={profile.stats.currentStreak}
               color="text-orange-500"
@@ -335,17 +343,17 @@ export default function UserProfile() {
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               Milestones
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-3">
               {topBadges.map(({ def }) => (
                 <div
                   key={def.id}
-                  className="flex items-center gap-1.5 bg-primary/5 border border-primary/15 rounded-full px-3 py-1.5"
+                  className="flex items-center gap-2 bg-primary/5 border border-primary/15 rounded-full px-3.5 py-2"
                   data-testid={`milestone-friend-${def.id}`}
                 >
                   <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
                     <BadgeIcon category={def.category} />
                   </div>
-                  <span className="text-xs font-medium text-foreground/70 leading-none">{def.name}</span>
+                  <span className="text-xs font-medium text-foreground/75 leading-none">{def.name}</span>
                 </div>
               ))}
             </div>
@@ -378,7 +386,8 @@ export default function UserProfile() {
                   </div>
                 ) : (
                   <Button
-                    className="w-full gap-2"
+                    className="w-full gap-2 h-12 text-sm font-semibold active:scale-95 transition-transform duration-100"
+                    style={{ boxShadow: '0 0 16px hsl(var(--primary) / 0.25), 0 2px 8px hsl(var(--primary) / 0.15)' }}
                     onClick={() => setShowEncourage(!showEncourage)}
                     data-testid="button-encourage"
                   >

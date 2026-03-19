@@ -1,0 +1,253 @@
+We are refining the USER PROFILE SYSTEM inside Community.
+
+Right now profiles feel inconsistent:
+- some have @username
+- some have verse text
+- some have emojis
+- some feel empty
+
+We are NOT removing personality
+We ARE structuring it so it feels intentional and premium
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+Every profile should feel like:
+“A personal altar, not a random card”
+
+Clean
+Consistent
+Expressive, but controlled
+
+-----------------------------------
+1. PROFILE HEADER STANDARDIZATION
+-----------------------------------
+
+Structure MUST always follow this order:
+
+1. Avatar (image OR initials)
+2. Display Name (clean, bold)
+3. Optional handle (smaller, subtle) → if exists
+4. Stage badge (Seeker • Stage X)
+5. Optional “identity line” (short personal expression)
+
+---
+
+RULES:
+
+- If user has NO handle → do NOT leave space
+- If user has NO identity line → collapse spacing cleanly
+- No awkward gaps ever
+
+---
+
+-----------------------------------
+2. IDENTITY LINE (IMPORTANT FIX)
+-----------------------------------
+
+Right now it’s inconsistent (verses, emojis, nothing)
+
+We standardize it:
+
+Rename concept internally:
+“Identity Line”
+
+This can be:
+- Bible verse (ex: 1 Corinthians 13:13)
+- Short phrase
+- Light emoji expression
+
+BUT:
+
+Limit to ONE LINE ONLY
+Max 40 characters
+
+If too long → truncate with fade or ellipsis
+
+---
+
+Examples of GOOD:
+“1 Corinthians 13:13”
+“Walking in faith”
+“🍒🍒🍒”
+
+Examples of BAD:
+Long sentences
+Multiple lines
+Messy emoji spam
+
+---
+
+-----------------------------------
+3. LEVEL VISUAL SYSTEM (VERY IMPORTANT)
+-----------------------------------
+
+Stages should FEEL different but NOT gamified
+
+Create subtle visual identity per stage:
+
+Stage 1:
+- neutral tone
+- minimal glow
+
+Stage 2:
+- slightly warmer gold accent
+
+Stage 3:
+- stronger gold presence
+
+Stage 4+:
+- very subtle aura or glow behind avatar
+- slightly richer gradient
+
+DO NOT:
+- add flashy colors
+- add game-like badges
+- add aggressive effects
+
+Keep it spiritual, not competitive
+
+---
+
+-----------------------------------
+4. AVATAR CONSISTENCY
+-----------------------------------
+
+If NO profile image:
+- show clean initials (centered, balanced)
+
+If HAS image:
+- ensure consistent crop
+- no overflow
+- no distortion
+
+Optional:
+very subtle glow ring for higher stages only
+
+---
+
+-----------------------------------
+5. LAST LISTENED (KEEP SIMPLE)
+-----------------------------------
+
+Keep:
+
+Title:
+“Last in the Word”
+
+Below:
+Book + Chapter
+“active today”
+
+No changes beyond polish
+
+---
+
+-----------------------------------
+6. JOURNEY STATS (VISUAL BALANCE)
+-----------------------------------
+
+Keep 3 stats:
+- Day streak
+- Journey score
+- Days active
+
+Fix:
+- equal spacing between cards
+- consistent icon sizing
+- slightly brighter numbers
+
+Optional:
+very subtle highlight on streak only
+
+---
+
+-----------------------------------
+7. MILESTONES CLEANUP
+-----------------------------------
+
+Ensure:
+- consistent spacing
+- same height buttons
+- icons aligned
+
+If user has fewer milestones:
+- center them nicely
+- do NOT leave awkward empty space
+
+---
+
+-----------------------------------
+8. EMPTY STATE FIX (IMPORTANT)
+-----------------------------------
+
+Right now some profiles feel empty
+
+If user has:
+- no identity line
+- no handle
+
+Then add subtle fallback text:
+
+“Showing up in the Word”
+
+Small, muted, elegant
+
+---
+
+-----------------------------------
+9. ENCOURAGE BUTTON
+-----------------------------------
+
+Keep as primary CTA
+
+Enhance:
+- stronger gold
+- soft glow
+- tap animation (scale + feedback)
+
+---
+
+-----------------------------------
+10. REMOVE CONFUSION TEXT
+-----------------------------------
+
+REMOVE:
+“Waiting for them to join you”
+
+This creates confusion
+
+Replace with NOTHING
+or remove section entirely
+
+---
+
+-----------------------------------
+11. NAVIGATION STABILITY
+-----------------------------------
+
+Ensure:
+- no reload flicker when opening profiles
+- smooth transition from leaderboard
+- back button always returns correctly
+
+---
+
+-----------------------------------
+FINAL EXPERIENCE
+-----------------------------------
+
+Each profile should feel like:
+
+- a reflection of the person
+- calm, not noisy
+- spiritual, not gamified
+- consistent, not random
+
+When scrolling users, it should feel like:
+“Different people, same foundation”
+
+Clean system
+Different expressions
+One identity

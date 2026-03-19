@@ -14,8 +14,12 @@ import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-function formatTime(seconds: number, _t?: (key: string, fallback?: string) => string): string {
+function formatHours(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 3600))}h`;
+}
+
+function formatTime(seconds: number, _t?: (key: string, fallback?: string) => string): string {
+  return `${formatHours(seconds)} today`;
 }
 
 function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLocations"] }) {
@@ -56,8 +60,8 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
     });
     validLocations.forEach(loc => {
       L.circleMarker([parseFloat(loc.lat), parseFloat(loc.lng)], {
-        radius: 4, fillColor: 'hsl(45, 93%, 47%)', color: 'hsl(45, 93%, 60%)',
-        weight: 1.5, opacity: 0.85, fillOpacity: 0.65,
+        radius: 5, fillColor: 'hsl(45, 96%, 58%)', color: 'hsl(45, 96%, 72%)',
+        weight: 1.5, opacity: 0.95, fillOpacity: 0.78,
       }).addTo(map).bindPopup(
         `<div style="font-family:system-ui,sans-serif;min-width:100px;"><strong>${loc.country}</strong>${loc.city ? `<br/><span style="color:#999;font-size:12px;">${loc.city}</span>` : ''}</div>`
       );
@@ -113,24 +117,24 @@ function LeaderRow({
 
   const top3Config = [
     {
-      bg: 'hsl(48, 96%, 50%, 0.10)',
-      border: 'hsl(48, 96%, 55%, 0.28)',
-      shadow: '0 2px 16px hsl(48, 96%, 50%, 0.12)',
-      hoverShadow: '0 4px 24px hsl(48, 96%, 50%, 0.20)',
+      bg: 'hsl(48, 96%, 50%, 0.11)',
+      border: 'hsl(48, 96%, 58%, 0.32)',
+      shadow: '0 2px 18px hsl(48, 96%, 50%, 0.16), 0 1px 6px hsl(48, 96%, 50%, 0.08)',
+      hoverShadow: '0 4px 26px hsl(48, 96%, 50%, 0.24), 0 1px 8px hsl(48, 96%, 50%, 0.12)',
       avatarBg: 'bg-yellow-400/15',
     },
     {
-      bg: 'hsl(220, 15%, 62%, 0.10)',
-      border: 'hsl(220, 15%, 65%, 0.25)',
-      shadow: '0 2px 14px rgba(0,0,0,0.18)',
-      hoverShadow: '0 4px 20px hsl(220, 15%, 65%, 0.22)',
+      bg: 'hsl(220, 15%, 62%, 0.09)',
+      border: 'hsl(220, 15%, 65%, 0.22)',
+      shadow: '0 2px 12px rgba(0,0,0,0.16)',
+      hoverShadow: '0 4px 18px hsl(220, 15%, 65%, 0.20)',
       avatarBg: 'bg-slate-400/15',
     },
     {
       bg: 'hsl(30, 80%, 40%, 0.08)',
-      border: 'hsl(30, 80%, 45%, 0.18)',
-      shadow: '0 1px 8px rgba(0,0,0,0.12)',
-      hoverShadow: '0 3px 14px hsl(30, 80%, 45%, 0.18)',
+      border: 'hsl(30, 80%, 48%, 0.20)',
+      shadow: '0 1px 8px rgba(0,0,0,0.10)',
+      hoverShadow: '0 3px 14px hsl(30, 80%, 48%, 0.18)',
       avatarBg: 'bg-amber-600/15',
     },
   ];
@@ -141,7 +145,7 @@ function LeaderRow({
     const combinedHoverShadow = entryTitleStyle.boxShadow ? `${cfg.hoverShadow}, ${entryTitleStyle.boxShadow}` : cfg.hoverShadow;
     return (
       <div
-        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${isClickable ? 'cursor-pointer active:scale-[0.98]' : ''}`}
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${isClickable ? 'cursor-pointer active:scale-[0.975]' : ''}`}
         style={{
           background: cfg.bg,
           border: `1px solid ${cfg.border}`,
@@ -206,7 +210,7 @@ function LeaderRow({
 
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-1.5 rounded-xl transition-all duration-150 border active:scale-[0.985]
+      className={`flex items-center gap-3 px-3 py-1.5 rounded-xl transition-all duration-150 border active:scale-[0.975]
         hover:bg-card/50
         ${isClickable ? 'cursor-pointer' : ''}
       `}
@@ -311,11 +315,14 @@ export default function Leaderboard() {
             {t('community.subtitle', "See who's been spending time with FATHER")}
           </p>
         </div>
-        <span className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border transition-all ${
-          period === '24h'
-            ? 'bg-primary/12 border-primary/25 text-primary'
-            : 'bg-muted/40 border-border/60 text-muted-foreground'
-        }`}>
+        <span
+          className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border transition-all duration-200 ${
+            period === '24h'
+              ? 'bg-primary/15 border-primary/35 text-primary'
+              : 'bg-muted/40 border-border/60 text-muted-foreground'
+          }`}
+          style={period === '24h' ? { boxShadow: '0 0 10px hsl(var(--primary) / 0.22), 0 0 3px hsl(var(--primary) / 0.14)' } : {}}
+        >
           {period === '24h' ? t('community.activeToday', 'Active Today') : t('community.activeWeek', 'This Week')}
         </span>
       </div>
@@ -412,14 +419,14 @@ export default function Leaderboard() {
                   <Clock className="w-4 h-4 text-primary" />
                 </div>
                 <div>
-                  <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatTime(globalStats.totalTimeAllTime)}</p>
-                  <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.timeInTheWord', 'Time in the Word')}</p>
+                  <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatHours(globalStats.totalTimeAllTime)}</p>
+                  <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.totalTime', 'Total time in the Word')}</p>
                 </div>
               </div>
               {/* Secondary stats */}
               <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/10">
                 <div className="text-center" data-testid="stat-listening-now">
-                  <Radio className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                  <Radio className={`w-3 h-3 mx-auto mb-1 ${(globalStats.listeningNow || 0) > 0 ? 'text-primary/60 animate-pulse' : 'text-muted-foreground/50'}`} />
                   <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
                   <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
                 </div>

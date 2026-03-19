@@ -1,0 +1,218 @@
+We are refining the Community page and the user profile view (when clicking a user).
+
+Do NOT add new features.
+Do NOT change core logic.
+Only improve clarity, emotion, and polish.
+
+-----------------------------------
+COMMUNITY PAGE IMPROVEMENTS
+-----------------------------------
+
+1. HEADER TEXT
+
+Change:
+“See who spent time in the Word today”
+
+To:
+“See who showed up today”
+
+Keep it simple and human.
+
+---
+
+2. ACTIVE FILTER
+
+Keep “ACTIVE TODAY”
+
+When selected:
+- add subtle gold glow
+- slightly stronger contrast
+
+Do not make it flashy.
+
+---
+
+3. LEADERBOARD VISUAL HIERARCHY
+
+Top 3 users should feel slightly different:
+
+#1:
+- soft gold highlight
+- subtle glow
+
+#2:
+- softer, neutral highlight
+
+#3:
+- slightly warm tone
+
+All others:
+- normal style
+
+Do NOT make this feel like a game.
+Keep it calm and respectful.
+
+---
+
+4. TIME LABELS
+
+Change time display from:
+“3h”
+
+To:
+“3h today”
+
+Apply to all users.
+
+---
+
+5. USER CARD INTERACTION
+
+When tapping a user card:
+- slight press animation (scale down very slightly)
+- smooth transition into profile page (fade or slide)
+
+Must feel responsive and premium.
+
+---
+
+6. COMMUNITY STATS BLOCK
+
+Update label:
+
+“Time in the Word”
+→ “Total time in the Word”
+
+Keep:
+- Listening now
+- Global listeners
+- Countries
+
+Optional:
+Add very subtle pulse to “Listening now”
+
+---
+
+7. MAP SECTION
+
+Keep map.
+
+Improve:
+- slightly brighter pins
+- subtle glow
+
+Do NOT overdo it.
+
+---
+
+-----------------------------------
+USER PROFILE (FROM COMMUNITY CLICK)
+-----------------------------------
+
+1. PROFILE HEADER
+
+Keep layout.
+
+Optional:
+- very subtle glow around avatar circle
+
+---
+
+2. LAST LISTENED SECTION
+
+Change:
+
+“Last Listened”
+
+To:
+
+“Last in the Word”
+
+Keep:
+- book name
+- “active today”
+
+---
+
+3. JOURNEY STATS
+
+Keep:
+- Day streak
+- Journey score
+- Days active
+
+Enhance slightly:
+- subtle glow on streak icon
+- slight polish to icons
+
+No new stats.
+
+---
+
+4. MILESTONES
+
+Keep same structure.
+
+Improve:
+- slightly more spacing between items
+- clearer icons
+
+---
+
+5. ENCOURAGE BUTTON
+
+Keep button.
+
+Improve:
+- slightly larger height
+- stronger gold presence
+- add press animation (tap feedback)
+
+Keep text:
+“Encourage”
+
+---
+
+6. MICRO IDENTITY TOUCH
+
+Under name or near stats, optionally add:
+
+“Walking in the Word”
+
+Only if it fits cleanly.
+Do NOT clutter UI.
+
+---
+
+7. NAVIGATION
+
+Ensure:
+- tapping a user ALWAYS opens profile
+- back button always returns to community correctly
+- no broken states or 404 pages
+
+---
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+The Community page should feel:
+
+- human
+- calm
+- encouraging
+- alive but not gamified
+
+It should show:
+“others are showing up too”
+
+The Profile page should feel:
+
+- personal
+- simple
+- encouraging
+
+No pressure.
+No competition.
+Only presence and consistency.
