@@ -34,15 +34,15 @@ export default function Community() {
   };
 
   return (
-    <div className="flex flex-col h-[calc(100vh-8rem)] max-w-4xl mx-auto">
-      <div className="mb-4">
-        <div className="flex items-center gap-3 mb-1">
-          <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
+    <div className="flex flex-col h-[calc(100vh-8rem)] max-w-4xl mx-auto animate-fade-in">
+      <div className="mb-5">
+        <div className="flex items-center gap-3">
+          <div className="w-10 h-10 rounded-full bg-primary/10 border border-primary/15 flex items-center justify-center flex-shrink-0">
             <Users className="w-5 h-5 text-primary" />
           </div>
           <div>
             <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-heading">{t('community.heading')}</h1>
-            <p className="text-sm text-muted-foreground">{t('community.encourageSubtitle')}</p>
+            <p className="text-sm text-muted-foreground/70">{t('community.encourageSubtitle')}</p>
           </div>
         </div>
       </div>

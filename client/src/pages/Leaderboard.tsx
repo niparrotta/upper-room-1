@@ -26,6 +26,12 @@ function formatTime(seconds: number, t: (key: string, fallback?: string) => stri
 function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLocations"] }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const timer = setTimeout(() => setVisible(true), 80);
+    return () => clearTimeout(timer);
+  }, []);
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
@@ -67,11 +73,27 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
     }
   }, [locations]);
 
-  return <div ref={mapRef} className="w-full h-[180px] sm:h-[200px] rounded-xl overflow-hidden" data-testid="map-listeners" />;
+  return (
+    <div
+      className="relative w-full overflow-hidden rounded-xl"
+      style={{
+        opacity: visible ? 1 : 0,
+        transform: visible ? 'translateY(0)' : 'translateY(6px)',
+        transition: 'opacity 0.5s ease, transform 0.5s ease',
+      }}
+    >
+      {/* Top gradient blending edge into page */}
+      <div
+        className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none"
+        style={{ background: 'linear-gradient(to bottom, hsl(var(--background) / 0.7), transparent)' }}
+      />
+      <div ref={mapRef} className="w-full h-[180px] sm:h-[200px]" data-testid="map-listeners" />
+    </div>
+  );
 }
 
 function RankBadge({ index }: { index: number }) {
-  if (index === 0) return <Crown className="w-4 h-4 text-yellow-400" />;
+  if (index === 0) return <Crown className="w-4 h-4 text-yellow-400 drop-shadow-[0_0_6px_rgba(250,204,21,0.6)]" />;
   if (index === 1) return <span className="text-slate-300 font-bold text-sm">2</span>;
   if (index === 2) return <span className="text-amber-500 font-bold text-sm">3</span>;
   return <span className="text-muted-foreground/50 font-semibold text-xs tabular-nums">{index + 1}</span>;
@@ -92,20 +114,99 @@ function LeaderRow({
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const isTop3 = index < 3;
   const level = getLevel(entry.journeyScore);
+  const isClickable = !entry.isAnonymous && !!onClick;
 
-  const top3Styles = [
-    'bg-yellow-500/8 border border-yellow-400/20',
-    'bg-slate-400/6 border border-slate-400/15',
-    'bg-amber-700/8 border border-amber-600/15',
+  const top3Config = [
+    {
+      bg: 'hsl(48, 96%, 50%, 0.10)',
+      border: 'hsl(48, 96%, 55%, 0.28)',
+      shadow: '0 2px 16px hsl(48, 96%, 50%, 0.12)',
+      hoverShadow: '0 4px 24px hsl(48, 96%, 50%, 0.20)',
+      avatarBg: 'bg-yellow-400/15',
+    },
+    {
+      bg: 'hsl(220, 10%, 60%, 0.07)',
+      border: 'hsl(220, 10%, 60%, 0.18)',
+      shadow: '0 1px 10px rgba(0,0,0,0.15)',
+      hoverShadow: '0 3px 16px hsl(220, 10%, 60%, 0.18)',
+      avatarBg: 'bg-slate-400/15',
+    },
+    {
+      bg: 'hsl(30, 80%, 40%, 0.08)',
+      border: 'hsl(30, 80%, 45%, 0.18)',
+      shadow: '0 1px 8px rgba(0,0,0,0.12)',
+      hoverShadow: '0 3px 14px hsl(30, 80%, 45%, 0.18)',
+      avatarBg: 'bg-amber-600/15',
+    },
   ];
+
+  if (isTop3) {
+    const cfg = top3Config[index];
+    return (
+      <div
+        className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${isClickable ? 'cursor-pointer active:scale-[0.98]' : ''}`}
+        style={{
+          background: cfg.bg,
+          border: `1px solid ${cfg.border}`,
+          boxShadow: cfg.shadow,
+        }}
+        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = cfg.hoverShadow; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = cfg.shadow; }}
+        onClick={() => { if (isClickable) onClick!(); }}
+        data-testid={`row-leaderboard-${index}`}
+      >
+        <div className="w-6 flex items-center justify-center flex-shrink-0">
+          <RankBadge index={index} />
+        </div>
+
+        <div className={`w-9 h-9 rounded-full ${cfg.avatarBg} flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-white/10`}>
+          {entry.profileImageUrl ? (
+            <img
+              src={entry.profileImageUrl}
+              alt={entry.displayName}
+              className="w-full h-full object-cover"
+              onError={(e) => {
+                (e.target as HTMLImageElement).style.display = 'none';
+                (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`;
+              }}
+            />
+          ) : (
+            <span className="text-xs font-bold text-primary">
+              {entry.isAnonymous ? <User className="w-3.5 h-3.5" /> : entry.displayName.charAt(0).toUpperCase()}
+            </span>
+          )}
+        </div>
+
+        <div className="flex-1 min-w-0">
+          <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
+            {entry.displayName}
+          </p>
+          <p className={`text-[10px] mt-0.5 ${
+            index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : 'text-amber-500/80'
+          }`}>
+            {level.name}
+          </p>
+        </div>
+
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
+            {formatTime(entry.totalScriptureTime, t)}
+          </p>
+          {isClickable && (
+            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          )}
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div
-      className={`flex items-center gap-3 px-3 rounded-xl transition-colors
-        ${isTop3 ? `${top3Styles[index]} py-2.5` : 'py-1.5 hover:bg-card/40 border border-transparent'}
-        ${!entry.isAnonymous && onClick ? 'cursor-pointer' : ''}
+      className={`flex items-center gap-3 px-3 py-1.5 rounded-xl transition-all duration-150 border border-transparent
+        hover:bg-card/50 hover:border-border/30 active:scale-[0.985]
+        ${isClickable ? 'cursor-pointer' : ''}
       `}
-      onClick={() => { if (!entry.isAnonymous && onClick) onClick(); }}
+      onClick={() => { if (isClickable) onClick!(); }}
       data-testid={`row-leaderboard-${index}`}
     >
       <div className="w-6 flex items-center justify-center flex-shrink-0">
@@ -131,23 +232,19 @@ function LeaderRow({
       </div>
 
       <div className="flex-1 min-w-0">
-        <p className={`font-medium truncate leading-tight ${isTop3 ? 'text-sm text-foreground' : 'text-xs text-foreground/90'}`} data-testid={`text-leaderboard-name-${index}`}>
+        <p className="font-medium text-xs text-foreground/85 truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
           {entry.displayName}
         </p>
-        <p className={`text-[10px] mt-0.5 ${
-          index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : index === 2 ? 'text-amber-500/80' : 'text-muted-foreground/60'
-        }`}>
+        <p className="text-[10px] mt-0.5 text-muted-foreground/55">
           {level.name}
         </p>
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        <p className={`font-semibold tabular-nums ${
-          isTop3 ? 'text-sm text-primary' : 'text-xs text-foreground/70'
-        }`} data-testid={`text-leaderboard-time-${index}`}>
+        <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
           {formatTime(entry.totalScriptureTime, t)}
         </p>
-        {!entry.isAnonymous && onClick && (
+        {isClickable && (
           <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         )}
       </div>
@@ -182,21 +279,21 @@ export default function Leaderboard() {
   const showYourPosition = isAuthenticated && myRank !== null && myRank.rank > 10;
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-end justify-between">
-        <div className="space-y-0.5">
+      <div className="flex items-end justify-between pb-1">
+        <div className="space-y-1">
           <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
           </h1>
-          <p className="text-sm text-muted-foreground">
+          <p className="text-sm text-muted-foreground/70">
             {t('community.subtitle', "See who's been spending time with FATHER")}
           </p>
         </div>
-        <span className={`text-[10px] font-semibold uppercase tracking-wider px-2 py-0.5 rounded-full border ${
+        <span className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border transition-all ${
           period === '24h'
-            ? 'bg-primary/10 border-primary/20 text-primary'
-            : 'bg-muted/50 border-border text-muted-foreground'
+            ? 'bg-primary/12 border-primary/25 text-primary'
+            : 'bg-muted/40 border-border/60 text-muted-foreground'
         }`}>
           {period === '24h' ? t('community.activeToday', 'Active Today') : t('community.activeWeek', 'This Week')}
         </span>
@@ -224,7 +321,7 @@ export default function Leaderboard() {
       {/* Leaderboard */}
       {isLoading ? (
         <div className="flex justify-center py-12">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
+          <Loader2 className="w-8 h-8 animate-spin text-primary/50" />
         </div>
       ) : entries.length === 0 ? (
         <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
@@ -239,48 +336,74 @@ export default function Leaderboard() {
           </CardContent>
         </Card>
       ) : (
-        <div className="space-y-0.5">
-          {entries.map((entry, index) => (
-            <LeaderRow
-              key={entry.userId}
-              entry={entry}
-              index={index}
-              onClick={() => {
-                if (!isAuthenticated) { setShowSignupPrompt(true); return; }
-                navigate(`/user/${entry.userId}?from=/community`);
-              }}
-            />
-          ))}
+        <div className="space-y-1">
+          {/* Top 3 grouped visually */}
+          {entries.slice(0, Math.min(3, entries.length)).length > 0 && (
+            <div className="space-y-1.5 mb-2">
+              {entries.slice(0, Math.min(3, entries.length)).map((entry, index) => (
+                <LeaderRow
+                  key={entry.userId}
+                  entry={entry}
+                  index={index}
+                  onClick={() => {
+                    if (!isAuthenticated) { setShowSignupPrompt(true); return; }
+                    navigate(`/user/${entry.userId}?from=/community`);
+                  }}
+                />
+              ))}
+            </div>
+          )}
+
+          {/* Remaining rows */}
+          {entries.slice(3).length > 0 && (
+            <div className="space-y-0.5">
+              {entries.slice(3).map((entry, i) => (
+                <LeaderRow
+                  key={entry.userId}
+                  entry={entry}
+                  index={i + 3}
+                  onClick={() => {
+                    if (!isAuthenticated) { setShowSignupPrompt(true); return; }
+                    navigate(`/user/${entry.userId}?from=/community`);
+                  }}
+                />
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Community Stats */}
       {globalStats && (
-        <Card className="bg-card/70 backdrop-blur-sm border-primary/15 shadow-sm" data-testid="card-global-stats">
+        <Card
+          className="backdrop-blur-sm border-primary/18 shadow-sm"
+          style={{ background: 'hsl(var(--card) / 0.72)' }}
+          data-testid="card-global-stats"
+        >
           <CardContent className="p-4">
-            <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider mb-3" data-testid="text-community-stats-label">
+            <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-4" data-testid="text-community-stats-label">
               {t('community.communityStats', 'Community Stats')}
             </p>
             <div className="grid grid-cols-4 gap-2">
               <div className="text-center" data-testid="stat-listening-now">
-                <Radio className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
+                <Radio className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
                 <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.listeningNow || 0}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
+                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
               </div>
               <div className="text-center" data-testid="stat-listeners">
-                <Users className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
+                <Users className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
                 <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.totalListenersAllTime}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
+                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
               </div>
               <div className="text-center" data-testid="stat-countries">
-                <Globe className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
+                <Globe className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
                 <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.countriesCount}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
+                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
               </div>
               <div className="text-center" data-testid="stat-total-time">
-                <Clock className="w-3.5 h-3.5 text-primary mx-auto mb-1" />
+                <Clock className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
                 <p className="text-lg font-display font-bold text-foreground leading-tight">{formatTime(globalStats.totalTimeAllTime, t)}</p>
-                <p className="text-[10px] text-muted-foreground leading-tight mt-0.5">{t('community.totalTime', 'Total time')}</p>
+                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.totalTime', 'Total time')}</p>
               </div>
             </div>
           </CardContent>
@@ -289,7 +412,10 @@ export default function Leaderboard() {
 
       {/* World Map */}
       {globalStats && globalStats.listenerLocations.length > 0 && (
-        <Card className="bg-card/60 backdrop-blur-sm border-primary/10 overflow-hidden shadow-sm">
+        <Card
+          className="backdrop-blur-sm border-primary/10 overflow-hidden shadow-sm"
+          style={{ background: 'hsl(var(--card) / 0.60)' }}
+        >
           <CardContent className="p-0">
             <ListenerMap locations={globalStats.listenerLocations} />
           </CardContent>
@@ -318,15 +444,15 @@ export default function Leaderboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Your Position - shown when authenticated and outside top 25 */}
+      {/* Your Position */}
       {showYourPosition && (
         <div className="space-y-1" data-testid="section-your-position">
-          <p className="text-xs font-medium text-muted-foreground uppercase tracking-wider px-1">
+          <p className="text-xs font-medium text-muted-foreground/60 uppercase tracking-wider px-1">
             {t('community.yourPosition', 'Your Position')}
           </p>
           <div className="space-y-0.5">
             {myRank.above && (
-              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-50">
+              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
                 <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank - 1}</span>
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <span className="text-xs font-bold text-primary">{myRank.above.displayName.charAt(0).toUpperCase()}</span>
@@ -338,7 +464,7 @@ export default function Leaderboard() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border border-primary/20" data-testid="row-my-rank">
+            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border border-primary/22" data-testid="row-my-rank">
               <span className="w-6 text-center text-sm font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
               <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {myRank.entry.profileImageUrl ? (
@@ -355,7 +481,7 @@ export default function Leaderboard() {
             </div>
 
             {myRank.below && (
-              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-50">
+              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
                 <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank + 1}</span>
                 <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
                   <span className="text-xs font-bold text-primary">{myRank.below.displayName.charAt(0).toUpperCase()}</span>
