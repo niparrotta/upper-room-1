@@ -1,0 +1,222 @@
+We are NOT redesigning anything.
+This is a system clarity, hierarchy, and consistency update across the entire app.
+
+---
+
+# 1. GLOBAL TITLE SYSTEM (SOURCE OF TRUTH)
+
+Define ONE global title hierarchy used everywhere:
+
+TITLE_ORDER = [
+  "Seeker",
+  "Listener",
+  "Disciple",
+  "Builder",
+  "Shepherd",
+  "Overcomer"
+]
+
+Each title must have:
+
+- name
+- index (0–5)
+- nextTitle
+
+Example:
+
+{
+  name: "Builder",
+  index: 3,
+  nextTitle: "Shepherd"
+}
+
+Store globally so ALL screens reference the same data.
+
+---
+
+# 2. ALWAYS SHOW “NEXT TITLE” (PROFILE + KEY AREAS)
+
+Wherever a user’s title appears prominently (Profile, main header areas):
+
+UPDATE DISPLAY:
+
+Instead of:
+
+Builder
+
+Show:
+
+Builder
+Next: Shepherd
+
+OR (if using points):
+
+Builder
+508 pts to Shepherd
+
+---
+
+RULES:
+
+- Always show next title unless user is Overcomer
+- If Overcomer → show: “Final Level”
+- Must pull dynamically from TITLE_ORDER
+- Must match across ALL pages
+
+---
+
+# 3. LEVEL INDICATOR (COMMUNITY + FRIENDS + CARDS)
+
+Users must instantly understand hierarchy.
+
+---
+
+FORMAT (USE ONE CONSISTENT FORMAT EVERYWHERE):
+
+Option A:
+Builder • 4 of 6
+
+Option B:
+Builder • Level 4
+
+Choose ONE and use it everywhere.
+
+---
+
+APPLY TO:
+
+- Community leaderboard rows
+- Friends list
+- Friend cards
+- Friend profile header
+- Any place another user is displayed
+
+---
+
+RULES:
+
+- Do NOT vary format between screens
+- Must always reflect correct index from TITLE_ORDER
+- Must update dynamically
+
+---
+
+# 4. TITLE PATH (LIGHT, OPTIONAL VIEW)
+
+Add a small, subtle section called:
+
+“Your Path”
+
+---
+
+CONTENT:
+
+Seeker → Listener → Disciple → Builder → Shepherd → Overcomer
+
+---
+
+BEHAVIOR:
+
+- Highlight current title
+- Future titles slightly dimmed
+- No heavy UI
+- Can be collapsible or tap-to-view
+- Place in Profile (below title section)
+
+---
+
+# 5. MULTI-LANGUAGE SUPPORT (CRITICAL)
+
+This system must work in ALL supported languages.
+
+---
+
+TRANSLATE:
+
+- Title names
+- “Next”
+- “Final Level”
+- “Level”
+- “of”
+- “Your Path”
+
+---
+
+EXAMPLE:
+
+English:
+Builder • 4 of 6
+Next: Shepherd
+
+Spanish:
+Constructor • 4 de 6
+Siguiente: Pastor
+
+Italian:
+Costruttore • 4 di 6
+Prossimo: Pastore
+
+---
+
+RULES:
+
+- Do NOT hardcode English
+- Use existing translation system
+- Same structure across all languages
+- Titles must remain consistent in meaning
+
+---
+
+# 6. DATA CONSISTENCY (VERY IMPORTANT)
+
+All screens must pull from the SAME user data:
+
+user.currentTitle
+user.titleIndex
+user.nextTitle
+
+---
+
+APPLIES TO:
+
+- Profile page
+- Community page
+- Friends tab
+- Friend profile
+- Any modal or card
+
+---
+
+RULES:
+
+- NO duplicated logic per page
+- NO recalculating titles differently per screen
+- ONE source of truth only
+
+---
+
+# 7. DO NOT CHANGE
+
+- Layout structure
+- Existing UI components
+- Navigation
+- Player
+- Badge system
+
+This is NOT a redesign.
+
+---
+
+# 8. FINAL RESULT
+
+After this update:
+
+- Users understand hierarchy instantly
+- Users always see where they are going
+- Titles feel structured and meaningful
+- App feels consistent across all screens
+- Works in all languages
+
+---
+
+END

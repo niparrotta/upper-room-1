@@ -287,6 +287,8 @@ export const userJourney = pgTable("user_journey", {
   longestStreak: integer("longest_streak").default(0).notNull(),
   journeyScore: integer("journey_score").default(0).notNull(),
   lastPostListenModalShownAt: timestamp("last_post_listen_modal_shown_at"),
+  currentTitle: text("current_title").default("Seeker").notNull(),
+  badges: jsonb("badges").$type<{ id: string; unlockedAt: string }[]>().default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 
@@ -391,6 +393,7 @@ export type LeaderboardEntry = {
   chaptersCompleted: number;
   journeyScore: number;
   profileImageUrl: string | null;
+  currentTitle?: string;
 };
 
 export type TimedLeaderboardResponse = {
@@ -427,6 +430,15 @@ export type LogProgressRequest = {
   type: "scripture";
   durationSeconds: number;
   chapter?: string;
+};
+
+export type StoredBadge = { id: string; unlockedAt: string };
+
+export type AchievementsResponse = {
+  currentTitle: string;
+  titlePct: number;
+  chaptersInCycle: number;
+  badges: StoredBadge[];
 };
 
 export type UserProgress = {

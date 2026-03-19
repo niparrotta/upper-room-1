@@ -39,6 +39,7 @@ interface PublicProfile {
     longestStreak: number;
     bibleCompletions: number;
     daysOnJourney: number;
+    currentTitle?: string;
   } | null;
   lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
 }
@@ -209,12 +210,22 @@ export default function UserProfile() {
                 </p>
               )}
             </div>
-            <span
-              className={`text-xs font-semibold px-3 py-1 rounded-full border ${level.color} bg-primary/5 border-primary/20`}
-              data-testid="text-profile-level"
-            >
-              {level.name}
-            </span>
+            <div className="flex items-center gap-2 flex-wrap justify-center">
+              <span
+                className={`text-xs font-semibold px-3 py-1 rounded-full border ${level.color} bg-primary/5 border-primary/20`}
+                data-testid="text-profile-level"
+              >
+                {level.name}
+              </span>
+              {profile.stats?.currentTitle && (
+                <span
+                  className="text-xs font-medium px-3 py-1 rounded-full border text-muted-foreground border-border/40 bg-muted/20"
+                  data-testid="text-profile-title"
+                >
+                  {profile.stats.currentTitle}
+                </span>
+              )}
+            </div>
             {profile.bio && (
               <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mt-1" data-testid="text-profile-bio">
                 {profile.bio}

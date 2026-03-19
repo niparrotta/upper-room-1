@@ -15,8 +15,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Link, useLocation } from "wouter";
-import type { BookProgress as BookProgressType, UserJourney, Profile } from "@shared/schema";
+import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
+import { BADGE_DEFINITIONS, getNextTitleThreshold } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 
 function Avatar({ src, name, size = 'lg' }: { src?: string | null; name?: string; size?: 'sm' | 'lg' }) {
@@ -70,6 +71,11 @@ export default function Profile() {
 
   const { data: profile } = useQuery<Profile>({
     queryKey: ['/api/profiles/me'],
+    enabled: isAuthenticated,
+  });
+
+  const { data: achievements } = useQuery<AchievementsResponse>({
+    queryKey: ['/api/achievements'],
     enabled: isAuthenticated,
   });
 
@@ -199,7 +205,37 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        {/* 3. Continue Listening */}
+        {/* 3. Title Section */}
+        {achievements && (
+          <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+            <CardContent className="py-4 px-5">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
+                Bible Title
+              </p>
+              <div className="flex items-end justify-between mb-2">
+                <p className="text-2xl font-display font-semibold text-foreground" data-testid="text-user-title">
+                  {achievements.currentTitle}
+                </p>
+                <p className="text-xs text-muted-foreground/40 tabular-nums pb-0.5">
+                  {achievements.titlePct}% of Bible
+                </p>
+              </div>
+              <Progress value={achievements.titlePct} className="h-1 opacity-60" data-testid="progress-title" />
+              {(() => {
+                const next = getNextTitleThreshold(achievements.currentTitle, achievements.titlePct);
+                return next ? (
+                  <p className="text-[11px] text-muted-foreground/55 mt-1.5">
+                    Next: {next.nextTitle} at {next.nextPct}%
+                  </p>
+                ) : (
+                  <p className="text-[11px] text-primary/60 mt-1.5">Highest title reached</p>
+                );
+              })()}
+            </CardContent>
+          </Card>
+        )}
+
+        {/* 4. Continue Listening */}
         {playbackState && (
           <Card className="bg-primary/8 border-primary/30 backdrop-blur-sm shadow-sm">
             <CardContent className="py-4 px-5">
@@ -286,6 +322,39 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
+
+        {/* Badges */}
+        {achievements && achievements.badges.length > 0 && (
+          <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+            <CardContent className="py-4 px-5">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
+                Milestones
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {achievements.badges.slice(-6).map(b => {
+                  const def = BADGE_DEFINITIONS.find(d => d.id === b.id);
+                  if (!def) return null;
+                  return (
+                    <div
+                      key={b.id}
+                      className="flex items-center gap-1.5 bg-muted/25 border border-border/30 rounded-full px-3 py-1.5"
+                      title={def.description}
+                      data-testid={`badge-${b.id}`}
+                    >
+                      <span className="text-xs leading-none">{def.icon}</span>
+                      <span className="text-xs font-medium text-foreground/70">{def.name}</span>
+                    </div>
+                  );
+                })}
+              </div>
+              {achievements.badges.length > 6 && (
+                <p className="text-[11px] text-muted-foreground/45 mt-2.5">
+                  +{achievements.badges.length - 6} more milestones earned
+                </p>
+              )}
+            </CardContent>
+          </Card>
+        )}
         </>
       )}
 

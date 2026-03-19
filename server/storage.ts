@@ -174,6 +174,7 @@ export interface IStorage {
   getUnreadNotificationCount(userId: string): Promise<number>;
   markNotificationsRead(userId: string): Promise<void>;
   getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
+  getAllUserIds(): Promise<string[]>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -639,6 +640,7 @@ export class DatabaseStorage implements IStorage {
       db.select({
         userId: userJourney.userId,
         score: userJourney.journeyScore,
+        currentTitle: userJourney.currentTitle,
       }).from(userJourney),
       db.select({
         userId: profiles.userId,
@@ -649,6 +651,7 @@ export class DatabaseStorage implements IStorage {
 
     const chapterMap = new Map(chapterCounts.map(r => [r.userId, Number(r.count)]));
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
+    const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
     const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
@@ -672,6 +675,7 @@ export class DatabaseStorage implements IStorage {
         chaptersCompleted: chapterMap.get(r.userId) || 0,
         journeyScore: scoreMap.get(r.userId) || 0,
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
+        currentTitle: titleMap.get(r.userId) ?? 'Seeker',
       };
     });
   }
@@ -721,6 +725,7 @@ export class DatabaseStorage implements IStorage {
       db.select({
         userId: userJourney.userId,
         score: userJourney.journeyScore,
+        currentTitle: userJourney.currentTitle,
       }).from(userJourney),
       db.select({
         userId: profiles.userId,
@@ -730,6 +735,7 @@ export class DatabaseStorage implements IStorage {
     ]);
 
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
+    const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
     const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
@@ -753,6 +759,7 @@ export class DatabaseStorage implements IStorage {
         chaptersCompleted: 0,
         journeyScore: scoreMap.get(r.userId) || 0,
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
+        currentTitle: titleMap.get(r.userId) ?? 'Seeker',
       };
     });
   }
@@ -1509,6 +1516,7 @@ export class DatabaseStorage implements IStorage {
         longestStreak: journey?.longestStreak || 0,
         bibleCompletions: journey?.bibleCompletions || 0,
         daysOnJourney: journey?.journeyDaysCompleted || 0,
+        currentTitle: journey?.currentTitle || 'Seeker',
       } : null,
       lastListened,
     };
@@ -1800,6 +1808,11 @@ export class DatabaseStorage implements IStorage {
     } catch {
       return null;
     }
+  }
+
+  async getAllUserIds(): Promise<string[]> {
+    const rows = await db.select({ id: users.id }).from(users);
+    return rows.map(r => r.id);
   }
 
   // ==================== END SOCIAL FEATURES ====================

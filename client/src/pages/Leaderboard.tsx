@@ -181,11 +181,14 @@ function LeaderRow({
           <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
             {entry.displayName}
           </p>
-          <p className={`text-[10px] mt-0.5 ${
-            index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : 'text-amber-500/80'
-          }`}>
-            {level.name}
-          </p>
+          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+            <span className={`text-[10px] ${
+              index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : 'text-amber-500/80'
+            }`}>{level.name}</span>
+            {entry.currentTitle && (
+              <span className="text-[10px] text-muted-foreground/45">· {entry.currentTitle}</span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -235,9 +238,12 @@ function LeaderRow({
         <p className="font-medium text-xs text-foreground/85 truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
           {entry.displayName}
         </p>
-        <p className="text-[10px] mt-0.5 text-muted-foreground/55">
-          {level.name}
-        </p>
+        <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
+          <span className="text-[10px] text-muted-foreground/55">{level.name}</span>
+          {entry.currentTitle && (
+            <span className="text-[10px] text-muted-foreground/35">· {entry.currentTitle}</span>
+          )}
+        </div>
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">

@@ -1,0 +1,260 @@
+We are adding a progression and achievement system to the app.
+
+This is NOT a redesign.
+This is backend logic + light UI integration only.
+
+⸻
+
+1. CORE SYSTEM STRUCTURE
+
+Create 3 completely separate systems:
+
+A. Titles (Identity System)
+
+B. Badges (Milestones)
+
+C. Completions (Legacy System)
+
+These must NEVER overlap.
+
+⸻
+
+2. TITLES SYSTEM (PRIMARY IDENTITY)
+
+Each user has ONE active title.
+
+Titles are based on current Bible completion progress + consistency.
+
+⸻
+
+Titles Order:
+	1.	Seeker
+	2.	Listener
+	3.	Disciple
+	4.	Builder
+	5.	Shepherd
+	6.	Overcomer (only after full completion)
+
+⸻
+
+Progression Rules:
+
+Titles are unlocked based on:
+	•	% of Bible completed (current cycle)
+	•	Minimum active days
+
+⸻
+
+Example thresholds:
+	•	Seeker → start
+	•	Listener → 5% + 3 active days
+	•	Disciple → 15% + 7 active days
+	•	Builder → 30% + 14 active days
+	•	Shepherd → 60% + 30 active days
+	•	Overcomer → 100% (full Bible completed)
+
+⸻
+
+Important:
+	•	Titles update automatically
+	•	Only ONE title active at a time
+	•	Store as: user.currentTitle
+
+⸻
+
+3. BADGES SYSTEM (MILESTONES)
+
+Badges are permanent and accumulate.
+
+Store as:
+
+user.badges = []
+
+Each badge should include:
+	•	id
+	•	name
+	•	description
+	•	unlockedAt
+
+⸻
+
+Badge Categories:
+
+A. Consistency
+	•	3 Day Streak
+	•	7 Day Streak
+	•	14 Day Streak
+	•	30 Day Streak
+	•	60 Day Streak
+	•	90 Day Streak
+
+⸻
+
+B. Time in Word
+	•	33 Minutes
+	•	100 Minutes
+	•	300 Minutes
+	•	1000 Minutes
+
+⸻
+
+C. Progress (Books)
+	•	1 Book Completed
+	•	10 Books
+	•	33 Books
+	•	66 Books (full Bible)
+
+⸻
+
+D. Spiritual Rhythm (33 Pattern)
+	•	33 Chapters
+	•	333 Chapters
+
+⸻
+
+E. Community
+	•	Encouraged 1 Person
+	•	Encouraged 10 People
+	•	Encouraged 33 People
+
+⸻
+
+Rules:
+	•	Badges unlock immediately when condition is met
+	•	No duplicates
+	•	Store permanently
+
+⸻
+
+4. COMPLETION SYSTEM (LEGACY)
+
+Tracks full Bible completions only.
+
+Store:
+
+user.totalCompletions (integer)
+
+⸻
+
+Completion Badges:
+	•	1 Completion
+	•	3 Completions
+	•	5 Completions
+	•	10 Completions
+	•	33 Completions
+
+⸻
+
+Rules:
+	•	Increment only when FULL Bible is completed
+	•	Reset current progress after completion
+	•	Keep badges permanently
+
+⸻
+
+5. DATA TRACKING (REQUIRED)
+
+User must track:
+	•	totalChaptersCompleted
+	•	totalBooksCompleted
+	•	totalMinutesListened
+	•	currentStreak
+	•	longestStreak
+	•	lastActiveDate
+	•	encouragementCount
+
+⸻
+
+6. EVENT TRIGGERS
+
+Update system when:
+
+On chapter completion:
+	•	increment chapters
+	•	update minutes
+	•	check badges
+	•	update title
+
+⸻
+
+On book completion:
+	•	increment books
+	•	check book badges
+
+⸻
+
+On daily activity:
+	•	update streak
+	•	check streak badges
+
+⸻
+
+On encouragement:
+	•	increment encouragementCount
+	•	check community badges
+
+⸻
+
+On full Bible completion:
+	•	increment totalCompletions
+	•	unlock completion badge
+	•	reset cycle progress
+	•	set title = Overcomer
+
+⸻
+
+7. UI INTEGRATION (LIGHT ONLY)
+
+Do NOT redesign UI.
+
+Only add:
+
+⸻
+
+Profile Page:
+	•	Show current title prominently
+	•	Show progress bar (% or books)
+	•	Show 4–6 recent badges
+
+⸻
+
+Community Page:
+
+Under each user:
+	•	show title
+	•	optionally show 1 small stat (streak or %)
+
+⸻
+
+Friend Profile:
+	•	same as profile but simplified
+
+⸻
+
+8. IMPORTANT RULES
+	•	No popups
+	•	No loud animations
+	•	No gamified spam
+
+All feedback should be:
+	•	subtle
+	•	calm
+	•	minimal
+
+⸻
+
+9. PERFORMANCE
+	•	All badge checks must be efficient
+	•	Avoid recalculating everything every render
+	•	Trigger checks only on events
+
+⸻
+
+10. FUTURE READY
+
+Structure system so we can later add:
+	•	badge visuals
+	•	levels expansion
+	•	prestige system
+
+WITHOUT rewriting logic

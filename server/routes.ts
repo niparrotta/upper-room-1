@@ -18,6 +18,7 @@ import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, f
 import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
+import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS, TITLES } from "./achievements";
 
 const statsClients = new Set<import("express").Response>();
 
@@ -218,6 +219,18 @@ export async function registerRoutes(
     return storage.backfillJourneyScores();
   }).then(result => {
     console.log(`[startup] Journey score backfill: ${result.usersUpdated} users scored`);
+    return storage.getAllUserIds();
+  }).then(async userIds => {
+    let updated = 0;
+    for (const uid of userIds) {
+      try {
+        await checkAndUpdateAchievements(uid);
+        updated++;
+      } catch {
+        // skip individual failures
+      }
+    }
+    console.log(`[startup] Achievements backfill: ${updated} users processed`);
   }).catch(err => console.error("[startup] Backfill error:", err));
 
   // Register Integration Routes
@@ -434,6 +447,7 @@ export async function registerRoutes(
           console.error('Auto journey increment error:', err);
         });
       }).catch(err => console.error('Failed to get user settings:', err));
+      checkAndUpdateAchievements(userId).catch(() => {});
       res.status(201).json({ success: true });
     } catch (err) {
       console.error(err);
@@ -498,6 +512,33 @@ export async function registerRoutes(
     } catch (err) {
       console.error('Journey complete-day error:', err);
       res.status(500).json({ message: "Failed to update journey" });
+    }
+  });
+
+  // ── ACHIEVEMENTS ────────────────────────────────────────────────────────────
+  app.get('/api/achievements', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const journey = await storage.getOrCreateJourney(userId);
+      // Compute chapters in current cycle for title progress
+      const { db } = await import('./db');
+      const { chapterCompletions } = await import('../shared/schema');
+      const { and, eq, count } = await import('drizzle-orm');
+      const [row] = await db.select({ c: count() })
+        .from(chapterCompletions)
+        .where(and(eq(chapterCompletions.userId, userId), eq(chapterCompletions.runNumber, journey.currentRunNumber)));
+      const chaptersInCycle = Number(row?.c ?? 0);
+      const titlePct = Math.min(100, Math.round((chaptersInCycle / TOTAL_BIBLE_CHAPTERS) * 100));
+      res.json({
+        currentTitle: journey.currentTitle ?? 'Seeker',
+        titlePct,
+        chaptersInCycle,
+        badges: journey.badges ?? [],
+      });
+    } catch (err) {
+      console.error('[achievements] GET error', err);
+      res.status(500).json({ message: 'Error fetching achievements' });
     }
   });
 
@@ -2085,6 +2126,7 @@ export function registerBibleApiRoutes(app: Express) {
       const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
       const notifMessage = `${senderInfo?.displayName || 'Someone'} encouraged you: "${message}"`;
       await storage.createNotification(toUserId, 'encouragement', fromUserId, notifMessage);
+      checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
