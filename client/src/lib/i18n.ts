@@ -26,7 +26,7 @@ const resources = {
         todaysReading: "Today's Reading",
         listen: "Listen",
         readAlong: "Read Along",
-        followAlong: "Follow Along",
+        followAlong: "Read Along",
         noReadings: "No readings scheduled for today",
         checkBack: "Check back tomorrow for fresh content.",
         todaysReadingEveryone: "Today's Reading with Everyone",
@@ -55,7 +55,7 @@ const resources = {
         backToOptions: "Back to options",
         todays5Chapters: "Today's 5 Chapters",
         nowPlaying: "Now Playing",
-        chapterOf: "Chapter {{current}} of {{total}}",
+        chapterOf: "{{current}} of {{total}} chapters today",
         progress: "Progress",
         chaptersProgress: "{{current}}/{{total}} chapters",
         allChapters: "All Chapters",
@@ -75,12 +75,12 @@ const resources = {
         dailyPractice: "A daily listening practice that takes about 33 minutes.",
         partOfListening: "Part of today's 33 minute reading, more or less.",
         quietTheMind: "Quiet the mind. Calm your emotions.",
-        whyWeDoThis: "Why we do this",
+        whyWeDoThis: "Why this works",
         yourJourney: "Your journey",
         todaySession: "Today's reading",
         personalPlan: "Personal Plan",
         chapterCompleteToast: "{{name}} complete \u2022 {{remaining}} chapters remaining",
-        todaysListeningComplete: "Today's listening complete",
+        todaysListeningComplete: "You showed up today.",
         dayOfJourney: "Day {{day}} of the journey",
         ofTheJourney: "of the journey",
         communityReading: "Community Reading",
@@ -101,7 +101,7 @@ const resources = {
         lastListened: "Last listened: {{when}}",
         lastListenedToday: "Today",
         lastListenedYesterday: "Yesterday",
-        completedToday: "Completed today",
+        completedToday: "You showed up today.",
         comeBackTomorrow: "Come back tomorrow for the next chapters.",
         completedMinutes: "Completed: {{done}} of {{total}} minutes",
         resume: "Resume",
@@ -109,7 +109,7 @@ const resources = {
         addToCalendar: "Add to calendar",
         listeningNow: "Listening now",
         todayTotal: "Today total",
-        listenersToday: "listeners today"
+        listenersToday: "listening right now"
       },
       listeningComplete: {
         headline: "You just gave your attention to God.",
@@ -139,10 +139,10 @@ const resources = {
         resumeToast: "Welcome. Resuming where you left off."
       },
       presence: {
-        line1: "This is not about understanding every verse.",
-        line2: "This is not about asking God for anything.",
-        focal: "Quiet the mind. Calm your emotions.",
-        line4: "We listen, we return, and over time we build a relationship through presence."
+        line1: "Faith comes by hearing.",
+        line2: "We return daily.",
+        focal: "We build consistency.",
+        line4: "Over time, everything changes."
       },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"
@@ -706,7 +706,7 @@ const resources = {
         todaysReading: "Lectura de Hoy",
         listen: "Escuchar",
         readAlong: "Leer",
-        followAlong: "Seguir Texto",
+        followAlong: "Leer Junto",
         noReadings: "No hay lecturas programadas para hoy",
         checkBack: "Vuelve mañana para contenido nuevo.",
         todaysReadingEveryone: "Lectura de Hoy con Todos",
@@ -735,7 +735,7 @@ const resources = {
         backToOptions: "Volver a opciones",
         todays5Chapters: "Los 5 Capítulos de Hoy",
         nowPlaying: "Reproduciendo Ahora",
-        chapterOf: "Capítulo {{current}} de {{total}}",
+        chapterOf: "{{current}} de {{total}} capítulos hoy",
         progress: "Progreso",
         chaptersProgress: "{{current}}/{{total}} capítulos",
         allChapters: "Todos los Capítulos",
@@ -755,12 +755,12 @@ const resources = {
         dailyPractice: "Una pr\u00e1ctica diaria de escucha que toma unos 33 minutos.",
         partOfListening: "Parte de la lectura de 33 minutos de hoy, m\u00e1s o menos.",
         quietTheMind: "Aquieta la mente. Calma tus emociones.",
-        whyWeDoThis: "Por qu\u00e9 hacemos esto",
+        whyWeDoThis: "Por qu\u00e9 funciona",
         yourJourney: "Tu camino",
         todaySession: "Lectura de hoy",
         personalPlan: "Plan Personal",
         chapterCompleteToast: "{{name}} completo \u2022 {{remaining}} cap\u00edtulos restantes",
-        todaysListeningComplete: "La escucha de hoy est\u00e1 completa",
+        todaysListeningComplete: "Apareciste hoy.",
         dayOfJourney: "D\u00eda {{day}} del camino",
         ofTheJourney: "del camino",
         communityReading: "Lectura Comunitaria",
@@ -781,7 +781,7 @@ const resources = {
         lastListened: "\u00daltima escucha: {{when}}",
         lastListenedToday: "Hoy",
         lastListenedYesterday: "Ayer",
-        completedToday: "Completado hoy",
+        completedToday: "Apareciste hoy.",
         comeBackTomorrow: "Vuelve ma\u00f1ana para los pr\u00f3ximos cap\u00edtulos.",
         completedMinutes: "Completado: {{done}} de {{total}} minutos",
         resume: "Reanudar",
@@ -789,7 +789,7 @@ const resources = {
         addToCalendar: "Agregar al calendario",
         listeningNow: "Escuchando ahora",
         todayTotal: "Total de hoy",
-        listenersToday: "oyentes hoy"
+        listenersToday: "escuchando ahora"
       },
       listeningComplete: {
         headline: "Acabas de darle tu atenci\u00f3n a Dios.",
@@ -819,10 +819,10 @@ const resources = {
         resumeToast: "Bienvenido. Continuando donde lo dejaste."
       },
       presence: {
-        line1: "No se trata de entender cada vers\u00edculo.",
-        line2: "No se trata de pedirle nada a Dios.",
-        focal: "Aquietar la mente. Calmar tus emociones.",
-        line4: "Escuchamos, regresamos, y con el tiempo construimos una relaci\u00f3n a trav\u00e9s de la presencia."
+        line1: "La fe viene por el o\u00edr.",
+        line2: "Volvemos cada d\u00eda.",
+        focal: "Construimos consistencia.",
+        line4: "Con el tiempo, todo cambia."
       },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"
@@ -1382,7 +1382,7 @@ const resources = {
         todaysReading: "Lettura di Oggi",
         listen: "Ascolta",
         readAlong: "Leggi",
-        followAlong: "Segui il Testo",
+        followAlong: "Leggi Insieme",
         noReadings: "Nessuna lettura programmata per oggi",
         checkBack: "Torna domani per nuovi contenuti.",
         todaysReadingEveryone: "Lettura di Oggi con Tutti",
@@ -1411,7 +1411,7 @@ const resources = {
         backToOptions: "Torna alle opzioni",
         todays5Chapters: "I 5 Capitoli di Oggi",
         nowPlaying: "In Riproduzione",
-        chapterOf: "Capitolo {{current}} di {{total}}",
+        chapterOf: "{{current}} di {{total}} capitoli oggi",
         progress: "Progresso",
         chaptersProgress: "{{current}}/{{total}} capitoli",
         allChapters: "Tutti i Capitoli",
@@ -1431,12 +1431,12 @@ const resources = {
         dailyPractice: "Una pratica quotidiana di ascolto che dura circa 33 minuti.",
         partOfListening: "Parte della lettura di 33 minuti di oggi, pi\u00f9 o meno.",
         quietTheMind: "Quieta la mente. Calma le tue emozioni.",
-        whyWeDoThis: "Perch\u00e9 facciamo questo",
+        whyWeDoThis: "Perch\u00e9 funziona",
         yourJourney: "Il tuo percorso",
         todaySession: "La tua lettura",
         personalPlan: "Piano Personale",
         chapterCompleteToast: "{{name}} completato \u2022 {{remaining}} capitoli rimanenti",
-        todaysListeningComplete: "L'ascolto di oggi \u00e8 completo",
+        todaysListeningComplete: "Sei tornato oggi.",
         dayOfJourney: "Giorno {{day}} del cammino",
         ofTheJourney: "del cammino",
         communityReading: "Lettura Comunitaria",
@@ -1457,7 +1457,7 @@ const resources = {
         lastListened: "Ultimo ascolto: {{when}}",
         lastListenedToday: "Oggi",
         lastListenedYesterday: "Ieri",
-        completedToday: "Completato oggi",
+        completedToday: "Sei tornato oggi.",
         comeBackTomorrow: "Torna domani per i prossimi capitoli.",
         completedMinutes: "Completato: {{done}} di {{total}} minuti",
         resume: "Riprendi",
@@ -1465,7 +1465,7 @@ const resources = {
         addToCalendar: "Aggiungi al calendario",
         listeningNow: "In ascolto ora",
         todayTotal: "Totale di oggi",
-        listenersToday: "ascoltatori oggi"
+        listenersToday: "in ascolto ora"
       },
       listeningComplete: {
         headline: "Hai appena dato la tua attenzione a Dio.",
@@ -1495,10 +1495,10 @@ const resources = {
         resumeToast: "Benvenuto. Riprendiamo da dove avevi lasciato."
       },
       presence: {
-        line1: "Non si tratta di capire ogni versetto.",
-        line2: "Non si tratta di chiedere nulla a Dio.",
-        focal: "Quietare la mente. Calmare le emozioni.",
-        line4: "Ascoltiamo, torniamo, e col tempo costruiamo una relazione attraverso la presenza."
+        line1: "La fede viene dall\u2019ascolto.",
+        line2: "Torniamo ogni giorno.",
+        focal: "Costruiamo costanza.",
+        line4: "Col tempo, tutto cambia."
       },
       social: {
         instagramUrl: "https://www.instagram.com/theupperroom.sa"

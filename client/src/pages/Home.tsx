@@ -48,7 +48,7 @@ function FollowAlongText({ textContent, title }: { textContent: string; title: s
       <div>
         {textContent.split('\n').map((paragraph, i) =>
           paragraph.trim() ? (
-            <p key={i} className="text-foreground/70 leading-8 mb-4 text-sm">
+            <p key={i} className="text-foreground/90 leading-8 mb-4 text-sm">
               {paragraph}
             </p>
           ) : null
@@ -912,8 +912,8 @@ export default function Home() {
   }, [personalViewingBase]);
 
   useEffect(() => {
-    // Clear chapter text on advance; Follow Along stays on — user controls it
     setCurrentTextContent('');
+    try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12); } catch {}
   }, [currentChapterIndex]);
 
   useEffect(() => {
@@ -1200,7 +1200,7 @@ export default function Home() {
               </button>
               <div className="flex flex-col items-center gap-0.5">
                 <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
-                  {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
+                  {dayViewLabel}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground/40">
                   {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
@@ -1271,7 +1271,7 @@ export default function Home() {
               <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
                 {dayViewLabel}
               </p>
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
+              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 animate-play-glow" data-testid="button-play-hero">
                 <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
               </div>
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
@@ -1296,11 +1296,6 @@ export default function Home() {
               </h2>
               <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium text-center">
                 {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
-                {globalAudio.duration > 0 && (
-                  <span className="text-white/50 font-normal">
-                    {' '}&bull; {Math.round((globalAudio.currentTime / globalAudio.duration) * 100)}% complete
-                  </span>
-                )}
               </p>
               <HomeAudioBiblePlayer
                 bookName={activeInlineChapter.bookName}
@@ -1376,10 +1371,10 @@ export default function Home() {
       )}
 
       {todayCompleted && isViewingCurrentContent && (
-        <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5 text-center" data-testid="card-completed-today">
-          <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
-          <p className="text-foreground font-display font-bold" data-testid="text-completed-today">{t('home.completedToday')}</p>
-          <p className="text-sm text-muted-foreground mt-1">{t('home.comeBackTomorrow')}</p>
+        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl p-7 text-center animate-in fade-in duration-700 animate-completion-glow" data-testid="card-completed-today">
+          <CheckCircle className="w-10 h-10 text-primary mx-auto mb-3" />
+          <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.completedToday')}</p>
+          <p className="text-sm text-muted-foreground mt-2">{t('home.comeBackTomorrow')}</p>
         </div>
       )}
 
@@ -1402,10 +1397,12 @@ export default function Home() {
       )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && followAlongEnabled && currentTextContent && (
-        <FollowAlongText
-          textContent={currentTextContent}
-          title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
-        />
+        <div key={`scripture-${currentChapterIndex}`} className="animate-scripture-in">
+          <FollowAlongText
+            textContent={currentTextContent}
+            title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
+          />
+        </div>
       )}
 
       <ListeningCompleteModal

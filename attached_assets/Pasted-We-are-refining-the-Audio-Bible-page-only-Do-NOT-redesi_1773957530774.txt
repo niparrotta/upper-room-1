@@ -1,0 +1,150 @@
+We are refining the Audio Bible page only.
+
+Do NOT redesign the app.
+Do NOT add new systems.
+Do NOT change progression logic.
+Only improve the Audio Bible page so it feels cleaner, clearer, and more premium.
+
+Focus on usability, clarity, hierarchy, and emotional pull.
+
+1. CONTINUE STATES
+
+For books already in progress:
+
+Make the call to action clearer.
+
+Current style:
+“Continue • Ch. 14”
+
+Refine it to feel more actionable and easier to scan.
+
+Use this structure:
+Continue
+Ch. 14
+
+Rules:
+Continue should feel like the action
+Chapter number should feel secondary
+Keep Continue in gold
+Keep chapter text slightly smaller and lighter
+
+2. COMPLETED STATES
+
+For completed books:
+
+Keep completed status simple and clean.
+
+Refine by:
+making the completed check icon slightly more visible and premium
+giving completed cards a slightly quieter visual tone than active in progress cards
+do not make completed cards brighter than books in progress
+
+Goal:
+Completed books should feel settled and finished, not attention seeking.
+
+3. PROGRESS BARS
+
+Improve progress bars for books in progress.
+
+Refine by:
+making progress bars slightly easier to read
+keeping them subtle
+adding a very soft fill animation on load if possible
+do not make them flashy
+
+Goal:
+Progress should feel alive but calm.
+
+4. SEARCH BAR
+
+Change placeholder text from:
+Search books...
+
+To:
+Search any book...
+
+Goal:
+Make the search feel more open and inviting.
+
+5. BOOK CARD TAP FEEL
+
+Improve touch response on book cards.
+
+When a user taps a book card:
+add a very subtle press feedback
+slight scale down and quick return is fine
+keep it fast and premium
+
+Goal:
+Make the page feel like a polished mobile app, not a static web screen.
+
+6. STICKY MINI PLAYER
+
+Refine the sticky mini player at the bottom of the Audio Bible page.
+
+Current function is good.
+Improve visual priority slightly so it feels like a stronger return point.
+
+Refine by:
+slightly increasing contrast
+making the play button more obvious
+keeping layout simple
+do not make it too big
+do not let it overpower the page
+
+Goal:
+The mini player should feel like a reliable anchor back into the Word.
+
+7. IN PROGRESS BOOK PULL
+
+For books already started, add slightly more emotional pull.
+
+If possible, under the chapter line, add a subtle secondary cue such as:
+Last opened recently
+
+Only do this if it stays visually clean.
+If it creates clutter, do not add it.
+
+Goal:
+Increase return behavior without making cards busy.
+
+8. VISUAL HIERARCHY
+
+Improve the page hierarchy so users instantly understand:
+
+which books are in progress
+which books are completed
+which books are untouched
+
+Books in progress should have the strongest visual pull.
+Completed books should feel quieter.
+Untouched books should feel neutral.
+
+Do not use loud colors.
+Do not use game like visuals.
+
+9. KEEP FREE NAVIGATION
+
+Users must still be able to jump anywhere.
+
+Do NOT change the freedom of the Audio Bible page.
+Do NOT force a single order.
+Do NOT make the page feel restrictive.
+
+The page should continue to support:
+free movement
+book by book return
+clear progress per book
+
+10. FINAL GOAL
+
+The Audio Bible page should feel:
+
+clean
+calm
+easy to scan
+easy to return to
+premium on mobile
+
+It should gently pull the user back into unfinished books without pressure.
+It should reward completion without making the page feel like a game.

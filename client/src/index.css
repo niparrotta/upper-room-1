@@ -200,6 +200,37 @@
   box-shadow: 0 0 20px rgba(200, 160, 80, 0.3), 0 0 40px rgba(200, 160, 80, 0.1);
 }
 
+/* Play button glow pulse */
+@keyframes play-glow-pulse {
+  0%, 100% {
+    box-shadow: 0 0 30px 0px hsl(var(--primary) / 0.35), 0 20px 60px hsl(var(--primary) / 0.25);
+  }
+  50% {
+    box-shadow: 0 0 55px 14px hsl(var(--primary) / 0.15), 0 20px 80px hsl(var(--primary) / 0.45);
+  }
+}
+.animate-play-glow {
+  animation: play-glow-pulse 3s ease-in-out infinite;
+}
+
+/* Scripture text fade-in when chapter changes */
+@keyframes scripture-fade-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.animate-scripture-in {
+  animation: scripture-fade-in 0.45s ease-out both;
+}
+
+/* Completion card glow breathe */
+@keyframes completion-glow {
+  0%, 100% { box-shadow: 0 0 20px hsl(var(--primary) / 0.12); }
+  50%       { box-shadow: 0 0 45px hsl(var(--primary) / 0.3); }
+}
+.animate-completion-glow {
+  animation: completion-glow 2.5s ease-in-out infinite;
+}
+
 /* Mini player positioning */
 .mini-player-position {
   bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px));

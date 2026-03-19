@@ -3,24 +3,23 @@ import { useTranslation } from "react-i18next";
 export default function PresenceExplanationBlock() {
   const { t } = useTranslation();
 
+  const lines = [
+    t('presence.line1'),
+    t('presence.line2'),
+    t('presence.focal'),
+    t('presence.line4'),
+  ];
+
   return (
-    <div className="py-8 sm:py-10" data-testid="section-presence-explanation">
-      <div className="max-w-md mx-auto space-y-5 px-4">
-        <div className="space-y-2 text-left">
-          <p className="text-sm text-muted-foreground/55 leading-relaxed">
-            {t('presence.line1')}
+    <div className="py-6 sm:py-8" data-testid="section-presence-explanation">
+      <div className="max-w-xs mx-auto space-y-3 px-4">
+        {lines.map((line, i) => (
+          <p key={i} className="text-sm text-foreground/75 leading-relaxed text-center font-medium">
+            {line}
           </p>
-          <p className="text-sm text-muted-foreground/55 leading-relaxed">
-            {t('presence.line2')}
-          </p>
-        </div>
-
-        <p className="text-base sm:text-lg text-primary font-display font-semibold leading-relaxed text-center" data-testid="text-presence-focal">
-          {t('presence.focal')}
-        </p>
-
-        <p className="text-sm text-foreground/80 leading-relaxed text-left">
-          {t('presence.line4')}
+        ))}
+        <p className="text-[10px] text-muted-foreground/35 text-center pt-1 tracking-wide">
+          Romans 10:17
         </p>
       </div>
     </div>

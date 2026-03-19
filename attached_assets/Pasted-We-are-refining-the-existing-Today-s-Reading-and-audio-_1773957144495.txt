@@ -1,0 +1,150 @@
+We are refining the existing “Today’s Reading” and audio experience.
+Do NOT add new systems. Only improve clarity, flow, and feel.
+
+⸻
+
+1. REMOVE DAY COUNT SYSTEM
+
+Remove:
+	•	“Day 94 of 234”
+
+Replace with:
+	•	“Today’s Reading”
+OR
+	•	“Community Reading Today”
+
+This app must NOT assume a linear journey. Users can start anywhere.
+
+⸻
+
+2. PLAY BUTTON ANIMATION
+
+Enhance the main play button on the reading card:
+
+Add subtle animation:
+	•	soft pulsing OR glow breathing effect
+	•	slow, calm, not distracting
+
+Goal:
+Make the play button feel alive and inviting (like Duolingo entry feel)
+
+⸻
+
+3. “WHY WE DO THIS” SECTION IMPROVEMENT
+
+Update content and structure:
+
+Header:
+“Why this works”
+
+Replace text with:
+	•	Faith comes by hearing
+	•	We return daily
+	•	We build consistency
+	•	Over time, everything changes
+
+(Reference Romans 10:17 subtly in small text if needed)
+
+Style:
+	•	clean spacing
+	•	minimal text
+	•	no long paragraphs
+
+⸻
+
+4. CHAPTER SWITCHING MICRO-INTERACTIONS
+
+When switching chapters:
+
+Add:
+	•	soft fade transition for scripture text
+	•	light haptic feedback (mobile)
+
+Goal:
+Make transitions feel smooth and premium
+
+⸻
+
+5. REMOVE % PROGRESS
+
+Current:
+“Chapter 1 of 5 • 0% complete”
+
+Replace with:
+“1 of 5 chapters today”
+
+Remove ALL percentage-based progress.
+
+Goal:
+Reduce pressure, keep flow simple.
+
+⸻
+
+6. FOLLOW ALONG → READ ALONG (SIMPLIFIED)
+
+Rename toggle:
+“Follow Along” → “Read Along”
+
+Behavior:
+
+When OFF:
+	•	only audio player visible
+
+When ON:
+	•	scripture text fades in smoothly (from bottom, subtle)
+
+When toggled OFF:
+	•	text fades out
+
+Do NOT add any explanatory text.
+
+The interaction itself should explain the feature.
+
+⸻
+
+7. COMPLETION MOMENT (VERY IMPORTANT)
+
+When user finishes the final chapter of the day:
+
+Trigger a moment:
+	•	slight fade transition
+	•	display centered message:
+
+“You showed up today.”
+
+Optional:
+	•	soft glow effect
+	•	subtle sound (very light)
+
+Goal:
+Create emotional reward and habit reinforcement
+
+⸻
+
+8. COMMUNITY TEXT TWEAK
+
+Change:
+“8 listeners today”
+
+To:
+“8 listening right now”
+
+⸻
+
+9. READABILITY IMPROVEMENT
+
+Slightly increase contrast of scripture text:
+	•	improve readability
+	•	keep aesthetic intact
+
+⸻
+
+⚠️ IMPORTANT RULES
+	•	Do NOT add new features
+	•	Do NOT change core structure
+	•	Do NOT introduce complexity
+	•	Focus only on polish, clarity, and emotional experience
+
+⸻
+
+This is refinement phase, not expansion.
