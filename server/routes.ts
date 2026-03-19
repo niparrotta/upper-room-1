@@ -1971,7 +1971,18 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get friends list with progress
+  // Update last_listened_at for authenticated users (called from audio player)
+  app.post('/api/progress/last-listened', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ ok: false });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.updateLastListenedAt(userId);
+      res.json({ ok: true });
+    } catch {
+      res.status(500).json({ ok: false });
+    }
+  });
+
   app.get('/api/social/friends', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;

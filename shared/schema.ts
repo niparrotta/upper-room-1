@@ -153,6 +153,8 @@ export const userSettings = pgTable("user_settings", {
   personalPlanStartChapter: integer("personal_plan_start_chapter").default(1),
   personalPlanCurrentBook: text("personal_plan_current_book"), // tracks current progress in personal plan
   personalPlanCurrentChapter: integer("personal_plan_current_chapter").default(1),
+  // Activity tracking
+  lastListenedAt: timestamp("last_listened_at"),
   // Social / privacy settings
   allowFindByEmail: boolean("allow_find_by_email").default(true),
   allowFindByUsername: boolean("allow_find_by_username").default(true),

@@ -158,8 +158,10 @@ export interface IStorage {
     currentStreak: number;
     journeyScore: number;
     activeToday: boolean;
+    lastListenedAt: string | null;
     bibleCompletions: number;
   } | null>;
+  updateLastListenedAt(userId: string): Promise<void>;
 
   // Social - Encouragements
   sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement>;
@@ -1572,14 +1574,15 @@ export class DatabaseStorage implements IStorage {
     currentStreak: number;
     journeyScore: number;
     activeToday: boolean;
+    lastListenedAt: string | null;
     bibleCompletions: number;
   } | null> {
     const [user] = await db.select().from(users).where(eq(users.id, friendId));
     if (!user) return null;
 
     const info = await this.getUserDisplayInfo(friendId);
-
     const settings = await this.getUserSettings(friendId);
+
     if (settings?.showProgressToFriends === false) {
       return {
         userId: info.userId,
@@ -1589,16 +1592,16 @@ export class DatabaseStorage implements IStorage {
         currentStreak: 0,
         journeyScore: 0,
         activeToday: false,
+        lastListenedAt: null,
         bibleCompletions: 0,
       };
     }
 
     const [journey] = await db.select().from(userJourney).where(eq(userJourney.userId, friendId));
+
+    const lastListenedAt = settings?.lastListenedAt ? settings.lastListenedAt.toISOString() : null;
     const today = new Date().toISOString().split('T')[0];
-    const [activityRow] = await db.select({ count: sql<number>`COUNT(*)` })
-      .from(scriptureProgress)
-      .where(and(eq(scriptureProgress.userId, friendId), sql`DATE(${scriptureProgress.completedAt}) = ${today}`));
-    const activeToday = Number(activityRow?.count || 0) > 0;
+    const activeToday = lastListenedAt ? lastListenedAt.split('T')[0] === today : false;
 
     return {
       userId: info.userId,
@@ -1608,8 +1611,15 @@ export class DatabaseStorage implements IStorage {
       currentStreak: journey?.currentStreak || 0,
       journeyScore: journey?.journeyScore || 0,
       activeToday,
+      lastListenedAt,
       bibleCompletions: journey?.bibleCompletions || 0,
     };
+  }
+
+  async updateLastListenedAt(userId: string): Promise<void> {
+    await db.update(userSettings)
+      .set({ lastListenedAt: new Date() })
+      .where(eq(userSettings.userId, userId));
   }
 
   async searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]> {

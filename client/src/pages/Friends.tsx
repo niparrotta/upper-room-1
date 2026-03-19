@@ -27,6 +27,7 @@ interface FriendProgress {
   currentStreak: number;
   journeyScore: number;
   activeToday: boolean;
+  lastListenedAt: string | null;
   bibleCompletions: number;
 }
 
@@ -392,8 +393,20 @@ export default function Friends() {
     );
   }
 
-  const activeToday = (friends || []).filter(f => f.activeToday);
-  const notActiveToday = (friends || []).filter(f => !f.activeToday);
+  const activeToday = (friends || [])
+    .filter(f => f.activeToday)
+    .sort((a, b) => {
+      const aTime = a.lastListenedAt ? new Date(a.lastListenedAt).getTime() : 0;
+      const bTime = b.lastListenedAt ? new Date(b.lastListenedAt).getTime() : 0;
+      return bTime - aTime;
+    });
+  const notActiveToday = (friends || [])
+    .filter(f => !f.activeToday)
+    .sort((a, b) => {
+      const aTime = a.lastListenedAt ? new Date(a.lastListenedAt).getTime() : 0;
+      const bTime = b.lastListenedAt ? new Date(b.lastListenedAt).getTime() : 0;
+      return bTime - aTime;
+    });
 
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-8">

@@ -405,6 +405,12 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (isPlaying && currentTrack) {
       lastLogTimeRef.current = Date.now();
+
+      // Record listening activity timestamp (once per session start, fire-and-forget)
+      fetch('/api/progress/last-listened', {
+        method: 'POST',
+        credentials: 'include',
+      }).catch(() => {});
       
       trackingIntervalRef.current = setInterval(async () => {
         const elapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
