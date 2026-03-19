@@ -63,8 +63,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <Users className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">Community Path</p>
-                <p className="text-sm text-muted-foreground mt-0.5">Follow the daily reading with others</p>
+                <p className="font-semibold text-foreground">Walk together daily</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Stay consistent in the Word with others</p>
               </div>
             </div>
           </button>
@@ -83,8 +83,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 <BookOpen className="w-5 h-5 text-primary" />
               </div>
               <div>
-                <p className="font-semibold text-foreground">Custom Path</p>
-                <p className="text-sm text-muted-foreground mt-0.5">Choose your own reading pace</p>
+                <p className="font-semibold text-foreground">Walk at your own pace</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Move through the Word freely</p>
               </div>
             </div>
           </button>

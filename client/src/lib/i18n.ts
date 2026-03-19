@@ -281,6 +281,7 @@ const resources = {
         stage:     "Stage",
         stagesTotal: "5",
         yourPath:  "Your Path",
+        pathSubtitle: "This is how you're walking",
         continueReading: "Continue today's reading",
         meaningSeeker:         "Hearing the Word for the first time",
         meaningSeekerLate:     "Finding your way back",
@@ -402,7 +403,7 @@ const resources = {
       },
       community: {
         title: "Community",
-        subtitle: "See who showed up today",
+        subtitle: "Walking today",
         heading: "Community",
         encourageSubtitle: "Encourage one another and build each other up.",
         activeToday: "Active Today",
@@ -467,7 +468,8 @@ const resources = {
         walkingWithYouSingular: "1 walking with you today",
         walkingWithYouPlural: "{{count}} walking with you today",
         notAloneToday: "You're not alone today",
-        evenOneEnough: "Even one is enough. Stay consistent."
+        evenOneEnough: "Even one is enough. Stay consistent.",
+        encouragedConfirmation: "You lifted them up"
       },
       banner: {
         joinDaily: "Join our daily readings",
@@ -987,6 +989,7 @@ const resources = {
         stage:     "Etapa",
         stagesTotal: "5",
         yourPath:  "Tu Camino",
+        pathSubtitle: "Así es como estás caminando",
         continueReading: "Continuar la lectura de hoy",
         meaningSeeker:         "Escuchando la Palabra por primera vez",
         meaningSeekerLate:     "Encontrando tu camino de regreso",
@@ -1108,7 +1111,7 @@ const resources = {
       },
       community: {
         title: "Comunidad",
-        subtitle: "Mira quién apareció hoy",
+        subtitle: "Caminando hoy",
         heading: "Comunidad",
         encourageSubtitle: "Anímense unos a otros y edifíquense mutuamente.",
         activeToday: "Activo Hoy",
@@ -1173,7 +1176,8 @@ const resources = {
         walkingWithYouSingular: "1 caminando contigo hoy",
         walkingWithYouPlural: "{{count}} caminando contigo hoy",
         notAloneToday: "No est\u00e1s solo hoy",
-        evenOneEnough: "Con uno es suficiente. Mant\u00e9n la constancia."
+        evenOneEnough: "Con uno es suficiente. Mant\u00e9n la constancia.",
+        encouragedConfirmation: "Los levantaste"
       },
       banner: {
         joinDaily: "Únete a nuestras lecturas diarias",
@@ -1689,6 +1693,7 @@ const resources = {
         stage:     "Tappa",
         stagesTotal: "5",
         yourPath:  "Il Tuo Cammino",
+        pathSubtitle: "Questo è come stai camminando",
         continueReading: "Continua la lettura di oggi",
         meaningSeeker:         "Ascoltando la Parola per la prima volta",
         meaningSeekerLate:     "Trovando la tua strada di ritorno",
@@ -1810,7 +1815,7 @@ const resources = {
       },
       community: {
         title: "Comunità",
-        subtitle: "Guarda chi si è presentato oggi",
+        subtitle: "Camminando oggi",
         heading: "Comunità",
         encourageSubtitle: "Incoraggiatevi a vicenda e edificatevi gli uni gli altri.",
         activeToday: "Attivo Oggi",
@@ -1875,7 +1880,8 @@ const resources = {
         walkingWithYouSingular: "1 che cammina con te oggi",
         walkingWithYouPlural: "{{count}} che camminano con te oggi",
         notAloneToday: "Non sei solo oggi",
-        evenOneEnough: "Anche uno \u00e8 sufficiente. Rimani costante."
+        evenOneEnough: "Anche uno \u00e8 sufficiente. Rimani costante.",
+        encouragedConfirmation: "Li hai sollevati"
       },
       banner: {
         joinDaily: "Unisciti alle nostre letture quotidiane",

@@ -84,6 +84,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       setHeartBurst(true);
       setTimeout(() => setHeartBurst(false), 600);
       setTimeout(() => setEncouraged(false), 3000);
+      toast({ description: t('friends.encouragedConfirmation', 'You lifted them up') });
     },
     onError: (err: any) => {
       toast({ description: parseApiError(err, "Could not send encouragement") });

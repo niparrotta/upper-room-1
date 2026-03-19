@@ -188,8 +188,11 @@ export default function Profile() {
           return (
             <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
               <CardContent className="py-5 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-4">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1">
                   {t('titles.yourPath', 'Your Path')}
+                </p>
+                <p className="text-[11px] text-muted-foreground/50 mb-4">
+                  {t('titles.pathSubtitle', 'This is how you\'re walking')}
                 </p>
 
                 {/* Current identity block */}
