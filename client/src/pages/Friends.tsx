@@ -49,7 +49,7 @@ interface AppNotification {
   createdAt: string;
 }
 
-function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed?: boolean }) {
+function FriendCard({ friend }: { friend: FriendProgress }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const [showMessages, setShowMessages] = useState(false);
@@ -57,6 +57,7 @@ function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed
   const [heartBurst, setHeartBurst] = useState(false);
 
   const level = getLevel(friend.journeyScore);
+  const isActive = friend.activeToday;
 
   const encourageMutation = useMutation({
     mutationFn: (message: string) =>
@@ -78,29 +79,27 @@ function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed
   return (
     <div
       className={`relative rounded-xl border backdrop-blur-sm transition-colors ${
-        dimmed
-          ? 'bg-card/40 border-border/20'
-          : friend.activeToday
-            ? 'bg-card/85 border-green-500/20 shadow-sm'
-            : 'bg-card/55 border-primary/10'
+        isActive
+          ? 'bg-card/85 border-green-500/20 shadow-sm'
+          : 'bg-card/45 border-border/15'
       }`}
       data-testid={`card-friend-${friend.userId}`}
     >
-      {friend.activeToday && !dimmed && (
+      {isActive && (
         <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-green-500/50 rounded-full" />
       )}
 
-      <div className="flex items-center gap-3 px-4 py-3">
+      <div className="flex items-center gap-3 px-4 py-2.5">
         <button onClick={goToProfile} className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
           {friend.profileImage ? (
             <img
               src={friend.profileImage}
               alt={friend.displayName || friend.username}
-              className={`w-10 h-10 rounded-full object-cover hover:opacity-80 transition-opacity ${dimmed ? 'opacity-60' : ''}`}
+              className={`w-10 h-10 rounded-full object-cover hover:opacity-80 transition-opacity ${isActive ? '' : 'opacity-70'}`}
             />
           ) : (
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors ${dimmed ? 'bg-primary/5' : 'bg-primary/10'}`}>
-              <span className={`font-bold text-base ${dimmed ? 'text-primary/35' : friend.activeToday ? 'text-primary' : 'text-primary/60'}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors ${isActive ? 'bg-primary/10' : 'bg-primary/5'}`}>
+              <span className={`font-bold text-base ${isActive ? 'text-primary' : 'text-primary/40'}`}>
                 {(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}
               </span>
             </div>
@@ -112,104 +111,94 @@ function FriendCard({ friend, dimmed = false }: { friend: FriendProgress; dimmed
             <button
               onClick={goToProfile}
               className={`font-medium text-sm truncate text-left transition-colors hover:text-primary ${
-                dimmed ? 'text-foreground/40' : friend.activeToday ? 'text-foreground' : 'text-foreground/70'
+                isActive ? 'text-foreground' : 'text-foreground/60'
               }`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
               {friend.displayName || friend.username}
             </button>
-            {friend.activeToday && !dimmed && (
+            {isActive && (
               <span className="text-[10px] font-semibold text-green-500 uppercase tracking-wide" data-testid={`badge-active-${friend.userId}`}>
                 Active today
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-3 mt-1">
-            <span className={`text-xs font-medium ${dimmed ? 'text-muted-foreground/30' : friend.activeToday ? level.color : 'text-muted-foreground'}`}>
+          <div className="flex items-center gap-3 mt-0.5">
+            <span className={`text-xs font-medium ${isActive ? level.color : 'text-muted-foreground/50'}`}>
               {level.name}
             </span>
             {friend.currentStreak > 0 && (
               <>
                 <span className="text-muted-foreground/30 text-xs">·</span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground" data-testid={`text-streak-${friend.userId}`}>
+                <span className="flex items-center gap-1 text-xs text-muted-foreground/70" data-testid={`text-streak-${friend.userId}`}>
                   <Flame className="w-3 h-3 text-orange-500/70" />
                   {friend.currentStreak}
                 </span>
               </>
             )}
-            {!dimmed && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground">
-                <Star className="w-3 h-3 text-primary/60" />
+            {friend.journeyScore > 0 && (
+              <span className="flex items-center gap-1 text-xs text-muted-foreground/70">
+                <Star className="w-3 h-3 text-primary/50" />
                 {friend.journeyScore}
               </span>
             )}
           </div>
         </div>
 
-        {!dimmed && (
-          <div className="flex items-center gap-1.5 flex-shrink-0">
-            <div className="relative">
-              <button
-                onClick={() => !encouraged && setShowMessages(!showMessages)}
-                disabled={encourageMutation.isPending || encouraged}
-                className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
-                  encouraged
-                    ? 'bg-green-500/10 border-green-500/30 text-green-500'
-                    : encourageMutation.isPending
-                    ? 'border-primary/15 text-muted-foreground'
-                    : 'border-primary/20 text-primary hover:bg-primary/8 active:scale-95'
-                }`}
-                data-testid={`button-encourage-${friend.userId}`}
-              >
-                <Heart className={`w-3 h-3 transition-all duration-300 ${
-                  heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500 text-green-500' : ''
-                } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
-                <span className="transition-all duration-200">{encouraged ? 'Sent' : 'Encourage'}</span>
-              </button>
-
-              {showMessages && !encouraged && (
-                <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-xl p-1.5 space-y-0.5 z-20">
-                  {ENCOURAGE_MESSAGES.map((msg) => (
-                    <button
-                      key={msg}
-                      onClick={() => encourageMutation.mutate(msg)}
-                      disabled={encourageMutation.isPending}
-                      className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-primary/10 text-foreground transition-colors leading-snug"
-                      data-testid={`button-msg-${msg.replace(/\s+/g, '-').toLowerCase()}`}
-                    >
-                      {msg}
-                    </button>
-                  ))}
-                  <button
-                    onClick={() => setShowMessages(false)}
-                    className="w-full text-center text-xs text-muted-foreground/60 pt-1 pb-0.5 hover:text-muted-foreground transition-colors"
-                  >
-                    Cancel
-                  </button>
-                </div>
-              )}
-            </div>
-
+        <div className="flex items-center gap-1.5 flex-shrink-0">
+          <div className="relative">
             <button
-              onClick={goToProfile}
-              className="text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-              data-testid={`button-friend-profile-${friend.userId}`}
+              onClick={() => !encouraged && setShowMessages(!showMessages)}
+              disabled={encourageMutation.isPending || encouraged}
+              className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
+                encouraged
+                  ? 'bg-green-500/10 border-green-500/30 text-green-500'
+                  : encourageMutation.isPending
+                  ? 'border-primary/15 text-muted-foreground'
+                  : isActive
+                  ? 'border-primary/25 text-primary hover:bg-primary/8 active:scale-95'
+                  : 'border-border/30 text-muted-foreground/60 hover:border-primary/20 hover:text-primary active:scale-95'
+              }`}
+              data-testid={`button-encourage-${friend.userId}`}
             >
-              <ChevronRight className="w-4 h-4" />
+              <Heart className={`w-3 h-3 transition-all duration-300 ${
+                heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500 text-green-500' : ''
+              } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
+              <span className="transition-all duration-200">{encouraged ? 'Sent' : 'Encourage'}</span>
             </button>
-          </div>
-        )}
 
-        {dimmed && (
+            {showMessages && !encouraged && (
+              <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-xl p-1.5 space-y-0.5 z-20">
+                {ENCOURAGE_MESSAGES.map((msg) => (
+                  <button
+                    key={msg}
+                    onClick={() => encourageMutation.mutate(msg)}
+                    disabled={encourageMutation.isPending}
+                    className="w-full text-left px-3 py-2 text-xs rounded-lg hover:bg-primary/10 text-foreground transition-colors leading-snug"
+                    data-testid={`button-msg-${msg.replace(/\s+/g, '-').toLowerCase()}`}
+                  >
+                    {msg}
+                  </button>
+                ))}
+                <button
+                  onClick={() => setShowMessages(false)}
+                  className="w-full text-center text-xs text-muted-foreground/60 pt-1 pb-0.5 hover:text-muted-foreground transition-colors"
+                >
+                  Cancel
+                </button>
+              </div>
+            )}
+          </div>
+
           <button
             onClick={goToProfile}
-            className="text-muted-foreground/25 hover:text-muted-foreground/50 transition-colors flex-shrink-0"
+            className="text-muted-foreground/30 hover:text-muted-foreground transition-colors"
             data-testid={`button-friend-profile-${friend.userId}`}
           >
             <ChevronRight className="w-4 h-4" />
           </button>
-        )}
+        </div>
       </div>
     </div>
   );
@@ -604,14 +593,16 @@ export default function Friends() {
             <div className="space-y-5">
               {/* Active Today - primary section */}
               {activeToday.length > 0 && (
-                <div className="space-y-2">
-                  <div className="flex items-center gap-2">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse" />
+                <div className="space-y-1.5">
+                  <div className="flex items-center gap-2 pb-0.5">
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse flex-shrink-0" />
                     <p className="text-sm font-semibold text-foreground/80">
-                      {t('friends.friendsInWordToday', '{{count}} friends in the Word today', { count: activeToday.length })}
+                      {activeToday.length === 1
+                        ? t('friends.friendInWordTodaySingular', '1 friend in the Word today')
+                        : t('friends.friendsInWordToday', '{{count}} friends in the Word today', { count: activeToday.length })}
                     </p>
                   </div>
-                  <div className="space-y-2">
+                  <div className="space-y-1.5">
                     {activeToday.map((f) => (
                       <FriendCard key={f.userId} friend={f} />
                     ))}
@@ -621,15 +612,17 @@ export default function Friends() {
 
               {/* Not active - secondary section */}
               {notActiveToday.length > 0 && (
-                <div className="space-y-2">
+                <div className="space-y-1.5">
                   {activeToday.length > 0 && (
-                    <p className="text-xs font-medium text-muted-foreground/50 uppercase tracking-wide mt-1">
-                      {t('friends.allFriends', 'All Friends')} ({friends.length})
+                    <p className="text-xs font-medium text-muted-foreground/40 uppercase tracking-wide">
+                      {t('friends.allFriends', 'All Friends')}
                     </p>
                   )}
-                  {notActiveToday.map((f) => (
-                    <FriendCard key={f.userId} friend={f} dimmed={activeToday.length > 0} />
-                  ))}
+                  <div className="space-y-1.5">
+                    {notActiveToday.map((f) => (
+                      <FriendCard key={f.userId} friend={f} />
+                    ))}
+                  </div>
                 </div>
               )}
             </div>

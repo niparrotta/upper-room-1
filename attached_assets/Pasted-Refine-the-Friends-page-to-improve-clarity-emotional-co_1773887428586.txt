@@ -1,0 +1,152 @@
+Refine the Friends page to improve clarity, emotional connection, and consistency.
+
+Main goal
+
+The Friends page should feel alive, relational, and motivating.
+It should clearly show who is active and encourage users to stay consistent together.
+
+⸻
+
+	1.	Fix grammar for active count
+
+Update the active count text dynamically:
+
+“1 friend in the Word today”
+“2 friends in the Word today”
+
+Ensure correct singular and plural formatting across all languages.
+
+⸻
+
+	2.	Improve header text
+
+Replace:
+“Stay consistent together”
+
+With:
+“Stay consistent in the Word together”
+
+Keep tone simple, clear, and aligned with the app’s identity.
+
+⸻
+
+	3.	Strengthen “Active Today” section
+
+Make this the most important section on the page.
+
+Keep:
+green indicator
+subtle highlight
+
+Ensure:
+users listed here are clearly separated visually from the rest of the list
+
+This section should feel alive and important.
+
+⸻
+
+	4.	Clean up inactive friend display
+
+In the “All Friends” section:
+
+Do not show empty or meaningless stats.
+
+If a user has no recent activity:
+only show:
+	•	name
+	•	level
+
+Remove:
+	•	zero values
+	•	unnecessary icons
+	•	clutter
+
+This section should feel clean, not dead.
+
+⸻
+
+	5.	Sort friends by relevance
+
+Order the list as follows:
+	1.	Active today (most recent activity first)
+	2.	Recently active users
+	3.	Inactive users
+
+This ensures the page always feels alive and intentional.
+
+⸻
+
+	6.	Improve row clarity
+
+Each friend row should clearly show:
+	•	Avatar
+	•	Name
+	•	Level
+	•	Active status (if applicable)
+	•	Encourage button
+
+Make sure information is easy to scan at a glance.
+
+⸻
+
+	7.	Tighten spacing
+
+Slightly reduce vertical spacing between rows.
+
+Goal:
+Make the list feel more connected and structured
+Avoid excessive empty space
+
+⸻
+
+	8.	Encourage button refinement
+
+Keep the “Encourage” button.
+
+Ensure:
+	•	consistent placement
+	•	clean alignment
+	•	responsive interaction
+
+Do not change functionality in this step.
+
+⸻
+
+	9.	Maintain design system
+
+Keep:
+dark background
+gold accents
+green activity indicators
+current typography
+
+Only refine hierarchy, spacing, and clarity.
+
+⸻
+
+	10.	Global consistency rule
+
+Apply all changes across:
+English
+Spanish
+Italian
+
+⸻
+
+Important rules
+
+Do not add new features
+Do not redesign other pages
+Focus only on clarity, hierarchy, and polish
+
+⸻
+
+Tracking for this round
+
+Fix grammar
+Improve header
+Strengthen active section
+Clean inactive friend display
+Sort by activity
+Tighten spacing
+Maintain consistency
