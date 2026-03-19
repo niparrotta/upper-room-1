@@ -1,0 +1,196 @@
+Refine the social experience across Friends, Community, and Profile pages to improve consistency, navigation flow, and emotional engagement while maintaining the current premium design.
+
+Main goal
+
+The experience should feel calm, human, and connected.
+Users should be able to move naturally between Community, Friends, and Profiles without confusion, and profiles should feel alive even with minimal activity.
+
+⸻
+
+1. Fix navigation behavior
+
+When a user opens a profile from any screen, pressing back must return them to the previous screen, not a default tab.
+
+Requirements:
+	•	If user comes from Community → return to Community
+	•	If user comes from Friends → return to Friends
+	•	If user comes from search → return to search
+
+Do not reset navigation state or route users to a default tab.
+
+Goal:
+
+Navigation should feel natural and predictable.
+
+⸻
+
+2. Make Community publicly visible
+
+Allow the Community tab to be accessible even if the user is not signed in.
+
+Users without accounts should be able to:
+	•	view leaderboard
+	•	see usernames
+	•	see time spent
+	•	see global stats
+
+Restricted actions (require login):
+	•	adding friends
+	•	encouraging users
+	•	interacting with profiles
+
+If a restricted action is tapped, show:
+
+“Create an account to connect with others in the Word”
+
+Goal:
+
+Use Community as a discovery and growth surface.
+
+⸻
+
+3. Improve profile experience for low activity users
+
+Profiles with little or no activity should still feel meaningful.
+
+Add:
+
+Journey status text such as:
+	•	“beginning their journey”
+	•	“not active yet”
+
+Update “Request Sent” state to feel more human:
+
+Replace with:
+
+“waiting for them to join you”
+
+Keep layout minimal and clean. Do not add clutter.
+
+⸻
+
+4. Refine profile page for active users
+
+Enhance clarity and emotional engagement without changing layout structure.
+
+A. Encourage button
+	•	Use consistent naming style (see section 5)
+	•	Add interaction feedback:
+
+When tapped:
+	•	subtle animation (scale or glow)
+	•	show message: “encouragement sent”
+
+B. Activity status
+
+Under “Currently Listening”, add:
+	•	“active today”
+or
+	•	“last active X days ago”
+
+This should be subtle but visible.
+
+C. Remove friend
+	•	reduce emphasis
+	•	smaller text
+	•	lower opacity
+	•	position clearly below main actions
+
+Goal:
+
+Profiles should feel alive and interactive.
+
+⸻
+
+5. Enforce consistent naming style
+
+Maintain a consistent tone across the app.
+
+If using lowercase names:
+	•	keep lowercase everywhere
+	•	do not mix uppercase display names with lowercase interaction labels
+
+Examples:
+	•	nicola parrotta
+	•	encourage nicola
+
+Alternatively, remove name from button:
+	•	“encourage”
+
+Do not mix styles unintentionally.
+
+Goal:
+
+Create a soft, human, and intentional tone.
+
+⸻
+
+6. Ensure playback and browsing clarity
+
+Avoid confusion between current screen and active audio.
+
+Rules:
+	•	If user is viewing a book that is currently playing, UI should match
+	•	If a different book is playing, clearly indicate it in the mini player
+
+Do not allow mismatch without clear distinction.
+
+Goal:
+
+User should always understand what is currently playing.
+
+⸻
+
+7. Maintain design consistency
+
+Keep:
+	•	dark background
+	•	gold accents
+	•	typography
+	•	card layout
+	•	spacing system
+
+Do not redesign visual identity.
+
+Only improve:
+	•	clarity
+	•	consistency
+	•	flow
+	•	emotional feedback
+
+⸻
+
+8. Global consistency
+
+Apply all improvements across:
+	•	English
+	•	Spanish
+	•	Italian
+
+⸻
+
+9. Important rules
+
+Do not add unrelated features
+Do not clutter the UI
+Do not break existing design system
+
+Focus only on:
+	•	navigation
+	•	profile clarity
+	•	social interaction
+	•	consistency
+	•	tone
+
+⸻
+
+Tracking for this round
+
+Fix back navigation
+Make Community public
+Improve inactive profiles
+Refine active profiles
+Add encourage feedback
+Add activity status
+Fix naming consistency
+Clarify playback vs browsing

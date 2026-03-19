@@ -100,6 +100,7 @@ export default function UserProfile() {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [showEncourage, setShowEncourage] = useState(false);
+  const [encourageSent, setEncourageSent] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
 
   const { data: profile, isLoading } = useQuery<PublicProfile>({
@@ -129,8 +130,9 @@ export default function UserProfile() {
     mutationFn: (message: string) =>
       apiRequest("POST", "/api/social/encourage", { toUserId: userId, message }),
     onSuccess: () => {
-      toast({ description: "Encouragement sent" });
+      setEncourageSent(true);
       setShowEncourage(false);
+      setTimeout(() => setEncourageSent(false), 2000);
     },
     onError: (err: any) => {
       toast({ description: err.message || "Could not send encouragement", variant: "destructive" });
@@ -225,6 +227,15 @@ export default function UserProfile() {
       {profile.lastListened && (
         (() => {
           const active = isCurrentlyListening(profile.lastListened.updatedAt);
+          const msAgo = Date.now() - new Date(profile.lastListened.updatedAt).getTime();
+          const daysAgo = Math.floor(msAgo / (1000 * 60 * 60 * 24));
+          const activityLabel = active
+            ? null
+            : daysAgo === 0
+              ? "active today"
+              : daysAgo === 1
+                ? "last active yesterday"
+                : `last active ${daysAgo} days ago`;
           return (
             <Card className="bg-card/50 border-primary/15" data-testid="card-currently-listening">
               <CardContent className="py-3 px-4 flex items-center gap-3">
@@ -238,6 +249,9 @@ export default function UserProfile() {
                   <p className="text-sm font-semibold text-foreground leading-tight" data-testid="text-currently-listening">
                     {profile.lastListened.bookName} {profile.lastListened.chapter}
                   </p>
+                  {activityLabel && (
+                    <p className="text-[11px] text-muted-foreground/50 mt-0.5">{activityLabel}</p>
+                  )}
                 </div>
                 {active && (
                   <div className="ml-auto flex gap-0.5 items-end h-4">
@@ -313,15 +327,22 @@ export default function UserProfile() {
           {profile.friendshipStatus === "friends" && (
             <>
               <div className="relative">
-                <Button
-                  className="w-full gap-2"
-                  onClick={() => setShowEncourage(!showEncourage)}
-                  data-testid="button-encourage"
-                >
-                  <Heart className="w-4 h-4" />
-                  Encourage {profile.displayName.split(" ")[0]}
-                </Button>
-                {showEncourage && (
+                {encourageSent ? (
+                  <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 border border-primary/20 text-sm text-primary font-medium transition-all" data-testid="status-encouraged">
+                    <Heart className="w-4 h-4 fill-primary" />
+                    Encouragement sent
+                  </div>
+                ) : (
+                  <Button
+                    className="w-full gap-2"
+                    onClick={() => setShowEncourage(!showEncourage)}
+                    data-testid="button-encourage"
+                  >
+                    <Heart className="w-4 h-4" />
+                    Encourage
+                  </Button>
+                )}
+                {!encourageSent && showEncourage && (
                   <div className="absolute bottom-full left-0 right-0 mb-2 bg-popover border border-border rounded-2xl shadow-xl p-2 space-y-1 z-20">
                     {ENCOURAGE_MESSAGES.map((msg) => (
                       <button
