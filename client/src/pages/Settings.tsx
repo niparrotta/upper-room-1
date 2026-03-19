@@ -332,7 +332,7 @@ export default function Settings() {
               <p className="text-sm font-medium text-foreground mb-2">Daily chapters</p>
               <p className="text-xs text-muted-foreground mb-3">How many chapters do you want to read each day?</p>
               <div className="flex gap-2 flex-wrap">
-                {[1, 3, 10, 15, 20, 25].map((n) => (
+                {[1, 3, 5, 10, 15, 20, 25].map((n) => (
                   <button
                     key={n}
                     onClick={() => setDailyGoal(n)}
