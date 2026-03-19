@@ -290,6 +290,8 @@ export const userJourney = pgTable("user_journey", {
   currentTitle: text("current_title").default("Seeker").notNull(),
   currentStage: integer("current_stage").default(1).notNull(),
   badges: jsonb("badges").$type<{ id: string; unlockedAt: string }[]>().default([]).notNull(),
+  cycleStartBook: text("cycle_start_book").default("Genesis").notNull(),
+  cycleWrapped: boolean("cycle_wrapped").default(false).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
 

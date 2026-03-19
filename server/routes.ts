@@ -1299,6 +1299,13 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
         settings = await storage.createUserSettings(userId);
       }
       const updated = await storage.updateUserSettings(userId, validatedData);
+
+      // When the user picks a new personal plan start book, mirror it into the
+      // Bible-run cycle tracker — but only if they haven't started reading yet.
+      if (validatedData.personalPlanStartBook) {
+        storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
+      }
+
       res.json(updated);
     } catch (err) {
       console.error(err);

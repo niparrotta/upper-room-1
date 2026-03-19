@@ -115,6 +115,7 @@ export interface IStorage {
   getOrCreateJourney(userId: string): Promise<UserJourney>;
   incrementJourneyDay(userId: string): Promise<UserJourney>;
   checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }>;
+  syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -972,6 +973,29 @@ export class DatabaseStorage implements IStorage {
         .catch(() => {});
     }
 
+    // Detect wrap: when a non-Genesis-start user finishes all of Revelation
+    if (bookName === "Revelation") {
+      const startBook = journey.cycleStartBook ?? "Genesis";
+      if (startBook !== "Genesis" && !journey.cycleWrapped) {
+        db.select({ c: sql<number>`COUNT(*)` })
+          .from(chapterCompletions)
+          .where(and(
+            eq(chapterCompletions.userId, userId),
+            eq(chapterCompletions.bookName, "Revelation"),
+            eq(chapterCompletions.runNumber, runNumber)
+          ))
+          .then(([row]) => {
+            if (Number(row?.c) >= 22) {
+              db.update(userJourney)
+                .set({ cycleWrapped: true })
+                .where(eq(userJourney.userId, userId))
+                .catch(() => {});
+            }
+          })
+          .catch(() => {});
+      }
+    }
+
     this.checkAndCompleteBibleRun(userId).catch(() => {});
 
     return result;
@@ -1126,6 +1150,13 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
+    // For non-Genesis starts, all 66 books must be present AND the user must have
+    // passed through Revelation (wrapped) before the cycle counts as complete.
+    const cycleStartBook = journey.cycleStartBook ?? "Genesis";
+    if (cycleStartBook !== "Genesis" && !journey.cycleWrapped) {
+      return { completed: false, bibleCompletions: journey.bibleCompletions };
+    }
+
     // Full Bible cycle complete: award 150 pts (book points already awarded in markChapterComplete)
     await this.awardJourneyPoints(userId, 150);
 
@@ -1133,10 +1164,29 @@ export class DatabaseStorage implements IStorage {
       .set({
         bibleCompletions: journey.bibleCompletions + 1,
         currentRunNumber: journey.currentRunNumber + 1,
+        // Keep the same start book for the next cycle; reset the wrap flag
+        cycleWrapped: false,
       })
       .where(eq(userJourney.userId, userId))
       .returning();
     return { completed: true, bibleCompletions: updated.bibleCompletions };
+  }
+
+  // Sync cycleStartBook when the user picks a new starting book — only if no chapters
+  // have been completed in the current cycle yet (safe to update before reading begins).
+  async syncCycleStartBook(userId: string, newStartBook: string): Promise<void> {
+    const journey = await this.getOrCreateJourney(userId);
+    const [row] = await db.select({ c: sql<number>`COUNT(*)` })
+      .from(chapterCompletions)
+      .where(and(
+        eq(chapterCompletions.userId, userId),
+        eq(chapterCompletions.runNumber, journey.currentRunNumber)
+      ));
+    if (Number(row?.c) === 0) {
+      await db.update(userJourney)
+        .set({ cycleStartBook: newStartBook, cycleWrapped: false })
+        .where(eq(userJourney.userId, userId));
+    }
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {
