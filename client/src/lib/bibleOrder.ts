@@ -208,3 +208,126 @@ export function getPersonalPlanDayChapters(
   const dayStartIdx = startIdx + (dayNum - 1) * pace;
   return all.slice(dayStartIdx, dayStartIdx + pace);
 }
+
+function getFlexRange(pace: number): [number, number] {
+  if (pace === 1)  return [1, 1];
+  if (pace === 3)  return [2, 4];
+  if (pace === 10) return [9, 13];
+  if (pace === 15) return [14, 18];
+  if (pace === 20) return [19, 23];
+  if (pace === 25) return [24, 28];
+  return [Math.max(1, pace - 1), pace + 2];
+}
+
+/**
+ * Builds one day's reading for a personal plan starting at (startBook, startChapter).
+ * Applies smart book-transition logic:
+ *   - Never ends on Ch 1 or Ch 2 of a new book (highest priority)
+ *   - If a new book begins within the reading, includes at least 3 chapters (when possible)
+ *   - Stays within the flexibility range for the given pace
+ */
+export function buildPersonalPlanDay(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): ChapterRef[] {
+  const all = getAllChapters();
+  const startIdx = getChapterIndex(startBook, startChapter);
+  if (startIdx === -1) return [];
+
+  const [minCount, maxCount] = getFlexRange(pace);
+  let endIdx = Math.min(startIdx + pace, all.length);
+
+  if (pace === 1) {
+    return all.slice(startIdx, endIdx);
+  }
+
+  const adjustForEndingOnNewBook = (): void => {
+    if (endIdx <= startIdx + 1) return;
+    const lastChap = all[endIdx - 1];
+    const prevChap = all[endIdx - 2];
+    if (!lastChap || !prevChap) return;
+
+    if (lastChap.bookName === prevChap.bookName || lastChap.chapter > 2) return;
+
+    const newBookFirstIdx = endIdx - lastChap.chapter;
+    const trimmedCount = newBookFirstIdx - startIdx;
+
+    const bookInfo = BIBLE_BOOKS_IN_ORDER.find(b => b.name === lastChap.bookName);
+    const bookTotal = bookInfo?.chapters ?? 3;
+    const chaptersToInclude = Math.min(3, bookTotal);
+    const chaptersNeeded = chaptersToInclude - lastChap.chapter;
+    const extendedEndIdx = endIdx + chaptersNeeded;
+    const extendedCount = extendedEndIdx - startIdx;
+
+    if (trimmedCount >= minCount && trimmedCount >= 1) {
+      endIdx = newBookFirstIdx;
+    } else if (extendedCount <= maxCount && extendedEndIdx <= all.length) {
+      endIdx = extendedEndIdx;
+    } else if (trimmedCount >= 1) {
+      endIdx = newBookFirstIdx;
+    }
+  };
+
+  const adjustForNewBookEntries = (): void => {
+    if (pace < 3) return;
+
+    for (let i = startIdx + 1; i < endIdx; i++) {
+      const curr = all[i];
+      const prev = all[i - 1];
+      if (!curr || !prev || curr.bookName === prev.bookName || curr.chapter !== 1) continue;
+
+      const chaptersOfNewBook = endIdx - i;
+      const bookInfo = BIBLE_BOOKS_IN_ORDER.find(b => b.name === curr.bookName);
+      const bookTotal = bookInfo?.chapters ?? 3;
+      const targetChapters = Math.min(3, bookTotal);
+
+      if (chaptersOfNewBook > 0 && chaptersOfNewBook < targetChapters) {
+        const additionalNeeded = targetChapters - chaptersOfNewBook;
+        const extendedEndIdx = endIdx + additionalNeeded;
+        const extendedCount = extendedEndIdx - startIdx;
+
+        if (extendedCount <= maxCount && extendedEndIdx <= all.length) {
+          endIdx = extendedEndIdx;
+        } else {
+          const trimmedCount = i - startIdx;
+          if (trimmedCount >= minCount) {
+            endIdx = i;
+          }
+        }
+        break;
+      }
+    }
+  };
+
+  adjustForEndingOnNewBook();
+  adjustForNewBookEntries();
+  adjustForEndingOnNewBook();
+
+  endIdx = Math.max(startIdx + 1, Math.min(endIdx, all.length));
+  return all.slice(startIdx, endIdx);
+}
+
+/**
+ * Returns the starting position (book + chapter) for the day AFTER the given start.
+ * Wraps back to Genesis 1 after Revelation 22.
+ */
+export function getNextPersonalPlanStart(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): ChapterRef {
+  const all = getAllChapters();
+  const chapters = buildPersonalPlanDay(startBook, startChapter, pace);
+
+  if (chapters.length === 0) return { bookName: 'Genesis', chapter: 1 };
+
+  const last = chapters[chapters.length - 1];
+  const lastIdx = getChapterIndex(last.bookName, last.chapter);
+
+  if (lastIdx === -1 || lastIdx + 1 >= all.length) {
+    return { bookName: 'Genesis', chapter: 1 };
+  }
+
+  return all[lastIdx + 1];
+}

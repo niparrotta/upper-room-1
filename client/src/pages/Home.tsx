@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, getNextChapters, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
@@ -679,7 +679,7 @@ export default function Home() {
 
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (planType !== 'personal') return [];
-    return getNextChapters(personalPlanBaseBook, personalPlanBaseChapter, pace);
+    return buildPersonalPlanDay(personalPlanBaseBook, personalPlanBaseChapter, pace);
   }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
@@ -705,7 +705,7 @@ export default function Home() {
       hasShownModalRef.current = true;
       if (isAuthenticated) {
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
-        const nextDayFirst = getNextChapters(personalPlanBaseBook, personalPlanBaseChapter, pace + 1)[pace];
+        const nextDayFirst = getNextPersonalPlanStart(personalPlanBaseBook, personalPlanBaseChapter, pace);
         if (nextDayFirst) {
           apiRequest('PATCH', '/api/settings', {
             personalPlanCurrentBook: nextDayFirst.bookName,

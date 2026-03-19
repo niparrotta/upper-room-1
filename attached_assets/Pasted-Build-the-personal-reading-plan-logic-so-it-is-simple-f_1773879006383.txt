@@ -1,0 +1,124 @@
+Build the personal reading plan logic so it is simple for the user, adaptive in the background, and preserves clean Scripture flow.
+Main goal
+Personal plans should feel natural, structured, and intentional.
+Users should be able to choose a personal plan and a starting book easily, and then the app should intelligently build each day’s reading in a way that feels balanced and clean.
+Important clarification
+The 5 chapter community plan stays separate and unchanged.
+This logic is for personal plans only.
+Personal plan setup
+When a user selects a personal plan, they should choose:
+plan size
+starting book
+Do not allow the user to choose a starting chapter for personal plans.
+Always start at Chapter 1 of the selected book.
+Examples:
+If user chooses Psalms, start at Psalm 1
+If user chooses Proverbs, start at Proverbs 1
+If user chooses Matthew, start at Matthew 1
+This keeps setup simple and avoids awkward starting points.
+Supported personal plan sizes
+Apply this logic to:
+1 chapter plan
+3 chapter plan
+10 chapter plan
+15 chapter plan
+20 chapter plan
+25 chapter plan
+Do not modify the existing 5 chapter community plan.
+Daily reading logic
+After the user selects a starting book, the app should build the reading dynamically.
+Rules:
+Day 1 starts at Chapter 1 of the selected book
+Each next day continues exactly where the previous day ended
+The system should aim for the target chapter count of the selected plan
+The system does not need to force exact chapter counts every day if that creates awkward flow
+Allow small flexibility when needed to preserve natural reading flow
+Book flow rules
+The most important goal is to preserve clean and natural book transitions.
+Rules:
+If a day is close to the end of a book, allow the system to finish the book cleanly
+Do not start a new book for only 1 chapter unless absolutely unavoidable
+Never end a day on Chapter 1 or Chapter 2 of a new book
+This is critical.
+If the next part of the reading would only include Chapter 1 or Chapter 2 of a new book, then:
+end the day at the previous book instead
+If a new book is included in that day’s reading, include at least 3 chapters from that new book whenever possible
+This makes transitions feel intentional rather than awkward.
+Priority order for the planner
+When building each day’s reading, use this priority order:
+Preserve clean book transitions
+Never end the day on Chapter 1 or Chapter 2 of a new book
+If beginning a new book, include at least 3 chapters from it whenever possible
+Stay as close as possible to the plan’s target chapter count
+This means chapter count is important, but clean flow is more important.
+Flexibility rules by plan
+The system should aim for the selected chapter count, but may stretch slightly when needed for clean transitions.
+Use this logic:
+1 chapter plan
+Keep exact when possible
+Since it is only 1 chapter, just continue sequentially from day to day
+Do not add extra chapters
+3 chapter plan
+Usually 3 chapters
+Can be 2 to 4 if needed for natural flow
+Avoid awkward cuts
+10 chapter plan
+Usually 10 chapters
+Can be 9 to 11 normally
+Can go to 12 or 13 if needed to finish a book cleanly or avoid awkward new book endings
+15 chapter plan
+Usually 15 chapters
+Can be 14 to 16 normally
+Can go to 17 or 18 if needed for clean flow
+20 chapter plan
+Usually 20 chapters
+Can be 19 to 21 normally
+Can go to 22 or 23 if needed for clean flow
+25 chapter plan
+Usually 25 chapters
+Can be 24 to 26 normally
+Can go to 27 or 28 if needed for clean flow
+Important:
+Do not stretch unless it clearly improves the reading experience.
+User experience rules
+Users should not see any of this internal logic.
+They should only see:
+Today’s reading
+Yesterday’s reading
+Upcoming reading
+The system should feel simple on the front end, even if the logic is adaptive on the back end.
+Day history and future view
+For personal plans, keep day history and next day preview tied to the user’s actual plan progression.
+The app should always know:
+what the user read yesterday
+what today’s reading is
+what tomorrow’s reading will be
+This should all follow the adaptive plan logic, not a fixed prebuilt day list.
+Sequential flow
+All personal plans should continue sequentially through Scripture from the chosen starting book.
+After reaching the end of Revelation:
+loop back to Genesis
+continue seamlessly
+Important rules
+Do not expose balancing logic to users
+Do not force strict exact chapter counts if that makes transitions awkward
+Do not let personal plans start at a random chapter
+Always start personal plans at Chapter 1 of the chosen book
+Preserve natural flow across books
+Never end a day on Chapter 1 or 2 of a new book
+If entering a new book, include at least 3 chapters whenever possible
+The 5 chapter community plan remains separate and unchanged
+Global consistency
+Apply this plan logic consistently across:
+English
+Spanish
+Italian
+Tracking for this round
+Personal plans start at Chapter 1 of selected book
+Dynamic day building
+Sequential progression
+Flexible chapter counts when needed
+Clean book endings
+No ending on Chapter 1 or 2 of a new book
+Minimum 3 chapter entry into a new book when possible
+5 chapter community plan unchanged
