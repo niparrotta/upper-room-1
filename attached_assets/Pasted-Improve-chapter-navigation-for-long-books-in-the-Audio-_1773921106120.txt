@@ -1,0 +1,116 @@
+Improve chapter navigation for long books in the Audio Bible while keeping the current design, colors, and layout consistent with The Upper Room (dark background, gold accents, soft glow, minimal and premium feel).
+
+Do NOT redesign the entire player. Only improve chapter navigation.
+
+⸻
+
+1. Keep current system for short books
+	•	Books with few chapters should continue using horizontal pills
+	•	Do not change their behavior
+
+⸻
+
+2. Detect long books
+
+For books with many chapters (example: Psalms, Genesis, Isaiah):
+	•	Do NOT rely on horizontal scrolling pills as the main navigation
+	•	Replace this behavior with a better system
+
+⸻
+
+3. Add chapter selector trigger
+
+At the top of the player (where book + chapter is shown):
+	•	Make the text tappable (example: “Psalms 103”)
+	•	Add a subtle dropdown indicator
+	•	Keep styling elegant and minimal
+
+⸻
+
+4. Chapter Navigator Modal (main feature)
+
+When tapped, open a centered modal that matches the app design:
+
+Design requirements:
+	•	dark glass background
+	•	gold highlights
+	•	soft blur behind
+	•	smooth animation (fade + slight scale)
+
+⸻
+
+5. Inside the modal
+
+A. Book selector (top)
+	•	Show current book name
+	•	Tapping it opens a scrollable list of all books
+	•	No typing required
+	•	Keep it clean and fast
+
+⸻
+
+B. Chapter ranges
+For long books, group chapters into sections
+
+Example for Psalms:
+	•	1–25
+	•	26–50
+	•	51–75
+	•	76–100
+	•	101–125
+	•	126–150
+
+Each range should be:
+	•	tapable
+	•	visually separated
+	•	styled like soft cards or buttons
+
+⸻
+
+C. Expandable grid
+When a range is tapped:
+	•	expand inline (no new screen)
+	•	show clean grid of chapters
+	•	large tap targets
+	•	evenly spaced
+
+⸻
+
+D. Highlight current chapter
+	•	current chapter must be visually distinct
+	•	use gold accent
+
+⸻
+
+6. Keep quick navigation on main screen
+
+Always keep:
+	•	Previous chapter button
+	•	Next chapter button
+
+These should feel instant and smooth
+
+⸻
+
+7. Remove friction
+	•	Do NOT require typing to navigate
+	•	Do NOT force long scrolling
+	•	Navigation should feel instant and effortless
+
+⸻
+
+8. Maintain design consistency
+
+Everything must match:
+	•	existing spacing
+	•	fonts
+	•	color palette
+	•	glow effects
+
+No new styles that break the aesthetic
+
+⸻
+
+Goal
+
+Allow users to move across large books (like Psalms 1 → 133) quickly and smoothly without scrolling through dozens of pills.

@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, LayoutGrid } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -33,13 +33,16 @@ function formatTime(seconds: number): string {
   return `${mins}:${secs.toString().padStart(2, '0')}`;
 }
 
+const RANGE_SIZE = 25;
+
 function SingleChapterPlayer({ 
   bookName, 
   chapter,
   totalChapters,
   onSelectChapter,
   onBack,
-  completedChapters
+  completedChapters,
+  onSelectBook,
 }: { 
   bookName: string; 
   chapter: number;
@@ -47,6 +50,7 @@ function SingleChapterPlayer({
   onSelectChapter: (chapter: number) => void;
   onBack: () => void;
   completedChapters: Set<number>;
+  onSelectBook?: (bookName: string, chapter: number) => void;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language || 'en';
@@ -57,8 +61,9 @@ function SingleChapterPlayer({
   const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
     try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
   });
-  const [showChapterGrid, setShowChapterGrid] = useState(false);
-  const [jumpInput, setJumpInput] = useState('');
+  const [showChapterNav, setShowChapterNav] = useState(false);
+  const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
+  const [expandedRange, setExpandedRange] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(undefined);
   const chapterKey = `${bookName}-${chapter}`;
@@ -112,6 +117,23 @@ function SingleChapterPlayer({
   useEffect(() => {
     try { localStorage.setItem('readAlong', readAlongEnabled ? 'true' : 'false'); } catch {}
   }, [readAlongEnabled]);
+
+  useEffect(() => {
+    if (showChapterNav) {
+      setModalView('chapters');
+      setExpandedRange(Math.floor((chapter - 1) / RANGE_SIZE));
+    }
+  }, [showChapterNav, chapter]);
+
+  const isLongBook = totalChapters > 20;
+  const translatedBook = t(`bibleBooks.${bookName}`, bookName);
+  const ranges = useMemo(() => {
+    const rs: { start: number; end: number }[] = [];
+    for (let i = 0; i < totalChapters; i += RANGE_SIZE) {
+      rs.push({ start: i + 1, end: Math.min(i + RANGE_SIZE, totalChapters) });
+    }
+    return rs;
+  }, [totalChapters]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -213,9 +235,7 @@ function SingleChapterPlayer({
     }
   };
 
-  const translatedBook = t(`bibleBooks.${bookName}`, bookName);
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
-
   const bookImage = getBookImage(bookName);
 
   return (
@@ -274,15 +294,38 @@ function SingleChapterPlayer({
             <p className="text-white/60 text-[11px] tracking-widest uppercase mb-1">
               {isPlaying ? t('home.nowPlaying', 'Now Playing') : t('bible.audioNarration', 'Audio Bible')}
             </p>
-            <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight">
-              {translatedBook}
-            </h2>
-            <p className="text-primary text-base font-semibold drop-shadow-md mb-3">
-              {t('bible.chapter', 'Chapter')} {chapter}
-              {duration > 0 && (
-                <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
-              )}
-            </p>
+            {isLongBook ? (
+              <button
+                onClick={() => setShowChapterNav(true)}
+                className="flex flex-col items-center gap-0.5 group mb-3"
+                data-testid="button-open-chapter-nav"
+              >
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight group-hover:text-white/90 transition-colors">
+                  {translatedBook}
+                </h2>
+                <div className="flex items-center gap-1.5">
+                  <span className="text-primary text-base font-semibold drop-shadow-md">
+                    {t('bible.chapter', 'Chapter')} {chapter}
+                    {duration > 0 && (
+                      <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
+                    )}
+                  </span>
+                  <ChevronDown className="w-4 h-4 text-primary/70 group-hover:text-primary transition-colors mt-0.5" />
+                </div>
+              </button>
+            ) : (
+              <>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight">
+                  {translatedBook}
+                </h2>
+                <p className="text-primary text-base font-semibold drop-shadow-md mb-3">
+                  {t('bible.chapter', 'Chapter')} {chapter}
+                  {duration > 0 && (
+                    <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
+                  )}
+                </p>
+              </>
+            )}
 
             <div className="flex items-center gap-5">
               <button
@@ -369,181 +412,166 @@ function SingleChapterPlayer({
         </button>
       </div>
 
-      {/* Quick Jump Row - large books only */}
-      {totalChapters > 20 && (
-        <div className="flex items-center justify-center gap-2 px-3 flex-wrap">
-          <button
-            onClick={() => onSelectChapter(1)}
-            className="px-2.5 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap"
-            data-testid="button-jump-start"
+      {/* Chapter Chips - short books only (≤20 chapters) */}
+      {!isLongBook && (
+        <div
+          className="overflow-x-auto flex justify-center scrollbar-none"
+          style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+        >
+          <div
+            ref={chipScrollRef}
+            className="flex gap-2 pb-1 px-3 shrink-0"
+            data-testid="row-chapter-scroll"
           >
-            {t('bible.jumpStart', 'Start')}
-          </button>
-          <button
-            onClick={() => onSelectChapter(Math.ceil(totalChapters / 2))}
-            className="px-2.5 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap"
-            data-testid="button-jump-middle"
-          >
-            {t('bible.jumpMiddle', 'Middle')}
-          </button>
-          <button
-            onClick={() => onSelectChapter(totalChapters)}
-            className="px-2.5 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap"
-            data-testid="button-jump-end"
-          >
-            {t('bible.jumpEnd', 'End')}
-          </button>
-          <div className="flex items-center gap-1.5">
-            <Input
-              type="number"
-              placeholder={`1–${totalChapters}`}
-              value={jumpInput}
-              onChange={(e) => setJumpInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const ch = parseInt(jumpInput);
-                  if (ch >= 1 && ch <= totalChapters) { onSelectChapter(ch); setJumpInput(''); }
-                }
-              }}
-              className="h-7 w-20 text-xs text-center px-2 [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              data-testid="input-jump-chapter"
-            />
-            <button
-              onClick={() => {
-                const ch = parseInt(jumpInput);
-                if (ch >= 1 && ch <= totalChapters) { onSelectChapter(ch); setJumpInput(''); }
-              }}
-              className="h-7 px-2.5 rounded-full text-xs bg-primary text-primary-foreground hover:bg-primary/90 transition-colors whitespace-nowrap"
-              data-testid="button-jump-go"
-            >
-              {t('bible.jumpGo', 'Go')}
-            </button>
+            {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
+              const isComplete = completedChapters.has(ch);
+              const isCurrent = ch === chapter;
+              return (
+                <button
+                  key={ch}
+                  data-chapter-active={isCurrent ? 'true' : 'false'}
+                  onClick={() => onSelectChapter(ch)}
+                  className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
+                    isCurrent
+                      ? 'bg-primary text-primary-foreground shadow-sm'
+                      : isComplete
+                      ? 'bg-primary/15 text-primary/50'
+                      : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
+                  }`}
+                  data-testid={`button-chapter-chip-${ch}`}
+                >
+                  {ch}
+                  {isComplete && !isCurrent && <CheckCircle2 className="inline w-2.5 h-2.5 ml-0.5 -mt-0.5" />}
+                </button>
+              );
+            })}
           </div>
-          <button
-            onClick={() => setShowChapterGrid(true)}
-            className="flex items-center gap-1 px-2.5 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors whitespace-nowrap"
-            data-testid="button-chapter-grid"
-          >
-            <LayoutGrid className="w-3 h-3" />
-            {t('bible.allChapters', 'All')}
-          </button>
         </div>
       )}
 
-      {/* Chapter Chips - centered, horizontal scrollable */}
-      <div
-        className="overflow-x-auto flex justify-center scrollbar-none"
-        style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-      >
-        <div
-          ref={chipScrollRef}
-          className="flex gap-2 pb-1 px-3 shrink-0"
-          data-testid="row-chapter-scroll"
-        >
-          {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
-            const isComplete = completedChapters.has(ch);
-            const isCurrent = ch === chapter;
-            return (
+      {/* Chapter Navigator Modal — long books */}
+      <Dialog open={showChapterNav} onOpenChange={setShowChapterNav}>
+        <DialogContent className="max-w-sm max-h-[85vh] flex flex-col gap-0 p-0 border-primary/20 overflow-hidden bg-background/95 backdrop-blur-xl">
+          {modalView === 'books' ? (
+            /* ── Book selector view ── */
+            <>
+              <div className="flex items-center gap-3 px-4 py-3.5 border-b border-border/40">
+                <button
+                  onClick={() => setModalView('chapters')}
+                  className="text-muted-foreground hover:text-foreground transition-colors"
+                  data-testid="button-nav-back-to-chapters"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+                <span className="font-semibold text-foreground text-sm">{t('bible.selectBook', 'Select Book')}</span>
+              </div>
+              <div className="overflow-y-auto flex-1 py-2">
+                {(['Old Testament', 'New Testament'] as const).map(testament => (
+                  <div key={testament}>
+                    <p className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest px-4 pt-3 pb-1.5">
+                      {t(`bible.${testament === 'Old Testament' ? 'oldTestament' : 'newTestament'}`, testament)}
+                    </p>
+                    {BIBLE_CURRICULUM[testament].map(book => {
+                      const isCurrent = book.name === bookName;
+                      return (
+                        <button
+                          key={book.name}
+                          onClick={() => {
+                            setShowChapterNav(false);
+                            onSelectBook?.(book.name, 1);
+                          }}
+                          className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
+                            isCurrent
+                              ? 'text-primary font-semibold bg-primary/10'
+                              : 'text-foreground/80 hover:bg-muted/50 hover:text-foreground'
+                          }`}
+                          data-testid={`button-nav-book-${book.name}`}
+                        >
+                          {t(`bibleBooks.${book.name}`, book.name)}
+                          {isCurrent && <span className="ml-2 text-[10px] text-primary/60 font-normal">({t('bible.current', 'current')})</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            </>
+          ) : (
+            /* ── Chapter navigator view ── */
+            <>
+              {/* Book selector trigger */}
               <button
-                key={ch}
-                data-chapter-active={isCurrent ? 'true' : 'false'}
-                onClick={() => onSelectChapter(ch)}
-                className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
-                  isCurrent
-                    ? 'bg-primary text-primary-foreground shadow-sm'
-                    : isComplete
-                    ? 'bg-primary/15 text-primary/50'
-                    : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
-                }`}
-                data-testid={`button-chapter-chip-${ch}`}
+                onClick={() => setModalView('books')}
+                className="flex items-center justify-between px-5 py-4 border-b border-border/40 hover:bg-muted/20 transition-colors group w-full text-left"
+                data-testid="button-nav-open-books"
               >
-                {ch}
-                {isComplete && !isCurrent && <CheckCircle2 className="inline w-2.5 h-2.5 ml-0.5 -mt-0.5" />}
+                <div>
+                  <p className="text-[10px] text-muted-foreground/50 uppercase tracking-widest mb-0.5">
+                    {t('bible.book', 'Book')}
+                  </p>
+                  <p className="font-display font-bold text-foreground text-lg leading-tight">
+                    {translatedBook}
+                  </p>
+                </div>
+                <ChevronDown className="w-5 h-5 text-primary/50 group-hover:text-primary transition-colors rotate-[-90deg]" />
               </button>
-            );
-          })}
-        </div>
-      </div>
 
-      {/* Chapter Grid Modal */}
-      <Dialog open={showChapterGrid} onOpenChange={setShowChapterGrid}>
-        <DialogContent className="max-w-sm max-h-[80vh] flex flex-col gap-4">
-          <DialogHeader>
-            <DialogTitle>{translatedBook}</DialogTitle>
-          </DialogHeader>
-          <div className="flex gap-2 justify-center">
-            <button
-              onClick={() => { onSelectChapter(1); setShowChapterGrid(false); }}
-              className="flex-1 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              data-testid="button-grid-start"
-            >
-              {t('bible.jumpStart', 'Start')}
-            </button>
-            <button
-              onClick={() => { onSelectChapter(Math.ceil(totalChapters / 2)); setShowChapterGrid(false); }}
-              className="flex-1 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              data-testid="button-grid-middle"
-            >
-              {t('bible.jumpMiddle', 'Middle')}
-            </button>
-            <button
-              onClick={() => { onSelectChapter(totalChapters); setShowChapterGrid(false); }}
-              className="flex-1 py-1.5 rounded-full text-xs bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors"
-              data-testid="button-grid-end"
-            >
-              {t('bible.jumpEnd', 'End')}
-            </button>
-          </div>
-          <div className="flex items-center gap-2">
-            <Input
-              type="number"
-              placeholder={`${t('bible.chapter', 'Chapter')} 1–${totalChapters}`}
-              value={jumpInput}
-              onChange={(e) => setJumpInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  const ch = parseInt(jumpInput);
-                  if (ch >= 1 && ch <= totalChapters) { onSelectChapter(ch); setJumpInput(''); setShowChapterGrid(false); }
-                }
-              }}
-              className="h-9 text-sm [appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none"
-              data-testid="input-grid-jump-chapter"
-            />
-            <button
-              onClick={() => {
-                const ch = parseInt(jumpInput);
-                if (ch >= 1 && ch <= totalChapters) { onSelectChapter(ch); setJumpInput(''); setShowChapterGrid(false); }
-              }}
-              className="h-9 px-4 rounded-lg text-sm bg-primary text-primary-foreground hover:bg-primary/90 transition-colors whitespace-nowrap"
-              data-testid="button-grid-go"
-            >
-              {t('bible.jumpGo', 'Go')}
-            </button>
-          </div>
-          <div className="overflow-y-auto">
-            <div className="grid grid-cols-6 gap-1.5">
-              {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
-                const isComplete = completedChapters.has(ch);
-                const isCurrent = ch === chapter;
-                return (
-                  <button
-                    key={ch}
-                    onClick={() => { onSelectChapter(ch); setShowChapterGrid(false); }}
-                    className={`py-2 rounded-lg text-xs font-medium transition-colors ${
-                      isCurrent
-                        ? 'bg-primary text-primary-foreground shadow-sm'
-                        : isComplete
-                        ? 'bg-primary/15 text-primary/60'
-                        : 'bg-muted/60 text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
-                    data-testid={`button-grid-chapter-${ch}`}
-                  >
-                    {ch}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
+              {/* Chapter ranges + expandable grids */}
+              <div className="overflow-y-auto flex-1 px-4 py-3 space-y-2">
+                {ranges.map((range, idx) => {
+                  const isExpanded = expandedRange === idx;
+                  const containsCurrent = chapter >= range.start && chapter <= range.end;
+                  return (
+                    <div key={idx}>
+                      <button
+                        onClick={() => setExpandedRange(isExpanded ? null : idx)}
+                        className={`w-full flex items-center justify-between px-4 py-3 rounded-xl transition-all duration-200 ${
+                          containsCurrent
+                            ? 'bg-primary/15 border border-primary/35 shadow-sm shadow-primary/10'
+                            : 'bg-muted/40 border border-transparent hover:bg-muted/60'
+                        }`}
+                        data-testid={`button-nav-range-${range.start}`}
+                      >
+                        <span className={`text-sm font-semibold ${containsCurrent ? 'text-primary' : 'text-foreground/80'}`}>
+                          {range.start}–{range.end}
+                        </span>
+                        <ChevronDown
+                          className={`w-4 h-4 transition-transform duration-200 ${
+                            containsCurrent ? 'text-primary/60' : 'text-muted-foreground/40'
+                          } ${isExpanded ? 'rotate-180' : ''}`}
+                        />
+                      </button>
+
+                      {isExpanded && (
+                        <div className="mt-2 mb-1 grid grid-cols-5 gap-1.5 px-0.5">
+                          {Array.from({ length: range.end - range.start + 1 }, (_, i) => range.start + i).map(ch => {
+                            const isComplete = completedChapters.has(ch);
+                            const isCurrent = ch === chapter;
+                            return (
+                              <button
+                                key={ch}
+                                onClick={() => { onSelectChapter(ch); setShowChapterNav(false); }}
+                                className={`py-3 rounded-xl text-sm font-medium transition-all duration-150 ${
+                                  isCurrent
+                                    ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-2 ring-primary/30 scale-105'
+                                    : isComplete
+                                    ? 'bg-primary/15 text-primary/80 hover:bg-primary/25'
+                                    : 'bg-muted/60 text-foreground/70 hover:bg-muted hover:text-foreground'
+                                }`}
+                                data-testid={`button-nav-chapter-${ch}`}
+                              >
+                                {ch}
+                              </button>
+                            );
+                          })}
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            </>
+          )}
         </DialogContent>
       </Dialog>
 
@@ -747,6 +775,14 @@ export default function Library() {
         onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
         onBack={() => { userNavigatedBack.current = true; setSelectedChapter(null); }}
         completedChapters={getCompletedChaptersSet(selectedBook.name)}
+        onSelectBook={(bookName, ch) => {
+          const book = allBooksFlat.find(b => b.name === bookName);
+          if (book) {
+            userNavigatedBack.current = false;
+            setSelectedBook(book);
+            setSelectedChapter(ch);
+          }
+        }}
       />
     );
   }

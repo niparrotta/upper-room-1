@@ -1,0 +1,184 @@
+Refine the current app experience by fixing UX issues, bugs, and polish. Do NOT change the chapter navigation system or redesign major layouts. Focus only on stability, consistency, and smoothness.
+
+Maintain existing design language:
+	•	dark theme
+	•	gold accents
+	•	minimal, premium feel
+
+⸻
+
+1. READ ALONG (CRITICAL FIX)
+
+Problem:
+Users must keep re-enabling Read Along and it disappears when switching chapters.
+
+Fix:
+	•	If user turns ON Read Along:
+	•	keep it ON across all chapters
+	•	keep it ON during auto-play
+	•	keep it ON while navigating
+	•	Only turn OFF if:
+	•	user manually disables it
+	•	Apply this for:
+	•	logged in users
+	•	non logged in users
+	•	Allow Read Along even if user is NOT signed in
+
+⸻
+
+2. PLAYER STABILITY (NO JUMPING)
+
+Problem:
+Screen shifts and jumps when pressing play or switching states.
+
+Fix:
+	•	Lock layout height of player card
+	•	Prevent reflow when:
+	•	pressing play
+	•	pausing
+	•	switching chapters
+	•	Keep spacing consistent before and after playback
+	•	Page should feel:
+	•	centered
+	•	stable
+	•	not top-heavy
+
+⸻
+
+3. CENTERING + LAYOUT BALANCE
+
+Problem:
+Content sits too high and feels unbalanced.
+
+Fix:
+	•	Adjust vertical spacing so content feels centered
+	•	Add balanced spacing between:
+	•	header
+	•	player
+	•	chapter area
+	•	read along
+	•	Do NOT move elements drastically
+	•	Just rebalance spacing
+
+⸻
+
+4. FRIENDS PAGE — FIX + IMPROVE
+
+A. Encourage bug (CRITICAL)
+
+Problem:
+Encourage options get stuck and block UI.
+
+Fix:
+	•	Encourage menu must:
+	•	close immediately after selection
+	•	close when clicking outside
+	•	never block scrolling
+	•	Fix any z-index or overlay issues
+
+⸻
+
+B. Improve visibility
+
+Problem:
+Friend rows look faded and hard to see.
+
+Fix:
+	•	Increase contrast slightly
+	•	Improve spacing between users
+	•	Make each row clearly readable
+
+⸻
+
+C. Active users
+	•	Highlight “active today” users subtly
+	•	Use small glow or accent
+
+⸻
+
+5. NOTIFICATIONS FIX
+
+Problem:
+Incorrect and confusing notifications
+
+Fix:
+	•	Do NOT show notifications for user’s own actions
+(example: “you accepted your own friend request”)
+	•	Remove duplicates
+	•	Clean spacing between items
+	•	Make list easier to read
+
+⸻
+
+6. COMMUNITY BOARD TIME FIX
+
+Problem:
+Time carries over from previous day
+
+Fix:
+	•	Reset listening time daily (based on user local time)
+	•	Only show today’s listening time
+	•	If no activity:
+	•	show 0 minutes
+
+⸻
+
+7. PROFILE PAGE POLISH
+
+A. Clean layout
+	•	Improve spacing and alignment
+	•	Make sections feel intentional
+
+⸻
+
+B. Identity focus
+	•	Emphasize user title (Builder, etc)
+	•	Reduce visual emphasis on points
+
+⸻
+
+C. Progress bar
+	•	Keep but make subtle
+	•	Smooth animation
+	•	Do not feel like a “game grind”
+
+⸻
+
+D. Respect name format
+	•	Do NOT auto capitalize usernames
+	•	Keep exactly as user entered
+
+⸻
+
+8. SIGNED OUT EXPERIENCE
+	•	Allow:
+	•	listening
+	•	read along
+	•	chapter navigation
+	•	Only restrict:
+	•	saving progress
+	•	social features
+	•	Signup prompt:
+	•	should NOT block experience
+	•	should feel secondary
+
+⸻
+
+9. GENERAL PERFORMANCE
+	•	Smooth all transitions
+	•	Remove lag
+	•	Keep animations subtle
+
+⸻
+
+10. FINAL RESULT
+
+App should feel:
+	•	stable
+	•	smooth
+	•	calm
+	•	effortless
+
+No jumping
+No stuck UI
+No confusion
