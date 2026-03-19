@@ -1,0 +1,94 @@
+We are FINALIZING the Encourage bottom sheet.
+
+The current version is correct structurally.
+We are only refining spacing, weight, and visual feel.
+
+-------------------------------------
+1. KEEP CURRENT FUNCTIONALITY
+-------------------------------------
+
+Do NOT change:
+- bottom sheet behavior
+- animation
+- open/close logic
+- message options
+
+-------------------------------------
+2. REDUCE OVERALL HEIGHT
+-------------------------------------
+
+- Make the sheet slightly shorter
+- Remove unnecessary vertical spacing
+- It should feel quick and lightweight
+
+-------------------------------------
+3. UNIFY OPTION LIST (IMPORTANT)
+-------------------------------------
+
+Right now options feel like separate cards.
+
+Change this:
+
+- Reduce spacing between options
+- Remove heavy “card” feeling
+- Make them feel like one continuous list
+
+Each item should feel like:
+a clean row, not a block
+
+-------------------------------------
+4. OPTION ROW REFINEMENT
+-------------------------------------
+
+For each message:
+
+- Slightly reduce vertical padding
+- Keep full width tap area
+- Keep rounded corners but soften them
+- Remove strong shadows or borders
+
+-------------------------------------
+5. TAP FEEDBACK
+-------------------------------------
+
+On tap:
+- subtle background change OR light gold tint
+- fast and smooth
+
+No aggressive animation
+
+-------------------------------------
+6. HEADER TIGHTENING
+-------------------------------------
+
+- Slightly reduce space between title and subtitle
+- Subtitle should feel lighter than title
+- Keep alignment clean and centered
+
+-------------------------------------
+7. VISUAL WEIGHT REDUCTION
+-------------------------------------
+
+Overall goal:
+
+- lighter
+- less boxed
+- more fluid
+
+It should feel like:
+a quick interaction, not a heavy modal
+
+-------------------------------------
+8. FINAL EXPERIENCE GOAL
+-------------------------------------
+
+Encouragement should feel:
+
+- fast
+- natural
+- intentional
+- effortless
+
+Like sending something meaningful in one motion
+
+NOT like opening a menu
