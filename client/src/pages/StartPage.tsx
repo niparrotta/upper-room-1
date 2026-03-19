@@ -1,13 +1,17 @@
-import { useTranslation } from "react-i18next";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import heroImage from "../assets/images/hero-beach-walk.png";
-import { LogIn } from "lucide-react";
 import { trackEvent } from "@/lib/track";
 import { savePlayerStateBeforeAuth } from "@/lib/auth-utils";
 
 export default function StartPage() {
-  const { t } = useTranslation();
+  const [step, setStep] = useState<'entry' | 'auth'>('entry');
+
+  const handleContinue = () => {
+    trackEvent('start_continue');
+    setStep('auth');
+  };
 
   const handleSignIn = () => {
     trackEvent('start_signin');
@@ -23,7 +27,7 @@ export default function StartPage() {
       </div>
 
       <div className="w-full max-w-sm mx-auto px-6 py-12 text-center">
-        <div className="relative inline-block mb-6">
+        <div className="relative inline-block mb-8">
           <div className="absolute -inset-3 bg-primary/10 rounded-3xl blur-xl" />
           <img
             src={logoImage}
@@ -33,28 +37,47 @@ export default function StartPage() {
           />
         </div>
 
-        <h1 className="text-3xl sm:text-4xl font-display font-bold text-primary mb-3" data-testid="text-start-title">
-          The Upper Room
-        </h1>
+        {step === 'entry' && (
+          <div data-testid="section-entry">
+            <h1 className="text-3xl font-display font-bold text-primary mb-12" data-testid="text-start-title">
+              The Upper Room
+            </h1>
+            <Button
+              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
+              size="lg"
+              onClick={handleContinue}
+              data-testid="button-start-continue"
+            >
+              Continue
+            </Button>
+          </div>
+        )}
 
-        <p className="text-sm sm:text-base text-muted-foreground leading-relaxed mb-12" data-testid="text-start-subtitle">
-          {t('start.subtitle')}
-        </p>
-
-        <div>
-          <Button
-            className="w-full gap-3 py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
-            size="lg"
-            onClick={handleSignIn}
-            data-testid="button-start-signin"
-          >
-            <LogIn className="w-5 h-5" />
-            {t('start.signUpSignIn', 'Sign Up / Sign In')}
-          </Button>
-          <p className="text-xs text-muted-foreground/70 mt-2" data-testid="text-signin-helper">
-            {t('start.signInHelper', 'Track your progress and save your place')}
-          </p>
-        </div>
+        {step === 'auth' && (
+          <div data-testid="section-auth">
+            <h2 className="text-xl font-semibold text-foreground mb-2" data-testid="text-auth-title">
+              Sign in to continue
+            </h2>
+            <p className="text-sm text-muted-foreground mb-10">
+              Your progress is saved to your account
+            </p>
+            <Button
+              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
+              size="lg"
+              onClick={handleSignIn}
+              data-testid="button-start-signin"
+            >
+              Sign In
+            </Button>
+            <button
+              className="mt-5 text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors"
+              onClick={() => setStep('entry')}
+              data-testid="button-back-entry"
+            >
+              Back
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

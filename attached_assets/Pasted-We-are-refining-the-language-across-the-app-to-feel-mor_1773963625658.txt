@@ -1,0 +1,126 @@
+We are refining the language across the app to feel more human, relational, and aligned with the theme of “walking in the Word”.
+
+Do NOT redesign layouts.
+Do NOT change functionality.
+Only update text.
+
+-----------------------------------
+GLOBAL TONE
+-----------------------------------
+
+All text should feel:
+- calm
+- simple
+- human
+- spiritually grounded
+- not robotic or technical
+
+Avoid:
+- overly formal language
+- app-like or corporate wording
+- long explanations
+
+Prefer:
+- short phrases
+- identity-based language
+- relational tone
+
+-----------------------------------
+PATH SELECTION SCREEN
+-----------------------------------
+
+Title:
+Choose your path
+
+Option 1:
+Walk together daily
+Stay consistent in the Word with others
+
+Option 2:
+Walk at your own pace
+Move through the Word freely
+
+-----------------------------------
+FRIENDS PAGE
+-----------------------------------
+
+Replace:
+“X friends in the Word today”
+
+With:
+“X walking with you today”
+
+-----------------------------------
+COMMUNITY PAGE
+-----------------------------------
+
+Replace:
+“See who showed up today”
+
+With:
+“Walking today”
+
+-----------------------------------
+ENCOURAGE BUTTON
+-----------------------------------
+
+Keep button label:
+Encourage
+
+After user taps, show confirmation message:
+
+“You lifted them up”
+
+Alternative fallback:
+“Encouragement sent”
+
+-----------------------------------
+PROFILE PAGE
+-----------------------------------
+
+Keep title:
+Your Path
+
+Add supporting line underneath:
+
+“This is how you’re walking”
+
+-----------------------------------
+ENTRY FLOW
+-----------------------------------
+
+Primary button:
+Continue
+
+Remove:
+- marketing language
+- long descriptive text
+
+-----------------------------------
+CONSISTENCY RULE
+-----------------------------------
+
+All references to activity should feel like:
+
+- walking
+- showing up
+- staying consistent
+
+NOT:
+- tracking
+- completing
+- performing
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+The app should feel:
+
+- relational, not mechanical
+- spiritual, not gamified
+- calm, not overwhelming
+
+Every piece of text should reinforce:
+
+This is a daily walk, not a task.

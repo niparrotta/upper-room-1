@@ -13,6 +13,7 @@ import Admin from "@/pages/Admin";
 import Settings from "@/pages/Settings";
 import Leaderboard from "@/pages/Leaderboard";
 import StartPage from "@/pages/StartPage";
+import Onboarding from "@/pages/Onboarding";
 import Friends from "@/pages/Friends";
 import UserProfile from "@/pages/UserProfile";
 import { Navigation } from "@/components/Navigation";
@@ -60,13 +61,14 @@ interface UserSettings {
   onboardingComplete?: boolean;
   language?: string;
   gender?: string;
+  planType?: string;
 }
 
 function AppLayout({ children }: { children: ReactNode }) {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { t } = useTranslation();
 
-  const { data: settings } = useQuery<UserSettings>({
+  const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
     queryKey: ['/api/user/settings'],
     enabled: isAuthenticated
   });
@@ -133,6 +135,10 @@ function AppLayout({ children }: { children: ReactNode }) {
     }
     dismissWhatsapp();
   };
+
+  if (isAuthenticated && !authLoading && !settingsLoading && settings?.onboardingComplete === false) {
+    return <Onboarding />;
+  }
 
   return (
     <div className="min-h-screen text-foreground font-sans relative">

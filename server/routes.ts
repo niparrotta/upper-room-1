@@ -199,6 +199,11 @@ export async function registerRoutes(
   registerAuthRoutes(app);
   setOnUserRegistered(() => broadcastUpdatedStats());
   
+  // Mark existing active users as onboarded (one-time migration for users who were active before path selection feature)
+  storage.markActiveUsersOnboarded().then(count => {
+    if (count > 0) console.log(`[startup] Marked ${count} existing users as onboarded`);
+  }).catch(() => {});
+
   // Backfill leaderboard settings for existing users
   storage.backfillLeaderboardSettings().then(async count => {
     if (count > 0) console.log(`[startup] Backfilled leaderboard settings for ${count} users`);

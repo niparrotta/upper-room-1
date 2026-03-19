@@ -15,7 +15,7 @@ import {
   type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
   type Friend, type Encouragement, type Notification
 } from "@shared/schema";
-import { eq, desc, sql, and, gte, asc, or, lt, ne } from "drizzle-orm";
+import { eq, desc, sql, and, gte, asc, or, lt, ne, inArray } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -803,6 +803,20 @@ export class DatabaseStorage implements IStorage {
       }
     }
     return count;
+  }
+
+  async markActiveUsersOnboarded(): Promise<number> {
+    const activeUsers = await db
+      .selectDistinct({ userId: scriptureProgress.userId })
+      .from(scriptureProgress);
+    if (activeUsers.length === 0) return 0;
+    const ids = activeUsers.map(r => r.userId);
+    const result = await db
+      .update(userSettings)
+      .set({ onboardingComplete: true })
+      .where(and(inArray(userSettings.userId, ids), eq(userSettings.onboardingComplete, false)))
+      .returning();
+    return result.length;
   }
 
   async getGlobalListenerStats(timezone?: string): Promise<GlobalListenerStats> {
