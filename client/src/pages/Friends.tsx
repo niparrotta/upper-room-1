@@ -165,13 +165,13 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
     <div
       className={`relative rounded-xl border backdrop-blur-sm transition-colors ${
         isActive
-          ? 'bg-card/90 border-green-500/25 shadow-md shadow-green-500/5'
+          ? 'bg-card/90 border-green-500/20 shadow-md shadow-green-500/5'
           : 'bg-card/65 border-border/30'
       }`}
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
-        <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-green-500/50 rounded-full" />
+        <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-green-500/35 rounded-full" />
       )}
 
       <div className="flex items-center gap-3 px-4 py-2.5">
@@ -192,57 +192,60 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
         </button>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
             <button
               onClick={goToProfile}
-              className={`font-medium text-sm truncate text-left transition-colors hover:text-primary ${
+              className={`font-semibold text-sm truncate text-left transition-colors hover:text-primary ${
                 isActive ? 'text-foreground' : 'text-foreground/80'
               }`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
               {friend.displayName || friend.username}
             </button>
+          </div>
+
+          <div className="flex items-center gap-3 mt-0.5">
+            <span
+              className={`text-xs font-medium whitespace-nowrap ${isActive ? 'text-primary/70' : 'text-muted-foreground/55'}`}
+              data-testid={`text-friend-title-${friend.userId}`}
+            >
+              {tTitle} · {t('titles.stage', 'Stage')} {titleInfo.index + 1}
+            </span>
             {isActive && (
-              <span className="text-[10px] font-semibold text-green-500 uppercase tracking-wide" data-testid={`badge-active-${friend.userId}`}>
+              <span className="text-[10px] font-medium text-green-500/70 tracking-normal" data-testid={`badge-active-${friend.userId}`}>
                 Active today
               </span>
             )}
           </div>
 
           <div className="flex items-center gap-3 mt-0.5">
-            <span className={`text-xs font-medium ${isActive ? 'text-primary/70' : 'text-muted-foreground/50'}`}
-              data-testid={`text-friend-title-${friend.userId}`}>
-              {tTitle} · {t('titles.stage', 'Stage')} {titleInfo.index + 1}
-            </span>
             {friend.currentStreak > 0 && (
-              <>
-                <span className="text-muted-foreground/30 text-xs">·</span>
-                <span className="flex items-center gap-1 text-xs text-muted-foreground/70" data-testid={`text-streak-${friend.userId}`}>
-                  <Flame className="w-3 h-3 text-orange-500/70" />
-                  {friend.currentStreak}
-                </span>
-              </>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground/55" data-testid={`text-streak-${friend.userId}`}>
+                <Flame className="w-3 h-3 text-primary/40" />
+                {friend.currentStreak}
+              </span>
             )}
             {friend.journeyScore > 0 && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground/70">
-                <Star className="w-3 h-3 text-primary/50" />
+              <span className="flex items-center gap-1 text-xs text-muted-foreground/55">
+                <Star className="w-3 h-3 text-primary/40" />
                 {friend.journeyScore}
               </span>
             )}
           </div>
+
           {friend.badges && friend.badges.length > 0 && (() => {
             const chips = getTopBadges(friend.badges, 2);
             if (!chips.length) return null;
             return (
-              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+              <div className="flex items-center gap-1.5 mt-1 flex-wrap opacity-60">
                 {chips.map(({ def }) => (
                   <div
                     key={def.id}
-                    className="flex items-center gap-1 bg-primary/5 border border-primary/15 rounded-full px-2 py-0.5"
+                    className="flex items-center gap-1 bg-primary/5 border border-primary/10 rounded-full px-2 py-0.5"
                     data-testid={`badge-friend-${friend.userId}-${def.id}`}
                   >
                     <BadgeIcon category={def.category} />
-                    <span className="text-[10px] font-medium text-foreground/55 leading-none">{def.name}</span>
+                    <span className="text-[10px] font-medium text-foreground/50 leading-none">{def.name}</span>
                   </div>
                 ))}
               </div>
@@ -257,17 +260,17 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             disabled={encourageMutation.isPending || encouraged}
             className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
               encouraged
-                ? 'bg-green-500/10 border-green-500/30 text-green-500'
+                ? 'bg-green-500/10 border-green-500/25 text-green-500/80'
                 : encourageMutation.isPending
-                ? 'border-primary/15 text-muted-foreground'
+                ? 'border-primary/10 text-muted-foreground'
                 : isActive
-                ? 'border-primary/25 text-primary hover:bg-primary/8 active:scale-95'
-                : 'border-border/40 text-muted-foreground/70 hover:border-primary/20 hover:text-primary active:scale-95'
+                ? 'border-primary/20 text-primary/80 hover:bg-primary/5 active:scale-95'
+                : 'border-border/35 text-muted-foreground/60 hover:border-primary/20 hover:text-primary/80 active:scale-95'
             }`}
             data-testid={`button-encourage-${friend.userId}`}
           >
             <Heart className={`w-3 h-3 transition-all duration-300 ${
-              heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500 text-green-500' : ''
+              heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500/80 text-green-500/80' : ''
             } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
             <span className="transition-all duration-200">{encouraged ? 'Sent' : 'Encourage'}</span>
           </button>
