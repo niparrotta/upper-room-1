@@ -74,7 +74,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
     },
   });
 
-  const goToProfile = () => navigate(`/user/${friend.userId}`);
+  const goToProfile = () => navigate(`/user/${friend.userId}?from=/friends`);
 
   return (
     <div

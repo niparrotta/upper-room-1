@@ -241,7 +241,7 @@ export default function Leaderboard() {
               key={entry.userId}
               entry={entry}
               index={index}
-              onClick={() => navigate(`/user/${entry.userId}`)}
+              onClick={() => navigate(`/user/${entry.userId}?from=/community`)}
             />
           ))}
         </div>

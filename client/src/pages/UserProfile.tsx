@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, useLocation } from "wouter";
+import { useParams, useLocation, useSearch } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -85,9 +85,17 @@ function StatBlock({
   );
 }
 
+const BACK_LABELS: Record<string, string> = {
+  "/friends": "Friends",
+  "/community": "Community",
+};
+
 export default function UserProfile() {
   const { userId } = useParams<{ userId: string }>();
   const [, navigate] = useLocation();
+  const searchStr = useSearch();
+  const fromRoute = new URLSearchParams(searchStr).get("from") || "/friends";
+  const backLabel = BACK_LABELS[fromRoute] || "Back";
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [showEncourage, setShowEncourage] = useState(false);
@@ -153,9 +161,9 @@ export default function UserProfile() {
     return (
       <div className="max-w-lg mx-auto px-4 py-16 text-center">
         <p className="text-muted-foreground">This profile could not be found.</p>
-        <Button variant="ghost" className="mt-4" onClick={() => navigate("/friends")}>
+        <Button variant="ghost" className="mt-4" onClick={() => navigate(fromRoute)}>
           <ArrowLeft className="w-4 h-4 mr-2" />
-          Back to Friends
+          {backLabel}
         </Button>
       </div>
     );
@@ -174,12 +182,12 @@ export default function UserProfile() {
         <Button
           variant="ghost"
           size="sm"
-          onClick={() => navigate("/friends")}
+          onClick={() => navigate(fromRoute)}
           className="gap-1.5 text-muted-foreground hover:text-foreground px-2"
           data-testid="button-back-to-friends"
         >
           <ArrowLeft className="w-4 h-4" />
-          Friends
+          {backLabel}
         </Button>
       </div>
 
