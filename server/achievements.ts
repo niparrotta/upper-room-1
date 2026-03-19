@@ -6,6 +6,7 @@ import {
   userJourney,
   scriptureProgress,
   encouragements,
+  friends,
 } from "../shared/schema";
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
@@ -56,41 +57,47 @@ export interface BadgeDef {
   id: string;
   name: string;
   description: string;
-  category: "consistency" | "time" | "progress" | "rhythm" | "community" | "completion";
+  category: "consistency" | "time" | "progress" | "rhythm" | "community" | "completion" | "action";
   icon: string;
 }
 
 export const BADGE_DEFINITIONS: BadgeDef[] = [
   // Consistency
-  { id: "streak_3",        name: "3-Day Streak",          description: "Active 3 days in a row",           category: "consistency", icon: "🔥" },
-  { id: "streak_7",        name: "7-Day Streak",           description: "Active 7 days in a row",           category: "consistency", icon: "🔥" },
-  { id: "streak_14",       name: "14-Day Streak",          description: "Active 14 days in a row",          category: "consistency", icon: "🔥" },
-  { id: "streak_30",       name: "30-Day Streak",          description: "Active 30 days in a row",          category: "consistency", icon: "🔥" },
-  { id: "streak_60",       name: "60-Day Streak",          description: "Active 60 days in a row",          category: "consistency", icon: "🔥" },
-  { id: "streak_90",       name: "90-Day Streak",          description: "Active 90 days in a row",          category: "consistency", icon: "🔥" },
+  { id: "streak_3",        name: "3 Day Streak",           description: "Active 3 days in a row",            category: "consistency", icon: "flame" },
+  { id: "streak_7",        name: "7 Day Streak",            description: "Active 7 days in a row",            category: "consistency", icon: "flame" },
+  { id: "streak_14",       name: "14 Day Streak",           description: "Active 14 days in a row",           category: "consistency", icon: "flame" },
+  { id: "streak_33",       name: "33 Day Streak",           description: "Active 33 days in a row",           category: "consistency", icon: "flame" },
+  { id: "streak_100",      name: "100 Day Streak",          description: "Active 100 days in a row",          category: "consistency", icon: "flame" },
+  // Legacy streak badges kept for backward compatibility
+  { id: "streak_30",       name: "30-Day Streak",           description: "Active 30 days in a row",           category: "consistency", icon: "flame" },
+  { id: "streak_60",       name: "60-Day Streak",           description: "Active 60 days in a row",           category: "consistency", icon: "flame" },
+  { id: "streak_90",       name: "90-Day Streak",           description: "Active 90 days in a row",           category: "consistency", icon: "flame" },
   // Time in Word
-  { id: "minutes_33",      name: "33 Minutes",             description: "Listened for 33 minutes total",    category: "time", icon: "⏱" },
-  { id: "minutes_100",     name: "100 Minutes",            description: "Listened for 100 minutes total",   category: "time", icon: "⏱" },
-  { id: "minutes_300",     name: "300 Minutes",            description: "Listened for 300 minutes total",   category: "time", icon: "⏱" },
-  { id: "minutes_1000",    name: "1,000 Minutes",          description: "Listened for 1,000 minutes total", category: "time", icon: "⏱" },
-  // Progress (Books)
-  { id: "books_1",         name: "First Book",             description: "Completed 1 book of the Bible",    category: "progress", icon: "📖" },
-  { id: "books_10",        name: "10 Books",               description: "Completed 10 books of the Bible",  category: "progress", icon: "📖" },
-  { id: "books_33",        name: "33 Books",               description: "Completed 33 books of the Bible",  category: "progress", icon: "📖" },
-  { id: "books_66",        name: "Full Bible",             description: "Completed all 66 books",           category: "progress", icon: "📖" },
-  // Spiritual Rhythm
-  { id: "chapters_33",     name: "33 Chapters",            description: "33 chapters heard",                category: "rhythm", icon: "✦" },
-  { id: "chapters_333",    name: "333 Chapters",           description: "333 chapters heard",               category: "rhythm", icon: "✦" },
-  // Community
-  { id: "encouraged_1",    name: "First Encouragement",    description: "Encouraged 1 person",              category: "community", icon: "🤝" },
-  { id: "encouraged_10",   name: "10 Encouragements",      description: "Encouraged 10 people",             category: "community", icon: "🤝" },
-  { id: "encouraged_33",   name: "33 Encouragements",      description: "Encouraged 33 people",             category: "community", icon: "🤝" },
-  // Completions
-  { id: "completion_1",    name: "Bible Complete",         description: "Completed the full Bible once",    category: "completion", icon: "👑" },
-  { id: "completion_3",    name: "3x Bible",               description: "Completed the full Bible 3 times", category: "completion", icon: "👑" },
-  { id: "completion_5",    name: "5x Bible",               description: "Completed the full Bible 5 times", category: "completion", icon: "👑" },
-  { id: "completion_10",   name: "10x Bible",              description: "Completed the full Bible 10 times",category: "completion", icon: "👑" },
-  { id: "completion_33",   name: "33x Bible",              description: "Completed the full Bible 33 times",category: "completion", icon: "👑" },
+  { id: "minutes_33",      name: "33 Minutes",              description: "Listened for 33 minutes total",     category: "time", icon: "clock" },
+  { id: "minutes_100",     name: "100 Minutes",             description: "Listened for 100 minutes total",    category: "time", icon: "clock" },
+  { id: "minutes_300",     name: "300 Minutes",             description: "Listened for 300 minutes total",    category: "time", icon: "clock" },
+  { id: "minutes_1000",    name: "1,000 Minutes",           description: "Listened for 1,000 minutes total",  category: "time", icon: "clock" },
+  { id: "minutes_10000",   name: "10,000 Minutes",          description: "Listened for 10,000 minutes total", category: "time", icon: "clock" },
+  // Completion (Books)
+  { id: "books_1",         name: "First Book",              description: "Completed 1 book of the Bible",     category: "progress", icon: "book" },
+  { id: "books_10",        name: "10 Books",                description: "Completed 10 books of the Bible",   category: "progress", icon: "book" },
+  { id: "books_33",        name: "33 Books",                description: "Completed 33 books of the Bible",   category: "progress", icon: "book" },
+  { id: "books_66",        name: "66 Books",                description: "Completed all 66 books",            category: "progress", icon: "book" },
+  // Legacy rhythm badges kept for backward compatibility
+  { id: "chapters_33",     name: "33 Chapters",             description: "33 chapters heard",                 category: "rhythm", icon: "headphones" },
+  { id: "chapters_333",    name: "333 Chapters",            description: "333 chapters heard",                category: "rhythm", icon: "headphones" },
+  // Action
+  { id: "encouraged_1",    name: "First Encouragement",     description: "Encouraged someone",                category: "action", icon: "heart" },
+  { id: "encouraged_10",   name: "10 Encouragements",       description: "Encouraged 10 people",              category: "action", icon: "heart" },
+  { id: "action_returned", name: "Returned After Absence",  description: "Came back after 7+ days away",      category: "action", icon: "heart" },
+  { id: "action_invited",  name: "Invited a Friend",        description: "Connected with a friend",           category: "action", icon: "heart" },
+  // Legacy community/completion badges kept for backward compatibility
+  { id: "encouraged_33",   name: "33 Encouragements",       description: "Encouraged 33 people",              category: "community", icon: "heart" },
+  { id: "completion_1",    name: "Bible Complete",          description: "Completed the full Bible once",     category: "completion", icon: "crown" },
+  { id: "completion_3",    name: "3x Bible",                description: "Completed the full Bible 3 times",  category: "completion", icon: "crown" },
+  { id: "completion_5",    name: "5x Bible",                description: "Completed the full Bible 5 times",  category: "completion", icon: "crown" },
+  { id: "completion_10",   name: "10x Bible",               description: "Completed the full Bible 10 times", category: "completion", icon: "crown" },
+  { id: "completion_33",   name: "33x Bible",               description: "Completed the full Bible 33 times", category: "completion", icon: "crown" },
 ];
 
 export interface AchievementStats {
@@ -100,6 +107,8 @@ export interface AchievementStats {
   totalBooksLifetime: number;
   bibleCompletions: number;
   encouragementsSent: number;
+  actionReturned: boolean;
+  actionInvited: boolean;
 }
 
 export function getNewBadges(stats: AchievementStats, existing: string[]): string[] {
@@ -110,37 +119,46 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
     if (condition && !existingSet.has(id)) toUnlock.push(id);
   };
 
-  const { longestStreak, totalMinutesListened, totalChaptersLifetime, totalBooksLifetime, bibleCompletions, encouragementsSent } = stats;
+  const {
+    longestStreak, totalMinutesListened, totalChaptersLifetime, totalBooksLifetime,
+    bibleCompletions, encouragementsSent, actionReturned, actionInvited,
+  } = stats;
 
-  check("streak_3",      longestStreak >= 3);
-  check("streak_7",      longestStreak >= 7);
-  check("streak_14",     longestStreak >= 14);
-  check("streak_30",     longestStreak >= 30);
-  check("streak_60",     longestStreak >= 60);
-  check("streak_90",     longestStreak >= 90);
+  check("streak_3",        longestStreak >= 3);
+  check("streak_7",        longestStreak >= 7);
+  check("streak_14",       longestStreak >= 14);
+  check("streak_30",       longestStreak >= 30);
+  check("streak_33",       longestStreak >= 33);
+  check("streak_60",       longestStreak >= 60);
+  check("streak_90",       longestStreak >= 90);
+  check("streak_100",      longestStreak >= 100);
 
-  check("minutes_33",    totalMinutesListened >= 33);
-  check("minutes_100",   totalMinutesListened >= 100);
-  check("minutes_300",   totalMinutesListened >= 300);
-  check("minutes_1000",  totalMinutesListened >= 1000);
+  check("minutes_33",      totalMinutesListened >= 33);
+  check("minutes_100",     totalMinutesListened >= 100);
+  check("minutes_300",     totalMinutesListened >= 300);
+  check("minutes_1000",    totalMinutesListened >= 1000);
+  check("minutes_10000",   totalMinutesListened >= 10000);
 
-  check("books_1",       totalBooksLifetime >= 1);
-  check("books_10",      totalBooksLifetime >= 10);
-  check("books_33",      totalBooksLifetime >= 33);
-  check("books_66",      totalBooksLifetime >= 66);
+  check("books_1",         totalBooksLifetime >= 1);
+  check("books_10",        totalBooksLifetime >= 10);
+  check("books_33",        totalBooksLifetime >= 33);
+  check("books_66",        totalBooksLifetime >= 66);
 
-  check("chapters_33",   totalChaptersLifetime >= 33);
-  check("chapters_333",  totalChaptersLifetime >= 333);
+  check("chapters_33",     totalChaptersLifetime >= 33);
+  check("chapters_333",    totalChaptersLifetime >= 333);
 
-  check("encouraged_1",  encouragementsSent >= 1);
-  check("encouraged_10", encouragementsSent >= 10);
-  check("encouraged_33", encouragementsSent >= 33);
+  check("encouraged_1",    encouragementsSent >= 1);
+  check("encouraged_10",   encouragementsSent >= 10);
+  check("encouraged_33",   encouragementsSent >= 33);
 
-  check("completion_1",  bibleCompletions >= 1);
-  check("completion_3",  bibleCompletions >= 3);
-  check("completion_5",  bibleCompletions >= 5);
-  check("completion_10", bibleCompletions >= 10);
-  check("completion_33", bibleCompletions >= 33);
+  check("action_returned", actionReturned);
+  check("action_invited",  actionInvited);
+
+  check("completion_1",    bibleCompletions >= 1);
+  check("completion_3",    bibleCompletions >= 3);
+  check("completion_5",    bibleCompletions >= 5);
+  check("completion_10",   bibleCompletions >= 10);
+  check("completion_33",   bibleCompletions >= 33);
 
   return toUnlock;
 }
@@ -222,14 +240,40 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       .where(eq(encouragements.fromUserId, userId));
     const encouragementsSent = Number(encRow?.c ?? 0);
 
-    // 6. Compute new title
+    // 6. Check action_returned: user had a gap of 7+ days between consecutive active days
+    const returnedRows = await db.execute(sql`
+      SELECT EXISTS (
+        SELECT 1 FROM (
+          SELECT
+            d,
+            LEAD(d) OVER (ORDER BY d) AS next_d
+          FROM (
+            SELECT DISTINCT date_trunc('day', completed_at)::date AS d
+            FROM scripture_progress
+            WHERE user_id = ${userId}
+          ) days
+        ) gaps
+        WHERE next_d - d >= 7
+      ) AS has_returned
+    `);
+    const returnedResult = (returnedRows as any).rows ?? returnedRows;
+    const actionReturned = Boolean(Array.isArray(returnedResult) ? returnedResult[0]?.has_returned : false);
+
+    // 7. Check action_invited: user has at least one accepted friend connection
+    const [friendRow] = await db
+      .select({ c: count() })
+      .from(friends)
+      .where(and(eq(friends.userId, userId), eq(friends.status, 'accepted')));
+    const actionInvited = Number(friendRow?.c ?? 0) > 0;
+
+    // 8. Compute new title
     const newTitle = computeTitle({
       chaptersInCycle,
       activeDays: j.journeyDaysCompleted,
       bibleCompletions: j.bibleCompletions,
     });
 
-    // 7. Compute new badges
+    // 9. Compute new badges
     const existingBadges: StoredBadge[] = (j.badges as StoredBadge[]) ?? [];
     const existingIds = existingBadges.map(b => b.id);
     const stats: AchievementStats = {
@@ -239,6 +283,8 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       totalBooksLifetime,
       bibleCompletions: j.bibleCompletions,
       encouragementsSent,
+      actionReturned,
+      actionInvited,
     };
     const newIds = getNewBadges(stats, existingIds);
     const now = new Date().toISOString();

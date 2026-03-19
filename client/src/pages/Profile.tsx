@@ -10,24 +10,24 @@ import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame,
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER, getTopBadges, type BadgeDef } from "@/lib/badges";
+import { getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 
-function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
-  const cls = "w-3.5 h-3.5 text-primary";
+function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
+  const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "progress")    return <BookOpen className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
   if (category === "rhythm")      return <Headphones className={cls} />;
   if (category === "community")   return <Heart className={cls} />;
+  if (category === "action")      return <Heart className={cls} />;
   return <Headphones className={cls} />;
 }
 
@@ -63,8 +63,17 @@ export default function Profile() {
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [showAllMilestones, setShowAllMilestones] = useState(false);
+  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
   const [, navigate] = useLocation();
+
+  const toggleSection = (key: string) => {
+    setExpandedSections(prev => {
+      const next = new Set(prev);
+      if (next.has(key)) next.delete(key);
+      else next.add(key);
+      return next;
+    });
+  };
 
   const { data: books } = useQuery<BookProgressType[]>({
     queryKey: ['/api/progress/books'],
@@ -195,81 +204,41 @@ export default function Profile() {
         </div>
       ) : (
         <>
-        {/* 2. Level Section */}
-        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-          <CardContent className="py-5 px-5">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-              {t('profile.yourLevel', 'Your Level')}
-            </p>
-            <div className="flex items-end justify-between mb-3">
-              <div>
-                <p className={`text-3xl font-display font-bold leading-none ${levelInfo.level.color}`} data-testid="text-user-level">
-                  {levelInfo.level.name}
-                </p>
-                {levelInfo.nextLevel && (
-                  <p className="text-[11px] text-muted-foreground/60 mt-1">
-                    {(levelInfo.nextLevel.minScore - journeyScore).toLocaleString()} to {levelInfo.nextLevel.name}
-                  </p>
-                )}
-              </div>
-              <p className="text-xs text-muted-foreground/40 tabular-nums pb-0.5" data-testid="text-journey-score-label">
-                <span data-testid="text-journey-score">{journeyScore.toLocaleString()}</span>
-                <span className="ml-0.5">pts</span>
-              </p>
-            </div>
-            <Progress value={levelInfo.progressPct} className="h-1.5 opacity-70" data-testid="progress-level" />
-            {!levelInfo.nextLevel && (
-              <p className="text-[10px] text-primary/60 mt-1.5">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
-            )}
-          </CardContent>
-        </Card>
-
-        {/* 3. Title Section */}
+        {/* 2. Your Path */}
         {achievements && (() => {
           const titleInfo = getTitleInfo(achievements.currentTitle);
           const nextThreshold = getNextTitleThreshold(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
           return (
             <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-              <CardContent className="py-4 px-5">
+              <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
                   {t('titles.yourPath', 'Your Path')}
                 </p>
 
-                <div className="flex items-start justify-between mb-2.5 gap-3">
-                  <div>
-                    <p className="text-2xl font-display font-semibold text-foreground leading-tight" data-testid="text-user-title">
-                      {tName}
-                    </p>
-                    {nextThreshold ? (
-                      <p className="text-xs text-muted-foreground/55 mt-0.5">
-                        {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextThreshold.nextTitle), nextThreshold.nextTitle)}
-                      </p>
-                    ) : (
-                      <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>
-                    )}
-                  </div>
-                  <div className="text-right shrink-0">
-                    <p className="text-xs text-muted-foreground/45 tabular-nums">
-                      {achievements.titlePct}% {t('titles.of', 'of')} Bible
-                    </p>
-                    <p className="text-[11px] text-muted-foreground/30 mt-0.5">
-                      {t('titles.stage', 'Stage')} {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
-                    </p>
-                  </div>
-                </div>
+                <p className="text-3xl font-display font-bold text-primary leading-tight" data-testid="text-user-title">
+                  {tName}
+                </p>
+                <p className="text-xs text-muted-foreground/50 mt-1">
+                  {t('titles.stage', 'Stage')} {titleInfo.index + 1} {t('titles.of', 'of')} 6
+                </p>
+                {nextThreshold ? (
+                  <p className="text-xs text-muted-foreground/50 mt-0.5">
+                    {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextThreshold.nextTitle), nextThreshold.nextTitle)}
+                  </p>
+                ) : (
+                  <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>
+                )}
 
-                <Progress value={achievements.titlePct} className="h-1 opacity-60" data-testid="progress-title" />
-
-                <div className="flex items-center gap-0 mt-3 flex-wrap" data-testid="your-path-row">
+                <div className="flex items-center gap-0 mt-4 flex-wrap" data-testid="your-path-row">
                   {TITLE_ORDER.map((tKey, idx) => {
                     const isCurrent = idx === titleInfo.index;
                     const isPast = idx < titleInfo.index;
                     return (
                       <span key={tKey} className="flex items-center">
-                        {idx > 0 && <span className="text-[9px] text-muted-foreground/20 px-0.5">›</span>}
+                        {idx > 0 && <span className="text-[9px] text-muted-foreground/20 px-0.5">•</span>}
                         <span className={`text-[11px] font-medium ${
-                          isCurrent ? 'text-primary' : isPast ? 'text-muted-foreground/40' : 'text-muted-foreground/20'
+                          isCurrent ? 'text-primary font-semibold' : isPast ? 'text-muted-foreground/35' : 'text-muted-foreground/20'
                         }`}>
                           {t(getTitleI18nKey(tKey), tKey)}
                         </span>
@@ -315,47 +284,89 @@ export default function Profile() {
         )}
 
         {/* 5. Milestones */}
-        {achievements && achievements.badges.length > 0 && (() => {
-          const INITIAL_VISIBLE = 4;
-          const allSorted = getTopBadges(achievements.badges, achievements.badges.length);
-          const displayed = showAllMilestones ? allSorted : allSorted.slice(0, INITIAL_VISIBLE);
-          const hasMore = allSorted.length > INITIAL_VISIBLE;
+        {achievements && (() => {
+          const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
+          const DEFAULT_VISIBLE = 3;
           return (
             <Card className="bg-card/70 border-primary/15 backdrop-blur-sm" data-testid="card-milestones">
               <CardContent className="py-4 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-4">
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="space-y-2">
-                  {displayed.map(({ def }) => (
-                    <div
-                      key={def.id}
-                      className="flex items-center gap-2.5"
-                      data-testid={`milestone-${def.id}`}
-                    >
-                      <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
-                        <BadgeIcon category={def.category} />
+                <div className="space-y-5">
+                  {MILESTONE_SECTIONS.map((section, sIdx) => {
+                    const isExpanded = expandedSections.has(section.key);
+                    const allDefs = section.badgeIds
+                      .map(id => getBadgeDef(id))
+                      .filter((d): d is NonNullable<typeof d> => !!d);
+                    const earnedCount = allDefs.filter(d => earnedSet.has(d.id)).length;
+                    const displayed = isExpanded ? allDefs : allDefs.slice(0, DEFAULT_VISIBLE);
+                    const hasMore = allDefs.length > DEFAULT_VISIBLE;
+
+                    const sectionLabel = section.key === 'consistency' ? t('milestones.consistency', 'Consistency')
+                      : section.key === 'time' ? t('milestones.time', 'Time')
+                      : section.key === 'completion' ? t('milestones.completion', 'Completion')
+                      : t('milestones.action', 'Action');
+
+                    return (
+                      <div key={section.key} data-testid={`milestone-section-${section.key}`}>
+                        <div className="flex items-center justify-between mb-2">
+                          <p className="text-[11px] font-semibold text-foreground/60 uppercase tracking-wider">
+                            {sectionLabel}
+                          </p>
+                          <p className="text-[11px] text-muted-foreground/40 tabular-nums">
+                            {earnedCount} {t('milestones.of', 'of')} {allDefs.length} {t('milestones.earned', 'earned')}
+                          </p>
+                        </div>
+                        <div className="space-y-1.5">
+                          {displayed.map(def => {
+                            const isEarned = earnedSet.has(def.id);
+                            return (
+                              <div
+                                key={def.id}
+                                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors ${isEarned ? '' : 'opacity-40'}`}
+                                data-testid={`milestone-${def.id}`}
+                              >
+                                <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                  isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
+                                }`}>
+                                  <BadgeIcon category={def.category} earned={isEarned} />
+                                </div>
+                                <div className="min-w-0">
+                                  <p className={`text-xs font-medium leading-tight ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
+                                    {def.name}
+                                  </p>
+                                  <p className="text-[11px] text-muted-foreground/40 leading-tight">{def.description}</p>
+                                </div>
+                                {isEarned && (
+                                  <div className="ml-auto shrink-0">
+                                    <Check className="w-3 h-3 text-primary/70" />
+                                  </div>
+                                )}
+                              </div>
+                            );
+                          })}
+                        </div>
+                        {hasMore && (
+                          <button
+                            onClick={() => toggleSection(section.key)}
+                            className="mt-1.5 ml-1 flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/65 transition-colors"
+                            data-testid={`button-toggle-section-${section.key}`}
+                          >
+                            {isExpanded ? (
+                              <><ChevronUp className="w-3 h-3" />{t('profile.showLess', 'Show less')}</>
+                            ) : (
+                              <><ChevronDown className="w-3 h-3" />{t('profile.viewAll', 'View all')} ({allDefs.length})</>
+                            )}
+                          </button>
+                        )}
+                        {sIdx < MILESTONE_SECTIONS.length - 1 && (
+                          <div className="mt-4 border-t border-border/10" />
+                        )}
                       </div>
-                      <div className="min-w-0">
-                        <p className="text-xs font-medium text-foreground/80 leading-tight">{def.name}</p>
-                        <p className="text-[11px] text-muted-foreground/50 leading-tight">{def.description}</p>
-                      </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
-                {hasMore && (
-                  <button
-                    onClick={() => setShowAllMilestones(v => !v)}
-                    className="mt-3 flex items-center gap-1 text-[11px] text-muted-foreground/45 hover:text-muted-foreground/70 transition-colors"
-                    data-testid="button-toggle-milestones"
-                  >
-                    {showAllMilestones ? (
-                      <><ChevronUp className="w-3 h-3" />{t('profile.showLess', 'Show less')}</>
-                    ) : (
-                      <><ChevronDown className="w-3 h-3" />{t('profile.viewAll', 'View all')} ({allSorted.length})</>
-                    )}
-                  </button>
-                )}
               </CardContent>
             </Card>
           );

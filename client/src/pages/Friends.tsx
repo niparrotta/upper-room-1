@@ -42,6 +42,7 @@ function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
   if (category === "time")        return <Clock className={cls} />;
   if (category === "rhythm")      return <Headphones className={cls} />;
   if (category === "community")   return <Heart className={cls} />;
+  if (category === "action")      return <Heart className={cls} />;
   return <Headphones className={cls} />;
 }
 

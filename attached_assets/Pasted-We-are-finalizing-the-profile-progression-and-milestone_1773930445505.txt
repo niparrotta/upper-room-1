@@ -1,0 +1,150 @@
+We are finalizing the profile, progression, and milestone system.
+
+This is NOT a redesign. This is a clarity + structure update.
+
+-------------------------------------
+1. REMOVE DUPLICATION (CRITICAL)
+-------------------------------------
+
+Remove the entire “Your Level” section.
+
+It is redundant and conflicts with “Your Path”.
+
+Only keep ONE progression section:
+“Your Path”
+
+-------------------------------------
+2. CLEAN PROGRESSION SYSTEM
+-------------------------------------
+
+Update “Your Path” to show clearly:
+
+Title (large, dominant):
+Example:
+Builder
+
+Below it (smaller):
+Stage 4 of 6
+
+Below that:
+Next: Shepherd
+
+Below that:
+Seeker • Listener • Disciple • Builder • Shepherd • Overcomer
+
+Rules:
+- Highlight current title (Builder)
+- Others should be dimmed
+- Do NOT show total titles anywhere
+- Keep it clean and premium
+
+-------------------------------------
+3. MILESTONES STRUCTURE (MAJOR FIX)
+-------------------------------------
+
+Replace the current flat milestone list with 4 structured sections.
+
+Sections:
+
+1. Consistency
+2. Time
+3. Completion
+4. Action
+
+-------------------------------------
+4. MILESTONE CONTENT
+-------------------------------------
+
+Consistency:
+- 3 Day Streak
+- 7 Day Streak
+- 14 Day Streak
+- 33 Day Streak
+- 100 Day Streak
+
+Time:
+- 33 Minutes
+- 100 Minutes
+- 300 Minutes
+- 1,000 Minutes
+- 10,000 Minutes
+
+Completion:
+- First Book
+- 10 Books
+- 33 Books
+- 66 Books
+
+Action:
+- First Encouragement
+- 10 Encouragements
+- Returned After Absence
+- Invited a Friend
+
+-------------------------------------
+5. MILESTONE UI BEHAVIOR
+-------------------------------------
+
+For EACH section:
+
+- Show section title
+- Show only 2–4 badges by default
+- Add “View all (X)” per section
+- Expand only that section when clicked
+
+Add a small progress indicator:
+Example:
+“3 of 5 earned”
+
+Do NOT show all badges at once.
+
+-------------------------------------
+6. CONSISTENCY ACROSS APP
+-------------------------------------
+
+Make sure ALL of this data is consistent everywhere:
+
+- Profile
+- Friend profile
+- Community list
+- Friend cards
+
+Examples:
+
+Profile:
+Builder
+Stage 4 of 6
+
+Community:
+Builder • Stage 4
+
+Compact:
+Builder • 4
+
+-------------------------------------
+7. VISUAL RULES
+-------------------------------------
+
+- Do NOT redesign layout
+- Keep dark theme
+- Keep gold system color (fix orange tones to match gold)
+- Maintain typography consistency across headers
+- Keep spacing clean and intentional
+
+-------------------------------------
+8. FINAL GOAL
+-------------------------------------
+
+The system should feel:
+
+- clear
+- structured
+- meaningful
+- not like a game
+- not overwhelming
+
+User should instantly understand:
+- who they are (Title)
+- where they are (Stage)
+- what they’ve done (Milestones)
+- what comes next (Next Title)

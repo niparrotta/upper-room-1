@@ -269,6 +269,14 @@ const resources = {
         stage:     "Stage",
         yourPath:  "Your Path",
       },
+      milestones: {
+        consistency: "Consistency",
+        time:        "Time",
+        completion:  "Completion",
+        action:      "Action",
+        of:          "of",
+        earned:      "earned",
+      },
       settings: {
         title: "Settings",
         language: "Language",
@@ -933,6 +941,14 @@ const resources = {
         stage:     "Etapa",
         yourPath:  "Tu Camino",
       },
+      milestones: {
+        consistency: "Constancia",
+        time:        "Tiempo",
+        completion:  "Logros",
+        action:      "Acci\u00f3n",
+        of:          "de",
+        earned:      "logrados",
+      },
       settings: {
         title: "Configuración",
         language: "Idioma",
@@ -1592,6 +1608,14 @@ const resources = {
         of:        "di",
         stage:     "Tappa",
         yourPath:  "Il Tuo Cammino",
+      },
+      milestones: {
+        consistency: "Costanza",
+        time:        "Tempo",
+        completion:  "Completamenti",
+        action:      "Azione",
+        of:          "di",
+        earned:      "raggiunti",
       },
       settings: {
         title: "Impostazioni",
