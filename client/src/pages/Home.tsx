@@ -1169,7 +1169,7 @@ export default function Home() {
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                 {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
               </h2>
-              <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium">
+              <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium text-center">
                 {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
                 {globalAudio.duration > 0 && (
                   <span className="text-white/50 font-normal">
@@ -1194,11 +1194,14 @@ export default function Home() {
 
       {hasStartedPlaying && activeAllChapters.length > 1 && !todayCompleted && (
         <div
-          ref={chapterScrollRef}
-          className="flex gap-2 overflow-x-auto pb-1 px-3 scrollbar-none"
-          data-testid="row-chapter-scroll"
+          className="overflow-x-auto flex justify-center scrollbar-none"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
+          <div
+            ref={chapterScrollRef}
+            className="flex gap-2 pb-1 px-3 shrink-0"
+            data-testid="row-chapter-scroll"
+          >
           {activeAllChapters.map((ch, i) => {
             const isActive = i === currentChapterIndex;
             const isDone = i < currentChapterIndex;
@@ -1223,6 +1226,7 @@ export default function Home() {
               </button>
             );
           })}
+          </div>
         </div>
       )}
 
@@ -1259,7 +1263,7 @@ export default function Home() {
       )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && currentTextContent && (
-        <div className="flex items-center justify-between px-1 pt-1">
+        <div className="flex flex-col items-center gap-2 pt-1">
           <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
             {t('home.followAlong', 'Follow Along')}
           </span>
