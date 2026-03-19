@@ -331,3 +331,32 @@ export function getNextPersonalPlanStart(
 
   return all[lastIdx + 1];
 }
+
+/**
+ * Returns the starting position (book + chapter) for the day BEFORE the given start.
+ * Returns null if already at the very first chapter (cannot go further back).
+ */
+export function getPrevPersonalPlanStart(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): ChapterRef | null {
+  const all = getAllChapters();
+  const startIdx = getChapterIndex(startBook, startChapter);
+
+  if (startIdx <= 0) return null;
+
+  const [, maxCount] = getFlexRange(pace);
+  const searchFrom = Math.max(0, startIdx - maxCount - 6);
+
+  for (let i = searchFrom; i < startIdx; i++) {
+    const candidate = all[i];
+    if (!candidate) continue;
+    const next = getNextPersonalPlanStart(candidate.bookName, candidate.chapter, pace);
+    if (next.bookName === startBook && next.chapter === startChapter) {
+      return candidate;
+    }
+  }
+
+  return all[Math.max(0, startIdx - pace)] ?? null;
+}

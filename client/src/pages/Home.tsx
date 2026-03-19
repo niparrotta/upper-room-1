@@ -22,7 +22,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, getPrevPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
@@ -657,6 +657,7 @@ export default function Home() {
   });
 
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
+  const [personalViewingBase, setPersonalViewingBase] = useState<{ bookName: string; chapter: number } | null>(null);
   const hasAutoSwitchedRef = useRef(false);
   const modeLoading = isAuthenticated && userSettingsLoading;
 
@@ -671,14 +672,16 @@ export default function Home() {
   const personalPlanBaseChapter = userSettings?.personalPlanCurrentChapter
     || personalPlanStartChapter;
 
+  const effectivePersonalBase = personalViewingBase ?? { bookName: personalPlanBaseBook, chapter: personalPlanBaseChapter };
+
   const personalPlanDayNum = useMemo(() => {
     if (planType !== 'personal') return 1;
     return findPersonalPlanDayNumber(
       personalPlanStartBook, personalPlanStartChapter,
-      personalPlanBaseBook, personalPlanBaseChapter,
+      effectivePersonalBase.bookName, effectivePersonalBase.chapter,
       pace
     );
-  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, personalPlanBaseBook, personalPlanBaseChapter]);
+  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
 
   const personalPlanTotalDays = useMemo(() => {
     if (planType !== 'personal') return 0;
@@ -687,8 +690,8 @@ export default function Home() {
 
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (planType !== 'personal') return [];
-    return buildPersonalPlanDay(personalPlanBaseBook, personalPlanBaseChapter, pace);
-  }, [planType, pace, personalPlanBaseBook, personalPlanBaseChapter]);
+    return buildPersonalPlanDay(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace);
+  }, [planType, pace, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
@@ -711,7 +714,11 @@ export default function Home() {
       setCurrentChapterIndex(i => i + 1);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
-      if (isAuthenticated) {
+      if (personalViewingBase !== null) {
+        const next = getNextPersonalPlanStart(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace);
+        setPersonalViewingBase(next);
+        hasShownModalRef.current = false;
+      } else if (isAuthenticated) {
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
         const nextDayFirst = getNextPersonalPlanStart(personalPlanBaseBook, personalPlanBaseChapter, pace);
         if (nextDayFirst) {
@@ -729,7 +736,7 @@ export default function Home() {
         setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanBaseBook, personalPlanBaseChapter]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanBaseBook, personalPlanBaseChapter, personalViewingBase, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
@@ -896,6 +903,15 @@ export default function Home() {
   }, [displayDay]);
 
   useEffect(() => {
+    if (personalViewingBase === null) return;
+    setCurrentChapterIndex(0);
+    setCurrentTextContent('');
+    setIsAutoPlaying(false);
+    setHasStartedPlaying(false);
+    setTodayCompleted(false);
+  }, [personalViewingBase]);
+
+  useEffect(() => {
     // Clear chapter text on advance; Follow Along stays on — user controls it
     setCurrentTextContent('');
   }, [currentChapterIndex]);
@@ -963,7 +979,7 @@ export default function Home() {
       setCurrentChapterIndex(i => i + 1);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
-      if (isAuthenticated) {
+      if (isAuthenticated && isViewingToday) {
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
       }
       const nextDay = displayDay + 1;
@@ -972,11 +988,13 @@ export default function Home() {
         hasShownModalRef.current = false;
         setViewingDay(nextDay);
       } else {
-        setTodayCompleted(true);
-        setTimeout(() => setShowListeningModal(true), 2000);
+        if (isViewingToday) {
+          setTodayCompleted(true);
+          setTimeout(() => setShowListeningModal(true), 2000);
+        }
       }
     }
-  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, t, toast, translateBook]);
+  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, isViewingToday, t, toast, translateBook]);
 
   const goToPrevChapter = useCallback(() => {
     if (currentChapterIndex > 0) {
@@ -1099,6 +1117,50 @@ export default function Home() {
 
   const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
 
+  const isViewingCurrentContent = effectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
+
+  const prevPersonalBase = effectiveViewMode === 'personal'
+    ? getPrevPersonalPlanStart(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace)
+    : null;
+
+  const canNavigatePrev = effectiveViewMode === 'community' ? displayDay > 1 : prevPersonalBase !== null;
+  const canNavigateNext = effectiveViewMode === 'community' ? displayDay < READING_PLAN.length : true;
+
+  const handlePrevDay = () => {
+    if (effectiveViewMode === 'community') {
+      if (displayDay > 1) {
+        setViewingDay(displayDay - 1);
+        setTodayCompleted(false);
+      }
+    } else if (prevPersonalBase) {
+      setPersonalViewingBase(prevPersonalBase);
+    }
+  };
+
+  const handleNextDay = () => {
+    if (effectiveViewMode === 'community') {
+      if (displayDay < READING_PLAN.length) {
+        setViewingDay(displayDay + 1);
+        setTodayCompleted(false);
+      }
+    } else {
+      const next = getNextPersonalPlanStart(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace);
+      setPersonalViewingBase(next);
+    }
+  };
+
+  const dayViewLabel = (() => {
+    if (effectiveViewMode === 'personal') {
+      if (personalViewingBase === null) return t('home.todaySession', "Today's reading");
+      return t('home.dayNumber', { day: personalPlanDayNum });
+    }
+    if (isViewingToday) return t('home.todaySession', "Today's reading");
+    const diff = displayDay - currentDay;
+    if (diff === -1) return t('home.yesterday', 'Yesterday');
+    if (diff === 1) return t('home.tomorrow', 'Tomorrow');
+    return t('home.dayNumber', { day: displayDay });
+  })();
+
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       {/*
@@ -1107,8 +1169,8 @@ export default function Home() {
         mounting/unmounting so the vertical space is permanently reserved.
       */}
       <div
-        className={`transition-opacity duration-300 ${isListeningMode || todayCompleted ? 'opacity-0 pointer-events-none select-none' : 'opacity-100'}`}
-        aria-hidden={isListeningMode || todayCompleted}
+        className={`transition-opacity duration-300 ${isListeningMode || (isViewingCurrentContent && todayCompleted) ? 'opacity-0 pointer-events-none select-none' : 'opacity-100'}`}
+        aria-hidden={isListeningMode || (isViewingCurrentContent && todayCompleted)}
       >
         {globalStats && globalStats.listenersToday > 0 && (
           <p className="text-xs text-muted-foreground/50 text-center pt-2" data-testid="text-social-stats">
@@ -1120,15 +1182,57 @@ export default function Home() {
           <div className="text-center space-y-2 pt-2">
             <div className="flex items-center justify-center gap-2 text-muted-foreground/50">
               <Calendar className="w-3 h-3" />
-              <span className="text-[11px] font-medium tracking-widest uppercase">{todayDateStr}</span>
+              <span className="text-[11px] font-medium tracking-widest uppercase">
+                {effectiveViewMode === 'community'
+                  ? format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")
+                  : todayDateStr}
+              </span>
             </div>
             <div className="flex items-center justify-center gap-2">
-              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
-                {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
-              </Badge>
-              <span className="text-xs text-muted-foreground/50">
-                {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
-              </span>
+              <button
+                onClick={handlePrevDay}
+                disabled={!canNavigatePrev}
+                className="p-1 rounded-full text-muted-foreground/50 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                data-testid="button-prev-day"
+                aria-label={t('home.previousDay', 'Previous')}
+              >
+                <ChevronLeft className="w-4 h-4" />
+              </button>
+              <div className="flex flex-col items-center gap-0.5">
+                <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
+                  {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
+                </Badge>
+                <span className="text-[10px] text-muted-foreground/40">
+                  {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
+                </span>
+                {effectiveViewMode === 'community' && !isViewingToday && (
+                  <button
+                    onClick={() => setViewingDay(null)}
+                    className="text-[9px] text-primary/60 hover:text-primary transition-colors mt-0.5"
+                    data-testid="button-go-to-today"
+                  >
+                    {t('home.goToToday', 'Go to Today')}
+                  </button>
+                )}
+                {effectiveViewMode === 'personal' && personalViewingBase !== null && (
+                  <button
+                    onClick={() => setPersonalViewingBase(null)}
+                    className="text-[9px] text-primary/60 hover:text-primary transition-colors mt-0.5"
+                    data-testid="button-go-to-current-day"
+                  >
+                    {t('home.currentDay', 'Current Day')}
+                  </button>
+                )}
+              </div>
+              <button
+                onClick={handleNextDay}
+                disabled={!canNavigateNext}
+                className="p-1 rounded-full text-muted-foreground/50 hover:text-foreground disabled:opacity-20 disabled:cursor-not-allowed transition-colors"
+                data-testid="button-next-day"
+                aria-label={t('home.nextDay', 'Next')}
+              >
+                <ChevronRight className="w-4 h-4" />
+              </button>
             </div>
           </div>
         )}
@@ -1165,7 +1269,7 @@ export default function Home() {
               onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
             >
               <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
-                {t('home.todaySession', "Today's reading")}
+                {dayViewLabel}
               </p>
               <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110" data-testid="button-play-hero">
                 <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
@@ -1177,7 +1281,7 @@ export default function Home() {
                 {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')} today
               </p>
             </div>
-          ) : todayCompleted && !isAuthenticated ? (
+          ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
             <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
               <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
@@ -1271,7 +1375,7 @@ export default function Home() {
         </div>
       )}
 
-      {todayCompleted && (
+      {todayCompleted && isViewingCurrentContent && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/10 rounded-2xl p-5 text-center" data-testid="card-completed-today">
           <CheckCircle className="w-8 h-8 text-primary mx-auto mb-2" />
           <p className="text-foreground font-display font-bold" data-testid="text-completed-today">{t('home.completedToday')}</p>
