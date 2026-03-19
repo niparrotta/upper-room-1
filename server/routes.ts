@@ -2097,7 +2097,30 @@ export function registerBibleApiRoutes(app: Express) {
     try {
       const notifs = await storage.getNotifications(userId);
       const unreadCount = await storage.getUnreadNotificationCount(userId);
-      res.json({ notifications: notifs, unreadCount });
+
+      // Enrich each notification with sender info and pending friend request id
+      const uniqueSenderIds = [...new Set(notifs.filter(n => n.fromUserId).map(n => n.fromUserId!))];
+      const senderInfoMap: Record<string, { displayName: string; profileImage: string | null }> = {};
+      await Promise.all(uniqueSenderIds.map(async (sid) => {
+        const info = await storage.getBasicUserInfo(sid);
+        if (info) senderInfoMap[sid] = info;
+      }));
+
+      // For friend_request notifications, look up the pending friendship id
+      const pendingRequests = await storage.getPendingFriendRequests(userId);
+      const pendingByUser: Record<string, number> = {};
+      for (const pr of pendingRequests) {
+        pendingByUser[pr.userId] = pr.id;
+      }
+
+      const enriched = notifs.map(n => ({
+        ...n,
+        senderName: n.fromUserId ? (senderInfoMap[n.fromUserId]?.displayName || null) : null,
+        senderImage: n.fromUserId ? (senderInfoMap[n.fromUserId]?.profileImage || null) : null,
+        pendingFriendId: n.type === 'friend_request' && n.fromUserId ? (pendingByUser[n.fromUserId] || null) : null,
+      }));
+
+      res.json({ notifications: enriched, unreadCount });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

@@ -173,6 +173,7 @@ export interface IStorage {
   getNotifications(userId: string): Promise<Notification[]>;
   getUnreadNotificationCount(userId: string): Promise<number>;
   markNotificationsRead(userId: string): Promise<void>;
+  getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -1771,6 +1772,15 @@ export class DatabaseStorage implements IStorage {
     await db.update(notifications)
       .set({ isRead: true })
       .where(eq(notifications.userId, userId));
+  }
+
+  async getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null> {
+    try {
+      const info = await this.getUserDisplayInfo(userId);
+      return { displayName: info.displayName, profileImage: info.profileImage };
+    } catch {
+      return null;
+    }
   }
 
   // ==================== END SOCIAL FEATURES ====================

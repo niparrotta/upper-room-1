@@ -47,6 +47,9 @@ interface AppNotification {
   message: string;
   isRead: boolean;
   createdAt: string;
+  senderName: string | null;
+  senderImage: string | null;
+  pendingFriendId: number | null;
 }
 
 function FriendCard({ friend }: { friend: FriendProgress }) {
@@ -204,20 +207,157 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   );
 }
 
+function relativeTime(dateStr: string): string {
+  const ms = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(ms / 60_000);
+  const hours = Math.floor(ms / 3_600_000);
+  const days = Math.floor(ms / 86_400_000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  if (hours < 24) return `${hours}h ago`;
+  if (days === 1) return 'yesterday';
+  return `${days}d ago`;
+}
+
+function dayGroup(dateStr: string): 'Today' | 'Yesterday' | 'Earlier' {
+  const now = new Date();
+  const d = new Date(dateStr);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yestStart = new Date(todayStart.getTime() - 86_400_000);
+  if (d >= todayStart) return 'Today';
+  if (d >= yestStart) return 'Yesterday';
+  return 'Earlier';
+}
+
+function NotifAvatar({ name, src }: { name: string | null; src: string | null }) {
+  if (src) {
+    return <img src={src} alt={name || ''} className="w-9 h-9 rounded-full object-cover border border-primary/20 flex-shrink-0" />;
+  }
+  const initials = name ? name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
+  return (
+    <div className="w-9 h-9 rounded-full bg-primary/15 border border-primary/20 flex items-center justify-center flex-shrink-0">
+      <span className="text-xs font-bold text-primary">{initials}</span>
+    </div>
+  );
+}
+
+function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pendingId: number, status: 'accepted' | 'declined') => void }) {
+  const [, navigate] = useLocation();
+  const isEncourage = n.type === 'encouragement';
+  const isRequest = n.type === 'friend_request';
+  const isAccepted = n.type === 'friend_accepted';
+
+  const name = n.senderName || 'Someone';
+  const firstName = name.split(' ')[0];
+
+  let borderClass = 'border-primary/10';
+  if (isEncourage) borderClass = 'border-primary/30';
+  if (isAccepted) borderClass = 'border-green-500/20';
+
+  const handleTap = () => {
+    if (isEncourage) navigate('/');
+  };
+
+  return (
+    <div
+      className={`flex gap-3 p-3.5 rounded-2xl border bg-card/60 backdrop-blur-sm transition-colors ${borderClass} ${isEncourage ? 'cursor-pointer hover:bg-primary/5' : ''} ${!n.isRead ? 'ring-1 ring-primary/15' : ''}`}
+      onClick={handleTap}
+      data-testid={`notification-${n.id}`}
+    >
+      <div className="relative flex-shrink-0">
+        <NotifAvatar name={n.senderName} src={n.senderImage} />
+        {isEncourage && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-primary rounded-full flex items-center justify-center">
+            <Heart className="w-2.5 h-2.5 text-primary-foreground fill-primary-foreground" />
+          </span>
+        )}
+        {isRequest && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-muted rounded-full flex items-center justify-center border border-border">
+            <UserPlus className="w-2.5 h-2.5 text-muted-foreground" />
+          </span>
+        )}
+        {isAccepted && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500/80 rounded-full flex items-center justify-center">
+            <CheckCircle className="w-2.5 h-2.5 text-white" />
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            {isEncourage ? (
+              <>
+                <p className="text-sm font-semibold text-foreground leading-tight">{name}</p>
+                <p className="text-[13px] text-muted-foreground/80 italic mt-0.5 leading-snug">
+                  "{n.message}"
+                </p>
+              </>
+            ) : isRequest ? (
+              <p className="text-sm text-foreground leading-snug">
+                <span className="font-semibold">{firstName}</span> sent you a friend request
+              </p>
+            ) : isAccepted ? (
+              <p className="text-sm text-foreground leading-snug">
+                <span className="font-semibold">{firstName}</span> accepted your friend request
+              </p>
+            ) : (
+              <p className="text-sm text-foreground leading-snug">{n.message}</p>
+            )}
+          </div>
+          <span className="text-[11px] text-muted-foreground/50 whitespace-nowrap flex-shrink-0 mt-0.5">
+            {relativeTime(n.createdAt)}
+          </span>
+        </div>
+
+        {isRequest && n.pendingFriendId && (
+          <div className="flex gap-2 mt-2.5">
+            <button
+              onClick={(e) => { e.stopPropagation(); onRespond(n.pendingFriendId!, 'accepted'); }}
+              className="flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
+              data-testid={`button-accept-notif-${n.id}`}
+            >
+              Accept
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onRespond(n.pendingFriendId!, 'declined'); }}
+              className="flex-1 py-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-medium hover:text-foreground transition-colors"
+              data-testid={`button-ignore-notif-${n.id}`}
+            >
+              Ignore
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function NotificationsSection() {
   const { data, isLoading } = useQuery<{ notifications: AppNotification[]; unreadCount: number }>({
     queryKey: ['/api/social/notifications'],
   });
+  const { toast } = useToast();
 
   const markReadMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/social/notifications/read", {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] }),
   });
 
+  const respondMutation = useMutation({
+    mutationFn: ({ friendId, status }: { friendId: number; status: string }) =>
+      apiRequest("POST", "/api/social/friends/respond", { friendId, status }),
+    onSuccess: (_, vars) => {
+      toast({ description: vars.status === 'accepted' ? 'Friend request accepted' : 'Request ignored' });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
+    },
+    onError: () => toast({ description: 'Could not respond to request', variant: 'destructive' }),
+  });
+
   useEffect(() => {
-    if (data && data.unreadCount > 0) {
-      markReadMutation.mutate();
-    }
+    if (data && data.unreadCount > 0) markReadMutation.mutate();
   }, [data?.unreadCount]);
 
   if (isLoading) return <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
@@ -231,16 +371,27 @@ function NotificationsSection() {
     );
   }
 
+  const notifs = data.notifications;
+  const groups: Array<{ label: string; items: AppNotification[] }> = [];
+  for (const label of ['Today', 'Yesterday', 'Earlier'] as const) {
+    const items = notifs.filter(n => dayGroup(n.createdAt) === label);
+    if (items.length) groups.push({ label, items });
+  }
+
   return (
-    <div className="space-y-2">
-      {data.notifications.map((n) => (
-        <div
-          key={n.id}
-          className="p-3 rounded-xl border text-sm bg-card/60 border-primary/10 backdrop-blur-sm"
-          data-testid={`notification-${n.id}`}
-        >
-          <p className="text-foreground">{n.message}</p>
-          <p className="text-xs text-muted-foreground mt-1">{new Date(n.createdAt).toLocaleDateString()}</p>
+    <div className="space-y-5">
+      {groups.map(({ label, items }) => (
+        <div key={label}>
+          <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-1">{label}</p>
+          <div className="space-y-2">
+            {items.map(n => (
+              <NotificationItem
+                key={n.id}
+                n={n}
+                onRespond={(pendingId, status) => respondMutation.mutate({ friendId: pendingId, status })}
+              />
+            ))}
+          </div>
         </div>
       ))}
     </div>
