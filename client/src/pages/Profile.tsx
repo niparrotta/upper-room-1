@@ -17,7 +17,6 @@ import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getNextTitle, getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
-import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
 import { useToast } from "@/hooks/use-toast";
 
 function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
@@ -119,16 +118,6 @@ export default function Profile() {
   const currentCycleBooks = books ? books.filter(b => b.completedChapters.length >= b.totalChapters).length : 0;
 
   const bibleCompletions = journey?.bibleCompletions || 0;
-  const totalChaptersLifetime = bibleCompletions * 1189 + currentCycleChapters;
-  const totalBooksLifetime = bibleCompletions * 66 + currentCycleBooks;
-
-  const cycleStartBook = journey?.cycleStartBook ?? "Genesis";
-  const cycleWrapped = journey?.cycleWrapped ?? false;
-  const cycleStartIdx = BIBLE_BOOKS_IN_ORDER.findIndex(b => b.name === cycleStartBook);
-  const cycleEndIdx = (cycleStartIdx - 1 + 66) % 66;
-  const cycleEndBook = BIBLE_BOOKS_IN_ORDER[cycleEndIdx]?.name ?? "Malachi";
-  const isGenesisCycle = cycleStartBook === "Genesis";
-
   const journeyScore = journey?.journeyScore || 0;
   const activeDays = journey?.journeyDaysCompleted || 0;
   const currentStreak = journey?.currentStreak || 0;
@@ -431,27 +420,6 @@ export default function Profile() {
                 <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
             </div>
-
-            {/* Bible cycle path indicator */}
-            {journey && (
-              <div className="border-t border-border/10 pt-2.5 pb-0.5">
-                <p className="text-[10px] font-medium text-muted-foreground/50 text-center leading-relaxed" data-testid="text-cycle-path">
-                  {t('profile.cyclePath', 'Cycle')}:{' '}
-                  {isGenesisCycle ? (
-                    <>Genesis {'\u2192'} Revelation</>
-                  ) : (
-                    <>
-                      {cycleStartBook} {'\u2192'} Revelation {'\u2192'} {cycleEndBook}
-                      <span className={`ml-1.5 font-semibold ${cycleWrapped ? 'text-primary/60' : 'text-muted-foreground/35'}`}>
-                        {cycleWrapped
-                          ? t('profile.cycleWrappedLabel', 'Revelation passed')
-                          : t('profile.cycleVia', 'via Revelation')}
-                      </span>
-                    </>
-                  )}
-                </p>
-              </div>
-            )}
 
             <div className="flex justify-center pt-1">
               <button
