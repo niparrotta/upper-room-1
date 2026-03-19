@@ -921,7 +921,6 @@ export default function Home() {
     if (hasRestoredRef.current) return;
     const track = globalAudio.currentTrack;
     if (!track || track.sourceRoute !== '/') return;
-    if (!(globalAudio.isPlaying || globalAudio.currentTime > 0)) return;
     const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
       ? personalInlineChapters
       : inlineChapters;
@@ -932,7 +931,7 @@ export default function Home() {
     );
     setHasStartedPlaying(true);
     if (idx >= 0) setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, globalAudio.isPlaying, globalAudio.currentTime, inlineChapters, personalInlineChapters, viewMode]);
+  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
@@ -1284,7 +1283,7 @@ export default function Home() {
         <WhyWeDoThis />
       )}
 
-      {hasStartedPlaying && activeInlineChapter && !todayCompleted && currentTextContent && (
+      {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
         <div className="flex flex-col items-center gap-2 pt-1">
           <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
             {t('home.followAlong', 'Follow Along')}

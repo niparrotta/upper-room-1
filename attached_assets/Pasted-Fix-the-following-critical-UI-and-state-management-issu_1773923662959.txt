@@ -1,0 +1,100 @@
+Fix the following critical UI and state management issues. Do NOT redesign anything. Only fix behavior, layering, and state persistence.
+
+⸻
+
+1. Fix “Encourage” popup layering issue (FRIENDS PAGE)
+
+Problem:
+The encouragement popup (example: “Keep going”) appears BEHIND other user cards instead of above everything.
+
+Fix:
+	•	Ensure popup uses highest z-index in the app
+	•	Render it in a global overlay layer (portal or root level)
+	•	It must ALWAYS appear above:
+	•	all friend cards
+	•	navigation
+	•	background elements
+	•	Add slight backdrop blur or dim behind popup for clarity
+	•	Close on tap outside
+
+⸻
+
+2. Fix bottom player → read along state loss
+
+Problem:
+When:
+	•	user starts from Today’s Reading (with read along available)
+	•	navigates to another page (Friends, Community, etc.)
+	•	then taps bottom player
+
+→ it returns to player BUT read along option is gone
+
+Fix:
+	•	Persist reading session state globally
+
+State must include:
+	•	current book
+	•	current chapter
+	•	reading plan context (important)
+	•	read along enabled / disabled
+
+When reopening player:
+	•	restore EXACT previous state
+	•	restore read along toggle
+	•	restore correct UI
+
+⸻
+
+3. Fix player navigation consistency
+
+Problem:
+Bottom player should behave like a continuation, not a reset
+
+Fix:
+	•	Tapping bottom player should:
+	•	NEVER reset context
+	•	NEVER lose plan-based reading
+	•	ALWAYS return to current session
+
+⸻
+
+4. Ensure reading plan context is preserved
+
+Important:
+
+If user started from:
+	•	Today’s Reading (5 chapter flow)
+
+Then:
+	•	Player must stay in that flow
+	•	NOT switch to standalone chapter mode
+	•	NOT lose chapter sequence (31–35 etc)
+
+⸻
+
+5. Fix UI layering globally (prevent future issues)
+
+Audit and fix:
+	•	popups
+	•	dropdowns
+	•	tooltips
+
+Rules:
+	•	overlays always above content
+	•	no clipping inside containers
+	•	no hidden elements behind cards
+
+⸻
+
+6. Smooth interaction fix
+	•	No flicker when opening popup
+	•	No delay when tapping encourage
+	•	Clean open / close animation
+
+⸻
+
+FINAL GOAL
+	•	Popups always visible and clean
+	•	Player never loses state
+	•	Read along always persists
+	•	Navigation feels continuous
