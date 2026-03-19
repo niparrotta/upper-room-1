@@ -1,6 +1,6 @@
-import { useState, useEffect, useRef } from "react";
-import { createPortal } from "react-dom";
+import { useState, useEffect } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
+import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
@@ -67,67 +67,6 @@ interface AppNotification {
   pendingFriendId: number | null;
 }
 
-function EncouragePopup({
-  messages,
-  onSelect,
-  onClose,
-  triggerEl,
-  isPending,
-}: {
-  messages: string[];
-  onSelect: (msg: string) => void;
-  onClose: () => void;
-  triggerEl: HTMLElement | null;
-  isPending: boolean;
-}) {
-  const [style, setStyle] = useState<{ top: number; right: number } | null>(null);
-
-  useEffect(() => {
-    if (!triggerEl) return;
-    const rect = triggerEl.getBoundingClientRect();
-    setStyle({
-      top: rect.bottom + 8,
-      right: window.innerWidth - rect.right,
-    });
-  }, [triggerEl]);
-
-  if (!style) return null;
-
-  return createPortal(
-    <>
-      {/* Backdrop — closes on click outside */}
-      <div
-        className="fixed inset-0 z-[9990]"
-        onMouseDown={(e) => { e.stopPropagation(); onClose(); }}
-        aria-hidden
-      />
-      {/* Popup */}
-      <div
-        className="fixed z-[9999] w-52 rounded-xl border border-border p-1.5 space-y-0.5 shadow-2xl"
-        style={{
-          top: style.top,
-          right: style.right,
-          background: 'hsl(var(--popover))',
-          animation: 'fade-in-up 0.15s ease-out',
-        }}
-        onMouseDown={(e) => e.stopPropagation()}
-      >
-        {messages.map((msg) => (
-          <button
-            key={msg}
-            onClick={() => onSelect(msg)}
-            disabled={isPending}
-            className="w-full text-left px-3 py-2.5 text-xs rounded-lg hover:bg-primary/10 active:bg-primary/15 text-foreground transition-colors leading-snug disabled:opacity-50"
-            data-testid={`button-msg-${msg.replace(/\s+/g, '-').toLowerCase()}`}
-          >
-            {msg}
-          </button>
-        ))}
-      </div>
-    </>,
-    document.body
-  );
-}
 
 function FriendCard({ friend }: { friend: FriendProgress }) {
   const [, navigate] = useLocation();
@@ -137,7 +76,6 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   const [showMessages, setShowMessages] = useState(false);
   const [encouraged, setEncouraged] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
-  const triggerBtnRef = useRef<HTMLButtonElement>(null);
 
   const isActive = friend.activeToday;
   const titleName = friend.currentTitle || 'Seeker';
@@ -255,7 +193,6 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <button
-            ref={triggerBtnRef}
             onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
             className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
@@ -276,12 +213,12 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </button>
 
           {showMessages && !encouraged && (
-            <EncouragePopup
+            <EncourageSheet
               messages={ENCOURAGE_MESSAGES}
               onSelect={(msg) => encourageMutation.mutate(msg)}
               onClose={() => setShowMessages(false)}
-              triggerEl={triggerBtnRef.current}
               isPending={encourageMutation.isPending}
+              recipientName={friend.displayName || friend.username}
             />
           )}
 

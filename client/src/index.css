@@ -185,6 +185,16 @@
   animation: fade-in-up 0.6s ease-out forwards;
 }
 
+@keyframes encourage-sheet-up {
+  0% { transform: translateY(100%); }
+  100% { transform: translateY(0); }
+}
+
+@keyframes encourage-fade-in {
+  0% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
 /* Glow effect for buttons */
 .glow-gold {
   box-shadow: 0 0 20px rgba(200, 160, 80, 0.3), 0 0 40px rgba(200, 160, 80, 0.1);

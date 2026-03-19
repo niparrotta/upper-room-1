@@ -12,6 +12,7 @@ import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, 
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { getTopBadges, type BadgeDef } from "@/lib/badges";
+import { EncourageSheet } from "@/components/EncourageSheet";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
 
@@ -372,7 +373,7 @@ export default function UserProfile() {
         <div className="space-y-3 pt-1">
           {profile.friendshipStatus === "friends" && (
             <>
-              <div className="relative">
+              <div>
                 {encourageSent ? (
                   <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 border border-primary/20 text-sm text-primary font-medium transition-all" data-testid="status-encouraged">
                     <Heart className="w-4 h-4 fill-primary" />
@@ -389,28 +390,13 @@ export default function UserProfile() {
                   </Button>
                 )}
                 {!encourageSent && showEncourage && (
-                  <div className="absolute bottom-full left-0 right-0 mb-2 bg-popover border border-border rounded-2xl shadow-xl p-2 space-y-1 z-20">
-                    {ENCOURAGE_MESSAGES.map((msg) => (
-                      <button
-                        key={msg}
-                        onClick={() => encourageMutation.mutate(msg)}
-                        disabled={encourageMutation.isPending}
-                        className="w-full text-left px-4 py-2.5 text-sm rounded-xl hover:bg-primary/10 text-foreground transition-colors"
-                        data-testid={`button-msg-${msg.replace(/\s+/g, "-").toLowerCase()}`}
-                      >
-                        {encourageMutation.isPending ? (
-                          <Loader2 className="w-3 h-3 animate-spin inline mr-2" />
-                        ) : null}
-                        {msg}
-                      </button>
-                    ))}
-                    <button
-                      onClick={() => setShowEncourage(false)}
-                      className="w-full text-center text-xs text-muted-foreground pt-1 pb-0.5"
-                    >
-                      Cancel
-                    </button>
-                  </div>
+                  <EncourageSheet
+                    messages={ENCOURAGE_MESSAGES}
+                    onSelect={(msg) => encourageMutation.mutate(msg)}
+                    onClose={() => setShowEncourage(false)}
+                    isPending={encourageMutation.isPending}
+                    recipientName={profile.displayName || undefined}
+                  />
                 )}
               </div>
               {!showRemoveConfirm ? (
