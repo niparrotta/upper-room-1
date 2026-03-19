@@ -243,13 +243,15 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
   if (isEncourage) borderClass = 'border-primary/30';
   if (isAccepted) borderClass = 'border-green-500/20';
 
+  const isTappable = (isEncourage || isAccepted) && !!n.fromUserId;
+
   const handleTap = () => {
-    if (isEncourage) navigate('/');
+    if (isTappable) navigate(`/user/${n.fromUserId}?from=/friends`);
   };
 
   return (
     <div
-      className={`flex gap-3 p-3.5 rounded-2xl border bg-card/60 backdrop-blur-sm transition-colors ${borderClass} ${isEncourage ? 'cursor-pointer hover:bg-primary/5' : ''} ${!n.isRead ? 'ring-1 ring-primary/15' : ''}`}
+      className={`flex gap-3 p-3.5 rounded-2xl border bg-card/60 backdrop-blur-sm transition-colors active:scale-[0.99] ${borderClass} ${isTappable ? 'cursor-pointer hover:bg-primary/5' : ''} ${!n.isRead ? 'ring-1 ring-primary/15' : ''}`}
       onClick={handleTap}
       data-testid={`notification-${n.id}`}
     >
