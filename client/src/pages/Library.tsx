@@ -841,55 +841,6 @@ export default function Library() {
         </Link>
       </header>
 
-      {/* Continue Listening Card */}
-      {continueListeningBook && savedPlaybackState && (
-        <button
-          className="w-full text-left active:scale-[0.985] transition-transform duration-150"
-          onClick={() => {
-            userNavigatedBack.current = false;
-            setSelectedBook(continueListeningBook);
-            setSelectedChapter(savedPlaybackState.chapter);
-          }}
-          data-testid="button-continue-listening"
-        >
-          <Card
-            className="border-primary/30 transition-all duration-200 hover:border-primary/55 hover:shadow-lg"
-            style={{
-              background: 'hsl(var(--primary) / 0.09)',
-              boxShadow: '0 2px 16px hsl(var(--primary) / 0.10), 0 1px 3px rgba(0,0,0,0.15)',
-            }}
-          >
-            <CardContent className="p-3">
-              <div className="flex items-center justify-between gap-3">
-                <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0 ring-1 ring-primary/20 shadow-sm shadow-primary/15">
-                    <Play className="w-4 h-4 text-primary ml-0.5" />
-                  </div>
-                  <div>
-                    <p className="text-sm font-semibold text-foreground leading-tight">
-                      {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)}&nbsp;{savedPlaybackState.chapter}
-                    </p>
-                    <p className="text-xs text-primary/55 mt-0.5">
-                      {savedPlaybackState.timeSeconds > 0
-                        ? t('bible.resumeAt', 'Resume at {{time}}', {
-                            time: `${Math.floor(savedPlaybackState.timeSeconds / 60)}:${String(Math.round(savedPlaybackState.timeSeconds % 60)).padStart(2, '0')}`
-                          })
-                        : t('bible.startListening', 'Start listening')}
-                    </p>
-                    <p className="text-[10px] font-medium text-muted-foreground/45 uppercase tracking-widest mt-0.5">
-                      {t('bible.continueListening', 'Continue Listening')}
-                    </p>
-                  </div>
-                </div>
-                <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 flex-shrink-0">
-                  <Volume2 className="w-3.5 h-3.5 text-primary/70" />
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </button>
-      )}
-
       {/* Testament Toggle */}
       <div className="flex gap-2">
         <button
@@ -1013,6 +964,43 @@ export default function Library() {
           })}
         </div>
       </section>
+
+      {/* Continue Listening — supporting utility, lowest hierarchy */}
+      {continueListeningBook && savedPlaybackState && (
+        <button
+          className="w-full text-left active:scale-[0.985] transition-transform duration-150"
+          onClick={() => {
+            userNavigatedBack.current = false;
+            setSelectedBook(continueListeningBook);
+            setSelectedChapter(savedPlaybackState.chapter);
+          }}
+          data-testid="button-continue-listening"
+        >
+          <Card className="bg-card/50 border-border/30 hover:border-primary/30 transition-all duration-200">
+            <CardContent className="px-3 py-2.5">
+              <div className="flex items-center gap-2.5">
+                <div className="w-7 h-7 rounded-md bg-primary/15 flex items-center justify-center flex-shrink-0">
+                  <Play className="w-3.5 h-3.5 text-primary ml-0.5" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-foreground/80 truncate">
+                    {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)}&nbsp;{savedPlaybackState.chapter}
+                  </p>
+                  <p className="text-[11px] text-muted-foreground/50">
+                    {savedPlaybackState.timeSeconds > 0
+                      ? t('bible.resumeAt', 'Resume at {{time}}', {
+                          time: `${Math.floor(savedPlaybackState.timeSeconds / 60)}:${String(Math.round(savedPlaybackState.timeSeconds % 60)).padStart(2, '0')}`
+                        })
+                      : t('bible.startListening', 'Start listening')}
+                    {' · '}{t('bible.continueListening', 'Continue Listening')}
+                  </p>
+                </div>
+                <Volume2 className="w-3.5 h-3.5 text-muted-foreground/40 flex-shrink-0" />
+              </div>
+            </CardContent>
+          </Card>
+        </button>
+      )}
     </div>
   );
 }
