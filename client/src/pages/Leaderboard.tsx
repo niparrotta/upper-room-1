@@ -11,6 +11,7 @@ import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
+import { StageAvatar } from "@/components/StageAvatar";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -160,23 +161,12 @@ function LeaderRow({
           <RankBadge index={index} />
         </div>
 
-        <div className={`w-9 h-9 rounded-full ${cfg.avatarBg} flex items-center justify-center flex-shrink-0 overflow-hidden ring-1 ring-white/10`}>
-          {entry.profileImageUrl ? (
-            <img
-              src={entry.profileImageUrl}
-              alt={entry.displayName}
-              className="w-full h-full object-cover"
-              onError={(e) => {
-                (e.target as HTMLImageElement).style.display = 'none';
-                (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`;
-              }}
-            />
-          ) : (
-            <span className="text-xs font-bold text-primary">
-              {entry.isAnonymous ? <User className="w-3.5 h-3.5" /> : entry.displayName.charAt(0).toUpperCase()}
-            </span>
-          )}
-        </div>
+        <StageAvatar
+          src={entry.isAnonymous ? null : entry.profileImageUrl}
+          name={entry.isAnonymous ? '?' : entry.displayName}
+          title={entry.currentTitle || 'Seeker'}
+          size="md"
+        />
 
         <div className="flex-1 min-w-0">
           <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
@@ -222,23 +212,12 @@ function LeaderRow({
         <RankBadge index={index} />
       </div>
 
-      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0 overflow-hidden">
-        {entry.profileImageUrl ? (
-          <img
-            src={entry.profileImageUrl}
-            alt={entry.displayName}
-            className="w-full h-full object-cover"
-            onError={(e) => {
-              (e.target as HTMLImageElement).style.display = 'none';
-              (e.target as HTMLImageElement).parentElement!.innerHTML = `<span class="text-xs font-bold text-primary">${entry.isAnonymous ? '?' : entry.displayName.charAt(0).toUpperCase()}</span>`;
-            }}
-          />
-        ) : (
-          <span className="text-xs font-bold text-primary">
-            {entry.isAnonymous ? <User className="w-3.5 h-3.5" /> : entry.displayName.charAt(0).toUpperCase()}
-          </span>
-        )}
-      </div>
+      <StageAvatar
+        src={entry.isAnonymous ? null : entry.profileImageUrl}
+        name={entry.isAnonymous ? '?' : entry.displayName}
+        title={entry.currentTitle || 'Seeker'}
+        size="sm"
+      />
 
       <div className="flex-1 min-w-0">
         <p className="font-medium text-xs text-foreground/85 truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
@@ -502,13 +481,12 @@ export default function Leaderboard() {
 
             <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border" style={(() => { const s = getTitleStyle(myRank.entry.currentTitle || 'Seeker'); return { borderColor: s.borderColor, boxShadow: s.boxShadow }; })()} data-testid="row-my-rank">
               <span className="w-6 text-center text-sm font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
-              <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
-                {myRank.entry.profileImageUrl ? (
-                  <img src={myRank.entry.profileImageUrl} alt={myRank.entry.displayName} className="w-full h-full object-cover" />
-                ) : (
-                  <span className="text-xs font-bold text-primary">{myRank.entry.displayName.charAt(0).toUpperCase()}</span>
-                )}
-              </div>
+              <StageAvatar
+                src={myRank.entry.profileImageUrl}
+                name={myRank.entry.displayName}
+                title={myRank.entry.currentTitle || 'Seeker'}
+                size="sm"
+              />
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-primary truncate">{myRank.entry.displayName}</p>
                 {(() => {

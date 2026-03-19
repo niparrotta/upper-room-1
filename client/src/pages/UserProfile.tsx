@@ -6,6 +6,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { parseApiError } from "@/lib/feedback";
+import { StageAvatar } from "@/components/StageAvatar";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -76,31 +77,6 @@ function getStageConfig(stage: number) {
   };
 }
 
-function Avatar({ src, name, stage = 1 }: { src?: string | null; name?: string; stage?: number }) {
-  const dim = "w-24 h-24 sm:w-28 sm:h-28";
-  const textSize = "text-4xl sm:text-5xl";
-  const initials = name
-    ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
-    : "?";
-  const cfg = getStageConfig(stage);
-  const glowStyle = cfg.avatarGlow !== 'none' ? { boxShadow: cfg.avatarGlow } : {};
-
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name || "Profile"}
-        className={`${dim} rounded-full object-cover border-2 ${cfg.avatarBorder} shadow-lg`}
-        style={glowStyle}
-      />
-    );
-  }
-  return (
-    <div className={`${dim} rounded-full bg-primary/15 border-2 ${cfg.avatarBorder} shadow-lg flex items-center justify-center flex-shrink-0`} style={glowStyle}>
-      <span className={`${textSize} font-bold text-primary`}>{initials}</span>
-    </div>
-  );
-}
 
 function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
   const cls = "w-3 h-3 text-primary";
@@ -250,7 +226,7 @@ export default function UserProfile() {
             <div className={`h-16 bg-gradient-to-br ${stageCfg.headerGradient}`} />
             <CardContent className="pt-0 pb-6 px-6">
               <div className="-mt-12 flex flex-col items-center text-center gap-2">
-                <Avatar src={profile.profileImageUrl} name={profile.displayName} stage={stage} />
+                <StageAvatar src={profile.profileImageUrl} name={profile.displayName} title={titleName} size="2xl" className="shadow-lg" />
                 <div className="space-y-0.5">
                   <h1 className="text-xl font-display font-bold text-foreground" data-testid="text-profile-name">
                     {profile.displayName}

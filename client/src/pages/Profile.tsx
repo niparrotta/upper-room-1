@@ -19,6 +19,7 @@ import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getNextTitle, getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 import { parseApiError } from "@/lib/feedback";
+import { StageAvatar } from "@/components/StageAvatar";
 
 function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
@@ -29,29 +30,6 @@ function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]
   return <Crown className={cls} />;
 }
 
-function Avatar({ src, name, size = 'lg' }: { src?: string | null; name?: string; size?: 'sm' | 'lg' }) {
-  const dim = size === 'lg' ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-10 h-10';
-  const textSize = size === 'lg' ? 'text-3xl sm:text-4xl' : 'text-base';
-  const initials = name
-    ? name.split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase()
-    : '?';
-
-  if (src) {
-    return (
-      <img
-        src={src}
-        alt={name || 'Profile'}
-        className={`${dim} rounded-full object-cover border-2 border-primary/30`}
-      />
-    );
-  }
-
-  return (
-    <div className={`${dim} rounded-full bg-primary/15 border-2 border-primary/30 flex items-center justify-center flex-shrink-0`}>
-      <span className={`${textSize} font-bold text-primary`}>{initials}</span>
-    </div>
-  );
-}
 
 export default function Profile() {
   const { t } = useTranslation();
@@ -166,7 +144,7 @@ export default function Profile() {
       <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
         <CardContent className="pt-4 pb-4 px-5">
           <div className="flex items-center gap-3">
-            <Avatar src={avatarSrc} name={displayName} size="lg" />
+            <StageAvatar src={avatarSrc} name={displayName} title={achievements?.currentTitle || 'Seeker'} size="xl" />
             <div className="flex-1 min-w-0">
               <p className="text-2xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">{displayName}</p>
               {username && (

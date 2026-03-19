@@ -1,0 +1,240 @@
+We are refining the YOUR PATH section and fixing GLOBAL LANGUAGE CONSISTENCY across the entire app.
+
+Do NOT redesign the app.
+Do NOT add new systems.
+Only improve meaning, clarity, and consistency.
+
+-----------------------------------
+GLOBAL RULE (VERY IMPORTANT)
+-----------------------------------
+
+All user-facing text must be fully translated and consistent across:
+
+- English
+- Spanish
+- Italian
+
+There must NOT be:
+- mixed languages on the same screen
+- untranslated labels
+- fallback English text in other languages
+
+Every screen must reflect the selected language completely.
+
+-----------------------------------
+TRANSLATION SYSTEM FIX
+-----------------------------------
+
+Audit ALL screens and ensure translation coverage for:
+
+- Profile page
+- Friends page
+- Community page
+- Audio Bible
+- Today’s Reading
+- Notifications
+- Edit Profile modal
+- Buttons and labels
+- Milestone sections
+- Your Path section
+
+Translate consistently:
+
+Titles:
+- Seeker
+- Listener
+- Disciple
+- Builder
+- Shepherd
+- Steward
+- Elder
+- Overcomer
+
+Stages:
+- Stage 1 to Stage 5
+
+UI Labels:
+- Continue
+- Encourage
+- Sent
+- Active today
+- Listening now
+- Total time in the Word
+- Last in the Word
+- Your Path
+- Next
+
+Milestones:
+- Consistency
+- Time
+- Completion
+- Action
+
+Feedback messages:
+- Profile updated
+- Encouragement sent
+- You’ve already encouraged them today. Come back tomorrow.
+- Something went wrong. Try again.
+
+Ensure tone is:
+- natural
+- human
+- not literal robotic translation
+
+-----------------------------------
+YOUR PATH TRANSFORMATION
+-----------------------------------
+
+We are upgrading the “Your Path” section from logical → meaningful.
+
+Do NOT change layout drastically.
+Only enhance content and structure.
+
+-----------------------------------
+1. CURRENT IDENTITY
+-----------------------------------
+
+Display:
+
+Title
+Stage
+
+Add a meaning line under it.
+
+Example (English):
+
+Listener  
+Stage 2  
+Receiving the Word daily
+
+This line should:
+- be short
+- be calm
+- reflect identity, not performance
+
+-----------------------------------
+2. NEXT DIRECTION
+-----------------------------------
+
+Current:
+Next: Disciple
+
+Upgrade to:
+
+Next: Disciple  
+Walking it out
+
+Add a short meaning line for the next title.
+
+-----------------------------------
+3. PROGRESSION FEEL
+-----------------------------------
+
+Keep:
+- current title
+- stage
+- next title
+
+But visually separate:
+
+CURRENT  
+NEXT
+
+So the user clearly sees:
+where they are
+where they are going
+
+-----------------------------------
+4. NO GAMIFICATION
+-----------------------------------
+
+Do NOT add:
+- XP
+- points
+- progress bars
+- percentages
+
+This must feel:
+- spiritual
+- calm
+- identity-based
+
+-----------------------------------
+5. OPTIONAL MICRO CTA
+-----------------------------------
+
+Below Your Path section, allow subtle reinforcement:
+
+“Continue today’s reading”
+
+Do NOT make it a big button.
+Keep it integrated with existing flow.
+
+-----------------------------------
+6. STAGE MEANING DEFINITIONS
+-----------------------------------
+
+Add internal mapping for meaning lines:
+
+Seeker:
+- Beginning
+- Returning
+
+Listener:
+- Receiving
+- Learning
+
+Disciple:
+- Walking
+- Applying
+
+Builder:
+- Building
+- Strengthening
+
+Shepherd:
+- Guiding
+- Watching over
+
+Steward:
+- Caring
+- Carrying responsibility
+
+Elder:
+- Established
+- Rooted
+
+Overcomer:
+- Enduring
+- Faithful
+
+Use ONE line per stage, not multiple.
+
+-----------------------------------
+7. CONSISTENCY ACROSS APP
+-----------------------------------
+
+The Your Path identity must match everywhere:
+
+- Profile
+- Friend cards (light version)
+- Community (if shown)
+
+Do NOT calculate titles differently per page.
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+The app should feel:
+
+- unified across languages
+- calm and intentional
+- identity driven
+
+Your Path should communicate:
+
+“This is who you are becoming”
+
+Not:
+“Here is your progress”

@@ -1,0 +1,149 @@
+We are adding a STAGE-BASED PROFILE RING SYSTEM across the entire app.
+
+This is a subtle visual upgrade to reinforce identity and progression.
+Do NOT add animations, flashy effects, or extra UI elements.
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+The ring should feel:
+- calm
+- intentional
+- meaningful
+
+NOT:
+- decorative
+- gamified
+- distracting
+
+If it is noticeable at first glance, it is too strong.
+
+-----------------------------------
+WHERE THIS APPLIES
+-----------------------------------
+
+Apply consistently to ALL profile images across the app:
+
+- Profile page (main avatar)
+- Friends list
+- Friend profile view
+- Community leaderboard
+- Any future avatar usage
+
+This must be a GLOBAL component.
+
+-----------------------------------
+BASE STRUCTURE
+-----------------------------------
+
+Wrap every avatar with a ring container.
+
+Structure:
+
+[ outer glow layer (optional) ]
+[ ring border ]
+[ avatar image ]
+
+The avatar itself remains unchanged.
+
+-----------------------------------
+STAGE STYLING SYSTEM
+-----------------------------------
+
+Use ONLY the existing gold color system.
+No new colors.
+
+-----------------------------------
+
+1. SEEKER
+
+- border width: 1px
+- color: low opacity gold (30–40%)
+- no glow
+
+Feeling:
+“beginning”
+
+-----------------------------------
+
+2. LISTENER
+
+- border width: 2px
+- color: standard gold
+- subtle outer glow (10–15% opacity, soft blur)
+
+Feeling:
+“grounded”
+
+-----------------------------------
+
+3. DISCIPLE
+
+- border width: 2px
+- slightly brighter gold
+- soft glow (20–25%)
+
+Feeling:
+“activated”
+
+-----------------------------------
+
+4. BUILDER+
+
+- border width: 2px
+- strong gold
+- add SECOND outer ring (very faint, 1px, low opacity)
+- soft ambient glow (25–30%)
+
+NO animation
+
+Feeling:
+“expanding presence”
+
+-----------------------------------
+TECHNICAL NOTES
+-----------------------------------
+
+- Use box-shadow or layered divs for glow
+- Keep blur radius soft and wide, not sharp
+- Ensure performance is smooth (no heavy rendering)
+
+- Rings must scale properly with avatar size
+- Maintain perfect circular alignment
+- No clipping or overflow issues
+
+-----------------------------------
+INTERACTION RULES
+-----------------------------------
+
+- No hover effects
+- No pulsing
+- No animation
+
+Static only.
+
+-----------------------------------
+CONSISTENCY CHECK
+-----------------------------------
+
+After implementation verify:
+
+- Same stage = same ring everywhere
+- No variation between pages
+- Works in dark mode (primary use)
+- Does not overpower text or UI
+
+-----------------------------------
+FINAL EXPERIENCE
+-----------------------------------
+
+Users should NOT consciously notice the ring.
+
+But they should FEEL:
+
+“I am growing”
+“I am progressing”
+“I am not the same as when I started”
+
+That is the goal.

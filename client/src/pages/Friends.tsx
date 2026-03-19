@@ -12,6 +12,7 @@ import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { parseApiError } from "@/lib/feedback";
+import { StageAvatar } from "@/components/StageAvatar";
 
 const ENCOURAGE_MESSAGES = [
   "Keep going",
@@ -115,20 +116,13 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       )}
 
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex-shrink-0" data-testid={`avatar-friend-${friend.userId}`}>
-          {friend.profileImage ? (
-            <img
-              src={friend.profileImage}
-              alt={friend.displayName || friend.username}
-              className={`w-10 h-10 rounded-full object-cover ${isActive ? '' : 'opacity-60'}`}
-            />
-          ) : (
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isActive ? 'bg-primary/10' : 'bg-primary/5'}`}>
-              <span className={`font-bold text-sm ${isActive ? 'text-primary' : 'text-primary/30'}`}>
-                {(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}
-              </span>
-            </div>
-          )}
+        <div className={`flex-shrink-0 ${isActive ? '' : 'opacity-60'}`} data-testid={`avatar-friend-${friend.userId}`}>
+          <StageAvatar
+            src={friend.profileImage}
+            name={friend.displayName || friend.username}
+            title={friend.currentTitle || 'Seeker'}
+            size="lg"
+          />
         </div>
 
         <div className="flex-1 min-w-0">
