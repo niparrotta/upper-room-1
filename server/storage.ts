@@ -145,7 +145,7 @@ export interface IStorage {
     bio: string | null;
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
-    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string } | null;
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; badges: { id: string; unlockedAt: string }[] } | null;
     lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
@@ -161,6 +161,7 @@ export interface IStorage {
     lastListenedAt: string | null;
     bibleCompletions: number;
     currentTitle: string;
+    badges: { id: string; unlockedAt: string }[];
   } | null>;
   updateLastListenedAt(userId: string): Promise<void>;
 
@@ -1503,6 +1504,7 @@ export class DatabaseStorage implements IStorage {
       updatedAt: pb.updatedAt ? pb.updatedAt.toISOString() : new Date(0).toISOString(),
     } : null;
 
+    const badges = showStats ? ((journey?.badges ?? []) as { id: string; unlockedAt: string }[]) : [];
     return {
       userId: targetId,
       displayName: displayInfo.displayName,
@@ -1518,6 +1520,7 @@ export class DatabaseStorage implements IStorage {
         bibleCompletions: journey?.bibleCompletions || 0,
         daysOnJourney: journey?.journeyDaysCompleted || 0,
         currentTitle: journey?.currentTitle || 'Seeker',
+        badges,
       } : null,
       lastListened,
     };
@@ -1625,6 +1628,7 @@ export class DatabaseStorage implements IStorage {
         lastListenedAt: null,
         bibleCompletions: 0,
         currentTitle: 'Seeker',
+        badges: [],
       };
     }
 
@@ -1645,6 +1649,7 @@ export class DatabaseStorage implements IStorage {
       lastListenedAt,
       bibleCompletions: journey?.bibleCompletions || 0,
       currentTitle: journey?.currentTitle || 'Seeker',
+      badges: (journey?.badges ?? []) as { id: string; unlockedAt: string }[],
     };
   }
 

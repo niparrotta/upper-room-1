@@ -9,9 +9,10 @@ import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones, Crown, BookOpen } from "lucide-react";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
+import { getTopBadges, type BadgeDef } from "@/lib/badges";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
 
@@ -42,6 +43,7 @@ interface PublicProfile {
     bibleCompletions: number;
     daysOnJourney: number;
     currentTitle?: string;
+    badges: { id: string; unlockedAt: string }[];
   } | null;
   lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
 }
@@ -67,6 +69,17 @@ function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string
       <span className={`${textSize} font-bold text-primary`}>{initials}</span>
     </div>
   );
+}
+
+function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
+  const cls = "w-3 h-3 text-primary";
+  if (category === "completion")  return <Crown className={cls} />;
+  if (category === "progress")    return <BookOpen className={cls} />;
+  if (category === "consistency") return <Flame className={cls} />;
+  if (category === "time")        return <Clock className={cls} />;
+  if (category === "rhythm")      return <Headphones className={cls} />;
+  if (category === "community")   return <Heart className={cls} />;
+  return <Headphones className={cls} />;
 }
 
 function StatBlock({
@@ -321,6 +334,32 @@ export default function UserProfile() {
           </CardContent>
         </Card>
       )}
+
+      {profile.stats && profile.stats.badges.length > 0 && (() => {
+        const topBadges = getTopBadges(profile.stats!.badges, 3);
+        if (!topBadges.length) return null;
+        return (
+          <div data-testid="section-milestones-friend">
+            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
+              Milestones
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {topBadges.map(({ def }) => (
+                <div
+                  key={def.id}
+                  className="flex items-center gap-1.5 bg-primary/5 border border-primary/15 rounded-full px-3 py-1.5"
+                  data-testid={`milestone-friend-${def.id}`}
+                >
+                  <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
+                    <BadgeIcon category={def.category} />
+                  </div>
+                  <span className="text-xs font-medium text-foreground/70 leading-none">{def.name}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
       {!isAuthenticated ? (
         <Card className="bg-card/60 border-primary/15 backdrop-blur-sm">

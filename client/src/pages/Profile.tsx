@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2 } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -17,8 +17,19 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { BADGE_DEFINITIONS, getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER } from "@/lib/badges";
+import { getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER, getTopBadges, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
+
+function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
+  const cls = "w-3.5 h-3.5 text-primary";
+  if (category === "completion")  return <Crown className={cls} />;
+  if (category === "progress")    return <BookOpen className={cls} />;
+  if (category === "consistency") return <Flame className={cls} />;
+  if (category === "time")        return <Clock className={cls} />;
+  if (category === "rhythm")      return <Headphones className={cls} />;
+  if (category === "community")   return <Heart className={cls} />;
+  return <Headphones className={cls} />;
+}
 
 function Avatar({ src, name, size = 'lg' }: { src?: string | null; name?: string; size?: 'sm' | 'lg' }) {
   const dim = size === 'lg' ? 'w-20 h-20 sm:w-24 sm:h-24' : 'w-10 h-10';
@@ -52,6 +63,7 @@ export default function Profile() {
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
+  const [showAllMilestones, setShowAllMilestones] = useState(false);
   const [, navigate] = useLocation();
 
   const { data: books } = useQuery<BookProgressType[]>({
@@ -302,7 +314,54 @@ export default function Profile() {
           </Card>
         )}
 
-        {/* 4. My Progress */}
+        {/* 5. Milestones */}
+        {achievements && achievements.badges.length > 0 && (() => {
+          const INITIAL_VISIBLE = 4;
+          const allSorted = getTopBadges(achievements.badges, achievements.badges.length);
+          const displayed = showAllMilestones ? allSorted : allSorted.slice(0, INITIAL_VISIBLE);
+          const hasMore = allSorted.length > INITIAL_VISIBLE;
+          return (
+            <Card className="bg-card/70 border-primary/15 backdrop-blur-sm" data-testid="card-milestones">
+              <CardContent className="py-4 px-5">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
+                  {t('profile.milestones', 'Milestones')}
+                </p>
+                <div className="space-y-2">
+                  {displayed.map(({ def }) => (
+                    <div
+                      key={def.id}
+                      className="flex items-center gap-2.5"
+                      data-testid={`milestone-${def.id}`}
+                    >
+                      <div className="w-7 h-7 rounded-full bg-primary/10 border border-primary/20 flex items-center justify-center flex-shrink-0">
+                        <BadgeIcon category={def.category} />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-foreground/80 leading-tight">{def.name}</p>
+                        <p className="text-[11px] text-muted-foreground/50 leading-tight">{def.description}</p>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+                {hasMore && (
+                  <button
+                    onClick={() => setShowAllMilestones(v => !v)}
+                    className="mt-3 flex items-center gap-1 text-[11px] text-muted-foreground/45 hover:text-muted-foreground/70 transition-colors"
+                    data-testid="button-toggle-milestones"
+                  >
+                    {showAllMilestones ? (
+                      <><ChevronUp className="w-3 h-3" />{t('profile.showLess', 'Show less')}</>
+                    ) : (
+                      <><ChevronDown className="w-3 h-3" />{t('profile.viewAll', 'View all')} ({allSorted.length})</>
+                    )}
+                  </button>
+                )}
+              </CardContent>
+            </Card>
+          );
+        })()}
+
+        {/* 6. My Progress */}
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-5 px-5 space-y-3">
             <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
@@ -358,38 +417,6 @@ export default function Profile() {
           </CardContent>
         </Card>
 
-        {/* Badges */}
-        {achievements && achievements.badges.length > 0 && (
-          <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-            <CardContent className="py-4 px-5">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
-                Milestones
-              </p>
-              <div className="flex flex-wrap gap-2">
-                {achievements.badges.slice(-6).map(b => {
-                  const def = BADGE_DEFINITIONS.find(d => d.id === b.id);
-                  if (!def) return null;
-                  return (
-                    <div
-                      key={b.id}
-                      className="flex items-center gap-1.5 bg-muted/25 border border-border/30 rounded-full px-3 py-1.5"
-                      title={def.description}
-                      data-testid={`badge-${b.id}`}
-                    >
-                      <span className="text-xs leading-none">{def.icon}</span>
-                      <span className="text-xs font-medium text-foreground/70">{def.name}</span>
-                    </div>
-                  );
-                })}
-              </div>
-              {achievements.badges.length > 6 && (
-                <p className="text-[11px] text-muted-foreground/45 mt-2.5">
-                  +{achievements.badges.length - 6} more milestones earned
-                </p>
-              )}
-            </CardContent>
-          </Card>
-        )}
         </>
       )}
 

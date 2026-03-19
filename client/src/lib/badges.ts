@@ -84,3 +84,44 @@ export function getTitleI18nKey(name: string): string {
   };
   return map[name] ?? "titles.seeker";
 }
+
+// Priority order for "most meaningful" badge sort (lower = higher priority)
+const CATEGORY_PRIORITY: Record<BadgeDef["category"], number> = {
+  completion:  0,
+  progress:    1,
+  consistency: 2,
+  time:        3,
+  rhythm:      4,
+  community:   5,
+};
+
+// Returns the lucide icon name for a badge category
+export function getBadgeCategoryIcon(category: BadgeDef["category"]): string {
+  const map: Record<BadgeDef["category"], string> = {
+    completion:  "Crown",
+    progress:    "BookOpen",
+    consistency: "Flame",
+    time:        "Clock",
+    rhythm:      "Headphones",
+    community:   "Heart",
+  };
+  return map[category];
+}
+
+export type StoredBadge = { id: string; unlockedAt: string };
+
+// Returns up to `limit` badges sorted by category priority, then most recent
+export function getTopBadges(earned: StoredBadge[], limit: number): { def: BadgeDef; unlockedAt: string }[] {
+  const resolved = earned
+    .map(b => ({ def: BADGE_DEFINITIONS.find(d => d.id === b.id), unlockedAt: b.unlockedAt }))
+    .filter((b): b is { def: BadgeDef; unlockedAt: string } => !!b.def);
+
+  resolved.sort((a, b) => {
+    const pa = CATEGORY_PRIORITY[a.def.category];
+    const pb = CATEGORY_PRIORITY[b.def.category];
+    if (pa !== pb) return pa - pb;
+    return new Date(b.unlockedAt).getTime() - new Date(a.unlockedAt).getTime();
+  });
+
+  return resolved.slice(0, limit);
+}

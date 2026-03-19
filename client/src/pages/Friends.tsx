@@ -6,8 +6,8 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact } from "lucide-react";
-import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact, Crown, BookOpen, Clock, Headphones } from "lucide-react";
+import { getTitleInfo, getTitleI18nKey, getTopBadges, type BadgeDef } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -31,6 +31,18 @@ interface FriendProgress {
   lastListenedAt: string | null;
   bibleCompletions: number;
   currentTitle: string;
+  badges: { id: string; unlockedAt: string }[];
+}
+
+function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
+  const cls = "w-3 h-3 text-primary";
+  if (category === "completion")  return <Crown className={cls} />;
+  if (category === "progress")    return <BookOpen className={cls} />;
+  if (category === "consistency") return <Flame className={cls} />;
+  if (category === "time")        return <Clock className={cls} />;
+  if (category === "rhythm")      return <Headphones className={cls} />;
+  if (category === "community")   return <Heart className={cls} />;
+  return <Headphones className={cls} />;
 }
 
 interface PendingRequest {
@@ -217,6 +229,24 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
               </span>
             )}
           </div>
+          {friend.badges && friend.badges.length > 0 && (() => {
+            const chips = getTopBadges(friend.badges, 2);
+            if (!chips.length) return null;
+            return (
+              <div className="flex items-center gap-1.5 mt-1 flex-wrap">
+                {chips.map(({ def }) => (
+                  <div
+                    key={def.id}
+                    className="flex items-center gap-1 bg-primary/5 border border-primary/15 rounded-full px-2 py-0.5"
+                    data-testid={`badge-friend-${friend.userId}-${def.id}`}
+                  >
+                    <BadgeIcon category={def.category} />
+                    <span className="text-[10px] font-medium text-foreground/55 leading-none">{def.name}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
