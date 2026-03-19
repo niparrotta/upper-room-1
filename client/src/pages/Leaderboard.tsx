@@ -10,7 +10,6 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
-import { getLevel } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -114,7 +113,6 @@ function LeaderRow({
   const { t: rawT } = useTranslation();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const isTop3 = index < 3;
-  const level = getLevel(entry.journeyScore);
   const isClickable = !entry.isAnonymous && !!onClick;
 
   const top3Config = [
@@ -499,7 +497,14 @@ export default function Leaderboard() {
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-sm font-semibold text-primary truncate">{myRank.entry.displayName}</p>
-                <p className="text-[10px] text-primary/60">{getLevel(myRank.entry.journeyScore).name}</p>
+                {(() => {
+                  const tName = myRank.entry.currentTitle || 'Seeker';
+                  const info = getTitleInfo(tName);
+                  const tTitle = t(getTitleI18nKey(tName), tName);
+                  return (
+                    <p className="text-[10px] text-primary/60">{tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}</p>
+                  );
+                })()}
               </div>
               <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, t)}</p>
             </div>

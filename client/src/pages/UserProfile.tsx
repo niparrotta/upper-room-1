@@ -4,7 +4,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { getLevel } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
@@ -189,7 +188,6 @@ export default function UserProfile() {
     return null;
   }
 
-  const level = getLevel(profile.stats?.journeyScore || 0);
   console.log(`[UserProfile] userId=${userId} currentTitle=${profile.stats?.currentTitle ?? 'n/a'} titleIndex=${profile.stats?.currentTitle ? ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(profile.stats.currentTitle) : -1}`);
 
   return (
@@ -222,19 +220,14 @@ export default function UserProfile() {
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-2 flex-wrap justify-center">
-              <span
-                className={`text-xs font-semibold px-3 py-1 rounded-full border ${level.color} bg-primary/5 border-primary/20`}
-                data-testid="text-profile-level"
-              >
-                {level.name}
-              </span>
-              {profile.stats?.currentTitle && (() => {
-                const info = getTitleInfo(profile.stats!.currentTitle!);
-                const tTitle = t(getTitleI18nKey(profile.stats!.currentTitle!), profile.stats!.currentTitle!);
+            <div className="flex items-center justify-center">
+              {(() => {
+                const titleName = profile.stats?.currentTitle || 'Seeker';
+                const info = getTitleInfo(titleName);
+                const tTitle = t(getTitleI18nKey(titleName), titleName);
                 return (
                   <span
-                    className="text-xs font-medium px-3 py-1 rounded-full border text-muted-foreground border-border/40 bg-muted/20"
+                    className="text-xs font-semibold px-3 py-1 rounded-full border text-primary border-primary/25 bg-primary/10"
                     data-testid="text-profile-title"
                   >
                     {tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}

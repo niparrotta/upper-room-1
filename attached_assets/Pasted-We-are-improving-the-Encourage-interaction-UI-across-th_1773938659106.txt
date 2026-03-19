@@ -1,0 +1,103 @@
+We are improving the “Encourage” interaction UI across the app.
+
+This is NOT a redesign. This is a UX refinement.
+
+-------------------------------------
+1. REPLACE DROPDOWN WITH BOTTOM SHEET
+-------------------------------------
+
+Remove the floating popup menu.
+
+Replace it with a bottom sheet that slides up from the bottom.
+
+Behavior:
+- Tap “Encourage” → sheet slides up smoothly
+- Tap outside → closes
+- Tap option → sends encouragement + closes
+
+-------------------------------------
+2. STRUCTURE OF THE SHEET
+-------------------------------------
+
+Top:
+Title: “Send Encouragement”
+
+Optional subtitle:
+“Choose a message to lift them up”
+
+-------------------------------------
+
+List items (full width, not cramped):
+
+- Keep going
+- Stay faithful
+- Jump back in today
+- You are doing great
+- Today’s reading is waiting for you
+
+Each item:
+- large tap area
+- left aligned text
+- subtle hover / press feedback
+
+-------------------------------------
+3. VISUAL STYLE
+-------------------------------------
+
+- Same dark background as app cards
+- Slight blur or glass effect
+- Rounded top corners
+- Gold accent on tap (NOT always visible)
+- No harsh borders
+
+Spacing:
+- comfortable vertical padding
+- not tight like a dropdown
+
+-------------------------------------
+4. REMOVE “CANCEL” BUTTON
+-------------------------------------
+
+No cancel button.
+
+User closes by:
+- tapping outside
+- swiping down
+
+Cleaner and more modern.
+
+-------------------------------------
+5. CONSISTENCY
+-------------------------------------
+
+This must be used everywhere:
+
+- Friend profile
+- Friends list
+- Community
+
+No variation.
+
+-------------------------------------
+6. MICRO-INTERACTION
+-------------------------------------
+
+After selecting a message:
+
+- brief confirmation (subtle)
+  example:
+  “Encouragement sent”
+
+- optional: small heart animation or glow on button
+
+-------------------------------------
+7. GOAL
+-------------------------------------
+
+Encouragement should feel:
+- intentional
+- smooth
+- calm
+- human
+
+NOT like clicking a generic UI menu.
