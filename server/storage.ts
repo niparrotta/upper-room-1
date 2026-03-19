@@ -15,7 +15,7 @@ import {
   type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
   type Friend, type Encouragement, type Notification
 } from "@shared/schema";
-import { eq, desc, sql, and, gte, asc, or, lt } from "drizzle-orm";
+import { eq, desc, sql, and, gte, asc, or, lt, ne } from "drizzle-orm";
 
 export interface IStorage {
   // Profiles
@@ -1686,14 +1686,18 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createNotification(userId: string, type: string, fromUserId: string | null, message: string): Promise<Notification | null> {
+    // Never create a notification where the sender is the same as the recipient
+    if (fromUserId && fromUserId === userId) return null;
+
     const today = new Date().toISOString().slice(0, 10);
 
-    if (type === 'encouragement' && fromUserId) {
+    // Dedup: one notification per (userId, type, fromUserId) per day
+    if (fromUserId) {
       const [existing] = await db.select({ id: notifications.id })
         .from(notifications)
         .where(and(
           eq(notifications.userId, userId),
-          eq(notifications.type, 'encouragement'),
+          eq(notifications.type, type),
           eq(notifications.fromUserId, fromUserId),
           sql`DATE(${notifications.createdAt}) = ${today}`
         ))
@@ -1714,16 +1718,37 @@ export class DatabaseStorage implements IStorage {
   async getNotifications(userId: string): Promise<Notification[]> {
     const cutoff = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
 
+    // Clean up expired and self-generated notifications
     await db.delete(notifications)
       .where(and(
         eq(notifications.userId, userId),
         sql`${notifications.createdAt} < ${cutoff}`
       ));
+    await db.delete(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        eq(notifications.fromUserId, userId)
+      ));
 
-    return db.select().from(notifications)
-      .where(eq(notifications.userId, userId))
+    const rows = await db.select().from(notifications)
+      .where(and(
+        eq(notifications.userId, userId),
+        or(
+          sql`${notifications.fromUserId} IS NULL`,
+          ne(notifications.fromUserId, userId)
+        )
+      ))
       .orderBy(desc(notifications.createdAt))
-      .limit(50);
+      .limit(100);
+
+    // Deduplicate: keep only the most recent per (type, fromUserId) pair
+    const seen = new Set<string>();
+    return rows.filter(n => {
+      const key = `${n.type}:${n.fromUserId ?? 'null'}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    }).slice(0, 50);
   }
 
   async getUnreadNotificationCount(userId: string): Promise<number> {
@@ -1733,7 +1758,11 @@ export class DatabaseStorage implements IStorage {
       .where(and(
         eq(notifications.userId, userId),
         eq(notifications.isRead, false),
-        sql`${notifications.createdAt} >= ${cutoff}`
+        sql`${notifications.createdAt} >= ${cutoff}`,
+        or(
+          sql`${notifications.fromUserId} IS NULL`,
+          ne(notifications.fromUserId, userId)
+        )
       ));
     return Number(row?.count || 0);
   }

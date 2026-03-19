@@ -1,0 +1,132 @@
+Improve the Notifications page to fix logic bugs and make the experience feel alive, clear, and meaningful while keeping the current design style.
+
+⸻
+
+Main goal
+
+Notifications should feel like people reaching you, not system logs.
+Fix incorrect data, remove duplicates, and improve clarity and engagement.
+
+⸻
+
+1. Fix incorrect and duplicate notifications
+	•	Do not show notifications where sender_id == current_user_id
+	•	Prevent self actions like “you accepted your own friend request”
+	•	Remove duplicate notifications
+	•	If identical notifications occur close together, group them into one
+
+Example:
+“Johanna encouraged you ×2”
+
+⸻
+
+2. Improve notification content clarity
+
+Rewrite notification text to feel natural and human.
+
+Examples:
+	•	“nicola parrotta accepted your friend request”
+	•	“theupperroomcontact sent you a friend request”
+	•	“Johanna encouraged you”
+Show message below:
+“Today’s reading is waiting for you”
+
+Do not stack long sentences. Separate name and message clearly.
+
+⸻
+
+3. Add visual hierarchy
+
+Different notification types should look slightly different:
+	•	Encourage → gold accent + heart icon
+	•	Friend request → neutral style
+	•	Accepted → soft success style
+
+Do not redesign, just add subtle differentiation.
+
+⸻
+
+4. Add profile avatars
+
+Each notification should include:
+	•	profile image if available
+	•	otherwise first letter avatar
+
+This helps users quickly recognize who it’s from.
+
+⸻
+
+5. Replace static dates with relative time
+
+Replace dates like:
+
+“3/18/2026”
+
+With:
+	•	just now
+	•	5 min ago
+	•	today
+	•	yesterday
+
+Keep it simple and readable.
+
+⸻
+
+6. Highlight encouragement messages
+
+Encouragements should feel like messages, not logs.
+
+Structure:
+
+Johanna
+💬 “Today’s reading is waiting for you”
+
+Make message slightly more prominent than system text.
+
+⸻
+
+7. Add inline actions
+
+For friend requests:
+	•	Accept
+	•	Ignore
+
+For encouragement:
+	•	tap notification → open Today’s Reading
+
+Keep interactions simple and clean.
+
+⸻
+
+8. Group notifications by time
+
+Organize list into:
+	•	Today
+	•	Yesterday
+	•	Earlier
+
+This improves readability and structure.
+
+⸻
+
+9. Maintain design system
+
+Keep:
+	•	dark background
+	•	gold accents
+	•	typography
+	•	card layout
+
+Do not redesign the UI. Only improve clarity, hierarchy, and interaction.
+
+⸻
+
+10. Final goal
+
+The page should feel:
+	•	alive
+	•	personal
+	•	easy to scan
+	•	emotionally engaging
+
+Not like a static list.
