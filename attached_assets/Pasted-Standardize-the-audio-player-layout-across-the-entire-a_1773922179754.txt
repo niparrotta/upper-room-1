@@ -1,0 +1,95 @@
+Standardize the audio player layout across the entire app so it always appears in the same position, with the same size, spacing, and behavior on every screen.
+
+Do NOT redesign the player. Only fix positioning, consistency, and layout behavior globally.
+
+⸻
+
+1. Global player positioning (CRITICAL)
+	•	The audio player must always appear in the same vertical position across all pages:
+	•	Today’s Reading
+	•	Audio Bible
+	•	Friends
+	•	Community
+	•	Profile
+	•	It should feel like a fixed anchor in the UI
+	•	Do NOT allow the player to shift higher or lower depending on page
+
+⸻
+
+2. Centered layout system
+	•	The player must sit near the vertical center of the screen
+	•	Build a consistent spacing system above and below it
+
+Top section (light):
+	•	logo
+	•	small context text
+
+Middle (dominant):
+	•	audio player (anchor)
+
+Bottom (light):
+	•	secondary controls or content
+
+⸻
+
+3. Lock player dimensions
+	•	Player card height must remain constant
+	•	Width and padding must remain consistent
+	•	Do NOT resize between states
+
+⸻
+
+4. No layout shift between states
+
+Switching between:
+	•	Today’s Reading
+	•	Now Playing
+
+Must NOT:
+	•	move the player
+	•	change spacing
+	•	cause reflow
+
+Only update:
+	•	text
+	•	progress
+	•	controls
+
+⸻
+
+5. Persistent player behavior
+	•	Player should feel like the same object across pages
+	•	If visible on multiple pages, it must:
+	•	maintain same position
+	•	maintain same styling
+	•	maintain same spacing
+
+⸻
+
+6. Smooth transitions
+	•	Page transitions should NOT reposition the player
+	•	Use subtle fades instead of layout movement
+
+⸻
+
+7. Responsive consistency
+	•	Ensure same positioning logic across all mobile screen sizes
+	•	Avoid top-heavy layouts on smaller screens
+
+⸻
+
+8. Design consistency
+
+Maintain:
+	•	dark background
+	•	gold accents
+	•	glow effects
+	•	typography
+
+Only adjust layout behavior and spacing
+
+⸻
+
+Goal
+
+The audio player should feel like a stable, anchored element across the entire app, always appearing in the same place, with no jumping, resizing, or shifting between screens or states

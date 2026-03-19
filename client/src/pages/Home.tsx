@@ -1090,28 +1090,38 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
-      {!isListeningMode && !todayCompleted && globalStats && globalStats.listenersToday > 0 && (
-        <p className="text-xs text-muted-foreground/50 text-center pt-2" data-testid="text-social-stats">
-          {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
-        </p>
-      )}
+      {/*
+        Pre-hero header — always occupies its natural height so the hero card below
+        never shifts position when listening mode starts.  We fade opacity instead of
+        mounting/unmounting so the vertical space is permanently reserved.
+      */}
+      <div
+        className={`transition-opacity duration-300 ${isListeningMode || todayCompleted ? 'opacity-0 pointer-events-none select-none' : 'opacity-100'}`}
+        aria-hidden={isListeningMode || todayCompleted}
+      >
+        {globalStats && globalStats.listenersToday > 0 && (
+          <p className="text-xs text-muted-foreground/50 text-center pt-2" data-testid="text-social-stats">
+            {globalStats.listenersToday.toLocaleString()} {t('home.listenersToday')}
+          </p>
+        )}
 
-      {!modeLoading && !personalStillLoading && !isListeningMode && !todayCompleted && (
-        <div className="text-center space-y-2 pt-2">
-          <div className="flex items-center justify-center gap-2 text-muted-foreground/50">
-            <Calendar className="w-3 h-3" />
-            <span className="text-[11px] font-medium tracking-widest uppercase">{todayDateStr}</span>
+        {!modeLoading && !personalStillLoading && (
+          <div className="text-center space-y-2 pt-2">
+            <div className="flex items-center justify-center gap-2 text-muted-foreground/50">
+              <Calendar className="w-3 h-3" />
+              <span className="text-[11px] font-medium tracking-widest uppercase">{todayDateStr}</span>
+            </div>
+            <div className="flex items-center justify-center gap-2">
+              <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
+                {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
+              </Badge>
+              <span className="text-xs text-muted-foreground/50">
+                {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
+              </span>
+            </div>
           </div>
-          <div className="flex items-center justify-center gap-2">
-            <Badge variant="secondary" className="bg-primary/10 text-primary border-primary/20 text-xs">
-              {t('home.dayNumber', { day: unifiedDayNum })}{unifiedTotalDays > 0 ? ` of ${unifiedTotalDays}` : ''}
-            </Badge>
-            <span className="text-xs text-muted-foreground/50">
-              {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
-            </span>
-          </div>
-        </div>
-      )}
+        )}
+      </div>
 
       {(modeLoading || personalStillLoading) && (
         <div
