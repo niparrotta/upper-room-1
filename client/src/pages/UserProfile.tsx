@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
 import { Link } from "wouter";
+import { getLoginUrl } from "@/lib/auth-utils";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
 
@@ -285,7 +286,20 @@ export default function UserProfile() {
         </Card>
       )}
 
-      {isAuthenticated && (
+      {!isAuthenticated ? (
+        <Card className="bg-card/60 border-primary/15 backdrop-blur-sm">
+          <CardContent className="p-5 text-center space-y-3">
+            <p className="text-sm text-foreground leading-relaxed">
+              Create an account to connect with others in the Word
+            </p>
+            <a href={getLoginUrl()} className="block">
+              <Button className="w-full" data-testid="button-signin-profile">
+                Sign In
+              </Button>
+            </a>
+          </CardContent>
+        </Card>
+      ) : (
         <div className="space-y-3 pt-1">
           {profile.friendshipStatus === "friends" && (
             <>

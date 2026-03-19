@@ -1,4 +1,4 @@
-import { useRef, useEffect } from "react";
+import { useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -7,7 +7,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio } from "lucide-react";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getLevel } from "@/lib/levels";
 import L from "leaflet";
@@ -159,6 +160,7 @@ export default function Leaderboard() {
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
+  const [showSignupPrompt, setShowSignupPrompt] = useState(false);
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
     queryKey: ["/api/leaderboard"],
@@ -241,7 +243,10 @@ export default function Leaderboard() {
               key={entry.userId}
               entry={entry}
               index={index}
-              onClick={() => navigate(`/user/${entry.userId}?from=/community`)}
+              onClick={() => {
+                if (!isAuthenticated) { setShowSignupPrompt(true); return; }
+                navigate(`/user/${entry.userId}?from=/community`);
+              }}
             />
           ))}
         </div>
@@ -288,6 +293,28 @@ export default function Leaderboard() {
           </CardContent>
         </Card>
       )}
+
+      {/* Signup Prompt Dialog */}
+      <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
+        <DialogContent className="max-w-sm text-center space-y-4 py-8">
+          <div className="w-12 h-12 rounded-full bg-primary/10 flex items-center justify-center mx-auto">
+            <UserPlus className="w-6 h-6 text-primary" />
+          </div>
+          <div className="space-y-1.5">
+            <h3 className="text-lg font-display font-bold text-foreground">
+              {t('community.signupTitle', 'Connect with Others')}
+            </h3>
+            <p className="text-sm text-muted-foreground leading-relaxed">
+              {t('community.signupPrompt', 'Create an account to connect with others in the Word')}
+            </p>
+          </div>
+          <a href={getLoginUrl()} className="block">
+            <Button className="w-full" data-testid="button-signup-prompt">
+              {t('nav.signIn', 'Sign In')}
+            </Button>
+          </a>
+        </DialogContent>
+      </Dialog>
 
       {/* Your Position - shown when authenticated and outside top 25 */}
       {showYourPosition && (
