@@ -1,0 +1,239 @@
+We are refining the PROFILE PAGE and creating a UNIFIED FEEDBACK SYSTEM across the entire app.
+
+Do NOT change core logic.
+Do NOT remove validations or limits.
+Only improve presentation, tone, and consistency.
+
+-----------------------------------
+GLOBAL RULE (VERY IMPORTANT)
+-----------------------------------
+
+All user feedback must follow ONE unified system across the app.
+
+This includes:
+- Profile page
+- Friends page
+- Community page
+- Audio page
+- Any future features
+
+There must NOT be different styles of:
+- success messages
+- errors
+- limits
+- confirmations
+
+One system only.
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+Nothing should feel technical, harsh, or like a developer message.
+
+Everything should feel:
+- calm
+- human
+- encouraging
+- aligned with the spiritual tone of the app
+
+-----------------------------------
+FEEDBACK SYSTEM (GLOBAL)
+-----------------------------------
+
+We define 3 types of feedback:
+
+1. SUCCESS
+2. GUIDANCE
+3. ERROR
+
+---
+
+1. SUCCESS (Gold tone)
+
+Used for:
+- Profile updated
+- Encouragement sent
+
+Style:
+- soft gold or neutral dark background
+- no bright colors
+- smooth fade in and fade out
+- disappears after 2 to 3 seconds
+
+Text examples:
+- “Profile updated”
+- “Encouragement sent”
+
+Keep short and warm.
+
+---
+
+2. GUIDANCE (Neutral calm tone)
+
+Used for:
+- limits (example: too many encouragements)
+- non-critical restrictions
+
+Style:
+- neutral dark card
+- no red
+- slightly muted text
+- same animation as success
+
+Text example:
+- “You’ve already encouraged them today. Come back tomorrow.”
+
+Do NOT say:
+- error
+- limit reached
+- technical language
+
+---
+
+3. ERROR (Rare, still calm)
+
+Used for:
+- real failures (network, server issues)
+
+Style:
+- subtle darker tone
+- no aggressive red banners
+- no raw JSON
+- no system codes shown to user
+
+Text example:
+- “Something went wrong. Try again.”
+
+---
+
+-----------------------------------
+REMOVE ALL RAW SYSTEM MESSAGES
+-----------------------------------
+
+Remove completely:
+- “429: {error: ...}”
+- any JSON responses
+- any developer style messages
+
+Users should NEVER see backend output.
+
+---
+
+-----------------------------------
+PROFILE PAGE IMPROVEMENTS
+-----------------------------------
+
+1. PROFILE HEADER
+
+Keep:
+- avatar
+- name
+- handle
+- bio
+
+Improve:
+- spacing between elements
+- slightly improve readability of bio
+- keep everything centered and clean
+
+---
+
+2. EDIT PROFILE MODAL
+
+Improve:
+- better spacing between inputs
+- softer input borders
+- clearer hierarchy
+
+Buttons:
+- “Save changes” = primary (gold)
+- “Cancel” = secondary (subtle)
+
+---
+
+3. SAVE EXPERIENCE
+
+When user taps “Save changes”:
+
+- show subtle loading state on button
+- disable button while saving
+
+On success:
+- show SUCCESS feedback (“Profile updated”)
+- smooth fade in, then fade out
+
+No harsh popups.
+
+---
+
+4. ERROR HANDLING (PROFILE)
+
+If something fails:
+- show calm ERROR message
+- never show raw system response
+
+---
+
+-----------------------------------
+ENCOURAGEMENT SYSTEM FIX
+-----------------------------------
+
+1. WHEN SENDING ENCOURAGEMENT
+
+- show SUCCESS feedback:
+“Encouragement sent”
+
+- update button to “Sent”
+- keep styling calm, not flashy
+
+---
+
+2. LIMIT CASE (IMPORTANT)
+
+If user hits limit:
+
+Replace:
+“Limit reached for this friend today”
+
+With:
+“You’ve already encouraged them today. Come back tomorrow.”
+
+Style:
+- GUIDANCE (not error)
+- no red
+- calm tone
+
+---
+
+-----------------------------------
+ANIMATION RULES
+-----------------------------------
+
+All feedback messages should:
+
+- fade in gently
+- slightly rise upward
+- fade out after 2 to 3 seconds
+
+No bouncing
+No aggressive motion
+No flashing
+
+---
+
+-----------------------------------
+FINAL EXPERIENCE
+-----------------------------------
+
+The app should feel:
+
+- peaceful
+- intentional
+- consistent
+
+Even when something goes wrong,
+it should feel like guidance, not rejection.
+
+Every message should feel like it belongs inside the experience,
+not like it came from the system.

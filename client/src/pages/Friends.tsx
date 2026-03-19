@@ -11,6 +11,7 @@ import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
+import { parseApiError } from "@/lib/feedback";
 
 const ENCOURAGE_MESSAGES = [
   "Keep going",
@@ -83,7 +84,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       setTimeout(() => setEncouraged(false), 3000);
     },
     onError: (err: any) => {
-      toast({ description: err.message || "Could not send encouragement", variant: "destructive" });
+      toast({ description: parseApiError(err, "Could not send encouragement") });
     },
   });
 
@@ -337,12 +338,12 @@ function NotificationsSection() {
     mutationFn: ({ friendId, status }: { friendId: number; status: string }) =>
       apiRequest("POST", "/api/social/friends/respond", { friendId, status }),
     onSuccess: (_, vars) => {
-      toast({ description: vars.status === 'accepted' ? 'Friend request accepted' : 'Request ignored' });
+      toast({ description: vars.status === 'accepted' ? 'Friend request accepted' : 'Request ignored', });
       queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
     },
-    onError: () => toast({ description: 'Could not respond to request', variant: 'destructive' }),
+    onError: () => toast({ description: 'Something went wrong. Try again.' }),
   });
 
   useEffect(() => {
@@ -449,7 +450,7 @@ export default function Friends() {
       setContactSuggestions(filtered);
       setContactSyncDone(true);
     } catch {
-      toast({ description: 'Could not load contacts', variant: 'destructive' });
+      toast({ description: 'Could not load contacts. Try again.' });
     } finally {
       setIsSyncingContacts(false);
     }
@@ -477,7 +478,7 @@ export default function Friends() {
       setSearchQuery("");
     },
     onError: (err: any) => {
-      toast({ description: err.message || "Could not send request", variant: "destructive" });
+      toast({ description: parseApiError(err, "Could not send request") });
     },
   });
 

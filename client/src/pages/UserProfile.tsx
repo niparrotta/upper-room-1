@@ -5,6 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
+import { parseApiError } from "@/lib/feedback";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -168,7 +169,7 @@ export default function UserProfile() {
       queryClient.invalidateQueries({ queryKey: ["/api/social/user", userId] });
     },
     onError: (err: any) => {
-      toast({ description: err.message || "Could not send request", variant: "destructive" });
+      toast({ description: parseApiError(err, "Could not send request") });
     },
   });
 
@@ -181,7 +182,7 @@ export default function UserProfile() {
       setTimeout(() => setEncourageSent(false), 2000);
     },
     onError: (err: any) => {
-      toast({ description: err.message || "Could not send encouragement", variant: "destructive" });
+      toast({ description: parseApiError(err, "Could not send encouragement") });
     },
   });
 
@@ -194,7 +195,7 @@ export default function UserProfile() {
       setShowRemoveConfirm(false);
     },
     onError: (err: any) => {
-      toast({ description: err.message || "Could not remove friend", variant: "destructive" });
+      toast({ description: parseApiError(err, "Could not remove friend") });
     },
   });
 

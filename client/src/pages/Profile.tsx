@@ -18,6 +18,7 @@ import type { BookProgress as BookProgressType, UserJourney, Profile, Achievemen
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getNextTitle, getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
+import { parseApiError } from "@/lib/feedback";
 
 function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
@@ -535,7 +536,7 @@ function EditProfileSheet({
       onClose();
     },
     onError: () => {
-      toast({ title: 'Could not save profile', variant: 'destructive' });
+      toast({ title: 'Something went wrong. Try again.' });
     },
   });
 
@@ -543,7 +544,7 @@ function EditProfileSheet({
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast({ title: 'Please choose an image file', variant: 'destructive' });
+      toast({ title: 'Please choose an image file.' });
       return;
     }
     setPendingFile(file);
@@ -563,7 +564,7 @@ function EditProfileSheet({
   const handleSave = async () => {
     const trimmedUsername = username.trim().toLowerCase();
     if (trimmedUsername && !/^[a-z0-9_]{3,30}$/.test(trimmedUsername)) {
-      toast({ title: 'Username must be 3-30 characters: letters, numbers, underscores only', variant: 'destructive' });
+      toast({ title: 'Username can be 3 to 30 characters: letters, numbers, and underscores.' });
       return;
     }
 
@@ -581,7 +582,7 @@ function EditProfileSheet({
         const { url } = await res.json();
         profileImageUrl = url;
       } catch {
-        toast({ title: 'Photo upload failed', variant: 'destructive' });
+        toast({ title: 'Photo could not be uploaded. Try again.' });
         setUploadingPhoto(false);
         return;
       }
