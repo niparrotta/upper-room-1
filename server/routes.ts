@@ -1017,7 +1017,7 @@ export async function registerRoutes(
         period = '7d';
       }
 
-      const entries = allEntries.slice(0, 25);
+      const entries = allEntries.slice(0, 10);
 
       let myRank: { rank: number; entry: LeaderboardEntry; above: LeaderboardEntry | null; below: LeaderboardEntry | null } | null = null;
       const authUser = req.user as any;

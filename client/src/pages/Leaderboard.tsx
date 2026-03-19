@@ -54,8 +54,8 @@ function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLo
     });
     validLocations.forEach(loc => {
       L.circleMarker([parseFloat(loc.lat), parseFloat(loc.lng)], {
-        radius: 6, fillColor: 'hsl(45, 93%, 47%)', color: 'hsl(45, 93%, 60%)',
-        weight: 2, opacity: 0.9, fillOpacity: 0.7,
+        radius: 4, fillColor: 'hsl(45, 93%, 47%)', color: 'hsl(45, 93%, 60%)',
+        weight: 1.5, opacity: 0.85, fillOpacity: 0.65,
       }).addTo(map).bindPopup(
         `<div style="font-family:system-ui,sans-serif;min-width:100px;"><strong>${loc.country}</strong>${loc.city ? `<br/><span style="color:#999;font-size:12px;">${loc.city}</span>` : ''}</div>`
       );
@@ -101,7 +101,7 @@ function LeaderRow({
   return (
     <div
       className={`flex items-center gap-3 px-3 rounded-xl transition-colors
-        ${isTop3 ? `${top3Styles[index]} py-3` : 'py-2 hover:bg-card/40 border border-transparent'}
+        ${isTop3 ? `${top3Styles[index]} py-2.5` : 'py-1.5 hover:bg-card/40 border border-transparent'}
         ${!entry.isAnonymous && onClick ? 'cursor-pointer' : ''}
       `}
       onClick={() => { if (!entry.isAnonymous && onClick) onClick(); }}
@@ -171,10 +171,11 @@ export default function Leaderboard() {
   });
   useLiveStats();
 
-  const entries = leaderboard?.entries ?? [];
+  const rawEntries = leaderboard?.entries ?? [];
+  const entries = rawEntries.filter(e => e.totalScriptureTime >= 60);
   const period = leaderboard?.period ?? '24h';
   const myRank = leaderboard?.myRank ?? null;
-  const showYourPosition = isAuthenticated && myRank !== null && myRank.rank > 25;
+  const showYourPosition = isAuthenticated && myRank !== null && myRank.rank > 10;
 
   return (
     <div className="max-w-2xl mx-auto space-y-5">
