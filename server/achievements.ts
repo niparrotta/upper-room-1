@@ -259,7 +259,6 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "encouraged_10",       name: "10 Encouragements",      description: "Encouraged 10 people",                     category: "action", icon: "heart" },
   { id: "encouraged_33",       name: "33 Encouragements",      description: "Encouraged 33 people",                     category: "action", icon: "heart" },
   { id: "action_invited",      name: "Invited a Friend",       description: "Connected with a friend",                  category: "action", icon: "heart" },
-  { id: "action_returned",     name: "Returned After Absence", description: "Came back after 7+ days away",             category: "action", icon: "heart" },
   { id: "action_walked",       name: "Walked With a Friend",   description: "Journeyed alongside a friend",             category: "action", icon: "heart" },
   { id: "action_consistent",   name: "Encouraged Consistently",description: "Sent encouragement regularly",             category: "action", icon: "heart" },
   // Legacy badges — kept for backward compatibility, not shown in milestone sections
@@ -363,7 +362,6 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
   check("encouraged_10",       encouragementsSent >= 10);
   check("encouraged_33",       encouragementsSent >= 33);
   check("action_invited",      actionInvited);
-  check("action_returned",     actionReturned);
   check("action_walked",       actionWalked);
   check("action_consistent",   encouragementsSent >= 10 && actionWalked);
 
@@ -447,24 +445,7 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       .where(eq(encouragements.fromUserId, userId));
     const encouragementsSent = Number(encRow?.c ?? 0);
 
-    // 5. action_returned: gap of 7+ days between consecutive active days
-    const returnedRows = await db.execute(sql`
-      SELECT EXISTS (
-        SELECT 1 FROM (
-          SELECT d, LEAD(d) OVER (ORDER BY d) AS next_d
-          FROM (
-            SELECT DISTINCT date_trunc('day', completed_at)::date AS d
-            FROM scripture_progress
-            WHERE user_id = ${userId}
-          ) days
-        ) gaps
-        WHERE next_d - d >= 7
-      ) AS has_returned
-    `);
-    const returnedResult = (returnedRows as any).rows ?? returnedRows;
-    const actionReturned = Boolean(Array.isArray(returnedResult) ? returnedResult[0]?.has_returned : false);
-
-    // 6. action_invited: accepted friend connection
+    // 5. action_invited: accepted friend connection
     const [friendRow] = await db
       .select({ c: count() })
       .from(friends)

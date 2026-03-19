@@ -44,7 +44,6 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "encouraged_10",      name: "10 Encouragements",       description: "Encouraged 10 people",                     category: "action", icon: "heart" },
   { id: "encouraged_33",      name: "33 Encouragements",       description: "Encouraged 33 people",                     category: "action", icon: "heart" },
   { id: "action_invited",     name: "Invited a Friend",        description: "Connected with a friend",                  category: "action", icon: "heart" },
-  { id: "action_returned",    name: "Returned After Absence",  description: "Came back after 7+ days away",             category: "action", icon: "heart" },
   { id: "action_walked",      name: "Walked With a Friend",    description: "Journeyed alongside a friend",             category: "action", icon: "heart" },
   { id: "action_consistent",  name: "Encouraged Consistently", description: "Sent encouragement regularly",             category: "action", icon: "heart" },
   // Legacy — backward compat only, not shown in sections
@@ -182,7 +181,7 @@ export const MILESTONE_SECTIONS: MilestoneSection[] = [
     label: "Action",
     badgeIds: [
       "encouraged_1", "encouraged_10", "encouraged_33",
-      "action_invited", "action_returned", "action_walked", "action_consistent",
+      "action_invited", "action_walked", "action_consistent",
     ],
   },
 ];
