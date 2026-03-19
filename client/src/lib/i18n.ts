@@ -206,6 +206,7 @@ const resources = {
         continueCh: "Continue \u00B7 Ch.\u00A0{{ch}}",
         resumeAt: "Resume at {{time}}",
         continueListening: "Continue Listening",
+        startListening: "Start listening",
         completed: "Completed"
       },
       profile: {
@@ -845,6 +846,7 @@ const resources = {
         continueCh: "Continuar \u00B7 Cap.\u00A0{{ch}}",
         resumeAt: "Reanudar en {{time}}",
         continueListening: "Continuar Escuchando",
+        startListening: "Empezar a escuchar",
         completed: "Completado"
       },
       profile: {
@@ -1480,6 +1482,7 @@ const resources = {
         continueCh: "Continua \u00B7 Cap.\u00A0{{ch}}",
         resumeAt: "Riprendi a {{time}}",
         continueListening: "Continua ad Ascoltare",
+        startListening: "Inizia ad ascoltare",
         completed: "Completato"
       },
       profile: {

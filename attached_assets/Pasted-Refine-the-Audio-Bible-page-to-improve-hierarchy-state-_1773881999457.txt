@@ -1,0 +1,79 @@
+Refine the Audio Bible page to improve hierarchy, state clarity, and consistency.
+Main goal
+The Audio Bible page should feel clean, trustworthy, and easy to use.
+It should clearly guide the user to continue where they left off or choose a book without confusion.
+Fix state consistency
+The Continue Listening card and the book grid must always match.
+If a book is the active current book, its card state must match the Continue Listening card.
+Do not allow conflicting states such as one book appearing active in the continue card while another appears to be the current continuation in the grid unless that is truly correct in the reading logic.
+Use one clear source of truth for:
+current book
+current chapter
+in progress books
+completed books
+Use only 3 clear book states
+Not started
+Show only:
+book name
+chapter count
+In progress
+Show:
+progress bar
+Continue • Ch. X
+Completed
+Show:
+subtle check icon
+Completed label
+Completed books should remain readable and respected.
+Do not make them look faded out or disabled.
+Improve completed book styling
+Completed books are currently too dim.
+Please:
+increase text readability
+keep the completed state subtle but clear
+make completed books feel settled, not hidden
+Improve hierarchy of the page
+Use this order:
+Audio Bible title and subtitle
+Continue Listening card
+Old and New Testament toggle
+Search bar
+Book grid
+Keep Today’s Reading as a small secondary text link, not a competing primary element.
+Refine Continue Listening card
+The Continue Listening card should clearly show:
+current book
+current chapter
+resume time
+Example:
+Continue Listening
+Psalms 1
+Resume at 0:02
+Make sure this card always reflects the actual current audio state.
+Improve book card polish
+Refine the cards by:
+reducing unnecessary empty space
+increasing title readability
+improving chapter count contrast
+making states easier to distinguish at a glance
+Improve search visibility
+Make the search bar slightly more visible and easier to notice while keeping the same design language.
+Global consistency rule
+Any visual rules for book states must be applied consistently across:
+Old Testament
+New Testament
+any other book selection screens
+English
+Spanish
+Italian
+Important rules
+Do not add new features
+Do not redesign unrelated pages
+Focus only on state clarity, hierarchy, and polish for the Audio Bible page
+Tracking for this round
+fix continue state consistency
+clean 3 state system
+improve completed styling
+tighten page hierarchy
+polish book cards
+improve search visibility
