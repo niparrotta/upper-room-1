@@ -179,32 +179,67 @@ export default function Profile() {
           const nextTitle = getNextTitle(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
           const stage = achievements.currentStage ?? 1;
+          const titleKey = achievements.currentTitle.charAt(0).toUpperCase() + achievements.currentTitle.slice(1).toLowerCase();
+          const meaningKey = stage >= 3 ? `titles.meaning${titleKey}Late` : `titles.meaning${titleKey}`;
+          const meaningLine = t(meaningKey, '');
+          const nextMeaningLine = nextTitle
+            ? t(`titles.meaning${nextTitle.charAt(0).toUpperCase() + nextTitle.slice(1).toLowerCase()}`, '')
+            : '';
           return (
             <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
               <CardContent className="py-5 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-4">
                   {t('titles.yourPath', 'Your Path')}
                 </p>
 
-                <p className="text-3xl font-display font-bold text-primary leading-tight" data-testid="text-user-title">
-                  {tName}
-                </p>
-                <p className="text-xs text-muted-foreground/50 mt-1">
-                  {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
-                </p>
+                {/* Current identity block */}
+                <div>
+                  <p className="text-3xl font-display font-bold text-primary leading-tight" data-testid="text-user-title">
+                    {tName}
+                  </p>
+                  <p className="text-xs text-muted-foreground/50 mt-1">
+                    {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
+                  </p>
+                  {meaningLine ? (
+                    <p className="text-xs text-muted-foreground/60 mt-1.5 italic leading-relaxed">
+                      {meaningLine}
+                    </p>
+                  ) : null}
+                  {bibleCompletions > 0 && (
+                    <p className="text-xs font-semibold text-primary/70 mt-1.5" data-testid="text-bible-completions">
+                      {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
+                    </p>
+                  )}
+                </div>
+
+                {/* Separator */}
+                <div className="border-t border-muted-foreground/10 my-4" />
+
+                {/* Next direction block */}
                 {nextTitle ? (
-                  <p className="text-xs text-muted-foreground/50 mt-0.5">
-                    {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextTitle), nextTitle)}
-                  </p>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-1.5">
+                      {t('titles.next', 'Next')}
+                    </p>
+                    <p className="text-base font-semibold text-muted-foreground/60 leading-tight">
+                      {t(getTitleI18nKey(nextTitle), nextTitle)}
+                    </p>
+                    {nextMeaningLine ? (
+                      <p className="text-xs text-muted-foreground/40 mt-1 italic leading-relaxed">
+                        {nextMeaningLine}
+                      </p>
+                    ) : null}
+                  </div>
                 ) : (
-                  <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>
-                )}
-                {bibleCompletions > 0 && (
-                  <p className="text-xs font-semibold text-primary/70 mt-1" data-testid="text-bible-completions">
-                    {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
-                  </p>
+                  <div>
+                    <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-1.5">
+                      {t('titles.next', 'Next')}
+                    </p>
+                    <p className="text-sm text-primary/60">{t('titles.finalLevel', 'Final Level')}</p>
+                  </div>
                 )}
 
+                {/* Title path dots */}
                 <div className="flex items-center gap-0 mt-4 flex-wrap" data-testid="your-path-row">
                   {TITLE_ORDER.map((tKey, idx) => {
                     const isCurrent = idx === titleInfo.index;
@@ -220,6 +255,15 @@ export default function Profile() {
                       </span>
                     );
                   })}
+                </div>
+
+                {/* Micro CTA */}
+                <div className="mt-3">
+                  <Link href="/">
+                    <span className="text-[11px] text-primary/50 hover:text-primary/70 transition-colors cursor-pointer" data-testid="link-continue-reading">
+                      {t('titles.continueReading', "Continue today's reading")}
+                    </span>
+                  </Link>
                 </div>
               </CardContent>
             </Card>
