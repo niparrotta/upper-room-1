@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact } from "lucide-react";
-import { getLevel } from "@/lib/levels";
+import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -30,6 +30,7 @@ interface FriendProgress {
   activeToday: boolean;
   lastListenedAt: string | null;
   bibleCompletions: number;
+  currentTitle: string;
 }
 
 interface PendingRequest {
@@ -118,13 +119,17 @@ function EncouragePopup({
 function FriendCard({ friend }: { friend: FriendProgress }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
+  const { t: rawT } = useTranslation();
+  const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const [showMessages, setShowMessages] = useState(false);
   const [encouraged, setEncouraged] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
   const triggerBtnRef = useRef<HTMLButtonElement>(null);
 
-  const level = getLevel(friend.journeyScore);
   const isActive = friend.activeToday;
+  const titleName = friend.currentTitle || 'Seeker';
+  const titleInfo = getTitleInfo(titleName);
+  const tTitle = t(getTitleI18nKey(titleName), titleName);
 
   const encourageMutation = useMutation({
     mutationFn: (message: string) =>
@@ -192,8 +197,9 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </div>
 
           <div className="flex items-center gap-3 mt-0.5">
-            <span className={`text-xs font-medium ${isActive ? level.color : 'text-muted-foreground/50'}`}>
-              {level.name}
+            <span className={`text-xs font-medium ${isActive ? 'text-primary/70' : 'text-muted-foreground/50'}`}
+              data-testid={`text-friend-title-${friend.userId}`}>
+              {tTitle} · {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
             </span>
             {friend.currentStreak > 0 && (
               <>

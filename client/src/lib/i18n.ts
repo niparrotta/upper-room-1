@@ -253,6 +253,18 @@ const resources = {
         subtitle: "Your journey of time spent with HIM.",
         signInPrompt: "Sign in to view your profile and track your progress."
       },
+      titles: {
+        seeker:    "Seeker",
+        listener:  "Listener",
+        disciple:  "Disciple",
+        builder:   "Builder",
+        shepherd:  "Shepherd",
+        overcomer: "Overcomer",
+        next:      "Next",
+        finalLevel:"Final Level",
+        of:        "of",
+        yourPath:  "Your Path",
+      },
       settings: {
         title: "Settings",
         language: "Language",
@@ -901,6 +913,18 @@ const resources = {
         subtitle: "Tu camino de tiempo con \u00c9L.",
         signInPrompt: "Inicia sesi\u00f3n para ver tu perfil y seguir tu progreso."
       },
+      titles: {
+        seeker:    "Buscador",
+        listener:  "Oyente",
+        disciple:  "Disc\u00edpulo",
+        builder:   "Constructor",
+        shepherd:  "Pastor",
+        overcomer: "Vencedor",
+        next:      "Siguiente",
+        finalLevel:"Nivel Final",
+        of:        "de",
+        yourPath:  "Tu Camino",
+      },
       settings: {
         title: "Configuración",
         language: "Idioma",
@@ -1544,6 +1568,18 @@ const resources = {
         consistencyMotto: "Costanza prima di intensit\u00e0.",
         subtitle: "Il tuo cammino di tempo con LUI.",
         signInPrompt: "Accedi per vedere il tuo profilo e monitorare i tuoi progressi."
+      },
+      titles: {
+        seeker:    "Cercatore",
+        listener:  "Ascoltatore",
+        disciple:  "Discepolo",
+        builder:   "Costruttore",
+        shepherd:  "Pastore",
+        overcomer: "Vincitore",
+        next:      "Prossimo",
+        finalLevel:"Livello Finale",
+        of:        "di",
+        yourPath:  "Il Tuo Cammino",
       },
       settings: {
         title: "Impostazioni",

@@ -17,7 +17,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { BADGE_DEFINITIONS, getNextTitleThreshold } from "@/lib/badges";
+import { BADGE_DEFINITIONS, getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 
 function Avatar({ src, name, size = 'lg' }: { src?: string | null; name?: string; size?: 'sm' | 'lg' }) {
@@ -206,34 +206,62 @@ export default function Profile() {
         </Card>
 
         {/* 3. Title Section */}
-        {achievements && (
-          <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-            <CardContent className="py-4 px-5">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
-                Bible Title
-              </p>
-              <div className="flex items-end justify-between mb-2">
-                <p className="text-2xl font-display font-semibold text-foreground" data-testid="text-user-title">
-                  {achievements.currentTitle}
+        {achievements && (() => {
+          const titleInfo = getTitleInfo(achievements.currentTitle);
+          const nextThreshold = getNextTitleThreshold(achievements.currentTitle);
+          const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
+          return (
+            <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+              <CardContent className="py-4 px-5">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
+                  {t('titles.yourPath', 'Your Path')}
                 </p>
-                <p className="text-xs text-muted-foreground/40 tabular-nums pb-0.5">
-                  {achievements.titlePct}% of Bible
-                </p>
-              </div>
-              <Progress value={achievements.titlePct} className="h-1 opacity-60" data-testid="progress-title" />
-              {(() => {
-                const next = getNextTitleThreshold(achievements.currentTitle, achievements.titlePct);
-                return next ? (
-                  <p className="text-[11px] text-muted-foreground/55 mt-1.5">
-                    Next: {next.nextTitle} at {next.nextPct}%
-                  </p>
-                ) : (
-                  <p className="text-[11px] text-primary/60 mt-1.5">Highest title reached</p>
-                );
-              })()}
-            </CardContent>
-          </Card>
-        )}
+
+                <div className="flex items-start justify-between mb-2.5 gap-3">
+                  <div>
+                    <p className="text-2xl font-display font-semibold text-foreground leading-tight" data-testid="text-user-title">
+                      {tName}
+                    </p>
+                    {nextThreshold ? (
+                      <p className="text-xs text-muted-foreground/55 mt-0.5">
+                        {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextThreshold.nextTitle), nextThreshold.nextTitle)}
+                      </p>
+                    ) : (
+                      <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>
+                    )}
+                  </div>
+                  <div className="text-right shrink-0">
+                    <p className="text-xs text-muted-foreground/45 tabular-nums">
+                      {achievements.titlePct}% {t('titles.of', 'of')} Bible
+                    </p>
+                    <p className="text-[11px] text-muted-foreground/30 mt-0.5">
+                      {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
+                    </p>
+                  </div>
+                </div>
+
+                <Progress value={achievements.titlePct} className="h-1 opacity-60" data-testid="progress-title" />
+
+                <div className="flex items-center gap-0 mt-3 flex-wrap" data-testid="your-path-row">
+                  {TITLE_ORDER.map((tKey, idx) => {
+                    const isCurrent = idx === titleInfo.index;
+                    const isPast = idx < titleInfo.index;
+                    return (
+                      <span key={tKey} className="flex items-center">
+                        {idx > 0 && <span className="text-[9px] text-muted-foreground/20 px-0.5">›</span>}
+                        <span className={`text-[11px] font-medium ${
+                          isCurrent ? 'text-primary' : isPast ? 'text-muted-foreground/40' : 'text-muted-foreground/20'
+                        }`}>
+                          {t(getTitleI18nKey(tKey), tKey)}
+                        </span>
+                      </span>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          );
+        })()}
 
         {/* 4. Continue Listening */}
         {playbackState && (

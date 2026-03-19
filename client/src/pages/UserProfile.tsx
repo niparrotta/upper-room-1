@@ -5,6 +5,8 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
 import { getLevel } from "@/lib/levels";
+import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
+import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
@@ -100,6 +102,8 @@ export default function UserProfile() {
   const backLabel = BACK_LABELS[fromRoute] || "Back";
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const { t: rawT } = useTranslation();
+  const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const [showEncourage, setShowEncourage] = useState(false);
   const [encourageSent, setEncourageSent] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
@@ -217,14 +221,18 @@ export default function UserProfile() {
               >
                 {level.name}
               </span>
-              {profile.stats?.currentTitle && (
-                <span
-                  className="text-xs font-medium px-3 py-1 rounded-full border text-muted-foreground border-border/40 bg-muted/20"
-                  data-testid="text-profile-title"
-                >
-                  {profile.stats.currentTitle}
-                </span>
-              )}
+              {profile.stats?.currentTitle && (() => {
+                const info = getTitleInfo(profile.stats!.currentTitle!);
+                const tTitle = t(getTitleI18nKey(profile.stats!.currentTitle!), profile.stats!.currentTitle!);
+                return (
+                  <span
+                    className="text-xs font-medium px-3 py-1 rounded-full border text-muted-foreground border-border/40 bg-muted/20"
+                    data-testid="text-profile-title"
+                  >
+                    {tTitle} · {info.index + 1} {t('titles.of', 'of')} {info.total}
+                  </span>
+                );
+              })()}
             </div>
             {profile.bio && (
               <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mt-1" data-testid="text-profile-bio">

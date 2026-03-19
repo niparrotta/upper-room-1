@@ -37,6 +37,13 @@ export function getBadgeDef(id: string): BadgeDef | undefined {
   return BADGE_DEFINITIONS.find(b => b.id === id);
 }
 
+export interface TitleInfo {
+  name: string;
+  index: number;
+  nextTitle: string | null;
+  total: number;
+}
+
 export const TITLE_ORDER = ["Seeker", "Listener", "Disciple", "Builder", "Shepherd", "Overcomer"];
 
 export const TITLE_THRESHOLDS: { name: string; minPct: number; minActiveDays: number }[] = [
@@ -48,9 +55,32 @@ export const TITLE_THRESHOLDS: { name: string; minPct: number; minActiveDays: nu
   { name: "Overcomer", minPct: 100, minActiveDays:  0 },
 ];
 
-export function getNextTitleThreshold(currentTitle: string, titlePct: number): { nextTitle: string; nextPct: number } | null {
+export function getTitleInfo(name: string): TitleInfo {
+  const idx = TITLE_ORDER.indexOf(name);
+  const safeIdx = idx === -1 ? 0 : idx;
+  return {
+    name: TITLE_ORDER[safeIdx],
+    index: safeIdx,
+    nextTitle: safeIdx < TITLE_ORDER.length - 1 ? TITLE_ORDER[safeIdx + 1] : null,
+    total: TITLE_ORDER.length,
+  };
+}
+
+export function getNextTitleThreshold(currentTitle: string): { nextTitle: string; nextPct: number } | null {
   const idx = TITLE_ORDER.indexOf(currentTitle);
   if (idx === -1 || idx >= TITLE_ORDER.length - 1) return null;
   const next = TITLE_THRESHOLDS[idx + 1];
   return { nextTitle: next.name, nextPct: next.minPct };
+}
+
+export function getTitleI18nKey(name: string): string {
+  const map: Record<string, string> = {
+    Seeker:    "titles.seeker",
+    Listener:  "titles.listener",
+    Disciple:  "titles.disciple",
+    Builder:   "titles.builder",
+    Shepherd:  "titles.shepherd",
+    Overcomer: "titles.overcomer",
+  };
+  return map[name] ?? "titles.seeker";
 }

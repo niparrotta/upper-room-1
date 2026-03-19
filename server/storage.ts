@@ -145,7 +145,7 @@ export interface IStorage {
     bio: string | null;
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
-    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string } | null;
     lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
@@ -160,6 +160,7 @@ export interface IStorage {
     activeToday: boolean;
     lastListenedAt: string | null;
     bibleCompletions: number;
+    currentTitle: string;
   } | null>;
   updateLastListenedAt(userId: string): Promise<void>;
 
@@ -1604,6 +1605,7 @@ export class DatabaseStorage implements IStorage {
     activeToday: boolean;
     lastListenedAt: string | null;
     bibleCompletions: number;
+    currentTitle: string;
   } | null> {
     const [user] = await db.select().from(users).where(eq(users.id, friendId));
     if (!user) return null;
@@ -1622,6 +1624,7 @@ export class DatabaseStorage implements IStorage {
         activeToday: false,
         lastListenedAt: null,
         bibleCompletions: 0,
+        currentTitle: 'Seeker',
       };
     }
 
@@ -1641,6 +1644,7 @@ export class DatabaseStorage implements IStorage {
       activeToday,
       lastListenedAt,
       bibleCompletions: journey?.bibleCompletions || 0,
+      currentTitle: journey?.currentTitle || 'Seeker',
     };
   }
 
