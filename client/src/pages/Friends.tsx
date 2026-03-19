@@ -163,11 +163,12 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
   return (
     <div
-      className={`relative rounded-xl border backdrop-blur-sm transition-colors ${
+      className={`relative rounded-xl border backdrop-blur-sm transition-colors cursor-pointer active:scale-[0.99] ${
         isActive
           ? 'bg-card/90 border-green-500/20 shadow-md shadow-green-500/5'
           : 'bg-card/65 border-border/30'
       }`}
+      onClick={goToProfile}
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
@@ -175,7 +176,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       )}
 
       <div className="flex items-center gap-3 px-4 py-2.5">
-        <button onClick={goToProfile} className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
+        <button className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
           {friend.profileImage ? (
             <img
               src={friend.profileImage}
@@ -193,15 +194,14 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <button
-              onClick={goToProfile}
-              className={`font-semibold text-sm truncate text-left transition-colors hover:text-primary ${
+            <span
+              className={`font-semibold text-sm truncate text-left ${
                 isActive ? 'text-foreground' : 'text-foreground/80'
               }`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
               {friend.displayName || friend.username}
-            </button>
+            </span>
           </div>
 
           <div className="flex items-center gap-3 mt-0.5">
@@ -256,7 +256,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <button
             ref={triggerBtnRef}
-            onClick={() => !encouraged && setShowMessages(v => !v)}
+            onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
             className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
               encouraged
@@ -285,13 +285,12 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             />
           )}
 
-          <button
-            onClick={goToProfile}
-            className="text-muted-foreground/30 hover:text-muted-foreground transition-colors"
+          <span
+            className="text-muted-foreground/30"
             data-testid={`button-friend-profile-${friend.userId}`}
           >
             <ChevronRight className="w-4 h-4" />
-          </button>
+          </span>
         </div>
       </div>
     </div>
