@@ -79,6 +79,13 @@ export default function Profile() {
     enabled: isAuthenticated,
   });
 
+  useEffect(() => {
+    if (user && achievements) {
+      const titleIndex = ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(achievements.currentTitle);
+      console.log(`[Profile] userId=${(user as any).id ?? 'unknown'} currentTitle=${achievements.currentTitle} titleIndex=${titleIndex}`);
+    }
+  }, [user, achievements]);
+
   if (!isAuthenticated) {
     return (
       <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">

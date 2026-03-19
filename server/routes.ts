@@ -520,8 +520,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
     try {
+      // Always recompute so title stays fresh even without a chapter-completion trigger
+      await checkAndUpdateAchievements(userId);
       const journey = await storage.getOrCreateJourney(userId);
-      // Compute chapters in current cycle for title progress
       const { db } = await import('./db');
       const { chapterCompletions } = await import('../shared/schema');
       const { and, eq, count } = await import('drizzle-orm');
@@ -530,8 +531,10 @@ export async function registerRoutes(
         .where(and(eq(chapterCompletions.userId, userId), eq(chapterCompletions.runNumber, journey.currentRunNumber)));
       const chaptersInCycle = Number(row?.c ?? 0);
       const titlePct = Math.min(100, Math.round((chaptersInCycle / TOTAL_BIBLE_CHAPTERS) * 100));
+      const currentTitle = journey.currentTitle ?? 'Seeker';
+      console.log(`[achievements] userId=${userId} currentTitle=${currentTitle} titlePct=${titlePct}`);
       res.json({
-        currentTitle: journey.currentTitle ?? 'Seeker',
+        currentTitle,
         titlePct,
         chaptersInCycle,
         badges: journey.badges ?? [],

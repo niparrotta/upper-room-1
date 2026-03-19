@@ -91,7 +91,7 @@ function StatBlock({
 
 const BACK_LABELS: Record<string, string> = {
   "/friends": "Friends",
-  "/community": "Community",
+  "/leaderboard": "Community",
 };
 
 export default function UserProfile() {
@@ -166,23 +166,17 @@ export default function UserProfile() {
   }
 
   if (!profile) {
-    return (
-      <div className="max-w-lg mx-auto px-4 py-16 text-center">
-        <p className="text-muted-foreground">This profile could not be found.</p>
-        <Button variant="ghost" className="mt-4" onClick={() => navigate(fromRoute)}>
-          <ArrowLeft className="w-4 h-4 mr-2" />
-          {backLabel}
-        </Button>
-      </div>
-    );
+    navigate(fromRoute, { replace: true });
+    return null;
   }
 
   if (profile.isOwnProfile) {
-    navigate("/profile");
+    navigate("/profile", { replace: true });
     return null;
   }
 
   const level = getLevel(profile.stats?.journeyScore || 0);
+  console.log(`[UserProfile] userId=${userId} currentTitle=${profile.stats?.currentTitle ?? 'n/a'} titleIndex=${profile.stats?.currentTitle ? ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(profile.stats.currentTitle) : -1}`);
 
   return (
     <div className="max-w-lg mx-auto px-4 pb-12 space-y-5">

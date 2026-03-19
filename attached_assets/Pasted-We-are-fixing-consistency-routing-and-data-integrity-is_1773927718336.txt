@@ -1,0 +1,198 @@
+We are fixing consistency, routing, and data integrity issues.
+
+This is NOT a redesign.
+
+---
+
+# 1. SINGLE SOURCE OF TRUTH (CRITICAL)
+
+Ensure ALL user data comes from ONE object:
+
+user = {
+  currentTitle,
+  titleIndex,
+  nextTitle,
+  totalChaptersCompleted,
+  totalBooksCompleted,
+  totalMinutes,
+  streak,
+  lastActiveDate
+}
+
+---
+
+## RULE:
+
+- NO page calculates titles independently
+- NO hardcoded values
+- ALL pages must read from this same user object
+
+---
+
+# 2. FIX TITLE MISMATCH (CRITICAL)
+
+Problem:
+Community shows different title than profile
+
+---
+
+## Fix:
+
+- Community
+- Friends list
+- Friend profile
+- Profile page
+
+ALL must use:
+
+user.currentTitle
+user.titleIndex
+
+---
+
+## DO NOT:
+
+- Recalculate title per page
+- Store separate title states
+
+---
+
+# 3. FIX “YOUR PATH” LOGIC
+
+Problem:
+Path shows wrong current position
+
+---
+
+## Fix:
+
+“Your Path” must use:
+
+TITLE_ORDER[user.titleIndex]
+
+---
+
+## Next title:
+
+TITLE_ORDER[user.titleIndex + 1]
+
+---
+
+## Progress:
+
+Use REAL progress:
+
+- % Bible completed OR
+- books completed
+
+---
+
+## RULE:
+
+- NEVER default to Seeker
+- ALWAYS reflect real user state
+
+---
+
+# 4. FIX ROUTING (404 ISSUE)
+
+Problem:
+Click user → go back → 404
+
+---
+
+## Fix:
+
+Ensure dynamic routing works correctly:
+
+- Route must be based on user ID or username
+- Example:
+
+/user/:id
+
+---
+
+## On click from:
+
+- Community
+- Friends list
+
+Pass:
+
+user.id
+
+---
+
+## On back navigation:
+
+- Do NOT reset route state incorrectly
+- Ensure route persists correctly
+
+---
+
+## Add fallback:
+
+If user not found:
+
+- redirect to community page
+NOT 404
+
+---
+
+# 5. ENSURE NAVIGATION CONSISTENCY
+
+When navigating:
+
+Community → Profile → Back
+
+Must:
+
+- preserve state
+- NOT reload incorrect data
+- NOT lose user context
+
+---
+
+# 6. DEBUG CHECKS (IMPORTANT)
+
+Log in console:
+
+- user.id
+- user.currentTitle
+- user.titleIndex
+
+On:
+
+- profile load
+- community render
+- friend profile open
+
+---
+
+This ensures all screens are synced.
+
+---
+
+# 7. DO NOT CHANGE UI
+
+- Do NOT redesign
+- Do NOT move components
+- Do NOT change styling
+
+Only fix logic and data consistency
+
+---
+
+# RESULT
+
+After this:
+
+- Titles match everywhere
+- Path is correct
+- Navigation works
+- No confusion
+- No 404 errors
+
+---
+
+END

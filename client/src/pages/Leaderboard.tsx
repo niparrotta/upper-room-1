@@ -287,6 +287,15 @@ export default function Leaderboard() {
   });
   useLiveStats();
 
+  useEffect(() => {
+    if (leaderboard?.entries?.length) {
+      leaderboard.entries.forEach(e => {
+        const idx = ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(e.currentTitle ?? '');
+        console.log(`[Community] userId=${e.userId} currentTitle=${e.currentTitle ?? 'n/a'} titleIndex=${idx}`);
+      });
+    }
+  }, [leaderboard]);
+
   const rawEntries = leaderboard?.entries ?? [];
   const entries = rawEntries.filter(e => e.totalScriptureTime >= 60);
   const period = leaderboard?.period ?? '24h';
@@ -362,7 +371,7 @@ export default function Leaderboard() {
                   index={index}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
-                    navigate(`/user/${entry.userId}?from=/community`);
+                    navigate(`/user/${entry.userId}?from=/leaderboard`);
                   }}
                 />
               ))}
@@ -379,7 +388,7 @@ export default function Leaderboard() {
                   index={i + 3}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
-                    navigate(`/user/${entry.userId}?from=/community`);
+                    navigate(`/user/${entry.userId}?from=/leaderboard`);
                   }}
                 />
               ))}
