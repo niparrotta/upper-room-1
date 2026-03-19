@@ -15,8 +15,8 @@ import { useTranslation } from "react-i18next";
 const ENCOURAGE_MESSAGES = [
   "Keep going",
   "Stay faithful",
-  "Jump back in today",
-  "You are doing great",
+  "Return to the Word",
+  "You are doing well",
   "Today's reading is waiting for you",
 ];
 
@@ -91,87 +91,86 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
   return (
     <div
-      className={`relative rounded-xl border backdrop-blur-sm transition-colors cursor-pointer active:scale-[0.99] ${
+      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.99] ${
         isActive ? 'bg-card/90' : 'bg-card/65'
       }`}
-      style={!isActive ? { borderColor: ts.borderColor, boxShadow: ts.boxShadow } : { borderColor: 'hsl(142 70% 45% / 0.20)', boxShadow: ts.boxShadow ? `0 4px 6px hsl(142 70% 45% / 0.05), ${ts.boxShadow}` : '0 4px 6px hsl(142 70% 45% / 0.05)' }}
+      style={
+        isActive
+          ? { borderColor: 'hsl(142 70% 45% / 0.18)', boxShadow: ts.boxShadow ?? undefined }
+          : { borderColor: ts.borderColor, boxShadow: ts.boxShadow ?? undefined }
+      }
       onClick={goToProfile}
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
-        <div className="absolute left-0 top-3 bottom-3 w-0.5 bg-green-500/35 rounded-full" />
+        <div className="absolute left-0 top-4 bottom-4 w-[2px] bg-green-500/25 rounded-full" />
       )}
 
-      <div className="flex items-center gap-3 px-4 py-2.5">
-        <button className="flex-shrink-0 focus:outline-none" data-testid={`button-friend-avatar-${friend.userId}`}>
+      <div className="flex items-center gap-3 px-4 py-3">
+        <div className="flex-shrink-0" data-testid={`button-friend-avatar-${friend.userId}`}>
           {friend.profileImage ? (
             <img
               src={friend.profileImage}
               alt={friend.displayName || friend.username}
-              className={`w-10 h-10 rounded-full object-cover hover:opacity-80 transition-opacity ${isActive ? '' : 'opacity-70'}`}
+              className={`w-10 h-10 rounded-full object-cover ${isActive ? '' : 'opacity-65'}`}
             />
           ) : (
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center hover:bg-primary/20 transition-colors ${isActive ? 'bg-primary/10' : 'bg-primary/5'}`}>
-              <span className={`font-bold text-base ${isActive ? 'text-primary' : 'text-primary/40'}`}>
+            <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isActive ? 'bg-primary/10' : 'bg-primary/5'}`}>
+              <span className={`font-bold text-sm ${isActive ? 'text-primary' : 'text-primary/35'}`}>
                 {(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}
               </span>
             </div>
           )}
-        </button>
+        </div>
 
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
             <span
-              className={`font-semibold text-sm truncate text-left ${
-                isActive ? 'text-foreground' : 'text-foreground/80'
-              }`}
+              className={`font-semibold text-sm truncate ${isActive ? 'text-foreground' : 'text-foreground/75'}`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
               {friend.displayName || friend.username}
             </span>
-          </div>
-
-          <div className="flex items-center gap-3 mt-0.5">
-            <span
-              className={`text-xs font-medium whitespace-nowrap ${isActive ? 'text-primary/70' : 'text-muted-foreground/55'}`}
-              data-testid={`text-friend-title-${friend.userId}`}
-            >
-              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}{friend.bibleCompletions > 0 ? ` · ${friend.bibleCompletions} ${friend.bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}` : ''}
-            </span>
             {isActive && (
-              <span className="text-[10px] font-medium text-green-500/70 tracking-normal" data-testid={`badge-active-${friend.userId}`}>
-                Active today
+              <span className="text-[10px] text-green-500/55 whitespace-nowrap flex-shrink-0" data-testid={`badge-active-${friend.userId}`}>
+                in the Word today
               </span>
             )}
           </div>
 
-          {friend.currentStreak > 0 && (
-            <div className="flex items-center gap-1 mt-0.5" data-testid={`text-streak-${friend.userId}`}>
-              <Flame className="w-3 h-3 text-primary/40" />
-              <span className="text-xs text-muted-foreground/55">{friend.currentStreak}</span>
-            </div>
-          )}
+          <div className="flex items-center gap-1.5 mt-0.5">
+            <span
+              className={`text-[11px] ${isActive ? 'text-primary/60' : 'text-muted-foreground/45'}`}
+              data-testid={`text-friend-title-${friend.userId}`}
+            >
+              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
+            </span>
+            {friend.currentStreak > 0 && (
+              <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground/40" data-testid={`text-streak-${friend.userId}`}>
+                <Flame className="w-2.5 h-2.5" />
+                {friend.currentStreak}
+              </span>
+            )}
+          </div>
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
           <button
             onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
-            className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-300 ${
+            className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
               encouraged
-                ? 'bg-green-500/10 border-green-500/25 text-green-500/80'
+                ? 'bg-muted/30 border-border/25 text-muted-foreground/50'
                 : encourageMutation.isPending
-                ? 'border-primary/10 text-muted-foreground'
-                : isActive
-                ? 'border-primary/20 text-primary/80 hover:bg-primary/5 active:scale-95'
-                : 'border-border/35 text-muted-foreground/60 hover:border-primary/20 hover:text-primary/80 active:scale-95'
+                ? 'border-primary/10 text-muted-foreground opacity-50'
+                : 'border-primary/30 text-primary/75 hover:bg-primary/5 hover:border-primary/45 active:scale-95'
             }`}
             data-testid={`button-encourage-${friend.userId}`}
           >
-            <Heart className={`w-3 h-3 transition-all duration-300 ${
-              heartBurst ? 'scale-150 fill-green-500 text-green-500' : encouraged ? 'fill-green-500/80 text-green-500/80' : ''
+            <Heart className={`w-3 h-3 transition-all duration-200 ${
+              heartBurst ? 'scale-150 fill-primary text-primary' : ''
             } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
-            <span className="transition-all duration-200">{encouraged ? 'Sent' : 'Encourage'}</span>
+            <span>{encouraged ? 'Sent' : 'Encourage'}</span>
           </button>
 
           {showMessages && !encouraged && (
@@ -184,12 +183,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             />
           )}
 
-          <span
-            className="text-muted-foreground/30"
-            data-testid={`button-friend-profile-${friend.userId}`}
-          >
-            <ChevronRight className="w-4 h-4" />
-          </span>
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/20" data-testid={`button-friend-profile-${friend.userId}`} />
         </div>
       </div>
     </div>
@@ -279,24 +273,28 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
           <div className="flex-1 min-w-0">
             {isEncourage ? (
               <>
-                <p className="text-sm font-semibold text-foreground leading-tight">{name}</p>
-                <p className="text-[13px] text-muted-foreground/80 italic mt-0.5 leading-snug">
-                  "{n.message}"
+                <p className="text-sm text-foreground leading-snug">
+                  <span className="font-semibold">{name}</span> encouraged you
                 </p>
+                {n.message && (
+                  <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5">
+                    {n.message}
+                  </p>
+                )}
               </>
             ) : isRequest ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{firstName}</span> sent you a friend request
+                <span className="font-semibold">{name}</span> sent you a friend request
               </p>
             ) : isAccepted ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{firstName}</span> accepted your friend request
+                <span className="font-semibold">{name}</span> accepted your friend request
               </p>
             ) : (
               <p className="text-sm text-foreground leading-snug">{n.message}</p>
             )}
           </div>
-          <span className="text-[11px] text-muted-foreground/50 whitespace-nowrap flex-shrink-0 mt-0.5">
+          <span className="text-[10px] text-muted-foreground/35 whitespace-nowrap flex-shrink-0 mt-0.5">
             {relativeTime(n.createdAt)}
           </span>
         </div>

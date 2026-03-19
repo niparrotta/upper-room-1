@@ -23,8 +23,8 @@ function isCurrentlyListening(updatedAt: string): boolean {
 const ENCOURAGE_MESSAGES = [
   "Keep going",
   "Stay faithful",
-  "Jump back in today",
-  "You are doing great",
+  "Return to the Word",
+  "You are doing well",
   "Today's reading is waiting for you",
 ];
 

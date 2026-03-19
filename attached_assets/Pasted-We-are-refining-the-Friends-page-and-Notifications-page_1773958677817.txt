@@ -1,0 +1,144 @@
+We are refining the Friends page and Notifications page.
+
+Do NOT add new features.
+Do NOT change progression logic.
+Only improve clarity, warmth, and polish.
+
+FRIENDS PAGE
+
+1. FRIEND CARD HIERARCHY
+
+Keep each friend card simple, but make the information feel more connected.
+
+Current structure is close, but refine spacing so this order feels clear:
+
+name
+title and stage
+active today
+small stat line
+encourage button
+
+The card should feel balanced, not empty in the center.
+
+2. ACTIVE TODAY LINE
+
+Keep “Active today” in green, but make it feel slightly softer and more elegant.
+
+It should read as presence, not alert status.
+
+3. SMALL STATS
+
+Keep only one small stat visible under the title line.
+For example:
+streak OR hours
+not multiple competing stats
+
+This page should prioritize relationship and encouragement, not performance.
+
+4. ENCOURAGE BUTTON
+
+Keep the button.
+
+Refine it so it feels warm and intentional:
+slightly better spacing
+slightly stronger gold outline
+soft press feedback
+
+If encouragement has already been sent, keep “Sent” but make it feel calmer and more subtle.
+Do not make it look like a bright success badge.
+
+5. CARD TAP EXPERIENCE
+
+Tapping anywhere on the friend card should open that person’s profile.
+Do not require tapping only the tiny arrow.
+
+The whole card should be tappable, except the Encourage button which keeps its own action.
+
+6. VISUAL BALANCE
+
+The left green presence line is good.
+Keep it, but make sure it does not overpower the card.
+
+The page should feel calm and premium.
+
+NOTIFICATIONS PAGE
+
+1. COPY CLEANUP
+
+Refine notification text so it reads cleaner.
+
+Current examples feel messy because names repeat and quotes feel awkward.
+
+Use cleaner formats like:
+
+theupperroomcontact encouraged you
+“Keep going”
+
+kyle accepted your friend request
+
+theupperroomcontact sent you a friend request
+
+Do not repeat the name inside the message more than once.
+
+2. QUOTE STYLING
+
+If encouragement text is shown, display it as a clean message line.
+Do not stack messy quote marks.
+
+Keep it elegant and readable.
+
+3. TIME LABELS
+
+Keep time labels like:
+7h ago
+yesterday
+
+But make them slightly quieter visually so the main message stands out more.
+
+4. NOTIFICATION CARD HIERARCHY
+
+Each notification should clearly show:
+
+avatar
+main action
+optional encouragement text
+time
+
+Make the action line strongest.
+Make the extra text secondary.
+
+5. ICON CONSISTENCY
+
+The small icons for encouragement and friend request are useful.
+Keep them, but make sure their size, spacing, and visual weight are consistent across all notification cards.
+
+ENCOURAGEMENT SHEET
+
+1. KEEP CURRENT SHEET STYLE
+
+The bottom sheet is good.
+Do not redesign it heavily.
+
+2. MESSAGE OPTIONS
+
+Keep the current list, but refine wording so it feels more natural and spiritually aligned.
+
+Suggested set:
+
+Keep going
+Stay faithful
+Return to the Word
+You are doing well
+Today’s reading is waiting for you
+
+3. SENT STATE
+
+After sending encouragement:
+show a calm “Sent” state
+do not make it too bright or game like
+
+FINAL GOAL
+
+The Friends page should feel relational, calm, and alive.
+The Notifications page should feel clean and readable.
+The whole experience should encourage connection, not competition.
