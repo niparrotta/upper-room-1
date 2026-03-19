@@ -288,6 +288,7 @@ export const userJourney = pgTable("user_journey", {
   journeyScore: integer("journey_score").default(0).notNull(),
   lastPostListenModalShownAt: timestamp("last_post_listen_modal_shown_at"),
   currentTitle: text("current_title").default("Seeker").notNull(),
+  currentStage: integer("current_stage").default(1).notNull(),
   badges: jsonb("badges").$type<{ id: string; unlockedAt: string }[]>().default([]).notNull(),
   createdAt: timestamp("created_at").defaultNow(),
 });
@@ -394,6 +395,7 @@ export type LeaderboardEntry = {
   journeyScore: number;
   profileImageUrl: string | null;
   currentTitle?: string;
+  currentStage?: number;
 };
 
 export type TimedLeaderboardResponse = {
@@ -436,6 +438,7 @@ export type StoredBadge = { id: string; unlockedAt: string };
 
 export type AchievementsResponse = {
   currentTitle: string;
+  currentStage: number;
   titlePct: number;
   chaptersInCycle: number;
   badges: StoredBadge[];

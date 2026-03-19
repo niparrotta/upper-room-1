@@ -74,13 +74,10 @@ function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string
 function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
   const cls = "w-3 h-3 text-primary";
   if (category === "completion")  return <Crown className={cls} />;
-  if (category === "progress")    return <BookOpen className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
-  if (category === "rhythm")      return <Headphones className={cls} />;
-  if (category === "community")   return <Heart className={cls} />;
   if (category === "action")      return <Heart className={cls} />;
-  return <Headphones className={cls} />;
+  return <Crown className={cls} />;
 }
 
 function StatBlock({
@@ -231,7 +228,7 @@ export default function UserProfile() {
                     className="text-xs font-semibold px-3 py-1 rounded-full border text-primary border-primary/25 bg-primary/10"
                     data-testid="text-profile-title"
                   >
-                    {tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}
+                    {tTitle} · {t('titles.stage', 'Stage')} {profile.stats?.currentStage ?? 1}
                   </span>
                 );
               })()}

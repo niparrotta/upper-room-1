@@ -16,19 +16,16 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { getNextTitleThreshold, getTitleInfo, getTitleI18nKey, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
+import { getNextTitle, getTitleInfo, getTitleI18nKey, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 
 function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
   if (category === "completion")  return <Crown className={cls} />;
-  if (category === "progress")    return <BookOpen className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
-  if (category === "rhythm")      return <Headphones className={cls} />;
-  if (category === "community")   return <Heart className={cls} />;
   if (category === "action")      return <Heart className={cls} />;
-  return <Headphones className={cls} />;
+  return <Crown className={cls} />;
 }
 
 function Avatar({ src, name, size = 'lg' }: { src?: string | null; name?: string; size?: 'sm' | 'lg' }) {
@@ -202,8 +199,9 @@ export default function Profile() {
         {/* 2. Your Path */}
         {achievements && (() => {
           const titleInfo = getTitleInfo(achievements.currentTitle);
-          const nextThreshold = getNextTitleThreshold(achievements.currentTitle);
+          const nextTitle = getNextTitle(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
+          const stage = achievements.currentStage ?? 1;
           return (
             <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
               <CardContent className="py-5 px-5">
@@ -215,11 +213,11 @@ export default function Profile() {
                   {tName}
                 </p>
                 <p className="text-xs text-muted-foreground/50 mt-1">
-                  {t('titles.stage', 'Stage')} {titleInfo.index + 1} {t('titles.of', 'of')} 6
+                  {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
                 </p>
-                {nextThreshold ? (
+                {nextTitle ? (
                   <p className="text-xs text-muted-foreground/50 mt-0.5">
-                    {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextThreshold.nextTitle), nextThreshold.nextTitle)}
+                    {t('titles.next', 'Next')}: {t(getTitleI18nKey(nextTitle), nextTitle)}
                   </p>
                 ) : (
                   <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>

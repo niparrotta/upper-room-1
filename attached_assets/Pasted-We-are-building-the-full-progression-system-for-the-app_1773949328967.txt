@@ -1,0 +1,484 @@
+We are building the full progression system for the app.
+
+This is a logic and structure update first.
+Do not redesign the UI yet.
+Keep the existing visual style and only plug this system into it cleanly.
+
+The system must feel like long term spiritual formation, not cheap gamification.
+
+1. CORE PROGRESSION MODEL
+
+Every user has 4 progression layers:
+
+1. currentTitle
+2. currentStage
+3. totalCompletions
+4. milestones
+
+These must be separate but connected.
+
+Titles are identity.
+Stages are progress within a title.
+Completions are long term depth.
+Milestones are evidence of the journey.
+
+2. TITLE LADDER
+
+Use this permanent forward only title ladder:
+
+1. Seeker
+2. Listener
+3. Disciple
+4. Builder
+5. Shepherd
+6. Steward
+7. Elder
+8. Overcomer
+
+Important:
+Titles do NOT reset after completing the Bible.
+A user never goes back to Seeker after a completion.
+
+3. STAGE SYSTEM
+
+Each title has 5 stages:
+
+Stage 1
+Stage 2
+Stage 3
+Stage 4
+Stage 5
+
+A user must complete all 5 stages before advancing to the next title.
+
+Profile display format:
+Builder
+Stage 4 of 5
+Next: Shepherd
+
+Compact display format:
+Builder • Stage 4
+
+Use this same title and stage logic everywhere in the app.
+
+4. HYBRID STAGE LOGIC
+
+Stage progression must be based on a hybrid model using 3 inputs:
+
+1. booksCompleted in current cycle
+2. totalHoursInWord
+3. activeDays
+
+Weighting:
+
+Scripture progress = 50 percent
+Time in the Word = 30 percent
+Consistency = 20 percent
+
+A stage only unlocks when all required thresholds for that stage are met.
+
+5. FIRST COMPLETION STAGE THRESHOLDS
+
+Use these thresholds for the first full Bible cycle.
+
+Seeker Stage 1
+Default starting point
+
+Seeker Stage 2
+3 books completed
+3 total hours
+3 active days
+
+Seeker Stage 3
+5 books completed
+5 total hours
+7 active days
+
+Seeker Stage 4
+7 books completed
+8 total hours
+10 active days
+
+Seeker Stage 5
+10 books completed
+12 total hours
+14 active days
+
+Advance to Listener
+
+Listener Stage 1
+Auto unlock after Seeker Stage 5
+
+Listener Stage 2
+13 books completed
+16 total hours
+18 active days
+
+Listener Stage 3
+16 books completed
+20 total hours
+22 active days
+
+Listener Stage 4
+20 books completed
+24 total hours
+26 active days
+
+Listener Stage 5
+24 books completed
+28 total hours
+30 active days
+
+Advance to Disciple
+
+Disciple Stage 1
+Auto unlock after Listener Stage 5
+
+Disciple Stage 2
+28 books completed
+33 total hours
+36 active days
+
+Disciple Stage 3
+33 books completed
+40 total hours
+42 active days
+
+Disciple Stage 4
+38 books completed
+48 total hours
+48 active days
+
+Disciple Stage 5
+43 books completed
+56 total hours
+54 active days
+
+Advance to Builder
+
+Builder Stage 1
+Auto unlock after Disciple Stage 5
+
+Builder Stage 2
+48 books completed
+64 total hours
+60 active days
+
+Builder Stage 3
+53 books completed
+72 total hours
+66 active days
+
+Builder Stage 4
+58 books completed
+80 total hours
+72 active days
+
+Builder Stage 5
+62 books completed
+88 total hours
+78 active days
+
+Advance to Shepherd
+
+Shepherd Stage 1
+Auto unlock after Builder Stage 5
+
+Shepherd Stage 2
+64 books completed
+94 total hours
+82 active days
+
+Shepherd Stage 3
+65 books completed
+98 total hours
+86 active days
+
+Shepherd Stage 4
+66 books completed
+100 total hours
+90 active days
+
+Shepherd Stage 5
+Full Bible completion confirmed
+
+After first full completion, unlock Steward path.
+Do not reset the user.
+
+6. COMPLETION SYSTEM
+
+Track every full Bible cycle completed with:
+
+user.totalCompletions
+
+When a full Bible completion happens:
+
+1. increment totalCompletions by 1
+2. unlock completion milestone
+3. preserve title progress
+4. unlock the next completion phase
+5. do NOT reset user back to Seeker
+
+7. COMPLETIONS 1 THROUGH 33
+
+Use completions 1 through 33 as the backbone of the long term system.
+
+Do not just show a flat number without meaning.
+Group them into phases of depth.
+
+Phase 1: Foundation
+Completion 1 = First Completion
+Completion 2 = Deepening
+Completion 3 = Established
+
+Phase 2: Rooting
+Completion 4
+Completion 5 = Rooted
+Completion 6
+Completion 7 = Strengthened
+Completion 8
+Completion 9
+Completion 10 = Grounded
+
+Phase 3: Walking
+Completion 11
+Completion 12 = Walking Steady
+Completion 13
+Completion 14
+Completion 15 = Enduring
+Completion 16
+Completion 17
+Completion 18
+Completion 19
+Completion 20 = Firm
+
+Phase 4: Maturity
+Completion 21 = Mature
+Completion 22
+Completion 23
+Completion 24
+Completion 25 = Seasoned
+Completion 26
+Completion 27
+Completion 28
+Completion 29
+Completion 30 = Tested
+Completion 31
+Completion 32
+Completion 33 = Crowned
+
+Important:
+The app should still display the actual number of completions, for example:
+3 Completions
+10 Completions
+33 Completions
+
+The named phase labels are supporting meaning, not replacements for the count.
+
+8. HOURS IN THE WORD
+
+For the user facing UI, show time only in hours.
+
+Examples:
+3h
+33h
+100h
+
+Do not show minutes in milestone labels except where explicitly required by the 33 minute milestone if retained.
+
+Internally you may still track minutes for accuracy, but the visible system should use hours for simplicity.
+
+9. MILESTONE CATEGORIES
+
+Use exactly 4 milestone categories:
+
+1. Consistency
+2. Time
+3. Completion
+4. Action
+
+10. CONSISTENCY MILESTONES
+
+Use these milestones:
+
+3 Days
+7 Days
+14 Days
+33 Days
+66 Days
+100 Days
+180 Days
+365 Days
+
+After 365 days, use identity markers instead of endlessly extending streak badges:
+
+Faithful
+Steadfast
+Rooted
+
+11. TIME MILESTONES
+
+Use hours based milestones:
+
+1 Hour
+3 Hours
+10 Hours
+33 Hours
+66 Hours
+100 Hours
+300 Hours
+1000 Hours
+
+12. COMPLETION MILESTONES
+
+Use these milestone badges:
+
+First Book
+10 Books
+33 Books
+66 Books
+First Completion
+3 Completions
+5 Completions
+10 Completions
+33 Completions
+
+13. ACTION MILESTONES
+
+Use these:
+
+First Encouragement
+10 Encouragements
+33 Encouragements
+Invited a Friend
+Returned After Absence
+Walked With a Friend
+Encouraged Consistently
+
+14. MILESTONES UI STRUCTURE
+
+Keep milestone sections broken into:
+
+Consistency
+Time
+Completion
+Action
+
+For each section:
+
+1. show section title
+2. show progress like “3 of 8 earned”
+3. show only a few earned items by default
+4. allow expansion for the rest
+
+Do not make milestones visually louder than the user’s title.
+
+15. PROFILE DISPLAY
+
+Profile must show:
+
+1. currentTitle
+2. currentStage
+3. nextTitle
+4. totalCompletions
+5. milestone sections
+6. total hours in the Word
+7. current streak
+8. active days
+9. books completed
+
+Recommended order:
+
+Identity first
+Title
+Stage
+Next Title
+Completions
+
+Then:
+Continue where you left off
+
+Then:
+Milestones
+
+Then:
+Journey stats
+
+16. FRIENDS, COMMUNITY, FRIEND PROFILE DISPLAY
+
+Use lighter versions of the same system.
+
+Always show consistently:
+
+Name
+Title
+Stage
+Completion count if greater than 0
+Top 2 or 3 milestones if space allows
+Active today if relevant
+
+Examples:
+Builder • Stage 4
+1 Completion
+
+Do not calculate titles differently on different screens.
+Everything must come from the same source of truth.
+
+17. SINGLE SOURCE OF TRUTH
+
+All pages must use the same fields:
+
+user.currentTitle
+user.currentStage
+user.nextTitle
+user.totalCompletions
+user.milestones
+user.totalHoursInWord
+user.currentStreak
+user.activeDays
+user.booksCompletedCurrentCycle
+
+Do not create separate local title logic on profile, community, or friends.
+Do not hardcode display values on any screen.
+
+18. LANGUAGE SUPPORT
+
+This system must work in every supported language across the app.
+
+Apply consistent translations for:
+
+Titles
+Stages
+Next
+Completion and Completions
+Milestone names
+Section names
+Identity markers like Faithful, Steadfast, Rooted
+
+All screens must stay synchronized in:
+English
+Spanish
+Italian
+
+19. IMPORTANT RULES
+
+Do not reset titles after a Bible completion.
+Do not let milestones overpower titles.
+Do not turn this into loud game UI.
+Do not use fake XP language.
+Do not use separate progression logic by page.
+
+20. GOAL
+
+The progression system should feel like:
+returning to the Word
+remaining in the Word
+completing the Word
+deepening over time
+
+It should communicate:
+identity first
+progress second
+legacy third
+
+This must feel meaningful, spiritual, and long term.

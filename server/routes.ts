@@ -532,9 +532,11 @@ export async function registerRoutes(
       const chaptersInCycle = Number(row?.c ?? 0);
       const titlePct = Math.min(100, Math.round((chaptersInCycle / TOTAL_BIBLE_CHAPTERS) * 100));
       const currentTitle = journey.currentTitle ?? 'Seeker';
-      console.log(`[achievements] userId=${userId} currentTitle=${currentTitle} titlePct=${titlePct}`);
+      const currentStage = journey.currentStage ?? 1;
+      console.log(`[achievements] userId=${userId} currentTitle=${currentTitle} stage=${currentStage} titlePct=${titlePct}`);
       res.json({
         currentTitle,
+        currentStage,
         titlePct,
         chaptersInCycle,
         badges: journey.badges ?? [],

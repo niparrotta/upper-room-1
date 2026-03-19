@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact, Crown, BookOpen, Clock, Headphones } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact, Crown, Clock } from "lucide-react";
 import { getTitleInfo, getTitleI18nKey, getTopBadges, type BadgeDef } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -37,13 +37,10 @@ interface FriendProgress {
 function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
   const cls = "w-3 h-3 text-primary";
   if (category === "completion")  return <Crown className={cls} />;
-  if (category === "progress")    return <BookOpen className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
-  if (category === "rhythm")      return <Headphones className={cls} />;
-  if (category === "community")   return <Heart className={cls} />;
   if (category === "action")      return <Heart className={cls} />;
-  return <Headphones className={cls} />;
+  return <Crown className={cls} />;
 }
 
 interface PendingRequest {
@@ -147,7 +144,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
               className={`text-xs font-medium whitespace-nowrap ${isActive ? 'text-primary/70' : 'text-muted-foreground/55'}`}
               data-testid={`text-friend-title-${friend.userId}`}
             >
-              {tTitle} · {t('titles.stage', 'Stage')} {titleInfo.index + 1}
+              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
             </span>
             {isActive && (
               <span className="text-[10px] font-medium text-green-500/70 tracking-normal" data-testid={`badge-active-${friend.userId}`}>

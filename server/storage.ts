@@ -145,7 +145,7 @@ export interface IStorage {
     bio: string | null;
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
-    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; badges: { id: string; unlockedAt: string }[] } | null;
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; currentStage: number; badges: { id: string; unlockedAt: string }[] } | null;
     lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
@@ -161,6 +161,7 @@ export interface IStorage {
     lastListenedAt: string | null;
     bibleCompletions: number;
     currentTitle: string;
+    currentStage: number;
     badges: { id: string; unlockedAt: string }[];
   } | null>;
   updateLastListenedAt(userId: string): Promise<void>;
@@ -643,6 +644,7 @@ export class DatabaseStorage implements IStorage {
         userId: userJourney.userId,
         score: userJourney.journeyScore,
         currentTitle: userJourney.currentTitle,
+        currentStage: userJourney.currentStage,
       }).from(userJourney),
       db.select({
         userId: profiles.userId,
@@ -654,6 +656,7 @@ export class DatabaseStorage implements IStorage {
     const chapterMap = new Map(chapterCounts.map(r => [r.userId, Number(r.count)]));
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
     const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
+    const stageMap = new Map(journeyScores.map(r => [r.userId, r.currentStage ?? 1]));
     const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
@@ -678,6 +681,7 @@ export class DatabaseStorage implements IStorage {
         journeyScore: scoreMap.get(r.userId) || 0,
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
         currentTitle: titleMap.get(r.userId) ?? 'Seeker',
+        currentStage: stageMap.get(r.userId) ?? 1,
       };
     });
   }
@@ -728,6 +732,7 @@ export class DatabaseStorage implements IStorage {
         userId: userJourney.userId,
         score: userJourney.journeyScore,
         currentTitle: userJourney.currentTitle,
+        currentStage: userJourney.currentStage,
       }).from(userJourney),
       db.select({
         userId: profiles.userId,
@@ -738,6 +743,7 @@ export class DatabaseStorage implements IStorage {
 
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
     const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
+    const stageMap2 = new Map(journeyScores.map(r => [r.userId, r.currentStage ?? 1]));
     const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
@@ -762,6 +768,7 @@ export class DatabaseStorage implements IStorage {
         journeyScore: scoreMap.get(r.userId) || 0,
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
         currentTitle: titleMap.get(r.userId) ?? 'Seeker',
+        currentStage: stageMap2.get(r.userId) ?? 1,
       };
     });
   }
@@ -1520,6 +1527,7 @@ export class DatabaseStorage implements IStorage {
         bibleCompletions: journey?.bibleCompletions || 0,
         daysOnJourney: journey?.journeyDaysCompleted || 0,
         currentTitle: journey?.currentTitle || 'Seeker',
+        currentStage: journey?.currentStage || 1,
         badges,
       } : null,
       lastListened,
@@ -1628,6 +1636,7 @@ export class DatabaseStorage implements IStorage {
         lastListenedAt: null,
         bibleCompletions: 0,
         currentTitle: 'Seeker',
+        currentStage: 1,
         badges: [],
       };
     }
@@ -1649,6 +1658,7 @@ export class DatabaseStorage implements IStorage {
       lastListenedAt,
       bibleCompletions: journey?.bibleCompletions || 0,
       currentTitle: journey?.currentTitle || 'Seeker',
+      currentStage: journey?.currentStage || 1,
       badges: (journey?.badges ?? []) as { id: string; unlockedAt: string }[],
     };
   }
