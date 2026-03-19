@@ -86,6 +86,32 @@ export interface TitleInfo {
   total: number;
 }
 
+export interface TitleStyle {
+  borderColor: string;
+  boxShadow?: string;
+}
+
+const TITLE_STYLE_DATA: Array<{ borderOp: number; glowOp: number }> = [
+  { borderOp: 0.10, glowOp: 0.00 },
+  { borderOp: 0.13, glowOp: 0.00 },
+  { borderOp: 0.18, glowOp: 0.04 },
+  { borderOp: 0.22, glowOp: 0.07 },
+  { borderOp: 0.25, glowOp: 0.09 },
+  { borderOp: 0.28, glowOp: 0.11 },
+  { borderOp: 0.30, glowOp: 0.10 },
+  { borderOp: 0.33, glowOp: 0.12 },
+];
+
+export function getTitleStyle(title: string): TitleStyle {
+  const idx = TITLE_ORDER.indexOf(title as TitleName);
+  const safeIdx = idx < 0 ? 0 : Math.min(idx, TITLE_STYLE_DATA.length - 1);
+  const { borderOp, glowOp } = TITLE_STYLE_DATA[safeIdx];
+  return {
+    borderColor: `hsl(var(--primary) / ${borderOp})`,
+    boxShadow: glowOp > 0 ? `0 0 20px hsl(var(--primary) / ${glowOp})` : undefined,
+  };
+}
+
 export function getTitleInfo(name: string): TitleInfo {
   const idx = TITLE_ORDER.indexOf(name as TitleName);
   const safeIdx = idx === -1 ? 0 : idx;

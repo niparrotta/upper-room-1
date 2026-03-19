@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
-import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
+import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
@@ -114,6 +114,7 @@ function LeaderRow({
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const isTop3 = index < 3;
   const isClickable = !entry.isAnonymous && !!onClick;
+  const entryTitleStyle = getTitleStyle(entry.currentTitle || 'Seeker');
 
   const top3Config = [
     {
@@ -141,16 +142,18 @@ function LeaderRow({
 
   if (isTop3) {
     const cfg = top3Config[index];
+    const combinedShadow = entryTitleStyle.boxShadow ? `${cfg.shadow}, ${entryTitleStyle.boxShadow}` : cfg.shadow;
+    const combinedHoverShadow = entryTitleStyle.boxShadow ? `${cfg.hoverShadow}, ${entryTitleStyle.boxShadow}` : cfg.hoverShadow;
     return (
       <div
         className={`flex items-center gap-3 px-3 py-2.5 rounded-xl transition-all duration-150 ${isClickable ? 'cursor-pointer active:scale-[0.98]' : ''}`}
         style={{
           background: cfg.bg,
           border: `1px solid ${cfg.border}`,
-          boxShadow: cfg.shadow,
+          boxShadow: combinedShadow,
         }}
-        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = cfg.hoverShadow; }}
-        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = cfg.shadow; }}
+        onMouseEnter={e => { (e.currentTarget as HTMLElement).style.boxShadow = combinedHoverShadow; }}
+        onMouseLeave={e => { (e.currentTarget as HTMLElement).style.boxShadow = combinedShadow; }}
         onClick={() => { if (isClickable) onClick!(); }}
         data-testid={`row-leaderboard-${index}`}
       >
@@ -208,10 +211,11 @@ function LeaderRow({
 
   return (
     <div
-      className={`flex items-center gap-3 px-3 py-1.5 rounded-xl transition-all duration-150 border border-transparent
-        hover:bg-card/50 hover:border-border/30 active:scale-[0.985]
+      className={`flex items-center gap-3 px-3 py-1.5 rounded-xl transition-all duration-150 border active:scale-[0.985]
+        hover:bg-card/50
         ${isClickable ? 'cursor-pointer' : ''}
       `}
+      style={{ borderColor: entryTitleStyle.borderColor, boxShadow: entryTitleStyle.boxShadow }}
       onClick={() => { if (isClickable) onClick!(); }}
       data-testid={`row-leaderboard-${index}`}
     >
@@ -486,7 +490,7 @@ export default function Leaderboard() {
               </div>
             )}
 
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border border-primary/22" data-testid="row-my-rank">
+            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border" style={(() => { const s = getTitleStyle(myRank.entry.currentTitle || 'Seeker'); return { borderColor: s.borderColor, boxShadow: s.boxShadow }; })()} data-testid="row-my-rank">
               <span className="w-6 text-center text-sm font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
               <div className="w-8 h-8 rounded-full bg-primary/20 flex items-center justify-center flex-shrink-0 overflow-hidden">
                 {myRank.entry.profileImageUrl ? (

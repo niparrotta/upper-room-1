@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
+import { getTitleStyle } from "@/lib/badges";
 import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -74,6 +75,12 @@ function SingleChapterPlayer({
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
+  });
+
+  const { data: chapterViewAchievements } = useQuery<{ currentTitle?: string }>({
+    queryKey: ['/api/achievements'],
+    enabled: isAuthenticated,
+    staleTime: 60000,
   });
 
   useEffect(() => {
@@ -280,7 +287,14 @@ function SingleChapterPlayer({
       </div>
 
       {/* Hero Image Card */}
-      <div className="relative rounded-2xl overflow-hidden shadow-xl">
+      <div
+        className="relative rounded-2xl overflow-hidden shadow-xl"
+        style={(() => {
+          const heroTs = getTitleStyle(chapterViewAchievements?.currentTitle || 'Seeker');
+          if (!heroTs.boxShadow) return undefined;
+          return { boxShadow: `0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), ${heroTs.boxShadow}` };
+        })()}
+      >
         <div className="relative w-full h-56 sm:h-64">
           <img
             src={bookImage}

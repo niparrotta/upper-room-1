@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact, Crown, Clock } from "lucide-react";
-import { getTitleInfo, getTitleI18nKey, getTopBadges, type BadgeDef } from "@/lib/badges";
+import { getTitleInfo, getTitleI18nKey, getTitleStyle, getTopBadges, type BadgeDef } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -79,6 +79,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   const titleName = friend.currentTitle || 'Seeker';
   const titleInfo = getTitleInfo(titleName);
   const tTitle = t(getTitleI18nKey(titleName), titleName);
+  const ts = getTitleStyle(titleName);
 
   const encourageMutation = useMutation({
     mutationFn: (message: string) =>
@@ -100,10 +101,9 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   return (
     <div
       className={`relative rounded-xl border backdrop-blur-sm transition-colors cursor-pointer active:scale-[0.99] ${
-        isActive
-          ? 'bg-card/90 border-green-500/20 shadow-md shadow-green-500/5'
-          : 'bg-card/65 border-border/30'
+        isActive ? 'bg-card/90' : 'bg-card/65'
       }`}
+      style={!isActive ? { borderColor: ts.borderColor, boxShadow: ts.boxShadow } : { borderColor: 'hsl(142 70% 45% / 0.20)', boxShadow: ts.boxShadow ? `0 4px 6px hsl(142 70% 45% / 0.05), ${ts.boxShadow}` : '0 4px 6px hsl(142 70% 45% / 0.05)' }}
       onClick={goToProfile}
       data-testid={`card-friend-${friend.userId}`}
     >

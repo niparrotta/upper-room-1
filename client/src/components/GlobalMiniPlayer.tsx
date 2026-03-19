@@ -1,6 +1,9 @@
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { Play, Pause, X, Loader2, BookOpen, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
 import { useLocation } from "wouter";
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "@/hooks/use-auth";
+import { getTitleStyle } from "@/lib/badges";
 
 export function GlobalMiniPlayer() {
   const {
@@ -17,6 +20,12 @@ export function GlobalMiniPlayer() {
     seekRelative,
   } = useGlobalAudio();
   const [location, navigate] = useLocation();
+  const { isAuthenticated } = useAuth();
+  const { data: achievements } = useQuery<{ currentTitle?: string }>({
+    queryKey: ['/api/achievements'],
+    enabled: isAuthenticated,
+    staleTime: 60000,
+  });
 
   if (!currentTrack) return null;
   if (location === '/' || location === '/start') return null;
@@ -36,6 +45,11 @@ export function GlobalMiniPlayer() {
     }
   };
 
+  const ts = getTitleStyle(achievements?.currentTitle || 'Seeker');
+  const playerShadow = ts.boxShadow
+    ? `0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28), ${ts.boxShadow.replace('0 0 20px', '0 -6px 20px')}`
+    : '0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28)';
+
   return (
     <div
       className="fixed left-0 right-0 mini-player-position z-50"
@@ -43,8 +57,8 @@ export function GlobalMiniPlayer() {
         background: 'hsl(var(--card) / 0.97)',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',
-        borderTop: '1px solid hsl(var(--primary) / 0.22)',
-        boxShadow: '0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28)',
+        borderTop: `1px solid ${ts.borderColor}`,
+        boxShadow: playerShadow,
       }}
       data-testid="global-mini-player"
     >

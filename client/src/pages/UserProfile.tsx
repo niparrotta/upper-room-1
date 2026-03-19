@@ -4,7 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { getTitleInfo, getTitleI18nKey } from "@/lib/badges";
+import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -203,7 +203,7 @@ export default function UserProfile() {
         </Button>
       </div>
 
-      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm overflow-hidden">
+      <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: getTitleStyle(profile.stats?.currentTitle || 'Seeker').borderColor, boxShadow: getTitleStyle(profile.stats?.currentTitle || 'Seeker').boxShadow }}>
         <div className="h-16 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent" />
         <CardContent className="pt-0 pb-6 px-6">
           <div className="-mt-12 flex flex-col items-center text-center gap-3">

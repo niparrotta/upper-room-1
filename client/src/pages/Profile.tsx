@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { getNextTitle, getTitleInfo, getTitleI18nKey, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
+import { getNextTitle, getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
 import { useToast } from "@/hooks/use-toast";
 
@@ -167,11 +167,13 @@ export default function Profile() {
     }
   };
 
+  const titleStyle = getTitleStyle(achievements?.currentTitle || 'Seeker');
+
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-6">
 
       {/* 1. Profile Header */}
-      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+      <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
         <CardContent className="py-5 px-5">
           <div className="flex items-start gap-4">
             <Avatar src={avatarSrc} name={displayName} size="lg" />
@@ -210,7 +212,7 @@ export default function Profile() {
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
           const stage = achievements.currentStage ?? 1;
           return (
-            <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+            <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
               <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-3">
                   {t('titles.yourPath', 'Your Path')}
@@ -293,7 +295,7 @@ export default function Profile() {
           const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
           const DEFAULT_VISIBLE = 3;
           return (
-            <Card className="bg-card/70 border-primary/15 backdrop-blur-sm" data-testid="card-milestones">
+            <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
               <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
                   {t('profile.milestones', 'Milestones')}
@@ -388,7 +390,7 @@ export default function Profile() {
         })()}
 
         {/* 6. My Progress */}
-        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+        <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
           <CardContent className="py-5 px-5 space-y-3">
             <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
               {t('profile.myProgress', 'My Progress')}
