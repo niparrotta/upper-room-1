@@ -828,7 +828,7 @@ export default function Library() {
         <p className="text-[10px] font-semibold text-primary/60 uppercase tracking-[0.2em] mb-1">
           {t('bible.audioBible')}
         </p>
-        <h1 className="text-2xl md:text-3xl font-display font-semibold text-foreground/85">
+        <h1 className="text-2xl font-display font-semibold text-foreground/85">
           {t('bible.listenToScripture')}
         </h1>
         <Link
@@ -853,36 +853,36 @@ export default function Library() {
           data-testid="button-continue-listening"
         >
           <Card
-            className="border-primary/40 transition-all duration-200 hover:border-primary/65 hover:shadow-xl"
+            className="border-primary/30 transition-all duration-200 hover:border-primary/55 hover:shadow-lg"
             style={{
-              background: 'hsl(var(--primary) / 0.12)',
-              boxShadow: '0 4px 24px hsl(var(--primary) / 0.12), 0 1px 4px rgba(0,0,0,0.2)',
+              background: 'hsl(var(--primary) / 0.09)',
+              boxShadow: '0 2px 16px hsl(var(--primary) / 0.10), 0 1px 3px rgba(0,0,0,0.15)',
             }}
           >
-            <CardContent className="p-4">
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <div className="w-11 h-11 rounded-xl bg-primary/20 flex items-center justify-center flex-shrink-0 ring-1 ring-primary/25 shadow-md shadow-primary/20">
-                    <Play className="w-5 h-5 text-primary ml-0.5" />
+            <CardContent className="p-3">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-9 h-9 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0 ring-1 ring-primary/20 shadow-sm shadow-primary/15">
+                    <Play className="w-4 h-4 text-primary ml-0.5" />
                   </div>
                   <div>
-                    <p className="text-[10px] font-semibold text-primary/75 uppercase tracking-widest mb-0.5">
-                      {t('bible.continueListening', 'Continue Listening')}
-                    </p>
-                    <p className="text-lg font-bold text-foreground leading-tight">
+                    <p className="text-sm font-semibold text-foreground leading-tight">
                       {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)}&nbsp;{savedPlaybackState.chapter}
                     </p>
-                    <p className="text-xs text-primary/60 mt-0.5 font-medium">
+                    <p className="text-xs text-primary/55 mt-0.5">
                       {savedPlaybackState.timeSeconds > 0
                         ? t('bible.resumeAt', 'Resume at {{time}}', {
                             time: `${Math.floor(savedPlaybackState.timeSeconds / 60)}:${String(Math.round(savedPlaybackState.timeSeconds % 60)).padStart(2, '0')}`
                           })
                         : t('bible.startListening', 'Start listening')}
                     </p>
+                    <p className="text-[10px] font-medium text-muted-foreground/45 uppercase tracking-widest mt-0.5">
+                      {t('bible.continueListening', 'Continue Listening')}
+                    </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-center w-9 h-9 rounded-full bg-primary/15 ring-1 ring-primary/20 flex-shrink-0">
-                  <Volume2 className="w-4 h-4 text-primary" />
+                <div className="flex items-center justify-center w-7 h-7 rounded-full bg-primary/10 flex-shrink-0">
+                  <Volume2 className="w-3.5 h-3.5 text-primary/70" />
                 </div>
               </div>
             </CardContent>

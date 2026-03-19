@@ -602,7 +602,7 @@ export default function Friends() {
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-8">
       <div className="pt-4">
-        <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-friends-title">
+        <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-friends-title">
           {t('friends.title', 'Friends')}
         </h1>
         <p className="text-sm text-muted-foreground mt-0.5">

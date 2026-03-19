@@ -144,7 +144,7 @@ function AppLayout({ children }: { children: ReactNode }) {
           backgroundPosition: "center",
         }}
       />
-      <div className="fixed inset-0 -z-10 bg-background/90" />
+      <div className="fixed inset-0 -z-10 bg-background/82" />
       <Navigation />
       <main className="md:pl-64 min-h-screen">
         <div className={`container mx-auto p-6 pt-16 md:pt-6 max-w-6xl animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>

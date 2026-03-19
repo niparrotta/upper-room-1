@@ -283,7 +283,7 @@ export default function Leaderboard() {
       {/* Header */}
       <div className="flex items-end justify-between pb-1">
         <div className="space-y-1">
-          <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-community-title">
+          <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
           </h1>
           <p className="text-sm text-muted-foreground/70">
