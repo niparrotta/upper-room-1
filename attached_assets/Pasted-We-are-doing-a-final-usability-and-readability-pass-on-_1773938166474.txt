@@ -1,0 +1,94 @@
+We are doing a final usability and readability pass on the Profile + Milestones layout.
+
+This is NOT a redesign. Only improve clarity, spacing, and scanability.
+
+-------------------------------------
+1. SPACING + BREATHING ROOM
+-------------------------------------
+
+- Slightly increase vertical spacing between:
+  - sections (Consistency, Time, Completion, Action)
+  - main blocks (Your Path, Continue, Milestones, My Progress)
+
+- Do NOT make it larger overall, just reduce visual compression
+
+-------------------------------------
+2. SECTION HIERARCHY IMPROVEMENT
+-------------------------------------
+
+- Make the FIRST milestone section (Consistency) slightly more prominent:
+  - slightly stronger title weight or brightness
+
+- All other sections slightly dimmer by default
+
+- This creates a natural reading flow top to bottom
+
+-------------------------------------
+3. COLLAPSE BEHAVIOR CLEANUP
+-------------------------------------
+
+- Only ONE section should be expanded at a time
+
+Default:
+- Consistency = open
+- All others = collapsed
+
+When user opens another section:
+- auto-close the previously open section
+
+-------------------------------------
+4. REMOVE REPETITIVE “SHOW LESS”
+-------------------------------------
+
+- Replace “Show less” text with a cleaner toggle behavior:
+  - tapping section header expands/collapses
+
+- Keep only:
+  “View all (X)” when collapsed
+
+- Remove extra repeated text
+
+-------------------------------------
+5. PROGRESS VISIBILITY IMPROVEMENT
+-------------------------------------
+
+- Make “2 of 5 earned” more readable:
+  - slightly brighter
+  - slightly larger or stronger weight
+
+- Keep it subtle but noticeable at a glance
+
+-------------------------------------
+6. BADGE LIST READABILITY
+-------------------------------------
+
+- Increase spacing between each milestone item slightly
+
+- Ensure:
+  - title is clear
+  - description is secondary
+  - icon does not overpower text
+
+-------------------------------------
+7. FAST SCAN OPTIMIZATION
+-------------------------------------
+
+User should understand in under 3 seconds:
+
+- current identity (Builder)
+- stage (Stage 4 of 6)
+- strongest area (which milestone section is most complete)
+- next step (Next: Shepherd)
+
+Make sure none of this is visually buried.
+
+-------------------------------------
+8. KEEP EVERYTHING ELSE THE SAME
+-------------------------------------
+
+- Do NOT change colors
+- Do NOT redesign icons
+- Do NOT change structure
+- Do NOT add new features
+
+Only improve clarity, flow, and readability

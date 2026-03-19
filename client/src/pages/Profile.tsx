@@ -63,16 +63,11 @@ export default function Profile() {
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [expandedSections, setExpandedSections] = useState<Set<string>>(new Set());
+  const [expandedSection, setExpandedSection] = useState<string>('consistency');
   const [, navigate] = useLocation();
 
   const toggleSection = (key: string) => {
-    setExpandedSections(prev => {
-      const next = new Set(prev);
-      if (next.has(key)) next.delete(key);
-      else next.add(key);
-      return next;
-    });
+    setExpandedSection(prev => prev === key ? '' : key);
   };
 
   const { data: books } = useQuery<BookProgressType[]>({
@@ -169,7 +164,7 @@ export default function Profile() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-4 pb-6">
+    <div className="max-w-2xl mx-auto space-y-5 pb-6">
 
       {/* 1. Profile Header */}
       <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
@@ -289,13 +284,14 @@ export default function Profile() {
           const DEFAULT_VISIBLE = 3;
           return (
             <Card className="bg-card/70 border-primary/15 backdrop-blur-sm" data-testid="card-milestones">
-              <CardContent className="py-4 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-4">
+              <CardContent className="py-5 px-5">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="space-y-5">
+                <div className="space-y-6">
                   {MILESTONE_SECTIONS.map((section, sIdx) => {
-                    const isExpanded = expandedSections.has(section.key);
+                    const isFirst = sIdx === 0;
+                    const isExpanded = expandedSection === section.key;
                     const allDefs = section.badgeIds
                       .map(id => getBadgeDef(id))
                       .filter((d): d is NonNullable<typeof d> => !!d);
@@ -310,21 +306,34 @@ export default function Profile() {
 
                     return (
                       <div key={section.key} data-testid={`milestone-section-${section.key}`}>
-                        <div className="flex items-center justify-between mb-2">
-                          <p className="text-[11px] font-semibold text-foreground/60 uppercase tracking-wider">
+                        <button
+                          className="w-full flex items-center justify-between mb-3 group"
+                          onClick={() => toggleSection(section.key)}
+                          data-testid={`button-toggle-section-${section.key}`}
+                        >
+                          <p className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${
+                            isFirst ? 'text-foreground/70' : 'text-foreground/45 group-hover:text-foreground/60'
+                          }`}>
                             {sectionLabel}
                           </p>
-                          <p className="text-[11px] text-muted-foreground/40 tabular-nums">
-                            {earnedCount} {t('milestones.of', 'of')} {allDefs.length} {t('milestones.earned', 'earned')}
-                          </p>
-                        </div>
-                        <div className="space-y-1.5">
+                          <div className="flex items-center gap-2">
+                            <p className="text-[11px] font-medium text-muted-foreground/60 tabular-nums">
+                              {earnedCount} {t('milestones.of', 'of')} {allDefs.length} {t('milestones.earned', 'earned')}
+                            </p>
+                            {hasMore && (
+                              isExpanded
+                                ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/35" />
+                                : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/35" />
+                            )}
+                          </div>
+                        </button>
+                        <div className="space-y-2">
                           {displayed.map(def => {
                             const isEarned = earnedSet.has(def.id);
                             return (
                               <div
                                 key={def.id}
-                                className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors ${isEarned ? '' : 'opacity-40'}`}
+                                className={`flex items-center gap-3 rounded-lg px-2 py-2 transition-colors ${isEarned ? '' : 'opacity-35'}`}
                                 data-testid={`milestone-${def.id}`}
                               >
                                 <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
@@ -332,14 +341,14 @@ export default function Profile() {
                                 }`}>
                                   <BadgeIcon category={def.category} earned={isEarned} />
                                 </div>
-                                <div className="min-w-0">
-                                  <p className={`text-xs font-medium leading-tight ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
+                                <div className="min-w-0 flex-1">
+                                  <p className={`text-xs font-medium leading-snug ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
                                     {def.name}
                                   </p>
-                                  <p className="text-[11px] text-muted-foreground/40 leading-tight">{def.description}</p>
+                                  <p className="text-[11px] text-muted-foreground/40 leading-snug mt-0.5">{def.description}</p>
                                 </div>
                                 {isEarned && (
-                                  <div className="ml-auto shrink-0">
+                                  <div className="shrink-0">
                                     <Check className="w-3 h-3 text-primary/70" />
                                   </div>
                                 )}
@@ -347,21 +356,17 @@ export default function Profile() {
                             );
                           })}
                         </div>
-                        {hasMore && (
+                        {hasMore && !isExpanded && (
                           <button
                             onClick={() => toggleSection(section.key)}
-                            className="mt-1.5 ml-1 flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/65 transition-colors"
-                            data-testid={`button-toggle-section-${section.key}`}
+                            className="mt-2 ml-1 flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/65 transition-colors"
                           >
-                            {isExpanded ? (
-                              <><ChevronUp className="w-3 h-3" />{t('profile.showLess', 'Show less')}</>
-                            ) : (
-                              <><ChevronDown className="w-3 h-3" />{t('profile.viewAll', 'View all')} ({allDefs.length})</>
-                            )}
+                            <ChevronDown className="w-3 h-3" />
+                            {t('profile.viewAll', 'View all')} ({allDefs.length})
                           </button>
                         )}
                         {sIdx < MILESTONE_SECTIONS.length - 1 && (
-                          <div className="mt-4 border-t border-border/10" />
+                          <div className="mt-5 border-t border-border/10" />
                         )}
                       </div>
                     );
