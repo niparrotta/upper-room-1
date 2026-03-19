@@ -48,7 +48,7 @@ function FollowAlongText({ textContent, title }: { textContent: string; title: s
       <div>
         {textContent.split('\n').map((paragraph, i) =>
           paragraph.trim() ? (
-            <p key={i} className="text-foreground/65 leading-8 mb-4 text-sm">
+            <p key={i} className="text-foreground/70 leading-8 mb-4 text-sm">
               {paragraph}
             </p>
           ) : null

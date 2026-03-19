@@ -1,0 +1,194 @@
+Refine the reading experience across Today’s Reading and Audio Bible so it feels consistent, centered, easy to navigate, and frictionless.
+
+Main goal
+
+The reading and listening experience should feel calm, premium, and unified across the app.
+
+Right now there are three problems that need to be solved together:
+	1.	The reading text looks better in Today’s Reading than in Audio Bible
+	2.	Chapter navigation is uncomfortable for books with many chapters, especially Psalms
+	3.	Playback and browsing states can feel inconsistent or confusing
+
+Use Today’s Reading as the visual standard and bring Audio Bible up to that same level.
+	1.	Unify reading layout across the app
+
+Use Today’s Reading as the design standard for all reading text.
+
+Match the same:
+font size
+line height
+verse spacing
+margins
+text contrast
+paragraph rhythm
+overall readability
+
+Apply this same reading style to:
+Today’s Reading
+Audio Bible read along
+Follow Along mode
+any in app scripture display
+
+Goal:
+The user should not feel a visual drop in quality when switching between Today’s Reading and Audio Bible.
+	2.	Improve Audio Bible text readability
+
+The Audio Bible reading experience currently feels weaker than Today’s Reading.
+
+Please make Audio Bible scripture text feel calmer and more readable by:
+using the same verse spacing as Today’s Reading
+keeping line spacing generous
+avoiding cramped text blocks
+making the text feel elegant and premium
+preserving strong contrast without making the text harsh
+	3.	Fix chapter navigation for large books
+
+Horizontal scrolling through very large books like Psalms is uncomfortable and should not be the main way to navigate.
+
+Add a better chapter navigation system for books with many chapters.
+
+Implement all of the following:
+
+A. Jump to chapter
+Allow the user to jump directly to a chapter number
+
+Example:
+Tap a control
+Enter 150
+Go directly to Psalm 150
+
+B. Chapter grid modal
+Allow the user to open a chapter picker that shows all chapters in a grid
+Tapping a chapter should navigate instantly
+
+This is especially important for books like:
+Psalms
+Isaiah
+Genesis
+Jeremiah
+Ezekiel
+
+C. Quick jump shortcuts
+Add quick shortcuts for:
+Start
+Middle
+End
+
+So for Psalms:
+Start goes to 1
+Middle goes to 75
+End goes to 150
+
+Goal:
+No one should need to scroll through dozens or hundreds of chapter pills just to reach a destination.
+	4.	Keep playback layout centered and consistent
+
+When audio is not playing and when audio is playing, the layout should stay visually centered and balanced.
+
+Ensure the following remain centered:
+title
+chapter title
+progress text
+play button
+progress bar
+chapter pills
+follow along section
+
+Avoid layout shift when the user presses play.
+
+The experience before pressing play and after pressing play should feel like the same interface, not two different layouts.
+	5.	Improve Follow Along placement
+
+Follow Along currently feels disconnected depending on the screen.
+
+Make Follow Along feel like part of the main reading flow.
+
+Use a consistent structure such as:
+
+Follow Along
+toggle
+
+Keep placement visually aligned with the rest of the reading experience.
+Do not let it float awkwardly on one side if that breaks balance.
+	6.	Fix playback state consistency
+
+The bottom player and the current screen must not create confusion.
+
+If the user is browsing one book but actively playing another, the interface should clearly reflect that.
+
+Rules:
+If the user is on a book and that same book is playing, all playback UI should match
+If a different book is playing in the mini player, make that clear
+Do not let the screen imply one book is active while the mini player shows another without clear distinction
+
+Goal:
+No confusion between browsing state and active playback state.
+	7.	Improve chapter pill behavior
+
+Chapter pills should be easier to understand and easier to use.
+
+Please:
+keep the currently selected chapter clearly highlighted
+make pill spacing consistent
+ensure pills remain centered when possible
+avoid awkward cropping or off center alignment
+make chapter changes feel smooth and intentional
+	8.	Search the whole Bible, not just the current testament
+
+The search bar should search the entire Bible at all times, regardless of whether the user is currently viewing Old Testament or New Testament.
+
+Search should support:
+book names
+book plus chapter
+chapter lookup when obvious
+
+Examples:
+Psalms
+Psalms 150
+John 3
+Genesis
+Psalm 23
+
+Goal:
+The user should not need to think about whether they are in Old or New Testament before searching.
+	9.	Keep design language consistent
+
+Keep the current brand identity:
+dark background
+gold accents
+current typography style
+current premium card feel
+
+Only refine:
+readability
+navigation
+alignment
+consistency
+flow
+	10.	Apply globally in all languages
+
+These improvements must work consistently in:
+English
+Spanish
+Italian
+	11.	Important implementation rules
+
+Do not add unrelated new features
+Do not redesign unrelated pages
+Do not create separate visual systems for Today’s Reading and Audio Bible
+Use Today’s Reading reading layout as the standard everywhere
+Make Audio Bible match that quality level
+Reduce friction and confusion without adding clutter
+
+Tracking for this round
+
+Unify reading text styling across Today’s Reading and Audio Bible
+Improve Audio Bible readability
+Add jump to chapter
+Add chapter grid modal
+Add quick jump shortcuts
+Keep playback layout centered
+Fix Follow Along placement
+Fix playback state consistency
+Make chapter pills smoother and more centered
+Make search work across the whole Bible
