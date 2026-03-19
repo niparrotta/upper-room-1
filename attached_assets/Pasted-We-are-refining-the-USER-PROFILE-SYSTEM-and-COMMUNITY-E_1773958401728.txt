@@ -1,0 +1,284 @@
+We are refining the USER PROFILE SYSTEM and COMMUNITY EXPERIENCE across the entire app.
+
+-----------------------------------
+GLOBAL RULE (VERY IMPORTANT)
+-----------------------------------
+
+Any changes to the user profile system must be applied universally across the app.
+
+This includes:
+- Community leaderboard → user profile
+- Friends tab → user profile
+- Any clickable username anywhere in the app
+- The user’s own profile page
+
+There must be ONE unified profile component.
+
+If a change is made to:
+- avatar
+- name
+- handle
+- identity line
+- stage badge
+- stats
+- milestones
+
+It must reflect everywhere.
+
+No duplicate layouts
+No inconsistencies
+Single source of truth
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+Every profile should feel like:
+“A personal altar, not a random card”
+
+Clean
+Consistent
+Expressive, but controlled
+
+-----------------------------------
+COMMUNITY PAGE IMPROVEMENTS
+-----------------------------------
+
+1. HEADER TEXT
+
+Change:
+“See who spent time in the Word today”
+
+To:
+“See who showed up today”
+
+---
+
+2. ACTIVE FILTER
+
+Keep “ACTIVE TODAY”
+
+When selected:
+- subtle gold glow
+- slightly stronger contrast
+
+---
+
+3. LEADERBOARD HIERARCHY
+
+Top 3 users:
+
+#1:
+- soft gold highlight
+
+#2:
+- neutral highlight
+
+#3:
+- slightly warm tone
+
+Others:
+- normal style
+
+Do NOT make it feel like a game
+
+---
+
+4. TIME LABELS
+
+Change:
+“3h”
+→ “3h today”
+
+---
+
+5. USER CARD INTERACTION
+
+Add:
+- light press animation
+- smooth transition into profile
+
+---
+
+6. COMMUNITY STATS
+
+Change:
+“Time in the Word”
+→ “Total time in the Word”
+
+Optional:
+- subtle pulse on “Listening now”
+
+---
+
+7. MAP
+
+Keep map
+- slightly brighter pins
+- soft glow
+
+---
+
+-----------------------------------
+PROFILE SYSTEM (ALL ENTRY POINTS)
+-----------------------------------
+
+1. PROFILE HEADER STRUCTURE
+
+Always:
+
+1. Avatar
+2. Display Name
+3. Optional handle (if exists)
+4. Stage badge (Seeker • Stage X)
+5. Optional Identity Line
+
+No empty spacing if missing fields
+
+---
+
+2. IDENTITY LINE (IMPORTANT)
+
+Standardize:
+
+- One line only
+- Max 40 characters
+- Truncate if too long
+
+Can be:
+- Bible verse
+- Short phrase
+- Light emojis
+
+Keep clean and intentional
+
+---
+
+3. LEVEL VISUAL SYSTEM
+
+Stage 1:
+- neutral
+
+Stage 2:
+- slightly warm gold
+
+Stage 3:
+- stronger gold
+
+Stage 4+:
+- subtle glow or aura
+
+No flashy effects
+No gamification
+
+---
+
+4. AVATAR RULES
+
+If no image:
+- show clean initials
+
+If image:
+- consistent crop
+- no distortion
+
+Optional:
+- glow ring for higher stages
+
+---
+
+5. LAST LISTENED
+
+Rename:
+
+“Last Listened”
+→ “Last in the Word”
+
+Keep:
+- book + chapter
+- active today
+
+---
+
+6. JOURNEY STATS
+
+Keep:
+- Day streak
+- Journey score
+- Days active
+
+Improve:
+- spacing
+- icon consistency
+- slightly brighter numbers
+
+---
+
+7. MILESTONES
+
+Fix:
+- spacing
+- alignment
+- consistent size
+
+If few:
+- center nicely
+
+---
+
+8. EMPTY STATE
+
+If no handle + no identity line:
+
+Show:
+“Showing up in the Word”
+
+Subtle and clean
+
+---
+
+9. ENCOURAGE BUTTON
+
+Enhance:
+- stronger gold
+- soft glow
+- press animation
+
+---
+
+10. REMOVE CONFUSION TEXT
+
+Remove:
+“Waiting for them to join you”
+
+---
+
+11. NAVIGATION
+
+Ensure:
+- smooth transitions
+- no flicker
+- no broken back navigation
+
+---
+
+-----------------------------------
+FINAL EXPERIENCE
+-----------------------------------
+
+Community should feel:
+- human
+- calm
+- encouraging
+
+Profiles should feel:
+- personal
+- simple
+- intentional
+
+This is not a game
+This is presence and consistency
+
+Different people
+Same foundation
+One unified system

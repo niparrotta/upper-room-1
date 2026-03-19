@@ -4,11 +4,11 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
+import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones, Crown, BookOpen } from "lucide-react";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones, Crown } from "lucide-react";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { getTopBadges, type BadgeDef } from "@/lib/badges";
@@ -48,27 +48,54 @@ interface PublicProfile {
   lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
 }
 
-function Avatar({ src, name, size = "xl" }: { src?: string | null; name?: string; size?: "xl" | "lg" }) {
-  const dim = size === "xl" ? "w-24 h-24 sm:w-28 sm:h-28" : "w-16 h-16";
-  const textSize = size === "xl" ? "text-4xl sm:text-5xl" : "text-2xl";
+function getStageConfig(stage: number) {
+  if (stage >= 4) return {
+    headerGradient: 'from-primary/30 via-primary/14 to-transparent',
+    avatarGlow: '0 0 26px hsl(var(--primary) / 0.30), 0 0 8px hsl(var(--primary) / 0.18)',
+    avatarBorder: 'border-primary/40',
+    badgeBg: 'bg-primary/14 border-primary/32',
+  };
+  if (stage === 3) return {
+    headerGradient: 'from-primary/24 via-primary/12 to-transparent',
+    avatarGlow: '0 0 20px hsl(var(--primary) / 0.22), 0 0 6px hsl(var(--primary) / 0.12)',
+    avatarBorder: 'border-primary/35',
+    badgeBg: 'bg-primary/10 border-primary/25',
+  };
+  if (stage === 2) return {
+    headerGradient: 'from-primary/18 via-primary/9 to-transparent',
+    avatarGlow: '0 0 14px hsl(var(--primary) / 0.15), 0 0 4px hsl(var(--primary) / 0.08)',
+    avatarBorder: 'border-primary/28',
+    badgeBg: 'bg-primary/8 border-primary/20',
+  };
+  return {
+    headerGradient: 'from-muted/50 via-muted/20 to-transparent',
+    avatarGlow: 'none',
+    avatarBorder: 'border-primary/20',
+    badgeBg: 'bg-muted/30 border-border/40',
+  };
+}
+
+function Avatar({ src, name, stage = 1 }: { src?: string | null; name?: string; stage?: number }) {
+  const dim = "w-24 h-24 sm:w-28 sm:h-28";
+  const textSize = "text-4xl sm:text-5xl";
   const initials = name
     ? name.split(" ").map((w) => w[0]).join("").slice(0, 2).toUpperCase()
     : "?";
-
-  const glowStyle = { boxShadow: '0 0 20px hsl(var(--primary) / 0.18), 0 0 6px hsl(var(--primary) / 0.10)' };
+  const cfg = getStageConfig(stage);
+  const glowStyle = cfg.avatarGlow !== 'none' ? { boxShadow: cfg.avatarGlow } : {};
 
   if (src) {
     return (
       <img
         src={src}
         alt={name || "Profile"}
-        className={`${dim} rounded-full object-cover border-2 border-primary/30 shadow-lg`}
+        className={`${dim} rounded-full object-cover border-2 ${cfg.avatarBorder} shadow-lg`}
         style={glowStyle}
       />
     );
   }
   return (
-    <div className={`${dim} rounded-full bg-primary/15 border-2 border-primary/30 shadow-lg flex items-center justify-center flex-shrink-0`} style={glowStyle}>
+    <div className={`${dim} rounded-full bg-primary/15 border-2 ${cfg.avatarBorder} shadow-lg flex items-center justify-center flex-shrink-0`} style={glowStyle}>
       <span className={`${textSize} font-bold text-primary`}>{initials}</span>
     </div>
   );
@@ -97,8 +124,8 @@ function StatBlock({
   return (
     <div className="flex flex-col items-center gap-1 bg-muted/30 rounded-2xl py-4 px-2">
       <div className={`${color} mb-0.5`}>{icon}</div>
-      <span className="text-lg font-bold text-foreground leading-tight">{value}</span>
-      <span className="text-xs text-muted-foreground text-center leading-tight">{label}</span>
+      <span className="text-lg font-bold text-foreground/95 leading-tight tabular-nums">{value}</span>
+      <span className="text-[11px] text-muted-foreground/70 text-center leading-tight">{label}</span>
     </div>
   );
 }
@@ -206,49 +233,54 @@ export default function UserProfile() {
         </Button>
       </div>
 
-      <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: getTitleStyle(profile.stats?.currentTitle || 'Seeker').borderColor, boxShadow: getTitleStyle(profile.stats?.currentTitle || 'Seeker').boxShadow }}>
-        <div className="h-16 bg-gradient-to-br from-primary/20 via-primary/10 to-transparent" />
-        <CardContent className="pt-0 pb-6 px-6">
-          <div className="-mt-12 flex flex-col items-center text-center gap-3">
-            <Avatar src={profile.profileImageUrl} name={profile.displayName} size="xl" />
-            <div>
-              <h1 className="text-xl font-display font-bold text-foreground" data-testid="text-profile-name">
-                {profile.displayName}
-              </h1>
-              {profile.username && (
-                <p className="text-sm text-muted-foreground mt-0.5" data-testid="text-profile-username">
-                  @{profile.username}
-                </p>
-              )}
-            </div>
-            <div className="flex items-center justify-center">
-              {(() => {
-                const titleName = profile.stats?.currentTitle || 'Seeker';
-                const info = getTitleInfo(titleName);
-                const tTitle = t(getTitleI18nKey(titleName), titleName);
-                return (
-                  <span
-                    className="text-xs font-semibold px-3 py-1 rounded-full border text-primary border-primary/25 bg-primary/10"
-                    data-testid="text-profile-title"
-                  >
-                    {tTitle} · {t('titles.stage', 'Stage')} {profile.stats?.currentStage ?? 1}
-                  </span>
-                );
-              })()}
-            </div>
-            {!profile.bio && (
-              <p className="text-[11px] text-muted-foreground/40 tracking-wide mt-0.5">
-                Walking in the Word
-              </p>
-            )}
-            {profile.bio && (
-              <p className="text-sm text-muted-foreground leading-relaxed max-w-xs mt-1" data-testid="text-profile-bio">
-                {profile.bio}
-              </p>
-            )}
-          </div>
-        </CardContent>
-      </Card>
+      {(() => {
+        const stage = profile.stats?.currentStage ?? 1;
+        const titleName = profile.stats?.currentTitle || 'Seeker';
+        const tTitle = t(getTitleI18nKey(titleName), titleName);
+        const stageCfg = getStageConfig(stage);
+        const titleStyle = getTitleStyle(titleName);
+        const rawBio = profile.bio?.trim() ?? '';
+        const identityLine = rawBio.length > 40 ? rawBio.slice(0, 40) + '…' : rawBio;
+        const hasIdentityLine = identityLine.length > 0;
+        const hasHandle = !!profile.username;
+        const showFallback = !hasIdentityLine && !hasHandle;
+        return (
+          <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
+            <div className={`h-16 bg-gradient-to-br ${stageCfg.headerGradient}`} />
+            <CardContent className="pt-0 pb-6 px-6">
+              <div className="-mt-12 flex flex-col items-center text-center gap-2">
+                <Avatar src={profile.profileImageUrl} name={profile.displayName} stage={stage} />
+                <div className="space-y-0.5">
+                  <h1 className="text-xl font-display font-bold text-foreground" data-testid="text-profile-name">
+                    {profile.displayName}
+                  </h1>
+                  {hasHandle && (
+                    <p className="text-sm text-muted-foreground/60" data-testid="text-profile-username">
+                      @{profile.username}
+                    </p>
+                  )}
+                </div>
+                <span
+                  className={`text-xs font-semibold px-3 py-1 rounded-full border text-primary ${stageCfg.badgeBg}`}
+                  data-testid="text-profile-title"
+                >
+                  {tTitle} · {t('titles.stage', 'Stage')} {stage}
+                </span>
+                {hasIdentityLine && (
+                  <p className="text-xs text-muted-foreground/70 leading-snug max-w-[220px] truncate mt-0.5" data-testid="text-profile-bio">
+                    {identityLine}
+                  </p>
+                )}
+                {showFallback && (
+                  <p className="text-[11px] text-muted-foreground/35 tracking-wide mt-0.5">
+                    Showing up in the Word
+                  </p>
+                )}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {profile.lastListened && (
         (() => {
@@ -343,7 +375,7 @@ export default function UserProfile() {
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               Milestones
             </h2>
-            <div className="flex flex-wrap gap-3">
+            <div className="flex flex-wrap gap-3 justify-center">
               {topBadges.map(({ def }) => (
                 <div
                   key={def.id}
@@ -460,9 +492,9 @@ export default function UserProfile() {
           )}
 
           {profile.friendshipStatus === "pending_sent" && (
-            <div className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted-foreground/70" data-testid="button-pending-sent">
-              <Clock className="w-3.5 h-3.5 animate-pulse text-primary/50" />
-              Waiting for them to join you
+            <div className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted-foreground/50" data-testid="button-pending-sent">
+              <Clock className="w-3.5 h-3.5 text-primary/40" />
+              Request sent
             </div>
           )}
 
