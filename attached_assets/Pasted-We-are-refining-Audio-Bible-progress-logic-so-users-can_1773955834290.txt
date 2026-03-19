@@ -1,0 +1,94 @@
+We are refining Audio Bible progress logic so users can move freely between books without breaking progression.
+
+Do NOT redesign the UI.
+This is a logic and data integrity update.
+
+1. FREE NAVIGATION RULE
+
+Users must be able to jump to any book and any chapter at any time.
+
+Examples:
+- listen to today’s reading
+- jump to Psalms
+- go back to Matthew
+- open Genesis
+- sample Revelation
+
+This must be allowed and should never break their progress.
+
+2. BOOK PROGRESS MUST BE TRACKED INDIVIDUALLY
+
+For each user, track progress per book separately.
+
+Each book should store:
+- current chapter reached
+- completed status
+- percent progress if needed
+
+Jumping to another book must not erase or overwrite the previous book’s progress.
+
+3. CURRENT CYCLE MUST BE TRACKED GLOBALLY
+
+In addition to per book progress, track the user’s full Bible cycle progress.
+
+The cycle should know:
+- cycle start book
+- which books are completed in the current cycle
+- whether the user has wrapped from Revelation back to Genesis
+- whether full cycle completion has happened
+
+4. BOOK COMPLETION RULE
+
+A book should only count as completed when the user actually completes the full book.
+
+Do NOT count a book as completed just because the user opened it, sampled it, or jumped into a later chapter.
+
+5. JUMPING AROUND MUST BE SAFE
+
+If a user jumps between books:
+- keep their per book progress
+- keep their cycle progress
+- do not reset titles
+- do not reset milestones
+- do not corrupt booksCompletedCurrentCycle
+
+6. CYCLE COMPLETION RULE
+
+Full Bible completion must still follow the existing cycle logic:
+- users may start from any chosen book
+- cycle wraps after Revelation
+- completion occurs only when all 66 books in that cycle are actually completed relative to the start point
+
+Jumping around must not falsely trigger completion and must not prevent completion if all books are eventually completed.
+
+7. AUDIO BIBLE PAGE STATUS
+
+The Audio Bible page should correctly show:
+- Continue on books already started
+- Completed on books already finished
+- clean progress bars for books in progress
+
+This must reflect real tracked data, even if the user jumped around.
+
+8. PROFILE AND PROGRESSION SYNC
+
+Profile stats like:
+- books completed
+- current title
+- current stage
+- milestones
+
+must stay accurate even if the user jumps between books often.
+
+9. GOAL
+
+Users should feel complete freedom inside the Audio Bible.
+
+They can explore anywhere.
+
+But under the hood, the system must remain precise, stable, and truthful about:
+- per book progress
+- current cycle progress
+- book completion
+- full Bible completion
+- progression state

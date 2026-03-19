@@ -157,7 +157,7 @@ export default function Profile() {
   const bio = profile?.bio || null;
 
   const handleShare = async () => {
-    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${journeyScore} Journey Score, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
+    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${timeDisplay} in the Word, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
@@ -174,8 +174,8 @@ export default function Profile() {
 
       {/* 1. Profile Header */}
       <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-        <CardContent className="py-5 px-5">
-          <div className="flex items-start gap-4">
+        <CardContent className="pt-4 pb-4 px-5">
+          <div className="flex items-center gap-3">
             <Avatar src={avatarSrc} name={displayName} size="lg" />
             <div className="flex-1 min-w-0">
               <p className="text-2xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">{displayName}</p>

@@ -6,8 +6,8 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, Star, ChevronRight, Contact, Crown, Clock } from "lucide-react";
-import { getTitleInfo, getTitleI18nKey, getTitleStyle, getTopBadges, type BadgeDef } from "@/lib/badges";
+import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, ChevronRight, Contact } from "lucide-react";
+import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -33,15 +33,6 @@ interface FriendProgress {
   currentTitle: string;
   currentStage: number;
   badges: { id: string; unlockedAt: string }[];
-}
-
-function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
-  const cls = "w-3 h-3 text-primary";
-  if (category === "completion")  return <Crown className={cls} />;
-  if (category === "consistency") return <Flame className={cls} />;
-  if (category === "time")        return <Clock className={cls} />;
-  if (category === "action")      return <Heart className={cls} />;
-  return <Crown className={cls} />;
 }
 
 interface PendingRequest {
@@ -154,39 +145,12 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             )}
           </div>
 
-          <div className="flex items-center gap-3 mt-0.5">
-            {friend.currentStreak > 0 && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground/55" data-testid={`text-streak-${friend.userId}`}>
-                <Flame className="w-3 h-3 text-primary/40" />
-                {friend.currentStreak}
-              </span>
-            )}
-            {friend.journeyScore > 0 && (
-              <span className="flex items-center gap-1 text-xs text-muted-foreground/55">
-                <Star className="w-3 h-3 text-primary/40" />
-                {friend.journeyScore}
-              </span>
-            )}
-          </div>
-
-          {friend.badges && friend.badges.length > 0 && (() => {
-            const chips = getTopBadges(friend.badges, 2);
-            if (!chips.length) return null;
-            return (
-              <div className="flex items-center gap-1.5 mt-1 flex-wrap opacity-60">
-                {chips.map(({ def }) => (
-                  <div
-                    key={def.id}
-                    className="flex items-center gap-1 bg-primary/5 border border-primary/10 rounded-full px-2 py-0.5"
-                    data-testid={`badge-friend-${friend.userId}-${def.id}`}
-                  >
-                    <BadgeIcon category={def.category} />
-                    <span className="text-[10px] font-medium text-foreground/50 leading-none">{def.name}</span>
-                  </div>
-                ))}
-              </div>
-            );
-          })()}
+          {friend.currentStreak > 0 && (
+            <div className="flex items-center gap-1 mt-0.5" data-testid={`text-streak-${friend.userId}`}>
+              <Flame className="w-3 h-3 text-primary/40" />
+              <span className="text-xs text-muted-foreground/55">{friend.currentStreak}</span>
+            </div>
+          )}
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">

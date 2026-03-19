@@ -287,7 +287,6 @@ export interface AchievementStats {
   totalBooksLifetime: number;
   bibleCompletions: number;
   encouragementsSent: number;
-  actionReturned: boolean;
   actionInvited: boolean;
   actionWalked: boolean;
 }
@@ -303,7 +302,7 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
   const {
     longestStreak, totalHoursListened, totalBooksLifetime,
     totalChaptersLifetime, bibleCompletions, encouragementsSent,
-    actionReturned, actionInvited, actionWalked,
+    actionInvited, actionWalked,
   } = stats;
 
   // Consistency
@@ -473,7 +472,6 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       totalBooksLifetime,
       bibleCompletions:    j.bibleCompletions,
       encouragementsSent,
-      actionReturned,
       actionInvited,
       actionWalked,
     };

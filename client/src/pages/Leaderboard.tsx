@@ -14,13 +14,8 @@ import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
-function formatTime(seconds: number, t: (key: string, fallback?: string) => string): string {
-  const hours = Math.floor(seconds / 3600);
-  const minutes = Math.floor((seconds % 3600) / 60);
-  if (hours > 0) {
-    return `${hours}${t('time.hours', 'h')} ${minutes}${t('time.minutes', 'm')}`;
-  }
-  return `${minutes}${t('time.minutes', 'm')}`;
+function formatTime(seconds: number, _t?: (key: string, fallback?: string) => string): string {
+  return `${Math.max(1, Math.round(seconds / 3600))}h`;
 }
 
 function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLocations"] }) {
@@ -125,10 +120,10 @@ function LeaderRow({
       avatarBg: 'bg-yellow-400/15',
     },
     {
-      bg: 'hsl(220, 10%, 60%, 0.07)',
-      border: 'hsl(220, 10%, 60%, 0.18)',
-      shadow: '0 1px 10px rgba(0,0,0,0.15)',
-      hoverShadow: '0 3px 16px hsl(220, 10%, 60%, 0.18)',
+      bg: 'hsl(220, 15%, 62%, 0.10)',
+      border: 'hsl(220, 15%, 65%, 0.25)',
+      shadow: '0 2px 14px rgba(0,0,0,0.18)',
+      hoverShadow: '0 4px 20px hsl(220, 15%, 65%, 0.22)',
       avatarBg: 'bg-slate-400/15',
     },
     {
@@ -410,26 +405,34 @@ export default function Leaderboard() {
             <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-4" data-testid="text-community-stats-label">
               {t('community.communityStats', 'Community Stats')}
             </p>
-            <div className="grid grid-cols-4 gap-2">
-              <div className="text-center" data-testid="stat-listening-now">
-                <Radio className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.listeningNow || 0}</p>
-                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
+            <div className="space-y-3">
+              {/* Featured: Time in the Word */}
+              <div className="flex items-center gap-3" data-testid="stat-total-time">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <Clock className="w-4 h-4 text-primary" />
+                </div>
+                <div>
+                  <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatTime(globalStats.totalTimeAllTime)}</p>
+                  <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.timeInTheWord', 'Time in the Word')}</p>
+                </div>
               </div>
-              <div className="text-center" data-testid="stat-listeners">
-                <Users className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.totalListenersAllTime}</p>
-                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
-              </div>
-              <div className="text-center" data-testid="stat-countries">
-                <Globe className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{globalStats.countriesCount}</p>
-                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
-              </div>
-              <div className="text-center" data-testid="stat-total-time">
-                <Clock className="w-3.5 h-3.5 text-primary mx-auto mb-1.5" />
-                <p className="text-lg font-display font-bold text-foreground leading-tight">{formatTime(globalStats.totalTimeAllTime, t)}</p>
-                <p className="text-[10px] text-muted-foreground/70 leading-tight mt-0.5">{t('community.totalTime', 'Total time')}</p>
+              {/* Secondary stats */}
+              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/10">
+                <div className="text-center" data-testid="stat-listening-now">
+                  <Radio className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
+                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
+                </div>
+                <div className="text-center" data-testid="stat-listeners">
+                  <Users className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.totalListenersAllTime}</p>
+                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
+                </div>
+                <div className="text-center" data-testid="stat-countries">
+                  <Globe className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.countriesCount}</p>
+                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
+                </div>
               </div>
             </div>
           </CardContent>
