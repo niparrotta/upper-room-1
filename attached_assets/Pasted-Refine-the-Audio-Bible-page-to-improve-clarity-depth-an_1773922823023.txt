@@ -1,0 +1,106 @@
+Refine the Audio Bible page to improve clarity, depth, and visual hierarchy while maintaining the existing design style (dark theme, gold accents, minimal, premium feel).
+
+Do NOT redesign the page. Only enhance, polish, and standardize.
+
+⸻
+
+1. Replace subtitle text
+
+Replace:
+“Listen to scripture with audio”
+
+With a more meaningful and aligned phrase such as:
+	•	“Listen to the Word”
+OR
+	•	“Faith comes by hearing”
+
+Keep typography subtle and clean.
+
+⸻
+
+2. Improve header hierarchy
+	•	Slightly reduce visual dominance of “AUDIO BIBLE”
+	•	Allow the content below to feel more important
+	•	Keep it elegant and balanced
+
+⸻
+
+3. Enhance Continue Listening card
+	•	Add subtle glow or emphasis when active
+	•	Add soft tap/press feedback
+	•	Keep it minimal and smooth
+
+⸻
+
+4. Improve Old / New Testament toggle
+	•	Add slight depth to active tab (soft glow or elevation)
+	•	Make inactive tab more muted
+	•	Keep transitions smooth
+
+⸻
+
+5. Improve book cards
+	•	Add subtle tap interaction (slight scale down)
+	•	Animate progress bars when entering the screen
+	•	Add a small sense of depth (not flat)
+
+⸻
+
+6. Improve bottom player bar design
+	•	Add subtle blur behind it
+	•	Add a soft top glow or separation line
+	•	Make it feel like a floating element
+	•	Ensure controls feel balanced and evenly spaced
+
+⸻
+
+7. Fix spacing consistency
+	•	Use consistent vertical spacing between sections
+	•	Ensure layout feels calm and intentional
+	•	Avoid uneven gaps or compressed areas
+
+⸻
+
+8. Add subtle motion
+
+On page load:
+	•	fade in content
+	•	animate progress bars
+	•	slight upward motion on cards
+
+Keep animations minimal and smooth
+
+⸻
+
+9. Update bottom player globally across the app
+
+The bottom mini player must be treated as a shared global component across the entire app.
+
+Apply the same updated design and behavior everywhere it appears, including:
+	•	Today’s Reading
+	•	Audio Bible
+	•	Community
+	•	Friends
+	•	Profile
+	•	any other page
+
+Requirements:
+	•	same height
+	•	same spacing
+	•	same typography
+	•	same icon sizes
+	•	same blur/background treatment
+	•	same glow or top border
+	•	same control layout
+	•	same animation behavior
+	•	same active / paused / loading states
+
+Do NOT allow different versions of the player on different pages.
+
+It must feel like one persistent anchored object across the entire app.
+
+⸻
+
+Goal
+
+Make the Audio Bible page feel more alive, refined, and immersive while ensuring the bottom player is fully consistent and unified across the entire app
