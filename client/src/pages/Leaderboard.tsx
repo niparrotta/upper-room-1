@@ -190,7 +190,7 @@ function LeaderRow({
               <p className={`text-[10px] mt-0.5 ${
                 index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : 'text-amber-500/80'
               }`} data-testid={`text-leaderboard-title-${index}`}>
-                {tTitle} · {info.index + 1} {t('titles.of', 'of')} {info.total}
+                {tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}
               </p>
             );
           })()}
@@ -249,7 +249,7 @@ function LeaderRow({
           const tTitle = t(getTitleI18nKey(titleName), titleName);
           return (
             <p className="text-[10px] mt-0.5 text-muted-foreground/50" data-testid={`text-leaderboard-title-${index}`}>
-              {tTitle} · {info.index + 1} {t('titles.of', 'of')} {info.total}
+              {tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}
             </p>
           );
         })()}

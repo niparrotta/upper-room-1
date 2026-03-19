@@ -236,7 +236,7 @@ export default function UserProfile() {
                     className="text-xs font-medium px-3 py-1 rounded-full border text-muted-foreground border-border/40 bg-muted/20"
                     data-testid="text-profile-title"
                   >
-                    {tTitle} · {info.index + 1} {t('titles.of', 'of')} {info.total}
+                    {tTitle} · {t('titles.stage', 'Stage')} {info.index + 1}
                   </span>
                 );
               })()}

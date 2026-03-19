@@ -211,7 +211,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           <div className="flex items-center gap-3 mt-0.5">
             <span className={`text-xs font-medium ${isActive ? 'text-primary/70' : 'text-muted-foreground/50'}`}
               data-testid={`text-friend-title-${friend.userId}`}>
-              {tTitle} · {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
+              {tTitle} · {t('titles.stage', 'Stage')} {titleInfo.index + 1}
             </span>
             {friend.currentStreak > 0 && (
               <>

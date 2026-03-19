@@ -254,7 +254,7 @@ export default function Profile() {
                       {achievements.titlePct}% {t('titles.of', 'of')} Bible
                     </p>
                     <p className="text-[11px] text-muted-foreground/30 mt-0.5">
-                      {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
+                      {t('titles.stage', 'Stage')} {titleInfo.index + 1} {t('titles.of', 'of')} {titleInfo.total}
                     </p>
                   </div>
                 </div>

@@ -263,6 +263,7 @@ const resources = {
         next:      "Next",
         finalLevel:"Final Level",
         of:        "of",
+        stage:     "Stage",
         yourPath:  "Your Path",
       },
       settings: {
@@ -923,6 +924,7 @@ const resources = {
         next:      "Siguiente",
         finalLevel:"Nivel Final",
         of:        "de",
+        stage:     "Etapa",
         yourPath:  "Tu Camino",
       },
       settings: {
@@ -1579,6 +1581,7 @@ const resources = {
         next:      "Prossimo",
         finalLevel:"Livello Finale",
         of:        "di",
+        stage:     "Tappa",
         yourPath:  "Il Tuo Cammino",
       },
       settings: {
