@@ -138,6 +138,7 @@ function HomeAudioBiblePlayer({
   const pendingResumeTime = useRef<number | undefined>(resumeTime);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
+  const [dragProgress, setDragProgress] = useState<number | null>(null);
 
   useEffect(() => {
     pendingResumeTime.current = resumeTime;
@@ -240,10 +241,14 @@ function HomeAudioBiblePlayer({
     }
   };
 
-  const handleSeek = (value: number[]) => {
+  const handleSeekDrag = (value: number[]) => {
+    setDragProgress(value[0]);
+  };
+
+  const handleSeekCommit = (value: number[]) => {
+    setDragProgress(null);
     if (isThisChapterPlaying && duration > 0) {
-      const newTime = (value[0] / 100) * duration;
-      globalAudio.seek(newTime);
+      globalAudio.seek((value[0] / 100) * duration);
     }
   };
 
@@ -302,15 +307,16 @@ function HomeAudioBiblePlayer({
       </div>
       <div className="w-full max-w-xs px-2">
         <Slider
-          value={[progress]}
-          onValueChange={handleSeek}
+          value={[dragProgress !== null ? dragProgress : progress]}
+          onValueChange={handleSeekDrag}
+          onValueCommit={handleSeekCommit}
           max={100}
           step={0.1}
           className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
           data-testid="slider-home-audio-progress"
         />
-        <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow">
-          <span>{formatTimeDisplay(currentTime)}</span>
+        <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow tabular-nums">
+          <span>{formatTimeDisplay(dragProgress !== null ? (dragProgress / 100) * duration : currentTime)}</span>
           <span>{formatTimeDisplay(duration)}</span>
         </div>
       </div>
@@ -618,7 +624,9 @@ export default function Home() {
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
   const [showListeningModal, setShowListeningModal] = useState(false);
   const [todayCompleted, setTodayCompleted] = useState(false);
-  const [followAlongEnabled, setFollowAlongEnabled] = useState(false);
+  const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
+    try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
+  });
   const hasShownModalRef = useRef(false);
   const isAutoAdvancingRef = useRef(false);
   const hasRestoredRef = useRef(false);
@@ -888,9 +896,13 @@ export default function Home() {
   }, [displayDay]);
 
   useEffect(() => {
-    setFollowAlongEnabled(false);
+    // Clear chapter text on advance; Follow Along stays on — user controls it
     setCurrentTextContent('');
   }, [currentChapterIndex]);
+
+  useEffect(() => {
+    try { localStorage.setItem('readAlong', followAlongEnabled ? 'true' : 'false'); } catch {}
+  }, [followAlongEnabled]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {

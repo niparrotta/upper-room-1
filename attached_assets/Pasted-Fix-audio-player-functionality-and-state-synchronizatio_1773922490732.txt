@@ -1,0 +1,121 @@
+Fix audio player functionality and state synchronization issues. Focus on making the player reliable, accurate, and smooth.
+
+Do NOT change UI design. Only fix behavior and logic.
+
+⸻
+
+1. Fix progress bar (scrubber)
+
+Problem:
+Dragging or tapping the progress bar does not correctly change the audio playback position.
+
+Fix:
+	•	When user drags or taps the progress bar:
+	•	immediately update audio.currentTime
+	•	jump audio to the correct timestamp
+	•	Ensure:
+	•	UI progress matches actual audio position
+	•	no delay between interaction and audio response
+	•	Remove any visual-only updates that do not affect real playback
+
+⸻
+
+2. Sync UI with real audio state
+	•	Progress bar must always reflect actual playback
+	•	Time labels (current time and duration) must be accurate
+	•	Play/pause state must match real audio
+
+No desync between:
+	•	UI
+	•	audio element
+	•	controls
+
+⸻
+
+3. Auto-play next chapter (CRITICAL)
+
+When a chapter finishes:
+	•	automatically load the next chapter
+	•	automatically start playback
+
+Edge cases:
+	•	if it’s the last chapter in a sequence:
+	•	stop cleanly OR
+	•	return to selection state
+
+⸻
+
+4. Use proper audio “ended” event
+	•	Detect chapter completion using the native audio ended event
+	•	Do NOT rely on time comparisons
+	•	Ensure this triggers consistently
+
+⸻
+
+5. Persist Read Along state
+
+Problem:
+Read Along turns off when switching chapters or reloading.
+
+Fix:
+	•	Store Read Along state in:
+	•	localStorage or session storage
+	•	On app load:
+	•	restore the previous Read Along state
+	•	Maintain Read Along across:
+	•	chapters
+	•	navigation
+	•	reload
+	•	Only turn OFF if user manually disables it
+
+⸻
+
+6. Fix playback state after reload
+
+After refreshing the page:
+	•	restore:
+	•	current chapter
+	•	playback position (if possible)
+	•	ensure:
+	•	UI matches real playback
+	•	Read Along state is preserved
+
+⸻
+
+7. Prevent multiple audio instances
+	•	Ensure only ONE audio instance exists at a time
+	•	When switching chapters:
+	•	stop and clean up previous audio
+	•	load new audio cleanly
+	•	Prevent overlapping or ghost audio
+
+⸻
+
+8. Smooth seeking behavior
+	•	Scrubbing should feel immediate
+	•	No lag after releasing the slider
+	•	No snapping back to old position
+
+⸻
+
+9. Ensure consistent behavior for signed in and signed out users
+	•	Audio behavior must be identical whether user is signed in or not
+	•	Do NOT restrict:
+	•	playback
+	•	scrubbing
+	•	read along
+
+Only restrict:
+	•	saving progress (if needed)
+
+⸻
+
+10. Overall result
+
+The audio player should feel:
+	•	responsive
+	•	accurate
+	•	stable
+	•	predictable
+
+User actions must always match real audio behavior with no glitches or inconsistencies

@@ -64,6 +64,7 @@ function SingleChapterPlayer({
   const [showChapterNav, setShowChapterNav] = useState(false);
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
+  const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(undefined);
   const chapterKey = `${bookName}-${chapter}`;
@@ -228,12 +229,28 @@ function SingleChapterPlayer({
     }
   };
 
-  const handleSeek = (value: number[]) => {
+  // Seek bar: show optimistic position while dragging, commit to audio on release.
+  const handleSeekDrag = (value: number[]) => {
+    setDragProgress(value[0]);
+  };
+
+  const handleSeekCommit = (value: number[]) => {
+    setDragProgress(null);
     if (isThisChapterPlaying && duration > 0) {
-      const newTime = (value[0] / 100) * duration;
-      globalAudio.seek(newTime);
+      globalAudio.seek((value[0] / 100) * duration);
     }
   };
+
+  // Sync UI when GlobalAudio auto-advances to the next chapter without going
+  // through hasEnded (because setAutoAdvanceTrack plays directly in the context).
+  useEffect(() => {
+    const track = globalAudio.currentTrack;
+    if (!track) return;
+    if (track.bookName === bookName && track.chapter === chapter + 1 && globalAudio.isPlaying) {
+      pendingAutoPlay.current = false;
+      onSelectChapter(chapter + 1);
+    }
+  }, [globalAudio.currentTrack?.chapter, globalAudio.currentTrack?.bookName, globalAudio.isPlaying]);
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   const bookImage = getBookImage(bookName);
@@ -374,15 +391,16 @@ function SingleChapterPlayer({
         {chapterData?.audioUrl && !error ? (
           <>
             <Slider
-              value={[progress]}
-              onValueChange={handleSeek}
+              value={[dragProgress !== null ? dragProgress : progress]}
+              onValueChange={handleSeekDrag}
+              onValueCommit={handleSeekCommit}
               max={100}
               step={0.1}
               className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
               data-testid="slider-audio-progress"
             />
-            <div className="flex justify-between text-xs text-muted-foreground/60">
-              <span>{formatTime(currentTime)}</span>
+            <div className="flex justify-between text-xs text-muted-foreground/60 tabular-nums">
+              <span>{formatTime(dragProgress !== null ? (dragProgress / 100) * duration : currentTime)}</span>
               <span>{formatTime(duration)}</span>
             </div>
           </>

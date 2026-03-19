@@ -52,6 +52,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
   const chapterQueueRef = useRef<AudioTrack[]>([]);
+  const isSeekingRef = useRef(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -72,7 +73,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audioRef.current = audio;
 
     // Event handlers
-    const handleTimeUpdate = () => setCurrentTime(audio.currentTime || 0);
+    const handleTimeUpdate = () => {
+      // Skip update while a seek is in-flight; the seeked handler will sync us.
+      if (isSeekingRef.current) return;
+      setCurrentTime(audio.currentTime || 0);
+    };
+    const handleSeeked = () => {
+      isSeekingRef.current = false;
+      setCurrentTime(audio.currentTime || 0);
+    };
     const handleDurationChange = () => setDuration(audio.duration || 0);
     const handleLoadedMetadata = () => {
       console.log('[GlobalAudio] Metadata loaded, duration:', audio.duration);
@@ -160,6 +169,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
 
     audio.addEventListener('timeupdate', handleTimeUpdate);
+    audio.addEventListener('seeked', handleSeeked);
     audio.addEventListener('durationchange', handleDurationChange);
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('canplay', handleCanPlay);
@@ -174,6 +184,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       audio.pause();
       audio.src = '';
       audio.removeEventListener('timeupdate', handleTimeUpdate);
+      audio.removeEventListener('seeked', handleSeeked);
       audio.removeEventListener('durationchange', handleDurationChange);
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('canplay', handleCanPlay);
@@ -307,8 +318,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const seek = useCallback((time: number) => {
     if (audioRef.current) {
+      isSeekingRef.current = true;
       audioRef.current.currentTime = time;
-      setCurrentTime(time);
+      setCurrentTime(time); // optimistic — keeps slider in sync immediately
     }
   }, []);
 
@@ -316,10 +328,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     if (audioRef.current) {
       const currentDuration = audioRef.current.duration;
       const newTime = audioRef.current.currentTime + seconds;
-      // Only clamp if duration is known (not NaN and > 0)
       const clampedTime = currentDuration && !isNaN(currentDuration) && currentDuration > 0
         ? Math.max(0, Math.min(currentDuration, newTime))
         : Math.max(0, newTime);
+      isSeekingRef.current = true;
       audioRef.current.currentTime = clampedTime;
       setCurrentTime(clampedTime);
     }
