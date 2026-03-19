@@ -1,0 +1,147 @@
+We are finalizing the Encourage interaction UI across the entire app.
+
+This is NOT a redesign. This is a refinement and standardization.
+
+-------------------------------------
+1. REMOVE OLD POPUP COMPLETELY
+-------------------------------------
+
+Delete any floating or centered popup menu.
+
+There should be NO dropdown-style or middle-screen modal for encouragement anywhere in the app.
+
+-------------------------------------
+2. USE BOTTOM SHEET EVERYWHERE
+-------------------------------------
+
+When user taps “Encourage”:
+
+Open a bottom sheet that slides up from the bottom.
+
+This must be the ONLY interaction used in:
+- Friends list
+- Friend profile
+- Community
+
+-------------------------------------
+3. BOTTOM SHEET STRUCTURE
+-------------------------------------
+
+Header:
+Title: Send Encouragement
+
+Subtitle (dynamic):
+Choose a message to lift {username} up
+
+Example:
+Choose a message to lift Johanna up
+
+-------------------------------------
+
+Options list:
+
+- Keep going
+- Stay faithful
+- Jump back in today
+- You are doing great
+- Today’s reading is waiting for you
+
+-------------------------------------
+4. INTERACTION BEHAVIOR
+-------------------------------------
+
+Tap option:
+- send encouragement
+- close sheet immediately
+
+After send:
+- show subtle confirmation (toast or small text)
+Example: “Encouragement sent”
+
+-------------------------------------
+5. CLOSE BEHAVIOR
+-------------------------------------
+
+User can close by:
+- tapping outside
+- swiping down
+
+Do NOT include a cancel button.
+
+-------------------------------------
+6. SIZE AND PROPORTIONS (REFINEMENT)
+-------------------------------------
+
+- Reduce overall height slightly
+- Do NOT let the sheet feel too tall or heavy
+- Keep it compact but comfortable
+- It should feel light and intentional, not bulky
+
+-------------------------------------
+7. HEADER REFINEMENT
+-------------------------------------
+
+- Keep title bold and clear
+- Make subtitle slightly more subtle
+- Reduce spacing between title and subtitle slightly
+- Ensure icon aligns cleanly with title (not floating or misaligned)
+
+-------------------------------------
+8. OPTION ROW DESIGN (IMPORTANT)
+-------------------------------------
+
+Each message should be a clean row, not a heavy card.
+
+Refinements:
+- Reduce vertical padding slightly
+- Reduce gaps between rows so it feels like one unified list
+- Keep rounded corners but soften them
+- Avoid heavy shadows or strong borders
+
+Each row should feel:
+- clean
+- calm
+- part of one system
+
+-------------------------------------
+9. TAP FEEDBACK
+-------------------------------------
+
+On press:
+- subtle background highlight OR soft gold tint
+- very quick response
+
+Do NOT use aggressive animations.
+
+-------------------------------------
+10. VISUAL STYLE
+-------------------------------------
+
+- Match app dark theme
+- Use same card background tone as rest of app
+- Optional slight blur or glass effect
+- Gold is ONLY used subtly on interaction, not always visible
+
+-------------------------------------
+11. CONSISTENCY RULE
+-------------------------------------
+
+This exact component must be reused everywhere.
+
+Do NOT create variations.
+
+-------------------------------------
+12. GOAL
+-------------------------------------
+
+The encouragement interaction must feel:
+
+- grounded
+- smooth
+- intentional
+- human
+
+NOT like a system menu
+NOT like a generic popup
+
+It should feel like sending something meaningful, not selecting from a list.
