@@ -99,7 +99,7 @@ export interface IStorage {
   getLeaderboardSettings(userId: string): Promise<LeaderboardSettings | undefined>;
   upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
   getLeaderboard(): Promise<LeaderboardEntry[]>;
-  getTimedLeaderboard(periodHours: number): Promise<LeaderboardEntry[]>;
+  getTimedLeaderboard(periodHours: number, timezone?: string): Promise<LeaderboardEntry[]>;
   backfillLeaderboardSettings(): Promise<number>;
 
   // Chapter Completions
@@ -676,8 +676,27 @@ export class DatabaseStorage implements IStorage {
     });
   }
 
-  async getTimedLeaderboard(periodHours: number): Promise<LeaderboardEntry[]> {
-    const cutoff = new Date(Date.now() - periodHours * 60 * 60 * 1000);
+  async getTimedLeaderboard(periodHours: number, timezone?: string): Promise<LeaderboardEntry[]> {
+    let cutoff: Date;
+    if (timezone && periodHours <= 24) {
+      // Use local midnight as the day boundary so "today" resets at midnight the user's time
+      try {
+        const now = new Date();
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: timezone,
+          hour: 'numeric', minute: 'numeric', second: 'numeric',
+          hour12: false,
+        }).formatToParts(now);
+        const h = parseInt(parts.find(p => p.type === 'hour')!.value);
+        const m = parseInt(parts.find(p => p.type === 'minute')!.value);
+        const s = parseInt(parts.find(p => p.type === 'second')!.value);
+        cutoff = new Date(now.getTime() - (h * 3600 + m * 60 + s) * 1000);
+      } catch {
+        cutoff = new Date(Date.now() - periodHours * 60 * 60 * 1000);
+      }
+    } else {
+      cutoff = new Date(Date.now() - periodHours * 60 * 60 * 1000);
+    }
 
     const [results, journeyScores, profileRows] = await Promise.all([
       db.select({

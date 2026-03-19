@@ -1,5 +1,5 @@
 import { useState, useEffect, useRef, useMemo } from "react";
-import { ArrowLeft, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, LayoutGrid } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, LayoutGrid } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -54,7 +54,9 @@ function SingleChapterPlayer({
   const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
-  const [readAlongEnabled, setReadAlongEnabled] = useState(false);
+  const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
+    try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
+  });
   const [showChapterGrid, setShowChapterGrid] = useState(false);
   const [jumpInput, setJumpInput] = useState('');
   const pendingAutoPlay = useRef(false);
@@ -108,8 +110,8 @@ function SingleChapterPlayer({
   }, [bookName]);
 
   useEffect(() => {
-    setReadAlongEnabled(false);
-  }, [chapter]);
+    try { localStorage.setItem('readAlong', readAlongEnabled ? 'true' : 'false'); } catch {}
+  }, [readAlongEnabled]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -341,6 +343,31 @@ function SingleChapterPlayer({
           </div>
         </div>
       )}
+
+      {/* Prev / Next chapter navigation */}
+      <div className="flex items-center justify-between gap-3 px-1">
+        <button
+          onClick={() => chapter > 1 && onSelectChapter(chapter - 1)}
+          disabled={chapter <= 1}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          data-testid="button-prev-chapter"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {t('bible.previousChapter', 'Prev')}
+        </button>
+        <span className="text-xs text-muted-foreground/50 tabular-nums">
+          {chapter} / {totalChapters}
+        </span>
+        <button
+          onClick={() => chapter < totalChapters && onSelectChapter(chapter + 1)}
+          disabled={chapter >= totalChapters}
+          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          data-testid="button-next-chapter"
+        >
+          {t('bible.nextChapter', 'Next')}
+          <ArrowRight className="w-3.5 h-3.5" />
+        </button>
+      </div>
 
       {/* Quick Jump Row - large books only */}
       {totalChapters > 20 && (

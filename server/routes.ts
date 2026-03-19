@@ -1009,11 +1009,12 @@ export async function registerRoutes(
   // Leaderboard (public) - time-based, top 25, with user rank if authenticated
   app.get('/api/leaderboard', async (req, res) => {
     try {
-      let allEntries = await storage.getTimedLeaderboard(24);
+      const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+      let allEntries = await storage.getTimedLeaderboard(24, tz);
       let period: '24h' | '7d' = '24h';
 
       if (allEntries.length < 5) {
-        allEntries = await storage.getTimedLeaderboard(24 * 7);
+        allEntries = await storage.getTimedLeaderboard(24 * 7, tz);
         period = '7d';
       }
 

@@ -1,0 +1,139 @@
+Fix the following UX and logic issues across the Audio Bible and Community features. Ensure all changes are consistent across the app and persist correctly.
+
+⸻
+
+1. READ ALONG TOGGLE PERSISTENCE
+
+Problem:
+Users must re-enable “Read Along” every chapter, which breaks flow.
+
+Fix:
+	•	When a user toggles Read Along ON, persist this state for the entire session.
+	•	Read Along should automatically remain ON when:
+	•	moving to next chapter
+	•	moving to previous chapter
+	•	auto-playing next chapter
+	•	Only reset Read Along if:
+	•	user manually turns it OFF
+	•	user leaves the Audio Bible and starts a new session (optional, but better UX is to persist even across sessions)
+
+Implementation:
+	•	Store readAlong state in:
+	•	local state for session
+	•	AND localStorage or user preferences for persistence
+	•	On chapter change:
+	•	do NOT reset toggle
+	•	reapply state automatically
+
+⸻
+
+2. CHAPTER NAVIGATION UX (VERY IMPORTANT)
+
+Problem:
+Scrolling and selecting chapters feels uncomfortable and slow, especially for large books like Psalms.
+
+Fix:
+
+A. Add DIRECT JUMP INPUT
+	•	Add an input field:
+	•	placeholder: “Go to chapter…”
+	•	user types number → taps Go → instantly navigates
+
+⸻
+
+B. IMPROVE SCROLL EXPERIENCE
+	•	Replace long horizontal scroll with:
+	•	grid OR paginated sections
+
+Example:
+	•	1–50
+	•	51–100
+	•	101–150
+
+User taps range → sees clean grid → taps chapter
+
+⸻
+
+C. ADD QUICK NAV BUTTONS
+
+Add:
+	•	Next Chapter →
+	•	← Previous Chapter
+
+Always visible near player
+
+⸻
+
+D. AUTO-SCROLL TO CURRENT CHAPTER
+
+When opening chapter selector:
+	•	auto scroll to current chapter
+	•	highlight it clearly
+
+⸻
+
+3. COMMUNITY BOARD TIME BUG (CRITICAL)
+
+Problem:
+Time shown (ex: 3h 12m) carries into new day instead of resetting.
+
+Fix:
+
+A. DEFINE “TODAY” PROPERLY
+	•	Use user’s local timezone
+	•	Reset daily stats at:
+→ midnight local time
+
+⸻
+
+B. TRACK TIME PER DAY
+
+Instead of cumulative total:
+	•	store listening time as:
+	•	userId
+	•	date (YYYY-MM-DD)
+	•	timeSpentToday
+
+⸻
+
+C. ON LOAD:
+	•	fetch ONLY today’s data
+	•	do NOT carry over previous day
+
+⸻
+
+D. REAL-TIME UPDATE
+	•	while user listens:
+	•	increment today’s time live
+
+⸻
+
+E. FALLBACK
+
+If no activity today:
+
+→ show 0m instead of yesterday’s value
+
+⸻
+
+4. SESSION HANDLING
+
+Define a “session” clearly:
+
+Session starts when:
+	•	user presses play
+
+Session ends when:
+	•	app closed OR inactive for X minutes
+
+During session:
+	•	Read Along persists
+	•	Chapter flow is seamless
+
+⸻
+
+5. GENERAL UX POLISH
+	•	Make chapter buttons slightly larger and easier to tap
+	•	Increase spacing between buttons
+	•	Reduce visual clutter in selector modal
+	•	Keep primary actions (Play, Next, Go) visually dominant

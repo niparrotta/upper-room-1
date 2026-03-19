@@ -163,7 +163,9 @@ export default function Leaderboard() {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
-    queryKey: ["/api/leaderboard"],
+    queryKey: ["/api/leaderboard", userTz],
+    queryFn: () => fetch(`/api/leaderboard?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
+    refetchInterval: 120000,
   });
 
   const { data: globalStats } = useQuery<GlobalListenerStats>({
