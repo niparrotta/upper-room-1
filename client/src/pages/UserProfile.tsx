@@ -277,6 +277,15 @@ export default function UserProfile() {
               color="text-green-500"
             />
           </div>
+          {profile.stats.journeyScore === 0 ? (
+            <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
+              Not active yet
+            </p>
+          ) : profile.stats.journeyScore < 50 && profile.stats.daysOnJourney <= 3 ? (
+            <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
+              Beginning their journey
+            </p>
+          ) : null}
         </div>
       ) : (
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
@@ -392,10 +401,10 @@ export default function UserProfile() {
           )}
 
           {profile.friendshipStatus === "pending_sent" && (
-            <Button variant="outline" className="w-full gap-2" disabled data-testid="button-pending-sent">
-              <Clock className="w-4 h-4" />
-              Request Sent
-            </Button>
+            <div className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted-foreground/70" data-testid="button-pending-sent">
+              <Clock className="w-3.5 h-3.5 animate-pulse text-primary/50" />
+              Waiting for them to join you
+            </div>
           )}
 
           {profile.friendshipStatus === "pending_received" && (
