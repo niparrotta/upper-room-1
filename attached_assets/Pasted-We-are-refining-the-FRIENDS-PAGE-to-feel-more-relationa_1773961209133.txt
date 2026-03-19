@@ -1,0 +1,179 @@
+We are refining the FRIENDS PAGE to feel more relational, alive, and shared.
+
+Do NOT add new features.
+Do NOT change backend logic.
+Only improve emotional tone, clarity, and connection.
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+This page should feel like:
+“We are walking together”
+
+Not:
+“A list of users”
+
+Everything should reinforce:
+- presence
+- consistency
+- shared journey
+
+-----------------------------------
+1. TOP MESSAGE (IMPORTANT)
+-----------------------------------
+
+Replace:
+
+“3 friends in the Word today”
+
+With a more relational message:
+
+“You’re not alone today”
+or
+“3 walking with you today”
+
+Keep it simple, calm, and human.
+
+This is the emotional anchor of the page.
+
+---
+
+-----------------------------------
+2. REDUCE REPETITION
+-----------------------------------
+
+Currently every card says:
+“in the Word today”
+
+This feels repetitive and loses meaning.
+
+Fix:
+
+- Keep the green indicator
+- Remove or reduce repeating text on every card
+- Only show the “today” presence clearly once (top section)
+
+Cards should feel lighter, not duplicated.
+
+---
+
+-----------------------------------
+3. ADD IDENTITY LINE TO FRIEND CARDS (KEY CHANGE)
+-----------------------------------
+
+Under each friend’s name, add ONE short identity line.
+
+Use in priority order:
+
+1. user bio (if exists)
+2. identity line (verse, phrase)
+3. fallback:
+“Showing up in the Word”
+
+Rules:
+- max 40 characters
+- one line only
+- subtle styling (smaller, slightly muted)
+
+This transforms cards from “data” → “person”
+
+---
+
+-----------------------------------
+4. CARD STRUCTURE CLEANUP
+-----------------------------------
+
+Refine each card to feel balanced:
+
+LEFT:
+avatar
+
+CENTER:
+name
+identity line (new)
+stage (subtle)
+
+RIGHT:
+Encourage button
+
+Optional:
+keep ONE small stat (streak OR time), not both
+
+Do not overload the card.
+
+---
+
+-----------------------------------
+5. ENCOURAGE BUTTON FEEL
+-----------------------------------
+
+Keep button, but improve feeling:
+
+- slightly more breathing room
+- soft gold outline
+- gentle press animation
+
+After sending:
+- change to “Sent”
+- keep calm styling (no bright green or success flash)
+
+---
+
+-----------------------------------
+6. CARD INTERACTION
+-----------------------------------
+
+Entire card (except button) should be tappable → opens profile
+
+Add:
+- slight press animation
+- smooth transition
+
+---
+
+-----------------------------------
+7. VISUAL PRESENCE
+-----------------------------------
+
+Keep green left indicator, but:
+
+- slightly soften it
+- do not let it dominate the card
+
+We are not building alerts
+We are showing presence
+
+---
+
+-----------------------------------
+8. EMPTY / LOW ACTIVITY FEEL
+-----------------------------------
+
+If few friends are active:
+
+Add subtle text:
+
+“Even one is enough. Stay consistent.”
+
+Keep it minimal and calm.
+
+---
+
+-----------------------------------
+FINAL EXPERIENCE
+-----------------------------------
+
+This page should feel:
+
+- relational
+- grounded
+- quietly encouraging
+
+Not loud
+Not gamified
+Not analytical
+
+When the user opens it, they should feel:
+
+“I’m not doing this alone”

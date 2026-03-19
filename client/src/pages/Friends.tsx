@@ -26,6 +26,7 @@ interface FriendProgress {
   username: string;
   displayName: string | null;
   profileImage: string | null;
+  bio: string | null;
   currentStreak: number;
   journeyScore: number;
   activeToday: boolean;
@@ -90,9 +91,15 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
   const goToProfile = () => navigate(`/user/${friend.userId}?from=/friends`);
 
+  const identityLine = (() => {
+    const raw = friend.bio?.trim();
+    if (raw) return raw.length > 40 ? raw.slice(0, 40).trimEnd() + '\u2026' : raw;
+    return 'Showing up in the Word';
+  })();
+
   return (
     <div
-      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.99] ${
+      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.985] ${
         isActive ? 'bg-card/90' : 'bg-card/65'
       }`}
       style={
@@ -104,20 +111,20 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
-        <div className="absolute left-0 top-4 bottom-4 w-[2px] bg-green-500/25 rounded-full" />
+        <div className="absolute left-0 top-3 bottom-3 w-[2px] bg-green-500/20 rounded-full" />
       )}
 
       <div className="flex items-center gap-3 px-4 py-3">
-        <div className="flex-shrink-0" data-testid={`button-friend-avatar-${friend.userId}`}>
+        <div className="flex-shrink-0" data-testid={`avatar-friend-${friend.userId}`}>
           {friend.profileImage ? (
             <img
               src={friend.profileImage}
               alt={friend.displayName || friend.username}
-              className={`w-10 h-10 rounded-full object-cover ${isActive ? '' : 'opacity-65'}`}
+              className={`w-10 h-10 rounded-full object-cover ${isActive ? '' : 'opacity-60'}`}
             />
           ) : (
             <div className={`w-10 h-10 rounded-full flex items-center justify-center ${isActive ? 'bg-primary/10' : 'bg-primary/5'}`}>
-              <span className={`font-bold text-sm ${isActive ? 'text-primary' : 'text-primary/35'}`}>
+              <span className={`font-bold text-sm ${isActive ? 'text-primary' : 'text-primary/30'}`}>
                 {(friend.displayName || friend.username || "?").charAt(0).toUpperCase()}
               </span>
             </div>
@@ -125,29 +132,29 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
         </div>
 
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2">
-            <span
-              className={`font-semibold text-sm truncate ${isActive ? 'text-foreground' : 'text-foreground/75'}`}
-              data-testid={`button-friend-name-${friend.userId}`}
-            >
-              {friend.displayName || friend.username}
-            </span>
-            {isActive && (
-              <span className="text-[10px] text-green-500/55 whitespace-nowrap flex-shrink-0" data-testid={`badge-active-${friend.userId}`}>
-                in the Word today
-              </span>
-            )}
-          </div>
+          <span
+            className={`font-semibold text-sm truncate block ${isActive ? 'text-foreground' : 'text-foreground/70'}`}
+            data-testid={`text-friend-name-${friend.userId}`}
+          >
+            {friend.displayName || friend.username}
+          </span>
 
-          <div className="flex items-center gap-1.5 mt-0.5">
+          <p
+            className={`text-[11px] truncate leading-snug mt-0.5 ${isActive ? 'text-muted-foreground/70' : 'text-muted-foreground/40'}`}
+            data-testid={`text-friend-identity-${friend.userId}`}
+          >
+            {identityLine}
+          </p>
+
+          <div className="flex items-center gap-1.5 mt-1">
             <span
-              className={`text-[11px] ${isActive ? 'text-primary/60' : 'text-muted-foreground/45'}`}
+              className={`text-[10px] ${isActive ? 'text-primary/50' : 'text-muted-foreground/35'}`}
               data-testid={`text-friend-title-${friend.userId}`}
             >
               {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
             </span>
             {friend.currentStreak > 0 && (
-              <span className="flex items-center gap-0.5 text-[11px] text-muted-foreground/40" data-testid={`text-streak-${friend.userId}`}>
+              <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground/35" data-testid={`text-streak-${friend.userId}`}>
                 <Flame className="w-2.5 h-2.5" />
                 {friend.currentStreak}
               </span>
@@ -155,16 +162,16 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0">
           <button
             onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
-            className={`flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
+            className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border transition-all duration-200 ${
               encouraged
-                ? 'bg-muted/30 border-border/25 text-muted-foreground/50'
+                ? 'bg-transparent border-border/20 text-muted-foreground/40'
                 : encourageMutation.isPending
                 ? 'border-primary/10 text-muted-foreground opacity-50'
-                : 'border-primary/30 text-primary/75 hover:bg-primary/5 hover:border-primary/45 active:scale-95'
+                : 'border-primary/35 text-primary/70 hover:bg-primary/5 hover:border-primary/50 active:scale-95'
             }`}
             data-testid={`button-encourage-${friend.userId}`}
           >
@@ -184,7 +191,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             />
           )}
 
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/20" data-testid={`button-friend-profile-${friend.userId}`} />
+          <ChevronRight className="w-3 h-3 text-muted-foreground/15" data-testid={`icon-friend-chevron-${friend.userId}`} />
         </div>
       </div>
     </div>
@@ -732,22 +739,28 @@ export default function Friends() {
             </div>
           ) : friends && friends.length > 0 ? (
             <div className="space-y-5">
-              {/* Active Today - primary section */}
+              {/* Relational header */}
+              {activeToday.length > 0 ? (
+                <div className="flex items-center gap-2 pb-0.5">
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500/70 inline-block animate-pulse flex-shrink-0" />
+                  <p className="text-sm font-semibold text-foreground/80" data-testid="text-active-summary">
+                    {activeToday.length === 1
+                      ? t('friends.walkingWithYouSingular', '1 walking with you today')
+                      : t('friends.walkingWithYouPlural', '{{count}} walking with you today', { count: activeToday.length })}
+                  </p>
+                </div>
+              ) : (
+                <p className="text-xs text-muted-foreground/45 pb-0.5 italic" data-testid="text-active-summary">
+                  {t('friends.notAloneToday', "You're not alone today")}
+                </p>
+              )}
+
+              {/* Active Today */}
               {activeToday.length > 0 && (
                 <div className="space-y-1.5">
-                  <div className="flex items-center gap-2 pb-0.5">
-                    <span className="w-1.5 h-1.5 rounded-full bg-green-500 inline-block animate-pulse flex-shrink-0" />
-                    <p className="text-sm font-semibold text-foreground/80">
-                      {activeToday.length === 1
-                        ? t('friends.friendInWordTodaySingular', '1 friend in the Word today')
-                        : t('friends.friendsInWordToday', '{{count}} friends in the Word today', { count: activeToday.length })}
-                    </p>
-                  </div>
-                  <div className="space-y-1.5">
-                    {activeToday.map((f) => (
-                      <FriendCard key={f.userId} friend={f} />
-                    ))}
-                  </div>
+                  {activeToday.map((f) => (
+                    <FriendCard key={f.userId} friend={f} />
+                  ))}
                 </div>
               )}
 
@@ -755,7 +768,7 @@ export default function Friends() {
               {notActiveToday.length > 0 && (
                 <div className="space-y-1.5">
                   {activeToday.length > 0 && (
-                    <p className="text-xs font-medium text-muted-foreground/40 uppercase tracking-wide">
+                    <p className="text-xs font-medium text-muted-foreground/35 uppercase tracking-wide">
                       {t('friends.allFriends', 'All Friends')}
                     </p>
                   )}
@@ -764,6 +777,11 @@ export default function Friends() {
                       <FriendCard key={f.userId} friend={f} />
                     ))}
                   </div>
+                  {activeToday.length === 0 && (
+                    <p className="text-[11px] text-muted-foreground/35 text-center pt-1 italic">
+                      {t('friends.evenOneEnough', 'Even one is enough. Stay consistent.')}
+                    </p>
+                  )}
                 </div>
               )}
             </div>

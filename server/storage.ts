@@ -1661,6 +1661,7 @@ export class DatabaseStorage implements IStorage {
     username: string;
     displayName: string | null;
     profileImage: string | null;
+    bio: string | null;
     currentStreak: number;
     journeyScore: number;
     activeToday: boolean;
@@ -1673,8 +1674,11 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db.select().from(users).where(eq(users.id, friendId));
     if (!user) return null;
 
-    const info = await this.getUserDisplayInfo(friendId);
-    const settings = await this.getUserSettings(friendId);
+    const [info, settings, profileRow] = await Promise.all([
+      this.getUserDisplayInfo(friendId),
+      this.getUserSettings(friendId),
+      db.select({ bio: profiles.bio }).from(profiles).where(eq(profiles.userId, friendId)).then(r => r[0] ?? null),
+    ]);
 
     if (settings?.showProgressToFriends === false) {
       return {
@@ -1682,6 +1686,7 @@ export class DatabaseStorage implements IStorage {
         username: info.displayName,
         displayName: info.displayName,
         profileImage: info.profileImage,
+        bio: profileRow?.bio ?? null,
         currentStreak: 0,
         journeyScore: 0,
         activeToday: false,
@@ -1704,6 +1709,7 @@ export class DatabaseStorage implements IStorage {
       username: info.displayName,
       displayName: info.displayName,
       profileImage: info.profileImage,
+      bio: profileRow?.bio ?? null,
       currentStreak: journey?.currentStreak || 0,
       journeyScore: journey?.journeyScore || 0,
       activeToday,
