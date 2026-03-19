@@ -31,6 +31,7 @@ interface FriendProgress {
   lastListenedAt: string | null;
   bibleCompletions: number;
   currentTitle: string;
+  currentStage: number;
   badges: { id: string; unlockedAt: string }[];
 }
 
@@ -144,7 +145,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
               className={`text-xs font-medium whitespace-nowrap ${isActive ? 'text-primary/70' : 'text-muted-foreground/55'}`}
               data-testid={`text-friend-title-${friend.userId}`}
             >
-              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
+              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}{friend.bibleCompletions > 0 ? ` · ${friend.bibleCompletions} ${friend.bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}` : ''}
             </span>
             {isActive && (
               <span className="text-[10px] font-medium text-green-500/70 tracking-normal" data-testid={`badge-active-${friend.userId}`}>

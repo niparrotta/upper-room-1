@@ -1667,6 +1667,8 @@ export class DatabaseStorage implements IStorage {
     lastListenedAt: string | null;
     bibleCompletions: number;
     currentTitle: string;
+    currentStage: number;
+    badges: { id: string; unlockedAt: string }[];
   } | null> {
     const [user] = await db.select().from(users).where(eq(users.id, friendId));
     if (!user) return null;

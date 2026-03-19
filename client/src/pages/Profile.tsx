@@ -140,8 +140,7 @@ export default function Profile() {
 
   const totalSeconds = progress?.totalScriptureTime || 0;
   const totalHours = Math.floor(totalSeconds / 3600);
-  const totalMinutes = Math.floor((totalSeconds % 3600) / 60);
-  const timeDisplay = totalHours > 0 ? `${totalHours}h ${totalMinutes}m` : `${totalMinutes}m`;
+  const timeDisplay = `${totalHours}h`;
 
   const faithfulCtx: FaithfulServantContext = {
     bibleCompletions,
@@ -229,6 +228,11 @@ export default function Profile() {
                   </p>
                 ) : (
                   <p className="text-xs text-primary/60 mt-0.5">{t('titles.finalLevel', 'Final Level')}</p>
+                )}
+                {bibleCompletions > 0 && (
+                  <p className="text-xs font-semibold text-primary/70 mt-1" data-testid="text-bible-completions">
+                    {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
+                  </p>
                 )}
 
                 <div className="flex items-center gap-0 mt-4 flex-wrap" data-testid="your-path-row">
@@ -417,12 +421,12 @@ export default function Profile() {
                 <p className="text-base font-display font-bold text-foreground/75 leading-tight">{activeDays}</p>
                 <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.activeDays', 'Active days')}</p>
               </div>
-              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-chapters-completed">
+              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-books-completed">
                 <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
                   <BookOpen className="w-3 h-3 text-muted-foreground/70" />
                 </div>
-                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{totalChaptersLifetime.toLocaleString()}</p>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.chaptersCompleted', 'Chapters completed')}</p>
+                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{currentCycleBooks}</p>
+                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.booksCompleted', 'Books completed')}</p>
               </div>
             </div>
 

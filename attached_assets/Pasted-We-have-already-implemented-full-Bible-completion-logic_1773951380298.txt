@@ -1,0 +1,155 @@
+We have already implemented:
+- full Bible completion logic (start anywhere, wrap correctly)
+- core progression system
+
+This prompt finalizes progression structure, milestones, and consistency across the app.
+
+Do NOT redesign UI.
+Do NOT touch audio, navigation, or unrelated features.
+
+--------------------------------------------------
+
+1. SINGLE SOURCE OF TRUTH
+
+All progression must come from:
+
+user.currentTitle
+user.currentStage
+user.nextTitle
+user.totalCompletions
+user.totalHoursInWord
+user.currentStreak
+user.activeDays
+user.booksCompletedCurrentCycle
+user.milestones
+
+Do NOT calculate progression separately on different pages.
+
+--------------------------------------------------
+
+2. TITLE + STAGE DISPLAY
+
+Profile:
+Title
+Stage X of 5
+Next: [Next Title]
+
+Compact:
+Title • Stage X
+
+This must be identical everywhere:
+- Profile
+- Friends
+- Community
+- Friend profile
+
+--------------------------------------------------
+
+3. REMOVE DUPLICATION
+
+If profile shows multiple progression sections (example: “Your Level” and “Your Path”)
+
+→ remove duplicates
+
+Keep ONE clean progression section.
+
+--------------------------------------------------
+
+4. TITLE LADDER VISIBILITY
+
+Show full ladder:
+
+Seeker • Listener • Disciple • Builder • Shepherd • Steward • Elder • Overcomer
+
+Rules:
+- highlight currentTitle
+- dim others
+- keep it subtle
+
+--------------------------------------------------
+
+5. MILESTONE STRUCTURE
+
+Split into EXACTLY 4 sections:
+
+- Consistency
+- Time
+- Completion
+- Action
+
+Each section must:
+- show progress (example: 3 of 8 earned)
+- show only a few items by default
+- allow expansion
+
+--------------------------------------------------
+
+6. MILESTONE DEFAULT STATE
+
+- Only ONE section expanded at a time
+- Default open: Consistency
+- Others collapsed
+
+--------------------------------------------------
+
+7. PROFILE ORDER
+
+1. Title + Stage + Next Title + Completions
+2. Continue where you left off
+3. Milestones (4 sections)
+4. Stats:
+   - hours
+   - streak
+   - active days
+   - books completed
+
+--------------------------------------------------
+
+8. COMPLETION DISPLAY
+
+Always show numeric:
+
+1 Completion
+3 Completions
+10 Completions
+33 Completions
+
+Phase labels are secondary only.
+
+--------------------------------------------------
+
+9. HOURS DISPLAY
+
+Show only hours:
+
+3h
+33h
+100h
+
+No visible minutes.
+
+--------------------------------------------------
+
+10. CONSISTENCY ACROSS APP
+
+Friends / Community must show:
+
+Name
+Title
+Stage
+Completion count (if >0)
+
+Everything must match profile exactly.
+
+--------------------------------------------------
+
+11. CONFIGURATION
+
+All thresholds and milestone definitions must be stored in centralized config.
+
+Do NOT hardcode inside components.
+
+--------------------------------------------------
+
+Goal:
+Make progression clear, consistent, and understandable everywhere.
