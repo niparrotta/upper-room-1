@@ -176,33 +176,26 @@ export default function Profile() {
             <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-2">
               {t('profile.yourLevel', 'Your Level')}
             </p>
-            <div className="flex items-center justify-between mb-2.5">
-              <p className={`text-2xl font-display font-bold ${levelInfo.level.color}`} data-testid="text-user-level">
-                {levelInfo.level.name}
-              </p>
-              <p className="text-sm text-muted-foreground" data-testid="text-journey-score-label">
-                <span className="font-bold text-foreground tabular-nums" data-testid="text-journey-score">{journeyScore.toLocaleString()}</span>
-                <span className="text-xs ml-1">pts</span>
+            <div className="flex items-end justify-between mb-3">
+              <div>
+                <p className={`text-3xl font-display font-bold leading-none ${levelInfo.level.color}`} data-testid="text-user-level">
+                  {levelInfo.level.name}
+                </p>
+                {levelInfo.nextLevel && (
+                  <p className="text-[11px] text-muted-foreground/60 mt-1">
+                    {(levelInfo.nextLevel.minScore - journeyScore).toLocaleString()} to {levelInfo.nextLevel.name}
+                  </p>
+                )}
+              </div>
+              <p className="text-xs text-muted-foreground/40 tabular-nums pb-0.5" data-testid="text-journey-score-label">
+                <span data-testid="text-journey-score">{journeyScore.toLocaleString()}</span>
+                <span className="ml-0.5">pts</span>
               </p>
             </div>
-            <Progress value={levelInfo.progressPct} className="h-2.5" data-testid="progress-level" />
-            <div className="flex items-center justify-between mt-1.5">
-              {levelInfo.nextLevel ? (
-                <p className="text-[10px] text-muted-foreground">
-                  {journeyScore.toLocaleString()} / {levelInfo.nextLevel.minScore.toLocaleString()} pts
-                  {levelInfo.nextLevel.key === 'faithfulServant' && (
-                    <span className="ml-1 text-primary/60">+ faithfulness requirements</span>
-                  )}
-                </p>
-              ) : (
-                <p className="text-[10px] text-primary font-medium">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
-              )}
-              {levelInfo.nextLevel && (
-                <p className="text-[10px] text-muted-foreground">
-                  {(levelInfo.nextLevel.minScore - journeyScore).toLocaleString()} pts to {levelInfo.nextLevel.name}
-                </p>
-              )}
-            </div>
+            <Progress value={levelInfo.progressPct} className="h-1.5 opacity-70" data-testid="progress-level" />
+            {!levelInfo.nextLevel && (
+              <p className="text-[10px] text-primary/60 mt-1.5">{t('profile.highestLevel', 'Highest level reached. Keep walking faithfully.')}</p>
+            )}
           </CardContent>
         </Card>
 

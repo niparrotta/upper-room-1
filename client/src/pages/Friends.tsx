@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -58,9 +58,21 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   const [showMessages, setShowMessages] = useState(false);
   const [encouraged, setEncouraged] = useState(false);
   const [heartBurst, setHeartBurst] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const level = getLevel(friend.journeyScore);
   const isActive = friend.activeToday;
+
+  useEffect(() => {
+    if (!showMessages) return;
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setShowMessages(false);
+      }
+    };
+    document.addEventListener('mousedown', handler);
+    return () => document.removeEventListener('mousedown', handler);
+  }, [showMessages]);
 
   const encourageMutation = useMutation({
     mutationFn: (message: string) =>
@@ -83,8 +95,8 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
     <div
       className={`relative rounded-xl border backdrop-blur-sm transition-colors ${
         isActive
-          ? 'bg-card/85 border-green-500/20 shadow-sm'
-          : 'bg-card/45 border-border/15'
+          ? 'bg-card/90 border-green-500/25 shadow-md shadow-green-500/5'
+          : 'bg-card/65 border-border/30'
       }`}
       data-testid={`card-friend-${friend.userId}`}
     >
@@ -114,7 +126,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             <button
               onClick={goToProfile}
               className={`font-medium text-sm truncate text-left transition-colors hover:text-primary ${
-                isActive ? 'text-foreground' : 'text-foreground/60'
+                isActive ? 'text-foreground' : 'text-foreground/80'
               }`}
               data-testid={`button-friend-name-${friend.userId}`}
             >
@@ -150,7 +162,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <div className="relative">
+          <div className="relative" ref={dropdownRef}>
             <button
               onClick={() => !encouraged && setShowMessages(!showMessages)}
               disabled={encourageMutation.isPending || encouraged}
@@ -161,7 +173,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
                   ? 'border-primary/15 text-muted-foreground'
                   : isActive
                   ? 'border-primary/25 text-primary hover:bg-primary/8 active:scale-95'
-                  : 'border-border/30 text-muted-foreground/60 hover:border-primary/20 hover:text-primary active:scale-95'
+                  : 'border-border/40 text-muted-foreground/70 hover:border-primary/20 hover:text-primary active:scale-95'
               }`}
               data-testid={`button-encourage-${friend.userId}`}
             >
@@ -172,7 +184,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             </button>
 
             {showMessages && !encouraged && (
-              <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-xl p-1.5 space-y-0.5 z-20">
+              <div className="absolute right-0 top-full mt-1.5 w-52 bg-popover border border-border rounded-xl shadow-2xl p-1.5 space-y-0.5 z-50">
                 {ENCOURAGE_MESSAGES.map((msg) => (
                   <button
                     key={msg}
@@ -184,12 +196,6 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
                     {msg}
                   </button>
                 ))}
-                <button
-                  onClick={() => setShowMessages(false)}
-                  className="w-full text-center text-xs text-muted-foreground/60 pt-1 pb-0.5 hover:text-muted-foreground transition-colors"
-                >
-                  Cancel
-                </button>
               </div>
             )}
           </div>

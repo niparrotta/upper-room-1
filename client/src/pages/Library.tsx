@@ -249,20 +249,20 @@ function SingleChapterPlayer({
         {t('bible.backToChapters', 'Back to Chapters')}
       </button>
 
-      {/* Playing elsewhere indicator */}
-      {globalAudio.isPlaying && !isThisChapterPlaying && globalAudio.currentTrack && (
-        <div className="flex items-center justify-center">
-          <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground/60 bg-muted/30 border border-border/40 rounded-full px-3 py-1.5">
+      {/* Playing elsewhere indicator — reserved slot to prevent layout shift */}
+      <div className="flex items-center justify-center min-h-[28px]">
+        {globalAudio.isPlaying && !isThisChapterPlaying && globalAudio.currentTrack && (
+          <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground/60 bg-muted/30 border border-border/40 rounded-full px-3 py-1">
             <Volume2 className="w-3 h-3 text-primary/50" />
             <span>
               Now playing: {globalAudio.currentTrack.bookName}
               {globalAudio.currentTrack.chapter ? ` ${globalAudio.currentTrack.chapter}` : ''}
             </span>
           </div>
-        </div>
-      )}
+        )}
+      </div>
 
-      {/* Hero Image Card - matches Today's Reading layout */}
+      {/* Hero Image Card */}
       <div className="relative rounded-2xl overflow-hidden shadow-xl">
         <div className="relative w-full h-56 sm:h-64">
           <img
@@ -369,23 +369,27 @@ function SingleChapterPlayer({
         )}
       </div>
 
-      {/* Seek Bar (below hero card) */}
-      {chapterData?.audioUrl && !error && (
-        <div className="space-y-1.5 px-1 -mt-1">
-          <Slider
-            value={[progress]}
-            onValueChange={handleSeek}
-            max={100}
-            step={0.1}
-            className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
-            data-testid="slider-audio-progress"
-          />
-          <div className="flex justify-between text-xs text-muted-foreground/70">
-            <span>{formatTime(currentTime)}</span>
-            <span>{formatTime(duration)}</span>
-          </div>
-        </div>
-      )}
+      {/* Seek Bar — always occupies space to prevent layout shift */}
+      <div className="space-y-1.5 px-1 -mt-1">
+        {chapterData?.audioUrl && !error ? (
+          <>
+            <Slider
+              value={[progress]}
+              onValueChange={handleSeek}
+              max={100}
+              step={0.1}
+              className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
+              data-testid="slider-audio-progress"
+            />
+            <div className="flex justify-between text-xs text-muted-foreground/60">
+              <span>{formatTime(currentTime)}</span>
+              <span>{formatTime(duration)}</span>
+            </div>
+          </>
+        ) : (
+          <div className="h-[36px]" />
+        )}
+      </div>
 
       {/* Prev / Next chapter navigation */}
       <div className="flex items-center justify-between gap-3 px-1">
@@ -575,8 +579,8 @@ function SingleChapterPlayer({
         </DialogContent>
       </Dialog>
 
-      {/* Read Along Toggle - centered stacked */}
-      {currentTextContent && (
+      {/* Read Along Toggle — always visible once chapter is loaded (not gated by text) */}
+      {!isFetching && (
         <div className="flex flex-col items-center gap-2 pt-1">
           <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
             {t('home.readAlong', 'Read Along')}
@@ -590,7 +594,7 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Read Along Text - unified with Follow Along styling */}
+      {/* Read Along Text */}
       {currentTextContent && readAlongEnabled && (
         <div className="max-h-[420px] overflow-y-auto px-1">
           <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{translatedBook} {chapter}</h4>
