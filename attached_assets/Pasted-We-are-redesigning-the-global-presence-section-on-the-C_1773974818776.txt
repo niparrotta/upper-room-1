@@ -1,0 +1,143 @@
+We are redesigning the global presence section on the Community page.
+
+Do NOT treat this like a normal analytics map.
+Do NOT use a default map plugin look.
+Do NOT make it feel like a dashboard.
+
+The goal is to make the user feel:
+
+I am part of something alive
+People around the world are walking with me
+
+This section should feel spiritual, calm, premium, and emotionally connected to the rest of the app.
+
+MAIN DIRECTION
+
+Keep the idea of a world map, but completely change the execution.
+
+The map should feel like:
+a subtle living presence map
+
+NOT:
+a bright data visualization
+a Google style map
+a random plugin dropped into the page
+
+VISUAL STYLE
+
+Use a very dark world map base that blends into the app background.
+
+Requirements:
+use dark navy and charcoal tones only
+no bright region labels
+no big map borders
+no heavy outlines
+no standard map UI controls
+no country names
+no continent labels
+no yellow blobs
+
+The world should look like a soft silhouette in the background.
+
+GLOBAL PRESENCE POINTS
+
+Replace the current bright dots with subtle glowing presence markers.
+
+Marker style:
+small
+soft
+gold or off white glow
+low opacity
+clean and elegant
+
+Markers should feel like stars or candle lights in the distance.
+
+No harsh circles
+no bright yellow saturation
+no oversized markers
+no clutter
+
+If animation is used, keep it extremely subtle:
+very slow pulse
+very soft glow breathing effect
+not distracting
+not game like
+
+SECTION STRUCTURE
+
+Above the map add a simple emotional heading:
+
+People walking with you today
+
+Below that add one supporting number:
+8 walking today
+
+The map sits underneath as a visual reinforcement of global presence.
+
+Do not make the map the main thing.
+The meaning comes first.
+The map supports the meaning.
+
+LAYOUT
+
+The section should feel integrated into the page.
+
+Use:
+rounded container
+soft dark card background
+subtle inner glow or gradient if needed
+clean spacing above and below
+
+The map should not visually overpower the rest of the Community page.
+
+HEIGHT AND SCALE
+
+Keep the section elegant and restrained.
+Do not make it too tall.
+It should feel like a premium supporting section, not a huge centerpiece.
+
+INTERACTION
+
+No heavy interactivity needed right now.
+No zoom controls.
+No dragging if it hurts performance.
+No popups.
+No noisy hover states.
+
+If interaction exists, keep it minimal and smooth.
+
+PERFORMANCE
+
+This section must load smoothly.
+No lag.
+No flashing.
+No jarring re render.
+No layout shift.
+
+If the live map is too hard to make beautiful and smooth right now, use a stylized static or lightly animated world presence visualization instead.
+
+That is better than an ugly real map.
+
+FALLBACK RULE
+
+If the map cannot be made beautiful, subtle, and premium,
+remove it temporarily and replace it with a cleaner global presence card that still communicates:
+
+People walking with you today
+8 walking today
+5 countries
+
+But the preferred direction is:
+a refined dark world presence map that feels alive and sacred.
+
+FINAL GOAL
+
+When the user sees this section, they should feel:
+
+This is real
+This is global
+I am not alone
+
+It must match the visual quality of the best screens in the app.
+It must feel intentional.
+It must feel like The Upper Room.

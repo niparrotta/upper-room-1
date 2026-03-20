@@ -727,6 +727,7 @@ export class DatabaseStorage implements IStorage {
         score: userJourney.journeyScore,
         currentTitle: userJourney.currentTitle,
         currentStage: userJourney.currentStage,
+        currentStreak: userJourney.currentStreak,
       }).from(userJourney),
       db.select({
         userId: profiles.userId,
@@ -739,6 +740,7 @@ export class DatabaseStorage implements IStorage {
     const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
     const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
     const stageMap2 = new Map(journeyScores.map(r => [r.userId, r.currentStage ?? 1]));
+    const streakMap = new Map(journeyScores.map(r => [r.userId, r.currentStreak ?? 0]));
     const profileMap = new Map(profileRows.map(r => [r.userId, r]));
 
     return results.map(r => {
@@ -756,6 +758,7 @@ export class DatabaseStorage implements IStorage {
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
         currentTitle: titleMap.get(r.userId) ?? 'Seeker',
         currentStage: stageMap2.get(r.userId) ?? 1,
+        currentStreak: streakMap.get(r.userId) ?? 0,
       };
     });
   }

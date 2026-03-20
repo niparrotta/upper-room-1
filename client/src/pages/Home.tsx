@@ -261,12 +261,15 @@ function HomeAudioBiblePlayer({
 
   if (isFetching) {
     return (
-      <div className="aspect-video w-full bg-card flex items-center justify-center rounded-xl">
-        <div className="flex flex-col items-center gap-3">
-          <Loader2 className="w-10 h-10 animate-spin text-primary" />
-          <div className="text-center">
-            <p className="font-medium text-foreground">{t('bible.loadingAudio', 'Loading audio...')}</p>
-            <p className="text-sm text-muted-foreground">{t('bible.loadingAudioDesc', 'This may take a few moments')}</p>
+      <div className="flex flex-col items-center w-full">
+        <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary/20 flex items-center justify-center mb-4">
+          <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground/70 animate-spin" />
+        </div>
+        <div className="w-full max-w-xs px-2 opacity-30">
+          <div className="h-1 w-full rounded-full bg-white/20" />
+          <div className="flex justify-between text-[11px] text-white/50 mt-1 px-0.5">
+            <span>0:00</span>
+            <span>--:--</span>
           </div>
         </div>
       </div>
@@ -275,18 +278,13 @@ function HomeAudioBiblePlayer({
 
   if (error || !chapterData?.audioUrl) {
     return (
-      <div className="aspect-video w-full bg-muted flex items-center justify-center rounded-xl">
-        <div className="text-center">
-          <BookOpen className="w-12 h-12 text-muted-foreground mx-auto mb-2" />
-          {chapterData?.audioComingSoon ? (
-            <>
-              <p className="text-foreground font-medium">{t('bible.audioComingSoon', 'Audio Coming Soon')}</p>
-              <p className="text-sm text-muted-foreground mt-1">{t('bible.readTextBelow', 'Read the scripture text below')}</p>
-            </>
-          ) : (
-            <p className="text-muted-foreground">{t('bible.audioNotAvailable', 'Audio not available')}</p>
-          )}
-        </div>
+      <div className="flex flex-col items-center w-full gap-2">
+        <BookOpen className="w-10 h-10 text-white/30" />
+        {chapterData?.audioComingSoon ? (
+          <p className="text-white/60 text-sm font-medium">{t('bible.audioComingSoon', 'Audio Coming Soon')}</p>
+        ) : (
+          <p className="text-white/50 text-sm">{t('bible.audioNotAvailable', 'Audio not available')}</p>
+        )}
       </div>
     );
   }
@@ -1257,7 +1255,7 @@ export default function Home() {
       {!modeLoading && !personalStillLoading && (
         <div
           ref={playerRef}
-          className="relative rounded-2xl overflow-hidden"
+          className="relative rounded-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-1 duration-500"
           data-testid="card-todays-reading"
         >
           <div className="relative w-full h-64 sm:h-72">
@@ -1272,7 +1270,8 @@ export default function Home() {
 
           {!hasStartedPlaying ? (
             <div
-              className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group"
+              key="hero-play"
+              className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group animate-in fade-in duration-300"
               onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
             >
               <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
@@ -1289,14 +1288,14 @@ export default function Home() {
               </p>
             </div>
           ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+            <div key="completed" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
               <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                 {t('home.todaysListeningComplete')}
               </h2>
             </div>
           ) : activeInlineChapter ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center px-6">
+            <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
               <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                 {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}

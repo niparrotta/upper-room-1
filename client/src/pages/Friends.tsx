@@ -101,23 +101,23 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
   return (
     <div
-      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.985] ${
-        isActive ? 'bg-card/90' : 'bg-card/65'
+      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.985] hover:bg-card ${
+        isActive ? 'bg-card/90' : 'bg-card/70'
       }`}
       style={
         isActive
-          ? { borderColor: 'hsl(142 70% 45% / 0.18)', boxShadow: ts.boxShadow ?? undefined }
-          : { borderColor: ts.borderColor, boxShadow: ts.boxShadow ?? undefined }
+          ? { borderColor: 'hsl(142 70% 45% / 0.22)', boxShadow: ts.boxShadow ?? undefined }
+          : { borderColor: ts.borderColor || 'hsl(var(--border) / 0.5)', boxShadow: ts.boxShadow ?? undefined }
       }
       onClick={goToProfile}
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
-        <div className="absolute left-0 top-3 bottom-3 w-[2px] bg-green-500/20 rounded-full" />
+        <div className="absolute left-0 top-3 bottom-3 w-[2px] bg-green-500/30 rounded-full" />
       )}
 
-      <div className="flex items-center gap-3 px-4 py-3">
-        <div className={`flex-shrink-0 ${isActive ? '' : 'opacity-60'}`} data-testid={`avatar-friend-${friend.userId}`}>
+      <div className="flex items-center gap-3 px-4 py-3.5">
+        <div className={`flex-shrink-0 ${isActive ? '' : 'opacity-75'}`} data-testid={`avatar-friend-${friend.userId}`}>
           <StageAvatar
             src={friend.profileImage}
             name={friend.displayName || friend.username}
@@ -128,29 +128,29 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
         <div className="flex-1 min-w-0">
           <span
-            className={`font-semibold text-sm truncate block ${isActive ? 'text-foreground' : 'text-foreground/70'}`}
+            className="font-semibold text-sm truncate block text-foreground"
             data-testid={`text-friend-name-${friend.userId}`}
           >
             {friend.displayName || friend.username}
           </span>
 
           <p
-            className={`text-[11px] truncate leading-snug mt-0.5 ${isActive ? 'text-muted-foreground/70' : 'text-muted-foreground/40'}`}
+            className={`text-[11px] truncate leading-snug mt-0.5 ${isActive ? 'text-muted-foreground/70' : 'text-muted-foreground/60'}`}
             data-testid={`text-friend-identity-${friend.userId}`}
           >
             {identityLine}
           </p>
 
-          <div className="flex items-center gap-1.5 mt-1">
+          <div className="flex items-center gap-2 mt-1.5">
             <span
-              className={`text-[10px] ${isActive ? 'text-primary/50' : 'text-muted-foreground/35'}`}
+              className={`text-[10px] ${isActive ? 'text-primary/60' : 'text-muted-foreground/45'}`}
               data-testid={`text-friend-title-${friend.userId}`}
             >
               {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
             </span>
             {friend.currentStreak > 0 && (
-              <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground/35" data-testid={`text-streak-${friend.userId}`}>
-                <Flame className="w-2.5 h-2.5" />
+              <span className="flex items-center gap-0.5 text-xs font-medium text-orange-400/75" data-testid={`text-streak-${friend.userId}`}>
+                <Flame className="w-3 h-3" />
                 {friend.currentStreak}
               </span>
             )}
@@ -166,7 +166,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
                 ? 'bg-transparent border-border/20 text-muted-foreground/40'
                 : encourageMutation.isPending
                 ? 'border-primary/10 text-muted-foreground opacity-50'
-                : 'border-primary/35 text-primary/70 hover:bg-primary/5 hover:border-primary/50 active:scale-95'
+                : 'border-primary/40 text-primary/80 hover:bg-primary/10 hover:border-primary/60 active:scale-95'
             }`}
             data-testid={`button-encourage-${friend.userId}`}
           >
@@ -186,7 +186,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             />
           )}
 
-          <ChevronRight className="w-3 h-3 text-muted-foreground/15" data-testid={`icon-friend-chevron-${friend.userId}`} />
+          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/25" data-testid={`icon-friend-chevron-${friend.userId}`} />
         </div>
       </div>
     </div>

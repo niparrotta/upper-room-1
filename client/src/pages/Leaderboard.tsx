@@ -8,7 +8,7 @@ import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus } from "lucide-react";
+import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { StageAvatar } from "@/components/StageAvatar";
@@ -186,14 +186,20 @@ function LeaderRow({
           })()}
         </div>
 
-        <div className="flex items-center gap-1.5 flex-shrink-0">
+        <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
           <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
             {formatTime(entry.totalScriptureTime, t)}
           </p>
-          {isClickable && (
-            <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+          {(entry.currentStreak ?? 0) > 0 && (
+            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
+              <Flame className="w-2.5 h-2.5" />
+              {entry.currentStreak}
+            </span>
           )}
         </div>
+        {isClickable && (
+          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
+        )}
       </div>
     );
   }
@@ -225,7 +231,6 @@ function LeaderRow({
         </p>
         {(() => {
           const titleName = entry.currentTitle || 'Seeker';
-          const info = getTitleInfo(titleName);
           const tTitle = t(getTitleI18nKey(titleName), titleName);
           return (
             <p className="text-[10px] mt-0.5 text-muted-foreground/50" data-testid={`text-leaderboard-title-${index}`}>
@@ -236,9 +241,17 @@ function LeaderRow({
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
-        <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
-          {formatTime(entry.totalScriptureTime, t)}
-        </p>
+        <div className="flex flex-col items-end gap-0.5">
+          <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
+            {formatTime(entry.totalScriptureTime, t)}
+          </p>
+          {(entry.currentStreak ?? 0) > 0 && (
+            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
+              <Flame className="w-2.5 h-2.5" />
+              {entry.currentStreak}
+            </span>
+          )}
+        </div>
         {isClickable && (
           <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
         )}

@@ -398,6 +398,7 @@ export type LeaderboardEntry = {
   profileImageUrl: string | null;
   currentTitle?: string;
   currentStage?: number;
+  currentStreak?: number;
 };
 
 export type TimedLeaderboardResponse = {
