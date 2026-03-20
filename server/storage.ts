@@ -890,7 +890,19 @@ export class DatabaseStorage implements IStorage {
     }).from(scriptureProgress)
       .where(sql`${scriptureProgress.country} IS NOT NULL`);
 
+    const todayLocations = await db.select({
+      country: scriptureProgress.country,
+      city: scriptureProgress.city,
+      lat: scriptureProgress.latitude,
+      lng: scriptureProgress.longitude,
+    }).from(scriptureProgress)
+      .where(and(
+        gte(scriptureProgress.completedAt, midnightLocal),
+        sql`${scriptureProgress.country} IS NOT NULL`
+      ));
+
     const locationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
+    const todayLocationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
     const allCountrySet = new Set<string>();
 
     for (const row of allLocations) {
@@ -908,6 +920,23 @@ export class DatabaseStorage implements IStorage {
         });
       } else {
         locationMap.get(key)!.count++;
+      }
+    }
+
+    for (const row of todayLocations) {
+      if (!row.country) continue;
+      const city = row.city || row.country;
+      const key = `${city}-${row.country}`;
+      if (!todayLocationMap.has(key)) {
+        todayLocationMap.set(key, {
+          country: row.country,
+          city: city,
+          lat: row.lat || '0',
+          lng: row.lng || '0',
+          count: 1
+        });
+      } else {
+        todayLocationMap.get(key)!.count++;
       }
     }
 
@@ -932,6 +961,7 @@ export class DatabaseStorage implements IStorage {
       countries24h: countries24hSet.size,
       listeningNow: Number(nowStats.count) || 0,
       listenerLocations: Array.from(locationMap.values()),
+      listenerLocationsToday: Array.from(todayLocationMap.values()),
     };
   }
 

@@ -425,6 +425,7 @@ export type GlobalListenerStats = {
   countries24h: number;
   listeningNow: number;
   listenerLocations: { country: string; city: string; lat: string; lng: string; count: number }[];
+  listenerLocationsToday: { country: string; city: string; lat: string; lng: string; count: number }[];
 };
 
 export type CreateMessageRequest = {

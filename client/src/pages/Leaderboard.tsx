@@ -28,7 +28,7 @@ function GlobalPresenceMap({
   walkingToday,
   countries,
 }: {
-  locations: GlobalListenerStats["listenerLocations"];
+  locations: GlobalListenerStats["listenerLocationsToday"];
   walkingToday: number;
   countries: number;
 }) {
@@ -81,13 +81,21 @@ function GlobalPresenceMap({
       const lng = parseFloat(loc.lng);
       return !isNaN(lat) && !isNaN(lng) && !(lat === 0 && lng === 0);
     });
+    const maxCount = Math.max(1, ...valid.map(l => l.count));
     valid.forEach((loc, i) => {
-      const delay = (i * 600) % 4000;
+      const density = Math.min(1, loc.count / maxCount);
+      const baseSize = 6 + Math.round(density * 8);
+      const glowStrength = 0.28 + density * 0.52;
+      const glowSpread = 3 + Math.round(density * 10);
+      const glowOuter = 8 + Math.round(density * 20);
+      const delay = (i * 500) % 3000;
+      const duration = (2.5 + (1 - density) * 1).toFixed(1);
+      const shadow = `0 0 ${glowSpread}px ${Math.round(glowSpread/2)}px rgba(218,175,90,${(glowStrength*0.7).toFixed(2)}),0 0 ${glowOuter}px ${Math.round(glowOuter/2)}px rgba(218,175,90,${(glowStrength*0.25).toFixed(2)})`;
       const icon = L.divIcon({
         className: "presence-marker-icon",
-        html: `<div class="presence-glow-dot" style="animation-delay:${delay}ms"></div>`,
-        iconSize: [10, 10],
-        iconAnchor: [5, 5],
+        html: `<div class="presence-glow-dot" style="width:${baseSize}px;height:${baseSize}px;box-shadow:${shadow};animation-delay:${delay}ms;animation-duration:${duration}s;"></div>`,
+        iconSize: [baseSize, baseSize],
+        iconAnchor: [Math.round(baseSize / 2), Math.round(baseSize / 2)],
       });
       L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon, interactive: false }).addTo(map);
     });
@@ -98,14 +106,14 @@ function GlobalPresenceMap({
       <style>{`
         .presence-marker-icon { background: transparent !important; border: none !important; }
         .presence-glow-dot {
-          width: 7px; height: 7px; border-radius: 50%;
-          background: rgba(218, 175, 90, 0.88);
-          box-shadow: 0 0 5px 2px rgba(218, 175, 90, 0.32), 0 0 14px 5px rgba(218, 175, 90, 0.10);
-          animation: presencePulse 5s ease-in-out infinite;
+          border-radius: 50%;
+          background: rgba(218, 175, 90, 0.90);
+          animation: presencePulse ease-in-out infinite;
+          will-change: opacity, transform;
         }
         @keyframes presencePulse {
-          0%, 100% { opacity: 0.55; transform: scale(1); }
-          50%       { opacity: 0.95; transform: scale(1.4); }
+          0%, 100% { opacity: 0.45; transform: scale(1); }
+          50%       { opacity: 1;    transform: scale(1.55); }
         }
         .leaflet-container { background: transparent !important; }
       `}</style>
@@ -153,7 +161,7 @@ function GlobalPresenceMap({
             className="w-full h-full"
             data-testid="map-listeners"
           />
-          {/* Edge gradient masks - blend into card */}
+          {/* Edge gradient masks */}
           <div className="absolute inset-0 z-10 pointer-events-none" style={{
             background: `
               linear-gradient(to bottom, hsl(220 28% 10% / 0.92) 0%, transparent 28%, transparent 68%, hsl(220 22% 8% / 0.96) 100%),
@@ -393,6 +401,35 @@ export default function Leaderboard() {
         </span>
       </div>
 
+      {/* Walking today count — near header, above rankings */}
+      {globalStats && (globalStats.listenersToday || 0) > 0 && (
+        <div
+          className="flex items-center gap-2 px-3 py-2 rounded-xl"
+          style={{
+            background: 'hsl(45 70% 55% / 0.07)',
+            border: '1px solid hsl(45 60% 55% / 0.18)',
+          }}
+          data-testid="banner-walking-today"
+        >
+          <span
+            className="font-display font-bold tabular-nums"
+            style={{ fontSize: '1.15rem', color: 'hsl(45 70% 70% / 0.92)', textShadow: '0 0 18px hsl(45 80% 55% / 0.28)' }}
+            data-testid="text-walking-today-header"
+          >
+            {globalStats.listenersToday}
+          </span>
+          <span className="text-sm" style={{ color: 'hsl(45 50% 62% / 0.75)' }}>
+            walking today
+          </span>
+          {(globalStats.listeningNow || 0) > 0 && (
+            <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 60% 62% / 0.6)' }}>
+              <span className="w-1.5 h-1.5 rounded-full bg-amber-400/70 animate-pulse inline-block" />
+              {globalStats.listeningNow} listening now
+            </span>
+          )}
+        </div>
+      )}
+
       {/* Join Prompt for non-authenticated */}
       {!isAuthenticated && (
         <Card className="bg-card/60 backdrop-blur-sm border-primary/15">
@@ -513,11 +550,11 @@ export default function Leaderboard() {
       )}
 
       {/* Global Presence */}
-      {globalStats && (globalStats.listenerLocations.length > 0 || (globalStats.listenersToday || 0) > 0) && (
+      {globalStats && ((globalStats.listenerLocationsToday?.length ?? 0) > 0 || (globalStats.listenersToday || 0) > 0) && (
         <GlobalPresenceMap
-          locations={globalStats.listenerLocations}
+          locations={globalStats.listenerLocationsToday ?? []}
           walkingToday={globalStats.listenersToday || 0}
-          countries={globalStats.countriesCount || 0}
+          countries={globalStats.countriesToday || 0}
         />
       )}
 
