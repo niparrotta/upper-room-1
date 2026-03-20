@@ -363,7 +363,9 @@ function DailyReadingPlayer({
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const logProgress = useLogProgress();
+  const globalAudioCtx = useGlobalAudio();
   const startTimeRef = useRef<number>(Date.now());
+  const chapterStartedWithAudioRef = useRef(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
 
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
@@ -410,9 +412,11 @@ function DailyReadingPlayer({
 
   useEffect(() => {
     startTimeRef.current = Date.now();
+    chapterStartedWithAudioRef.current = globalAudioCtx.isPlaying;
     setCurrentTextContent('');
     
     return () => {
+      if (chapterStartedWithAudioRef.current) return;
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
       if (elapsed > 5 && currentChapter) {
         logProgress.mutate({
@@ -752,6 +756,7 @@ export default function Home() {
   })();
   const logProgress = useLogProgress();
   const startTimeRef = useRef<number>(Date.now());
+  const chapterStartedWithAudioRef = useRef(false);
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
   const [showSignupPill, setShowSignupPill] = useState(false);
   const [signupPillDismissed, setSignupPillDismissed] = useState(() => {
@@ -959,7 +964,9 @@ export default function Home() {
 
   useEffect(() => {
     startTimeRef.current = Date.now();
+    chapterStartedWithAudioRef.current = globalAudio.isPlaying;
     return () => {
+      if (chapterStartedWithAudioRef.current) return;
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
       if (elapsed > 5 && activeInlineChapter) {
         logProgress.mutate({

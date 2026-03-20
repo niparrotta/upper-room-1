@@ -128,6 +128,9 @@ export interface IStorage {
     totalMinutesListened: number;
   }>;
 
+  deduplicateProgressForUser(userId: string): Promise<{ deletedCount: number; secondsBefore: number; secondsAfter: number }>;
+  deduplicateProgressAllUsers(): Promise<{ usersProcessed: number; totalSecondsRemoved: number }>;
+
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
 
@@ -1263,6 +1266,56 @@ export class DatabaseStorage implements IStorage {
     const totalMinutesListened = Math.round((Number(timeResult?.total) || 0) / 60);
 
     return { chaptersCompleted, booksCompleted, totalMinutesListened };
+  }
+
+  async deduplicateProgressForUser(userId: string): Promise<{ deletedCount: number; secondsBefore: number; secondsAfter: number }> {
+    const [before] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+    const secondsBefore = Number(before?.total) || 0;
+
+    await db.execute(sql`
+      DELETE FROM scripture_progress
+      WHERE id IN (
+        SELECT id FROM (
+          SELECT id,
+                 duration_seconds,
+                 COUNT(*) OVER (PARTITION BY user_id, DATE_TRUNC('minute', completed_at)) AS sessions_in_minute
+          FROM scripture_progress
+          WHERE user_id = ${userId}
+        ) sub
+        WHERE sessions_in_minute > 1 AND duration_seconds > 60
+      )
+    `);
+
+    const [after] = await db.select({
+      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+    }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+    const secondsAfter = Number(after?.total) || 0;
+
+    const deletedCount = secondsBefore - secondsAfter;
+
+    return { deletedCount, secondsBefore, secondsAfter };
+  }
+
+  async deduplicateProgressAllUsers(): Promise<{ usersProcessed: number; totalSecondsRemoved: number }> {
+    const userIds = await this.getAllUserIds();
+    let usersProcessed = 0;
+    let totalSecondsRemoved = 0;
+
+    for (const userId of userIds) {
+      try {
+        const result = await this.deduplicateProgressForUser(userId);
+        if (result.deletedCount > 0) {
+          totalSecondsRemoved += result.deletedCount;
+        }
+        usersProcessed++;
+      } catch {
+        // skip individual failures
+      }
+    }
+
+    return { usersProcessed, totalSecondsRemoved };
   }
 
   static parseChapterString(chapterStr: string): { bookName: string; chapter: number } | null {

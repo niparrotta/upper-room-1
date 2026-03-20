@@ -215,6 +215,13 @@ export async function registerRoutes(
     } catch (e) { /* ignore */ }
   }).catch(err => console.error("[startup] Leaderboard backfill error:", err));
 
+  // Deduplicate inflated progress records caused by double-tracking bug (Home.tsx + GlobalAudioContext both logging)
+  storage.deduplicateProgressAllUsers().then(result => {
+    if (result.totalSecondsRemoved > 0) {
+      console.log(`[startup] Progress dedup: ${result.usersProcessed} users scanned, removed ${Math.round(result.totalSecondsRemoved / 60)}min of duplicate time`);
+    }
+  }).catch(err => console.error("[startup] Progress dedup error:", err));
+
   // Backfill chapter completions from scripture_progress history
   storage.backfillChapterCompletionsFromProgress().then(result => {
     console.log(`[startup] Chapter completions backfill: ${result.usersProcessed} users scanned, ${result.completionsCreated} new completions created`);
@@ -632,6 +639,17 @@ export async function registerRoutes(
   };
 
   // Admin User Routes
+  app.post('/api/admin/users/:id/deduplicate-progress', requireAdmin, async (req, res) => {
+    try {
+      const result = await storage.deduplicateProgressForUser(req.params.id);
+      console.log(`[admin] Deduplicated progress for user ${req.params.id}: removed ${result.deletedCount}s (${(result.secondsBefore/3600).toFixed(2)}h -> ${(result.secondsAfter/3600).toFixed(2)}h)`);
+      res.json(result);
+    } catch (err) {
+      console.error('Deduplicate progress error:', err);
+      res.status(500).json({ message: "Failed to deduplicate progress" });
+    }
+  });
+
   app.get(api.admin.users.list.path, requireAdmin, async (req, res) => {
     const users = await storage.getAllUsers();
     res.json(users);
