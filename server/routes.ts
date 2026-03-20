@@ -347,7 +347,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
-    const username = user.claims.first_name || user.claims.email.split('@')[0] || "Anonymous";
+    const profileInfo = await storage.getBasicUserInfo(userId);
+    const claimsName = user.claims.first_name || (user.claims.email ? user.claims.email.split('@')[0] : null);
+    const username = profileInfo?.displayName || claimsName || "Member";
 
     const { content } = api.messages.send.input.parse(req.body);
     const message = await storage.createMessage(userId, username, content);
@@ -2140,9 +2142,7 @@ export function registerBibleApiRoutes(app: Express) {
       }
 
       const enc = await storage.sendEncouragement(fromUserId, toUserId, message);
-      const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
-      const notifMessage = `${senderInfo?.displayName || 'Someone'} encouraged you: "${message}"`;
-      await storage.createNotification(toUserId, 'encouragement', fromUserId, notifMessage);
+      await storage.createNotification(toUserId, 'encouragement', fromUserId, message);
       checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });
     } catch (err: any) {

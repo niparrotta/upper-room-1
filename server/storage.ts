@@ -650,6 +650,7 @@ export class DatabaseStorage implements IStorage {
       db.select({
         userId: profiles.userId,
         displayName: profiles.displayName,
+        username: profiles.username,
         profileImageUrl: profiles.profileImageUrl,
       }).from(profiles),
     ]);
@@ -662,20 +663,12 @@ export class DatabaseStorage implements IStorage {
 
     return results.map(r => {
       const prof = profileMap.get(r.userId);
-      let name = prof?.displayName || r.displayName;
-      if (!name || name === "Walker") {
-        const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ");
-        if (fullName) {
-          name = fullName;
-        } else if (r.email && r.email.includes("@")) {
-          name = r.email.split("@")[0];
-        } else {
-          name = "Walker";
-        }
-      }
+      const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ") || null;
+      const emailPrefix = r.email?.includes('@') ? r.email.split('@')[0] : null;
+      const name = prof?.displayName || prof?.username || r.displayName || fullName || emailPrefix || 'Member';
       return {
         userId: r.userId,
-        displayName: r.isAnonymous ? "Anonymous Walker" : name,
+        displayName: r.isAnonymous ? "Anonymous" : name,
         isAnonymous: r.isAnonymous ?? false,
         totalScriptureTime: Number(r.totalTime),
         chaptersCompleted: chapterMap.get(r.userId) || 0,
@@ -738,6 +731,7 @@ export class DatabaseStorage implements IStorage {
       db.select({
         userId: profiles.userId,
         displayName: profiles.displayName,
+        username: profiles.username,
         profileImageUrl: profiles.profileImageUrl,
       }).from(profiles),
     ]);
@@ -749,20 +743,12 @@ export class DatabaseStorage implements IStorage {
 
     return results.map(r => {
       const prof = profileMap.get(r.userId);
-      let name = prof?.displayName || r.displayName;
-      if (!name || name === "Walker") {
-        const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ");
-        if (fullName) {
-          name = fullName;
-        } else if (r.email && r.email.includes("@")) {
-          name = r.email.split("@")[0];
-        } else {
-          name = "Walker";
-        }
-      }
+      const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ") || null;
+      const emailPrefix = r.email?.includes('@') ? r.email.split('@')[0] : null;
+      const name = prof?.displayName || prof?.username || r.displayName || fullName || emailPrefix || 'Member';
       return {
         userId: r.userId,
-        displayName: r.isAnonymous ? "Anonymous Walker" : name,
+        displayName: r.isAnonymous ? "Anonymous" : name,
         isAnonymous: r.isAnonymous ?? false,
         totalScriptureTime: Number(r.totalTime),
         chaptersCompleted: 0,
@@ -779,12 +765,16 @@ export class DatabaseStorage implements IStorage {
     const existingSettings = await db.select().from(leaderboardSettings);
     const existingMap = new Map(existingSettings.map(s => [s.userId, s]));
 
+    const profileRows = await db.select({ userId: profiles.userId, displayName: profiles.displayName, username: profiles.username }).from(profiles);
+    const profileByUser = new Map(profileRows.map(p => [p.userId, p]));
+
     let count = 0;
     for (const user of allUsers) {
       const existing = existingMap.get(user.id);
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-      const emailName = user.email && user.email.includes("@") ? user.email.split("@")[0] : "";
-      const displayName = fullName || emailName || "Walker";
+      const prof = profileByUser.get(user.id);
+      const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ") || null;
+      const emailName = user.email?.includes("@") ? user.email.split("@")[0] : null;
+      const displayName = prof?.displayName || prof?.username || fullName || emailName || 'Member';
 
       if (!existing) {
         await db.insert(leaderboardSettings)
@@ -795,11 +785,14 @@ export class DatabaseStorage implements IStorage {
             isAnonymous: false,
           });
         count++;
-      } else if (displayName !== "Walker" && (!existing.displayName || existing.displayName === "Walker")) {
-        await db.update(leaderboardSettings)
-          .set({ displayName })
-          .where(eq(leaderboardSettings.userId, user.id));
-        count++;
+      } else if (existing.displayName === "Walker" || !existing.displayName) {
+        const betterName = prof?.displayName || prof?.username || fullName || emailName;
+        if (betterName) {
+          await db.update(leaderboardSettings)
+            .set({ displayName: betterName })
+            .where(eq(leaderboardSettings.userId, user.id));
+          count++;
+        }
       }
     }
     return count;
@@ -1607,21 +1600,24 @@ export class DatabaseStorage implements IStorage {
         profileImageUrl: users.profileImageUrl,
         email: users.email,
       }).from(users).where(eq(users.id, userId)),
-      db.select({ displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl })
+      db.select({ displayName: profiles.displayName, username: profiles.username, profileImageUrl: profiles.profileImageUrl })
         .from(profiles).where(eq(profiles.userId, userId)),
       db.select({ displayName: leaderboardSettings.displayName })
         .from(leaderboardSettings).where(eq(leaderboardSettings.userId, userId)),
     ]);
 
-    let displayName = profile?.displayName || lbSettings?.displayName || null;
-    if (!displayName && user) {
-      const fullName = [user.firstName, user.lastName].filter(Boolean).join(" ");
-      const emailName = user.email?.split('@')[0] || null;
-      displayName = fullName || emailName || "Walker";
-    }
+    const fullName = user ? [user.firstName, user.lastName].filter(Boolean).join(" ") || null : null;
+    const emailPrefix = user?.email?.includes('@') ? user.email.split('@')[0] : null;
+
+    const displayName = profile?.displayName
+      || profile?.username
+      || lbSettings?.displayName
+      || fullName
+      || emailPrefix
+      || 'Member';
 
     const profileImage = profile?.profileImageUrl || user?.profileImageUrl || null;
-    return { userId, displayName: displayName || "Walker", profileImage };
+    return { userId, displayName, profileImage };
   }
 
   async searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null> {
@@ -1633,18 +1629,26 @@ export class DatabaseStorage implements IStorage {
     const profileRows = await db.select({
       userId: profiles.userId,
       displayName: profiles.displayName,
+      username: profiles.username,
     }).from(profiles).where(
-      sql`LOWER(${profiles.displayName}) LIKE LOWER(${'%' + query + '%'})`
+      sql`LOWER(COALESCE(${profiles.displayName}, '')) LIKE LOWER(${'%' + query + '%'}) OR LOWER(COALESCE(${profiles.username}, '')) LIKE LOWER(${'%' + query + '%'})`
     );
 
     const lbRows = await db.select({
       userId: leaderboardSettings.userId,
       displayName: leaderboardSettings.displayName,
     }).from(leaderboardSettings).where(
-      sql`LOWER(${leaderboardSettings.displayName}) LIKE LOWER(${'%' + query + '%'})`
+      sql`LOWER(COALESCE(${leaderboardSettings.displayName}, '')) LIKE LOWER(${'%' + query + '%'})`
     );
 
-    const allMatches = [...profileRows, ...lbRows];
+    const seenIds = new Set<string>();
+    const allMatches: { userId: string; displayName: string | null; username?: string | null }[] = [];
+    for (const r of profileRows) {
+      if (!seenIds.has(r.userId)) { seenIds.add(r.userId); allMatches.push(r); }
+    }
+    for (const r of lbRows) {
+      if (!seenIds.has(r.userId)) { seenIds.add(r.userId); allMatches.push(r); }
+    }
 
     if (allMatches.length === 0) {
       const [userRow] = await db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, profileImageUrl: users.profileImageUrl })
@@ -1652,7 +1656,9 @@ export class DatabaseStorage implements IStorage {
       if (!userRow) return null;
       const settings = await this.getUserSettings(userRow.id);
       if (settings?.allowFindByUsername === false) return null;
-      const displayName = [userRow.firstName, userRow.lastName].filter(Boolean).join(" ") || userRow.email?.split('@')[0] || "Walker";
+      const fullName = [userRow.firstName, userRow.lastName].filter(Boolean).join(" ") || null;
+      const emailPrefix = userRow.email?.includes('@') ? userRow.email.split('@')[0] : null;
+      const displayName = fullName || emailPrefix || 'Member';
       const profileImage = await getProfileImage(userRow.id, userRow.profileImageUrl);
       return { userId: userRow.id, username: displayName, displayName, profileImage };
     }
@@ -1662,9 +1668,10 @@ export class DatabaseStorage implements IStorage {
     if (settings?.allowFindByUsername === false) return null;
 
     const profileImage = await getProfileImage(firstMatch.userId, null);
+    const resolvedName = firstMatch.displayName || ('username' in firstMatch ? firstMatch.username : null) || 'Member';
     return {
       userId: firstMatch.userId,
-      username: firstMatch.displayName || "Walker",
+      username: resolvedName,
       displayName: firstMatch.displayName,
       profileImage,
     };
