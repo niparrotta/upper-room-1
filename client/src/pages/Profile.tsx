@@ -40,6 +40,7 @@ export default function Profile() {
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string>('');
+  const [bioExpanded, setBioExpanded] = useState(false);
   const [, navigate] = useLocation();
 
   const toggleSection = (key: string) => {
@@ -151,7 +152,20 @@ export default function Profile() {
                 <p className="text-xs text-muted-foreground/55 mt-0.5" data-testid="text-username">@{username}</p>
               )}
               {bio && (
-                <p className="text-xs text-foreground/50 mt-2 leading-relaxed" data-testid="text-bio">{bio}</p>
+                <div className="mt-2" data-testid="text-bio">
+                  <p className={`text-xs text-foreground/50 leading-relaxed${bio.length > 80 && !bioExpanded ? ' line-clamp-2' : ''}`}>
+                    {bio}
+                  </p>
+                  {bio.length > 80 && (
+                    <button
+                      onClick={() => setBioExpanded(v => !v)}
+                      className="text-[11px] text-primary/55 hover:text-primary mt-0.5 transition-colors"
+                      data-testid="button-bio-toggle"
+                    >
+                      {bioExpanded ? t('common.showLess', 'Show less') : t('common.readMore', 'Read more')}
+                    </button>
+                  )}
+                </div>
               )}
             </div>
             <Button

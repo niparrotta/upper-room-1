@@ -45,6 +45,7 @@ interface PublicProfile {
     bibleCompletions: number;
     daysOnJourney: number;
     currentTitle?: string;
+    totalScriptureTime?: number;
     badges: { id: string; unlockedAt: string }[];
   } | null;
   lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
@@ -125,6 +126,7 @@ export default function UserProfile() {
   const [showEncourage, setShowEncourage] = useState(false);
   const [encourageSent, setEncourageSent] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
+  const [bioExpanded, setBioExpanded] = useState(false);
 
   const { data: profile, isLoading } = useQuery<PublicProfile>({
     queryKey: ["/api/social/user", userId],
@@ -217,10 +219,10 @@ export default function UserProfile() {
         const stageCfg = getStageConfig(stage);
         const titleStyle = getTitleStyle(titleName);
         const rawBio = profile.bio?.trim() ?? '';
-        const identityLine = rawBio.length > 40 ? rawBio.slice(0, 40) + '…' : rawBio;
-        const hasIdentityLine = identityLine.length > 0;
         const hasHandle = !!profile.username;
-        const showFallback = !hasIdentityLine && !hasHandle;
+        const hasBio = rawBio.length > 0;
+        const bioLong = rawBio.length > 80;
+        const showFallback = !hasBio && !hasHandle;
         return (
           <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
             <div className={`h-16 bg-gradient-to-br ${stageCfg.headerGradient}`} />
@@ -243,10 +245,21 @@ export default function UserProfile() {
                 >
                   {tTitle} · {t('titles.stage', 'Stage')} {stage}
                 </span>
-                {hasIdentityLine && (
-                  <p className="text-xs text-muted-foreground/70 leading-snug max-w-[220px] truncate mt-0.5" data-testid="text-profile-bio">
-                    {identityLine}
-                  </p>
+                {hasBio && (
+                  <div className="mt-1.5 max-w-[260px] text-center" data-testid="text-profile-bio">
+                    <p className={`text-xs text-muted-foreground/70 leading-relaxed${bioLong && !bioExpanded ? ' line-clamp-2' : ''}`}>
+                      {rawBio}
+                    </p>
+                    {bioLong && (
+                      <button
+                        onClick={() => setBioExpanded(v => !v)}
+                        className="text-[11px] text-primary/60 hover:text-primary mt-0.5 transition-colors"
+                        data-testid="button-bio-toggle"
+                      >
+                        {bioExpanded ? t('common.showLess', 'Show less') : t('common.readMore', 'Read more')}
+                      </button>
+                    )}
+                  </div>
                 )}
                 {showFallback && (
                   <p className="text-[11px] text-muted-foreground/35 tracking-wide mt-0.5">
@@ -306,7 +319,20 @@ export default function UserProfile() {
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
             {t('userProfile.journeyProgress')}
           </h2>
-          <div className="grid grid-cols-3 gap-3">
+          <div className="grid grid-cols-2 gap-3">
+            {(() => {
+              const totalSecs = profile.stats!.totalScriptureTime ?? 0;
+              const totalHours = Math.floor(totalSecs / 3600);
+              const timeDisplay = `${totalHours}h`;
+              return (
+                <StatBlock
+                  icon={<Clock className="w-5 h-5" />}
+                  label={t('profile.timeWithGod', 'Time in the Word')}
+                  value={timeDisplay}
+                  color="text-primary"
+                />
+              );
+            })()}
             <StatBlock
               icon={<Flame className="w-5 h-5 drop-shadow-[0_0_5px_rgba(249,115,22,0.45)]" />}
               label={t('profile.currentStreak', 'Consistency')}

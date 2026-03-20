@@ -1543,12 +1543,16 @@ export class DatabaseStorage implements IStorage {
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
     stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
   }> {
-    const [displayInfo, prof, journey, targetSettings, pb] = await Promise.all([
+    const [displayInfo, prof, journey, targetSettings, pb, scrTotal] = await Promise.all([
       this.getUserDisplayInfo(targetId),
       this.getProfile(targetId),
       this.getOrCreateJourney(targetId),
       this.getUserSettings(targetId),
       this.getPlaybackState(targetId),
+      db.select({ total: sql<string>`SUM(${scriptureProgress.durationSeconds})` })
+        .from(scriptureProgress)
+        .where(eq(scriptureProgress.userId, targetId))
+        .then(([r]) => r),
     ]);
 
     let friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends' = 'none';
@@ -1588,6 +1592,7 @@ export class DatabaseStorage implements IStorage {
         daysOnJourney: journey?.journeyDaysCompleted || 0,
         currentTitle: journey?.currentTitle || 'Seeker',
         currentStage: journey?.currentStage || 1,
+        totalScriptureTime: Number(scrTotal?.total) || 0,
         badges,
       } : null,
       lastListened,
