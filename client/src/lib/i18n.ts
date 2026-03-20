@@ -109,7 +109,7 @@ const resources = {
         addToCalendar: "Add to calendar",
         listeningNow: "Listening now",
         todayTotal: "Today total",
-        listenersToday: "listening right now"
+        listenersToday: "walking today"
       },
       listeningComplete: {
         headline: "You just gave your attention to God.",
@@ -425,7 +425,7 @@ const resources = {
         stayAnonymous: "Stay Anonymous",
         save: "Save",
         saving: "Saving...",
-        listenersToday: "Listening Today",
+        listenersToday: "Walking today",
         listenersTotal: "Total Listeners",
         members: "Members",
         countries: "Countries",
@@ -817,7 +817,7 @@ const resources = {
         addToCalendar: "Agregar al calendario",
         listeningNow: "Escuchando ahora",
         todayTotal: "Total de hoy",
-        listenersToday: "escuchando ahora"
+        listenersToday: "caminando hoy"
       },
       listeningComplete: {
         headline: "Acabas de darle tu atenci\u00f3n a Dios.",
@@ -1133,7 +1133,7 @@ const resources = {
         stayAnonymous: "Mantenerme Anónimo",
         save: "Guardar",
         saving: "Guardando...",
-        listenersToday: "Escuchando Hoy",
+        listenersToday: "Caminando hoy",
         listenersTotal: "Total de Oyentes",
         members: "Miembros",
         countries: "Países",
@@ -1521,7 +1521,7 @@ const resources = {
         addToCalendar: "Aggiungi al calendario",
         listeningNow: "In ascolto ora",
         todayTotal: "Totale di oggi",
-        listenersToday: "in ascolto ora"
+        listenersToday: "camminando oggi"
       },
       listeningComplete: {
         headline: "Hai appena dato la tua attenzione a Dio.",
@@ -1837,7 +1837,7 @@ const resources = {
         stayAnonymous: "Rimani Anonimo",
         save: "Salva",
         saving: "Salvataggio...",
-        listenersToday: "In Ascolto Oggi",
+        listenersToday: "Camminando oggi",
         listenersTotal: "Ascoltatori Totali",
         members: "Membri",
         countries: "Paesi",

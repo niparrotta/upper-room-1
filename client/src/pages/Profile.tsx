@@ -39,7 +39,7 @@ export default function Profile() {
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [expandedSection, setExpandedSection] = useState<string>('consistency');
+  const [expandedSection, setExpandedSection] = useState<string>('');
   const [, navigate] = useLocation();
 
   const toggleSection = (key: string) => {
@@ -308,23 +308,23 @@ export default function Profile() {
         {/* 5. Milestones */}
         {achievements && (() => {
           const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
-          const DEFAULT_VISIBLE = 3;
+          const STRIP_MAX = 4;
           return (
             <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
               <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="space-y-6">
+                <div className="space-y-5">
                   {MILESTONE_SECTIONS.map((section, sIdx) => {
-                    const isFirst = sIdx === 0;
                     const isExpanded = expandedSection === section.key;
                     const allDefs = section.badgeIds
                       .map(id => getBadgeDef(id))
                       .filter((d): d is NonNullable<typeof d> => !!d);
-                    const earnedCount = allDefs.filter(d => earnedSet.has(d.id)).length;
-                    const displayed = isExpanded ? allDefs : allDefs.slice(0, DEFAULT_VISIBLE);
-                    const hasMore = allDefs.length > DEFAULT_VISIBLE;
+                    const earnedDefs = allDefs.filter(d => earnedSet.has(d.id));
+                    const earnedCount = earnedDefs.length;
+                    const stripDefs = earnedDefs.slice(0, STRIP_MAX);
+                    const overflow = earnedCount - STRIP_MAX;
 
                     const sectionLabel = section.key === 'consistency' ? t('milestones.consistency', 'Consistency')
                       : section.key === 'time' ? t('milestones.time', 'Time')
@@ -333,67 +333,92 @@ export default function Profile() {
 
                     return (
                       <div key={section.key} data-testid={`milestone-section-${section.key}`}>
-                        <button
-                          className="w-full flex items-center justify-between mb-3 group"
-                          onClick={() => toggleSection(section.key)}
-                          data-testid={`button-toggle-section-${section.key}`}
-                        >
-                          <p className={`text-[11px] font-bold uppercase tracking-wider transition-colors ${
-                            isFirst ? 'text-foreground/70' : 'text-foreground/45 group-hover:text-foreground/60'
-                          }`}>
+                        {/* Section header row */}
+                        <div className="flex items-center justify-between mb-2.5">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/60">
                             {sectionLabel}
                           </p>
-                          <div className="flex items-center gap-2">
-                            <p className="text-[11px] font-medium text-muted-foreground/60 tabular-nums">
-                              {earnedCount} {t('milestones.of', 'of')} {allDefs.length} {t('milestones.earned', 'earned')}
-                            </p>
-                            {hasMore && (
-                              isExpanded
-                                ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/35" />
-                                : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/35" />
-                            )}
-                          </div>
-                        </button>
-                        <div className="space-y-2">
-                          {displayed.map(def => {
-                            const isEarned = earnedSet.has(def.id);
-                            return (
-                              <div
-                                key={def.id}
-                                className={`flex items-center gap-3 rounded-lg px-2 py-2 transition-colors ${isEarned ? '' : 'opacity-35'}`}
-                                data-testid={`milestone-${def.id}`}
-                              >
-                                <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                  isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
-                                }`}>
-                                  <BadgeIcon category={def.category} earned={isEarned} />
-                                </div>
-                                <div className="min-w-0 flex-1">
-                                  <p className={`text-xs font-medium leading-snug ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
-                                    {def.name}
-                                  </p>
-                                  <p className="text-[11px] text-muted-foreground/40 leading-snug mt-0.5">{def.description}</p>
-                                </div>
-                                {isEarned && (
-                                  <div className="shrink-0">
-                                    <Check className="w-3 h-3 text-primary/70" />
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })}
+                          <p className="text-[11px] font-medium text-muted-foreground/50 tabular-nums">
+                            {earnedCount} {t('milestones.of', 'of')} {allDefs.length} {t('milestones.earned', 'earned')}
+                          </p>
                         </div>
-                        {hasMore && !isExpanded && (
-                          <button
-                            onClick={() => toggleSection(section.key)}
-                            className="mt-2 ml-1 flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/65 transition-colors"
-                          >
-                            <ChevronDown className="w-3 h-3" />
-                            {t('profile.viewAll', 'View all')} ({allDefs.length})
-                          </button>
+
+                        {/* Collapsed: badge strip */}
+                        {!isExpanded && (
+                          <div className="flex items-center justify-between">
+                            <div className="flex items-center gap-1.5">
+                              {stripDefs.length > 0 ? (
+                                <>
+                                  {stripDefs.map(def => (
+                                    <div
+                                      key={def.id}
+                                      className="w-7 h-7 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center"
+                                      title={def.name}
+                                      data-testid={`badge-strip-${def.id}`}
+                                    >
+                                      <BadgeIcon category={def.category} earned={true} />
+                                    </div>
+                                  ))}
+                                  {overflow > 0 && (
+                                    <span className="text-[11px] text-muted-foreground/50 ml-0.5">+{overflow}</span>
+                                  )}
+                                </>
+                              ) : (
+                                <span className="text-[11px] text-muted-foreground/30 italic">None yet</span>
+                              )}
+                            </div>
+                            <button
+                              onClick={() => toggleSection(section.key)}
+                              className="flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
+                              data-testid={`button-toggle-section-${section.key}`}
+                            >
+                              {t('profile.viewAll', 'View all')}
+                              <ChevronDown className="w-3 h-3" />
+                            </button>
+                          </div>
                         )}
+
+                        {/* Expanded: full list */}
+                        {isExpanded && (
+                          <div>
+                            <div className="space-y-1.5 mb-2">
+                              {allDefs.map(def => {
+                                const isEarned = earnedSet.has(def.id);
+                                return (
+                                  <div
+                                    key={def.id}
+                                    className={`flex items-center gap-3 rounded-lg px-2 py-2 ${isEarned ? '' : 'opacity-35'}`}
+                                    data-testid={`milestone-${def.id}`}
+                                  >
+                                    <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                      isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
+                                    }`}>
+                                      <BadgeIcon category={def.category} earned={isEarned} />
+                                    </div>
+                                    <div className="min-w-0 flex-1">
+                                      <p className={`text-xs font-medium leading-snug ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
+                                        {def.name}
+                                      </p>
+                                      <p className="text-[11px] text-muted-foreground/40 leading-snug mt-0.5">{def.description}</p>
+                                    </div>
+                                    {isEarned && <Check className="w-3 h-3 text-primary/70 shrink-0" />}
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <button
+                              onClick={() => toggleSection(section.key)}
+                              className="flex items-center gap-1 text-[11px] text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
+                              data-testid={`button-toggle-section-${section.key}`}
+                            >
+                              <ChevronUp className="w-3 h-3" />
+                              Show less
+                            </button>
+                          </div>
+                        )}
+
                         {sIdx < MILESTONE_SECTIONS.length - 1 && (
-                          <div className="mt-5 border-t border-border/10" />
+                          <div className="mt-4 border-t border-border/10" />
                         )}
                       </div>
                     );

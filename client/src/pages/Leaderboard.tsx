@@ -409,10 +409,10 @@ export default function Leaderboard() {
                   <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
                   <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
                 </div>
-                <div className="text-center" data-testid="stat-listeners">
+                <div className="text-center" data-testid="stat-walking-today">
                   <Users className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
-                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.totalListenersAllTime}</p>
-                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.globalListeners', 'Global listeners')}</p>
+                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listenersToday || 0}</p>
+                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listenersToday', 'Walking today')}</p>
                 </div>
                 <div className="text-center" data-testid="stat-countries">
                   <Globe className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
