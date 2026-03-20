@@ -61,7 +61,7 @@ function GlobalPresenceMap({
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.32 }
+      { attribution: "", opacity: 0.42 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
@@ -86,15 +86,14 @@ function GlobalPresenceMap({
     const maxCount = Math.max(1, ...valid.map(l => l.count));
     valid.forEach((loc, i) => {
       const density = Math.min(1, loc.count / maxCount);
-      const baseSize = 5 + Math.round(density * 9);
-      const glowStrength = 0.38 + density * 0.32;
-      const glowSpread = 4 + Math.round(density * 10);
-      const glowOuter = 10 + Math.round(density * 20);
-      const delay = (i * 400) % 3200;
-      const duration = (2.2 + (1 - density) * 1.4).toFixed(1);
-      const innerShadow = `0 0 ${glowSpread}px ${Math.round(glowSpread * 0.3)}px rgba(218,175,90,${glowStrength.toFixed(2)})`;
-      const outerShadow = `0 0 ${glowOuter}px ${Math.round(glowOuter * 0.45)}px rgba(218,175,90,${(glowStrength * 0.32).toFixed(2)})`;
-      const shadow = `${innerShadow},${outerShadow}`;
+      // Small, sharp dots: 3px min, 6px max for the densest cluster
+      const baseSize = 3 + Math.round(density * 3);
+      // Subtle glow only — no heavy bloom
+      const glowAlpha = (0.18 + density * 0.18).toFixed(2);
+      const glowPx = 3 + Math.round(density * 4);
+      const shadow = `0 0 ${glowPx}px ${Math.round(glowPx * 0.4)}px rgba(218,175,90,${glowAlpha})`;
+      const delay = (i * 500) % 4000;
+      const duration = (2.8 + (1 - density) * 1.2).toFixed(1);
       const icon = L.divIcon({
         className: "presence-marker-icon",
         html: `<div class="presence-glow-dot" style="width:${baseSize}px;height:${baseSize}px;box-shadow:${shadow};animation-delay:${delay}ms;animation-duration:${duration}s;"></div>`,
@@ -104,17 +103,8 @@ function GlobalPresenceMap({
       L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon, interactive: false }).addTo(map);
     });
 
-    // Auto-fit viewport to show all user points
-    if (valid.length > 0) {
-      try {
-        const bounds = L.latLngBounds(
-          valid.map(loc => [parseFloat(loc.lat), parseFloat(loc.lng)] as [number, number])
-        );
-        map.fitBounds(bounds, { padding: [32, 48], maxZoom: 1, animate: false });
-      } catch {
-        // fallback: keep default center if bounds fails
-      }
-    }
+    // Keep a fixed world view so every continent is always visible — no auto-zoom
+    map.setView([20, -20], 1, { animate: false });
   }, [locations]);
 
   return (
@@ -123,16 +113,16 @@ function GlobalPresenceMap({
         .presence-marker-icon { background: transparent !important; border: none !important; }
         .presence-glow-dot {
           border-radius: 50%;
-          background: radial-gradient(circle at 42% 38%, rgba(255,248,210,1) 0%, rgba(218,175,90,1) 40%, rgba(175,128,48,0.88) 100%);
+          background: radial-gradient(circle at 40% 36%, rgba(255,252,230,1) 0%, rgba(218,175,90,0.95) 55%, rgba(175,128,48,0.70) 100%);
           animation: presencePulse ease-in-out infinite;
           will-change: opacity, transform;
         }
         @keyframes presencePulse {
-          0%, 100% { opacity: 0.50; transform: scale(1); }
-          50%       { opacity: 0.88; transform: scale(1.16); }
+          0%, 100% { opacity: 0.65; transform: scale(1); }
+          50%       { opacity: 0.90; transform: scale(1.10); }
         }
         .leaflet-container { background: transparent !important; }
-        .leaflet-tile-pane { filter: brightness(1.22) contrast(1.08) saturate(0.65); }
+        .leaflet-tile-pane { filter: brightness(1.10) contrast(1.20) saturate(0.55); }
       `}</style>
 
       <div

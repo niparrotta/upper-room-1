@@ -121,10 +121,12 @@ export function useChapterTracking() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    if (!isPlaying && currentTime > 0 && currentTrack?.bookName) {
+    // Skip saving when the audio naturally ended: advancePlaybackToNextBook already
+    // wrote the correct next-book state and we must not overwrite it here.
+    if (!isPlaying && !hasEnded && currentTime > 0 && currentTrack?.bookName) {
       savePlaybackNow();
     }
-  }, [isPlaying, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, savePlaybackNow, currentTime]);
+  }, [isPlaying, hasEnded, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, savePlaybackNow, currentTime]);
 
   useEffect(() => {
     if (!isAuthenticated) return;
