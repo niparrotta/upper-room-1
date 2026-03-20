@@ -191,21 +191,23 @@ export default function Settings() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6">
+    <div className="max-w-2xl mx-auto space-y-8">
+      {/* Page header */}
       <div className="flex items-center gap-3 mb-2">
         <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center">
           <Globe className="w-5 h-5 text-primary" />
         </div>
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">{t('settings.title')}</h1>
-          <p className="text-sm text-muted-foreground">{t('settings.languageAndBible', 'Language and Bible version')}</p>
+          <p className="text-sm text-muted-foreground/70">{t('settings.languageAndBible', 'Language and Bible version')}</p>
         </div>
       </div>
 
+      {/* Language */}
       <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <Globe className="w-5 h-5 text-primary" />
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <Globe className="w-4 h-4 text-primary" />
             {t('settings.language')}
           </CardTitle>
         </CardHeader>
@@ -223,15 +225,16 @@ export default function Settings() {
         </CardContent>
       </Card>
 
+      {/* Bible Version */}
       <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-        <CardHeader>
-          <CardTitle className="text-lg text-foreground flex items-center gap-2">
-            <Book className="w-5 h-5 text-primary" />
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+            <Book className="w-4 h-4 text-primary" />
             {t('settings.bibleVersion')}
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-muted-foreground mb-3">{t('settings.bibleVersionDesc')}</p>
+          <p className="text-xs text-muted-foreground/70 mb-3">{t('settings.bibleVersionDesc')}</p>
           {versionsLoading ? (
             <Skeleton className="h-10 w-full" />
           ) : bibleVersions?.versions && bibleVersions.versions.length > 0 ? (
@@ -253,56 +256,69 @@ export default function Settings() {
         </CardContent>
       </Card>
 
+      {/* Reading Plan */}
       {isAuthenticated && (
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-lg text-foreground flex items-center gap-2">
-              <Target className="w-5 h-5 text-primary" />
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Target className="w-4 h-4 text-primary" />
               Reading Plan
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground/70">
               Choose how you want to read through the Bible. Community follows the shared global reading.
               Personal lets you set your own pace and starting point.
             </p>
             <div className="grid grid-cols-2 gap-3">
+              {/* Community plan card */}
               <button
                 onClick={() => handlePlanTypeChange('community')}
-                className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left ${
-                  planType === 'community'
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border bg-card hover:border-primary/40'
-                }`}
+                className="relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left"
+                style={planType === 'community' ? {
+                  borderColor: 'hsl(var(--primary) / 0.65)',
+                  background: 'hsl(var(--primary) / 0.10)',
+                  boxShadow: '0 0 0 1px hsl(var(--primary) / 0.20), 0 0 16px hsl(var(--primary) / 0.12)',
+                } : {
+                  borderColor: 'hsl(var(--border))',
+                  background: 'hsl(var(--card) / 0.60)',
+                  opacity: 0.72,
+                }}
                 data-testid="button-plan-community"
               >
-                <Users className={`w-6 h-6 ${planType === 'community' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <Users className={`w-6 h-6 ${planType === 'community' ? 'text-primary' : 'text-muted-foreground/60'}`} />
                 <div className="text-center">
-                  <p className={`text-sm font-semibold ${planType === 'community' ? 'text-primary' : 'text-foreground'}`}>
+                  <p className={`text-sm font-semibold ${planType === 'community' ? 'text-primary' : 'text-foreground/70'}`}>
                     Community Plan
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Shared global reading</p>
+                  <p className="text-xs text-muted-foreground/60 mt-0.5">Shared global reading</p>
                 </div>
                 {planType === 'community' && (
                   <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
                 )}
               </button>
 
+              {/* Personal plan card */}
               <button
                 onClick={() => handlePlanTypeChange('personal')}
-                className={`relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left ${
-                  planType === 'personal'
-                    ? 'border-primary bg-primary/10'
-                    : 'border-border bg-card hover:border-primary/40'
-                }`}
+                className="relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left"
+                style={planType === 'personal' ? {
+                  borderColor: 'hsl(var(--primary) / 0.65)',
+                  background: 'hsl(var(--primary) / 0.10)',
+                  boxShadow: '0 0 0 1px hsl(var(--primary) / 0.20), 0 0 16px hsl(var(--primary) / 0.12)',
+                } : {
+                  borderColor: 'hsl(var(--border))',
+                  background: 'hsl(var(--card) / 0.60)',
+                  opacity: 0.72,
+                }}
                 data-testid="button-plan-personal"
               >
-                <User className={`w-6 h-6 ${planType === 'personal' ? 'text-primary' : 'text-muted-foreground'}`} />
+                <User className={`w-6 h-6 ${planType === 'personal' ? 'text-primary' : 'text-muted-foreground/60'}`} />
                 <div className="text-center">
-                  <p className={`text-sm font-semibold ${planType === 'personal' ? 'text-primary' : 'text-foreground'}`}>
+                  <p className={`text-sm font-semibold ${planType === 'personal' ? 'text-primary' : 'text-foreground/70'}`}>
                     Personal Plan
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Your own pace and path</p>
+                  <p className="text-xs text-muted-foreground/60 mt-0.5">Your own pace and path</p>
                 </div>
                 {planType === 'personal' && (
                   <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
@@ -311,7 +327,7 @@ export default function Settings() {
             </div>
 
             {planType === 'community' && (
-              <div className="bg-primary/5 border border-primary/15 rounded-xl p-4 text-sm text-muted-foreground">
+              <div className="bg-primary/5 border border-primary/12 rounded-xl p-4 text-xs text-muted-foreground/80 leading-relaxed">
                 You follow the shared reading with the global community. Everyone reads the same chapters each day.
               </div>
             )}
@@ -319,18 +335,19 @@ export default function Settings() {
         </Card>
       )}
 
+      {/* Personal Plan Setup */}
       {isAuthenticated && planType === 'personal' && (
         <Card className="bg-card/70 border-primary/25 backdrop-blur-sm">
-          <CardHeader>
-            <CardTitle className="text-lg text-foreground flex items-center gap-2">
-              <User className="w-5 h-5 text-primary" />
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+              <User className="w-4 h-4 text-primary" />
               Personal Plan Setup
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-5">
             <div>
-              <p className="text-sm font-medium text-foreground mb-2">Daily chapters</p>
-              <p className="text-xs text-muted-foreground mb-3">How many chapters do you want to read each day?</p>
+              <p className="text-sm font-medium text-foreground mb-1">Daily chapters</p>
+              <p className="text-xs text-muted-foreground/70 mb-3">How many chapters do you want to read each day?</p>
               <div className="flex gap-2 flex-wrap">
                 {[1, 3, 5, 10, 15, 20, 25].map((n) => (
                   <button
@@ -339,7 +356,7 @@ export default function Settings() {
                     className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
                       dailyGoal === n
                         ? 'bg-primary text-primary-foreground'
-                        : 'bg-muted text-muted-foreground hover:bg-muted/80'
+                        : 'bg-muted/70 text-muted-foreground/70 hover:bg-muted/90'
                     }`}
                     data-testid={`button-goal-${n}`}
                   >
@@ -350,8 +367,8 @@ export default function Settings() {
             </div>
 
             <div>
-              <p className="text-sm font-medium text-foreground mb-2">Start from</p>
-              <p className="text-xs text-muted-foreground mb-3">
+              <p className="text-sm font-medium text-foreground mb-1">Start from</p>
+              <p className="text-xs text-muted-foreground/70 mb-3">
                 Choose a book to begin with. Your plan will always start at Chapter 1 and continue through Scripture in order.
               </p>
               <Select value={startBook} onValueChange={(val) => setStartBook(val)}>
@@ -369,9 +386,9 @@ export default function Settings() {
             </div>
 
             {settings?.personalPlanCurrentBook && (
-              <div className="bg-card/60 border border-border rounded-lg p-3 text-xs text-muted-foreground">
+              <div className="bg-card/60 border border-border/50 rounded-lg p-3 text-xs text-muted-foreground/70 leading-relaxed">
                 Current progress: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
-                <span className="text-muted-foreground/60"> (saving will restart from {startBook} 1)</span>
+                <span className="text-muted-foreground/50"> (saving will restart from {startBook} 1)</span>
               </div>
             )}
 
@@ -392,11 +409,15 @@ export default function Settings() {
         </Card>
       )}
 
+      {/* Save Settings — primary action */}
       {isAuthenticated && (
         <Button
           onClick={handleSave}
-          className="w-full"
+          className="w-full py-5 text-base font-semibold"
           disabled={updateSettingsMutation.isPending}
+          style={{
+            boxShadow: '0 0 22px hsl(var(--primary) / 0.38), 0 2px 10px hsl(var(--primary) / 0.22)',
+          }}
           data-testid="button-save-settings"
         >
           {updateSettingsMutation.isPending ? (
@@ -413,21 +434,30 @@ export default function Settings() {
         </Button>
       )}
 
+      {/* Delete Account — secondary / danger zone */}
       {isAuthenticated && (
-        <Card className="bg-card border-destructive/50">
-          <CardHeader>
-            <CardTitle className="text-lg text-destructive flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5" />
+        <Card
+          className="backdrop-blur-sm"
+          style={{
+            background: 'hsl(var(--card) / 0.65)',
+            borderColor: 'hsl(var(--destructive) / 0.22)',
+          }}
+        >
+          <CardHeader className="pb-3">
+            <CardTitle className="text-sm font-medium flex items-center gap-2"
+              style={{ color: 'hsl(var(--destructive) / 0.60)' }}
+            >
+              <AlertTriangle className="w-4 h-4" style={{ color: 'hsl(var(--destructive) / 0.55)' }} />
               {t('settings.deleteAccount')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="text-sm text-muted-foreground">{t('settings.deleteAccountDesc')}</p>
+            <p className="text-xs text-muted-foreground/60 leading-relaxed">{t('settings.deleteAccountDesc')}</p>
             <AlertDialog>
               <AlertDialogTrigger asChild>
                 <Button
-                  variant="destructive"
-                  className="w-full"
+                  variant="outline"
+                  className="w-full border-destructive/30 text-destructive/65 hover:bg-destructive/10 hover:text-destructive/85 hover:border-destructive/50 transition-colors"
                   disabled={isDeletingAccount}
                   data-testid="button-delete-account"
                 >
@@ -438,7 +468,7 @@ export default function Settings() {
                     </>
                   ) : (
                     <>
-                      <Trash2 className="w-4 h-4 mr-2" />
+                      <Trash2 className="w-4 h-4 mr-2 opacity-70" />
                       {t('settings.deleteAccountButton')}
                     </>
                   )}
