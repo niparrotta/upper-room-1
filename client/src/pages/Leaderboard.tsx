@@ -23,72 +23,146 @@ function formatTime(seconds: number, _t?: (key: string, fallback?: string) => st
   return `${formatHours(seconds)} today`;
 }
 
-function ListenerMap({ locations }: { locations: GlobalListenerStats["listenerLocations"] }) {
+function GlobalPresenceMap({
+  locations,
+  walkingToday,
+  countries,
+}: {
+  locations: GlobalListenerStats["listenerLocations"];
+  walkingToday: number;
+  countries: number;
+}) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
-  const [visible, setVisible] = useState(false);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const timer = setTimeout(() => setVisible(true), 80);
-    return () => clearTimeout(timer);
+    const t = setTimeout(() => setMounted(true), 120);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
     const map = L.map(mapRef.current, {
-      center: [20, 0],
-      zoom: 2,
-      minZoom: 2,
+      center: [22, 8],
+      zoom: 1,
+      minZoom: 1,
+      maxZoom: 1,
       scrollWheelZoom: false,
       zoomControl: false,
       attributionControl: false,
+      dragging: false,
+      doubleClickZoom: false,
+      boxZoom: false,
+      keyboard: false,
+      touchZoom: false,
     });
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png', { attribution: '' }).addTo(map);
+    L.tileLayer(
+      "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
+      { attribution: "", opacity: 0.28 }
+    ).addTo(map);
     mapInstance.current = map;
-    return () => { map.remove(); mapInstance.current = null; };
+    return () => {
+      map.remove();
+      mapInstance.current = null;
+    };
   }, []);
 
   useEffect(() => {
     if (!mapInstance.current) return;
     const map = mapInstance.current;
     map.eachLayer((layer) => {
-      if (layer instanceof L.Marker || layer instanceof L.CircleMarker) map.removeLayer(layer);
+      if ((layer as any)._icon !== undefined || (layer as any)._radius !== undefined) {
+        map.removeLayer(layer);
+      }
     });
-    const validLocations = locations.filter(loc => {
+    const valid = locations.filter((loc) => {
       const lat = parseFloat(loc.lat);
       const lng = parseFloat(loc.lng);
       return !isNaN(lat) && !isNaN(lng) && !(lat === 0 && lng === 0);
     });
-    validLocations.forEach(loc => {
-      L.circleMarker([parseFloat(loc.lat), parseFloat(loc.lng)], {
-        radius: 5, fillColor: 'hsl(45, 96%, 58%)', color: 'hsl(45, 96%, 72%)',
-        weight: 1.5, opacity: 0.95, fillOpacity: 0.78,
-      }).addTo(map).bindPopup(
-        `<div style="font-family:system-ui,sans-serif;min-width:100px;"><strong>${loc.country}</strong>${loc.city ? `<br/><span style="color:#999;font-size:12px;">${loc.city}</span>` : ''}</div>`
-      );
+    valid.forEach((loc, i) => {
+      const delay = (i * 600) % 4000;
+      const icon = L.divIcon({
+        className: "presence-marker-icon",
+        html: `<div class="presence-glow-dot" style="animation-delay:${delay}ms"></div>`,
+        iconSize: [10, 10],
+        iconAnchor: [5, 5],
+      });
+      L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon, interactive: false }).addTo(map);
     });
-    if (validLocations.length > 0) {
-      const bounds = L.latLngBounds(validLocations.map(loc => [parseFloat(loc.lat), parseFloat(loc.lng)] as [number, number]));
-      map.fitBounds(bounds, { padding: [40, 40], maxZoom: 5 });
-    }
   }, [locations]);
 
   return (
-    <div
-      className="relative w-full overflow-hidden rounded-xl"
-      style={{
-        opacity: visible ? 1 : 0,
-        transform: visible ? 'translateY(0)' : 'translateY(6px)',
-        transition: 'opacity 0.5s ease, transform 0.5s ease',
-      }}
-    >
-      {/* Top gradient blending edge into page */}
+    <>
+      <style>{`
+        .presence-marker-icon { background: transparent !important; border: none !important; }
+        .presence-glow-dot {
+          width: 7px; height: 7px; border-radius: 50%;
+          background: rgba(218, 175, 90, 0.88);
+          box-shadow: 0 0 5px 2px rgba(218, 175, 90, 0.32), 0 0 14px 5px rgba(218, 175, 90, 0.10);
+          animation: presencePulse 5s ease-in-out infinite;
+        }
+        @keyframes presencePulse {
+          0%, 100% { opacity: 0.55; transform: scale(1); }
+          50%       { opacity: 0.95; transform: scale(1.4); }
+        }
+        .leaflet-container { background: transparent !important; }
+      `}</style>
+
       <div
-        className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none"
-        style={{ background: 'linear-gradient(to bottom, hsl(var(--background) / 0.7), transparent)' }}
-      />
-      <div ref={mapRef} className="w-full h-[180px] sm:h-[200px]" data-testid="map-listeners" />
-    </div>
+        className="relative w-full overflow-hidden rounded-2xl"
+        style={{
+          opacity: mounted ? 1 : 0,
+          transform: mounted ? "translateY(0)" : "translateY(8px)",
+          transition: "opacity 0.7s ease, transform 0.7s ease",
+          background: `linear-gradient(160deg, hsl(220 28% 10% / 0.96) 0%, hsl(220 22% 8% / 0.98) 100%)`,
+          boxShadow: "inset 0 0 60px 0 hsl(220 30% 6% / 0.6)",
+        }}
+      >
+        {/* Heading */}
+        <div className="relative z-20 px-5 pt-5 pb-3 text-center">
+          <p
+            className="text-xs font-medium tracking-widest uppercase mb-2"
+            style={{ color: "hsl(45 60% 62% / 0.65)", letterSpacing: "0.18em" }}
+          >
+            People walking with you today
+          </p>
+          <p
+            className="font-display font-bold leading-none"
+            style={{ fontSize: "2.6rem", color: "hsl(45 70% 72% / 0.9)", textShadow: "0 0 32px hsl(45 80% 55% / 0.22)" }}
+            data-testid="text-walking-today"
+          >
+            {walkingToday}
+          </p>
+          {countries > 1 && (
+            <p
+              className="text-xs mt-1.5"
+              style={{ color: "hsl(220 15% 52% / 0.7)" }}
+              data-testid="text-countries-count"
+            >
+              {countries} {countries === 1 ? "country" : "countries"}
+            </p>
+          )}
+        </div>
+
+        {/* Map */}
+        <div className="relative" style={{ height: "160px" }}>
+          <div
+            ref={mapRef}
+            className="w-full h-full"
+            data-testid="map-listeners"
+          />
+          {/* Edge gradient masks - blend into card */}
+          <div className="absolute inset-0 z-10 pointer-events-none" style={{
+            background: `
+              linear-gradient(to bottom, hsl(220 28% 10% / 0.92) 0%, transparent 28%, transparent 68%, hsl(220 22% 8% / 0.96) 100%),
+              linear-gradient(to right,  hsl(220 28% 10% / 0.80) 0%, transparent 18%, transparent 82%, hsl(220 22% 8% / 0.80) 100%)
+            `,
+          }} />
+        </div>
+      </div>
+    </>
   );
 }
 
@@ -438,16 +512,13 @@ export default function Leaderboard() {
         </Card>
       )}
 
-      {/* World Map */}
-      {globalStats && globalStats.listenerLocations.length > 0 && (
-        <Card
-          className="backdrop-blur-sm border-primary/10 overflow-hidden shadow-sm"
-          style={{ background: 'hsl(var(--card) / 0.60)' }}
-        >
-          <CardContent className="p-0">
-            <ListenerMap locations={globalStats.listenerLocations} />
-          </CardContent>
-        </Card>
+      {/* Global Presence */}
+      {globalStats && (globalStats.listenerLocations.length > 0 || (globalStats.listenersToday || 0) > 0) && (
+        <GlobalPresenceMap
+          locations={globalStats.listenerLocations}
+          walkingToday={globalStats.listenersToday || 0}
+          countries={globalStats.countriesCount || 0}
+        />
       )}
 
       {/* Signup Prompt Dialog */}
