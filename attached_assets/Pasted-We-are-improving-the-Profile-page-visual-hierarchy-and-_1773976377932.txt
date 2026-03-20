@@ -1,0 +1,110 @@
+We are improving the Profile page visual hierarchy and clarity.
+
+Do NOT redesign the entire page.
+Do NOT add new features.
+This is a focused visual and layout improvement.
+
+--------------------------------------------------
+1. IDENTITY (PRIMARY FOCUS)
+--------------------------------------------------
+
+The current title (e.g. “Listener”) should be the main focal point.
+
+- increase font size slightly
+- increase contrast
+- add more vertical spacing around it
+
+It should feel like a strong identity, not just a label.
+
+--------------------------------------------------
+2. PROGRESSION TRACK (REPLACES SMALL TEXT ROW)
+--------------------------------------------------
+
+Replace the current small text:
+“Seeker • Listener • Disciple • Builder…”
+
+With a horizontal progression track.
+
+Structure:
+Seeker → Listener → Disciple → Builder → Shepherd → Steward → Elder → Overcomer
+
+Behavior:
+- current stage (e.g. Listener) = highlighted in gold
+- past stages = dim gold
+- future stages = low opacity
+
+Style:
+- clean horizontal row
+- evenly spaced
+- subtle, not cluttered
+- no heavy animations
+
+Placement:
+- directly under the identity title (“Listener”)
+
+--------------------------------------------------
+3. DAILY CONSISTENCY (HIGH VISIBILITY)
+--------------------------------------------------
+
+Make Daily Consistency more prominent.
+
+- increase size of the number (e.g. 11)
+- ensure strong contrast
+- give more spacing around it
+
+It should be easy to see instantly when opening the profile.
+
+--------------------------------------------------
+4. SPACING AND FLOW
+--------------------------------------------------
+
+Improve vertical spacing between sections:
+
+- Profile header
+- Identity (Listener)
+- Progression track
+- Continue reading
+- Milestones
+
+Avoid everything feeling compressed or equal.
+
+Create a clear visual flow down the page.
+
+--------------------------------------------------
+5. REMOVE CLUTTER
+--------------------------------------------------
+
+Remove the small text version of progression levels.
+
+Keep only the new progression track.
+
+Remove any unnecessary low-impact text that adds noise.
+
+--------------------------------------------------
+6. PRIMARY ACTION (BUTTON)
+--------------------------------------------------
+
+Improve the “Continue listening” button:
+
+- slightly increase padding
+- ensure strong contrast
+- subtle visual emphasis (no heavy glow)
+
+It should feel clearly clickable and important.
+
+--------------------------------------------------
+FINAL GOAL
+--------------------------------------------------
+
+The profile should feel:
+
+- focused
+- premium
+- easy to scan
+
+User should instantly understand:
+
+who they are (identity)
+where they are going (progression)
+how consistent they are (daily consistency)
+what to do next (continue button)

@@ -16,7 +16,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sh
 import { Link, useLocation } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
-import { getNextTitle, getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
+import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
@@ -138,7 +138,7 @@ export default function Profile() {
   const titleStyle = getTitleStyle(achievements?.currentTitle || 'Seeker');
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5 pb-6">
+    <div className="max-w-2xl mx-auto space-y-6 pb-6">
 
       {/* 1. Profile Header */}
       <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
@@ -176,97 +176,79 @@ export default function Profile() {
         {/* 2. Your Path */}
         {achievements && (() => {
           const titleInfo = getTitleInfo(achievements.currentTitle);
-          const nextTitle = getNextTitle(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
           const stage = achievements.currentStage ?? 1;
           const titleKey = achievements.currentTitle.charAt(0).toUpperCase() + achievements.currentTitle.slice(1).toLowerCase();
           const meaningKey = stage >= 3 ? `titles.meaning${titleKey}Late` : `titles.meaning${titleKey}`;
           const meaningLine = t(meaningKey, '');
-          const nextMeaningLine = nextTitle
-            ? t(`titles.meaning${nextTitle.charAt(0).toUpperCase() + nextTitle.slice(1).toLowerCase()}`, '')
-            : '';
           return (
             <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-              <CardContent className="py-5 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-1">
+              <CardContent className="pt-6 pb-6 px-5">
+                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-4">
                   {t('titles.yourPath', 'Your Path')}
                 </p>
-                <p className="text-[11px] text-muted-foreground/50 mb-4">
-                  {t('titles.pathSubtitle', 'This is how you\'re walking')}
+
+                {/* Identity — primary focal point */}
+                <p
+                  className="text-5xl font-display font-bold text-primary leading-none"
+                  style={{ letterSpacing: '-0.01em' }}
+                  data-testid="text-user-title"
+                >
+                  {tName}
                 </p>
-
-                {/* Current identity block */}
-                <div>
-                  <p className="text-3xl font-display font-bold text-primary leading-tight" data-testid="text-user-title">
-                    {tName}
+                <p className="text-sm text-muted-foreground/50 mt-2.5">
+                  {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
+                </p>
+                {meaningLine ? (
+                  <p className="text-xs text-muted-foreground/55 mt-2 italic leading-relaxed">
+                    {meaningLine}
                   </p>
-                  <p className="text-xs text-muted-foreground/50 mt-1">
-                    {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
+                ) : null}
+                {bibleCompletions > 0 && (
+                  <p className="text-xs font-semibold text-primary/70 mt-2" data-testid="text-bible-completions">
+                    {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
                   </p>
-                  {meaningLine ? (
-                    <p className="text-xs text-muted-foreground/60 mt-1.5 italic leading-relaxed">
-                      {meaningLine}
-                    </p>
-                  ) : null}
-                  {bibleCompletions > 0 && (
-                    <p className="text-xs font-semibold text-primary/70 mt-1.5" data-testid="text-bible-completions">
-                      {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
-                    </p>
-                  )}
-                </div>
-
-                {/* Separator */}
-                <div className="border-t border-muted-foreground/10 my-4" />
-
-                {/* Next direction block */}
-                {nextTitle ? (
-                  <div>
-                    <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-1.5">
-                      {t('titles.next', 'Next')}
-                    </p>
-                    <p className="text-base font-semibold text-muted-foreground/60 leading-tight">
-                      {t(getTitleI18nKey(nextTitle), nextTitle)}
-                    </p>
-                    {nextMeaningLine ? (
-                      <p className="text-xs text-muted-foreground/40 mt-1 italic leading-relaxed">
-                        {nextMeaningLine}
-                      </p>
-                    ) : null}
-                  </div>
-                ) : (
-                  <div>
-                    <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-1.5">
-                      {t('titles.next', 'Next')}
-                    </p>
-                    <p className="text-sm text-primary/60">{t('titles.finalLevel', 'Final Level')}</p>
-                  </div>
                 )}
 
-                {/* Title path dots */}
-                <div className="flex items-center gap-0 mt-4 flex-wrap" data-testid="your-path-row">
+                {/* Progression track */}
+                <div
+                  className="flex items-center gap-0 mt-6 overflow-x-auto pb-0.5"
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  data-testid="your-path-row"
+                >
                   {TITLE_ORDER.map((tKey, idx) => {
                     const isCurrent = idx === titleInfo.index;
                     const isPast = idx < titleInfo.index;
                     return (
-                      <span key={tKey} className="flex items-center">
-                        {idx > 0 && <span className="text-[9px] text-muted-foreground/20 px-0.5">•</span>}
-                        <span className={`text-[11px] font-medium ${
-                          isCurrent ? 'text-primary font-semibold' : isPast ? 'text-muted-foreground/35' : 'text-muted-foreground/20'
-                        }`}>
-                          {t(getTitleI18nKey(tKey), tKey)}
-                        </span>
-                      </span>
+                      <div key={tKey} className="flex items-center flex-shrink-0">
+                        {idx > 0 && (
+                          <div
+                            className="w-3 h-px mx-0.5 flex-shrink-0"
+                            style={{ background: isPast ? 'hsl(var(--primary) / 0.3)' : 'hsl(var(--muted-foreground) / 0.15)' }}
+                          />
+                        )}
+                        {isCurrent ? (
+                          <span
+                            className="px-2.5 py-1 rounded-full text-[11px] font-bold text-primary flex-shrink-0"
+                            style={{
+                              background: 'hsl(var(--primary) / 0.14)',
+                              border: '1px solid hsl(var(--primary) / 0.35)',
+                            }}
+                          >
+                            {t(getTitleI18nKey(tKey), tKey)}
+                          </span>
+                        ) : (
+                          <span
+                            className={`text-[11px] font-medium flex-shrink-0 ${
+                              isPast ? 'text-primary/45' : 'text-muted-foreground/22'
+                            }`}
+                          >
+                            {t(getTitleI18nKey(tKey), tKey)}
+                          </span>
+                        )}
+                      </div>
                     );
                   })}
-                </div>
-
-                {/* Micro CTA */}
-                <div className="mt-3">
-                  <Link href="/">
-                    <span className="text-[11px] text-primary/50 hover:text-primary/70 transition-colors cursor-pointer" data-testid="link-continue-reading">
-                      {t('titles.continueReading', "Continue today's reading")}
-                    </span>
-                  </Link>
                 </div>
               </CardContent>
             </Card>
@@ -275,17 +257,17 @@ export default function Profile() {
 
         {/* 4. Continue Listening */}
         {playbackState && (
-          <Card className="bg-primary/8 border-primary/30 backdrop-blur-sm shadow-sm">
+          <Card className="border-primary/30 backdrop-blur-sm shadow-sm" style={{ background: 'hsl(var(--primary) / 0.07)' }}>
             <CardContent className="py-4 px-5">
               <div className="flex items-center justify-between gap-3">
                 <div className="min-w-0">
-                  <p className="text-[10px] font-semibold text-primary/60 uppercase tracking-widest mb-1" data-testid="text-continue-title">
+                  <p className="text-[10px] font-semibold text-primary/55 uppercase tracking-widest mb-1" data-testid="text-continue-title">
                     {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}
                   </p>
                   <p className="text-foreground font-semibold text-sm leading-tight truncate" data-testid="text-current-book">
                     {t(`bibleBooks.${playbackState.bookName}`, playbackState.bookName)}
                   </p>
-                  <p className="text-xs text-muted-foreground/80 mt-0.5">
+                  <p className="text-xs text-muted-foreground/70 mt-0.5">
                     {t('profile.chapterXofY', 'Chapter {{current}} of {{total}}', {
                       current: playbackState.chapter,
                       total: currentBook?.totalChapters || '?',
@@ -294,7 +276,8 @@ export default function Profile() {
                 </div>
                 <Button
                   onClick={() => navigate(`/library?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
-                  className="flex-shrink-0 gap-1.5 px-4"
+                  className="flex-shrink-0 gap-2 px-5 py-2.5 h-auto text-sm font-semibold"
+                  style={{ boxShadow: '0 0 16px hsl(var(--primary) / 0.2)' }}
                   data-testid="button-continue-listening"
                 >
                   <Play className="w-3.5 h-3.5" />
@@ -438,19 +421,19 @@ export default function Profile() {
 
             {/* Primary stats: Time + Streak */}
             <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="py-3 bg-primary/5 rounded-xl" data-testid="stat-time-with-god">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Clock className="w-3.5 h-3.5 text-primary" />
+              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-time-with-god">
+                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                  <Clock className="w-3 h-3 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground leading-tight">{timeDisplay}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.timeWithGod', 'Time in the Word')}</p>
+                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{timeDisplay}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.timeWithGod', 'Time in the Word')}</p>
               </div>
-              <div className="py-3 bg-primary/5 rounded-xl" data-testid="stat-current-streak">
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-1.5">
-                  <Flame className="w-3.5 h-3.5 text-primary" />
+              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-current-streak">
+                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                  <Flame className="w-3 h-3 text-primary" />
                 </div>
-                <p className="text-xl font-display font-bold text-foreground leading-tight">{currentStreak}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Daily Consistency')}</p>
+                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{currentStreak}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.currentStreak', 'Daily Consistency')}</p>
                 {bestStreak > 0 && (
                   <p className="text-[10px] text-muted-foreground/40 mt-1 leading-tight tabular-nums">
                     {t('profile.longestStreak', 'Longest')}: {bestStreak}
