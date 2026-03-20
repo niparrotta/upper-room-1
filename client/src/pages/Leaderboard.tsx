@@ -61,7 +61,7 @@ function GlobalPresenceMap({
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.28 }
+      { attribution: "", opacity: 0.46 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
@@ -86,13 +86,15 @@ function GlobalPresenceMap({
     const maxCount = Math.max(1, ...valid.map(l => l.count));
     valid.forEach((loc, i) => {
       const density = Math.min(1, loc.count / maxCount);
-      const baseSize = 5 + Math.round(density * 10);
-      const glowStrength = 0.32 + density * 0.58;
-      const glowSpread = 4 + Math.round(density * 12);
-      const glowOuter = 10 + Math.round(density * 24);
+      const baseSize = 7 + Math.round(density * 13);
+      const glowStrength = 0.55 + density * 0.45;
+      const glowSpread = 6 + Math.round(density * 14);
+      const glowOuter = 16 + Math.round(density * 30);
       const delay = (i * 400) % 3200;
-      const duration = (2.2 + (1 - density) * 1.2).toFixed(1);
-      const shadow = `0 0 ${glowSpread}px ${Math.round(glowSpread/2)}px rgba(218,175,90,${(glowStrength*0.75).toFixed(2)}),0 0 ${glowOuter}px ${Math.round(glowOuter/2)}px rgba(218,175,90,${(glowStrength*0.28).toFixed(2)})`;
+      const duration = (2.0 + (1 - density) * 1.4).toFixed(1);
+      const innerShadow = `0 0 ${glowSpread}px ${Math.round(glowSpread * 0.35)}px rgba(218,175,90,${glowStrength.toFixed(2)})`;
+      const outerShadow = `0 0 ${glowOuter}px ${Math.round(glowOuter * 0.55)}px rgba(218,175,90,${(glowStrength * 0.38).toFixed(2)})`;
+      const shadow = `${innerShadow},${outerShadow}`;
       const icon = L.divIcon({
         className: "presence-marker-icon",
         html: `<div class="presence-glow-dot" style="width:${baseSize}px;height:${baseSize}px;box-shadow:${shadow};animation-delay:${delay}ms;animation-duration:${duration}s;"></div>`,
@@ -121,15 +123,16 @@ function GlobalPresenceMap({
         .presence-marker-icon { background: transparent !important; border: none !important; }
         .presence-glow-dot {
           border-radius: 50%;
-          background: rgba(218, 175, 90, 0.90);
+          background: radial-gradient(circle at 42% 38%, rgba(255,248,210,1) 0%, rgba(218,175,90,1) 40%, rgba(175,128,48,0.88) 100%);
           animation: presencePulse ease-in-out infinite;
           will-change: opacity, transform;
         }
         @keyframes presencePulse {
-          0%, 100% { opacity: 0.40; transform: scale(1); }
-          50%       { opacity: 1;    transform: scale(1.6); }
+          0%, 100% { opacity: 0.58; transform: scale(1); }
+          50%       { opacity: 1;    transform: scale(1.28); }
         }
         .leaflet-container { background: transparent !important; }
+        .leaflet-tile-pane { filter: brightness(1.42) contrast(1.12) saturate(0.72); }
       `}</style>
 
       <div

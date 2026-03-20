@@ -2,6 +2,15 @@ import { useEffect, useRef, useCallback } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
+import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
+
+const allBooksFlat = [
+  ...BIBLE_CURRICULUM["Old Testament"],
+  ...BIBLE_CURRICULUM["New Testament"],
+];
+const bookTotalChaptersMap = new Map<string, number>(
+  allBooksFlat.map(b => [b.name, b.totalChapters])
+);
 
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
@@ -18,6 +27,21 @@ export function useChapterTracking() {
   isPlayingRef.current = isPlaying;
   durationRef.current = duration;
 
+  const advancePlaybackToNextBook = useCallback(async (bookName: string) => {
+    const currentIdx = allBooksFlat.findIndex(b => b.name === bookName);
+    if (currentIdx < 0 || currentIdx >= allBooksFlat.length - 1) return;
+    const nextBook = allBooksFlat[currentIdx + 1];
+    try {
+      await apiRequest("POST", "/api/progress/playback-state", {
+        bookName: nextBook.name,
+        chapter: 1,
+        timeSeconds: 0,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/playback-state'] });
+    } catch {
+    }
+  }, []);
+
   const markComplete = useCallback(async (bookName: string, chapter: number) => {
     const key = `${bookName}-${chapter}`;
     if (completedChaptersRef.current.has(key)) return;
@@ -26,9 +50,14 @@ export function useChapterTracking() {
       await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
+
+      const totalChapters = bookTotalChaptersMap.get(bookName);
+      if (totalChapters && chapter >= totalChapters) {
+        await advancePlaybackToNextBook(bookName);
+      }
     } catch {
     }
-  }, []);
+  }, [advancePlaybackToNextBook]);
 
   const markCompleteBeacon = useCallback((bookName: string, chapter: number) => {
     const key = `${bookName}-${chapter}`;
@@ -36,6 +65,15 @@ export function useChapterTracking() {
     completedChaptersRef.current.add(key);
     const body = JSON.stringify({ bookName, chapter });
     navigator.sendBeacon('/api/progress/chapter-complete', new Blob([body], { type: 'application/json' }));
+    const totalChapters = bookTotalChaptersMap.get(bookName);
+    if (totalChapters && chapter >= totalChapters) {
+      const currentIdx = allBooksFlat.findIndex(b => b.name === bookName);
+      if (currentIdx >= 0 && currentIdx < allBooksFlat.length - 1) {
+        const nextBook = allBooksFlat[currentIdx + 1];
+        const nextBody = JSON.stringify({ bookName: nextBook.name, chapter: 1, timeSeconds: 0 });
+        navigator.sendBeacon('/api/progress/playback-state', new Blob([nextBody], { type: 'application/json' }));
+      }
+    }
   }, []);
 
   const savePlaybackNow = useCallback(async () => {
