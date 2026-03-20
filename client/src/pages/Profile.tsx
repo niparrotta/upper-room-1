@@ -450,7 +450,12 @@ export default function Profile() {
                   <Flame className="w-3.5 h-3.5 text-primary" />
                 </div>
                 <p className="text-xl font-display font-bold text-foreground leading-tight">{currentStreak}</p>
-                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Current streak')}</p>
+                <p className="text-[10px] text-muted-foreground mt-0.5 leading-tight">{t('profile.currentStreak', 'Daily Consistency')}</p>
+                {bestStreak > 0 && (
+                  <p className="text-[10px] text-muted-foreground/40 mt-1 leading-tight tabular-nums">
+                    {t('profile.longestStreak', 'Longest')}: {bestStreak}
+                  </p>
+                )}
               </div>
             </div>
 

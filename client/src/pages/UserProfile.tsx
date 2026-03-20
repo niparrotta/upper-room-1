@@ -309,7 +309,7 @@ export default function UserProfile() {
           <div className="grid grid-cols-3 gap-3">
             <StatBlock
               icon={<Flame className="w-5 h-5 drop-shadow-[0_0_5px_rgba(249,115,22,0.45)]" />}
-              label="Day Streak"
+              label={t('profile.currentStreak', 'Consistency')}
               value={profile.stats.currentStreak}
               color="text-orange-500"
             />

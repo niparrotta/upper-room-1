@@ -1,0 +1,212 @@
+We are finalizing the Daily Consistency system across the entire app.
+
+This is a logic + naming + UI consistency update.
+Do NOT redesign the app.
+Do NOT add new systems.
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+This system represents:
+
+showing up daily
+remaining consistent
+walking in the Word
+
+NOT:
+- gamification
+- points
+- competition
+
+Tone must feel:
+- calm
+- meaningful
+- identity-based
+
+-----------------------------------
+1. DAILY CONSISTENCY (STREAK SYSTEM)
+-----------------------------------
+
+Rename streak system to:
+
+Daily Consistency
+
+Track:
+user.currentStreak
+user.longestStreak
+
+-----------------------------------
+DISPLAY RULES
+-----------------------------------
+
+PLAYER CARDS (EVERYWHERE):
+- Community
+- Friends
+- Encouragement lists
+- Profile preview
+
+Display ONLY:
+
+🔥 {number}
+
+Example:
+🔥 12
+
+Do NOT show text like “days” or “streak” on cards.
+
+-----------------------------------
+PROFILE PAGE
+-----------------------------------
+
+Show clearly:
+
+Daily Consistency
+12 days
+
+Longest
+33 days
+
+Placement:
+- near identity (title + stage)
+- not buried in stats
+
+-----------------------------------
+COMMUNITY PAGE HEADER
+-----------------------------------
+
+Show:
+
+X walking today
+
+Optional:
+🔥 {user current streak}
+
+Keep clean, not oversized
+
+-----------------------------------
+2. STREAK MILESTONES
+-----------------------------------
+
+Keep ONLY these milestones:
+
+3 days
+7 days
+14 days
+33 days
+66 days
+100 days
+180 days
+365 days
+
+After 365:
+use identity markers:
+
+Faithful
+Steadfast
+Rooted
+
+-----------------------------------
+3. LONGEST STREAK LOGIC
+-----------------------------------
+
+- Track highest streak ever achieved
+- Display on profile
+- Do NOT emphasize on cards
+
+-----------------------------------
+4. MILESTONES UI CLEANUP
+-----------------------------------
+
+Fix profile milestone section:
+
+For each category:
+- Consistency
+- Time
+- Completion
+- Action
+
+Display:
+
+- section title
+- progress summary (example: “3 of 8 earned”)
+- small row of earned badges (max 3–4 visible)
+
+Add:
+“View all” button
+
+Rules:
+- no long vertical lists
+- no clutter
+- keep glanceable
+
+-----------------------------------
+5. COMMUNITY BALANCE
+-----------------------------------
+
+Do NOT make the app about streaks.
+
+Community should still focus on:
+- presence
+- encouragement
+- shared journey
+
+Streak is:
+- visible
+- but NOT dominant
+
+-----------------------------------
+6. LANGUAGE CONSISTENCY (CRITICAL)
+-----------------------------------
+
+Apply to all supported languages:
+- English
+- Spanish
+- Italian
+
+Translate consistently:
+
+Daily Consistency
+Longest
+Walking today
+Days
+
+Fix ALL mixed-language issues.
+
+Rules:
+- no English fallback text
+- dates must be localized
+- labels must match selected language everywhere
+
+-----------------------------------
+7. SINGLE SOURCE OF TRUTH
+-----------------------------------
+
+All pages must use the same fields:
+
+user.currentStreak
+user.longestStreak
+user.currentTitle
+user.currentStage
+
+Do NOT calculate streak differently per page.
+Do NOT hardcode values.
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+The system should feel like:
+
+- showing up daily
+- staying consistent
+- growing over time
+
+NOT:
+- chasing points
+- competing
+- gaming the system
+
+Users should feel:
+
+“I’ve been walking consistently”

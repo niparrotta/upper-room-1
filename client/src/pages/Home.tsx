@@ -1358,7 +1358,7 @@ export default function Home() {
           <div className="flex items-center justify-center gap-8">
             <div className="flex items-center gap-2 text-muted-foreground/70">
               <Flame className="w-4 h-4 text-primary/60" />
-              <span className="text-sm font-medium">{progress.streak} day{progress.streak !== 1 ? 's' : ''}</span>
+              <span className="text-sm font-medium">{progress.streak}</span>
             </div>
             {progress.totalScriptureTime > 0 && (
               <div className="flex items-center gap-2 text-muted-foreground/70">
