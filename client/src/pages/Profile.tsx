@@ -483,16 +483,7 @@ export default function Profile() {
               </div>
             </div>
 
-            <div className="flex justify-center pt-1">
-              <button
-                onClick={handleShare}
-                className="flex items-center gap-1.5 text-xs text-muted-foreground/45 hover:text-muted-foreground/70 transition-colors px-3 py-1.5"
-                data-testid="button-share-journey"
-              >
-                <Share2 className="w-3 h-3" />
-                {t('profile.shareYourJourney', 'Share your journey')}
-              </button>
-            </div>
+            {/* Share button hidden temporarily — preserved for future 1-tap native share */}
           </CardContent>
         </Card>
 
