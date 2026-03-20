@@ -2,6 +2,9 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { LeaderboardEntry } from "@shared/schema";
+import { notifications as notificationsTable } from "@shared/schema";
+import { db } from "./db";
+import { sql } from "drizzle-orm";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
@@ -214,6 +217,14 @@ export async function registerRoutes(
       console.log(`[startup] Community stats: ${allUsers.length} registered users, ${leaderboard.length} on leaderboard, ${stats.totalListenersAllTime} total listeners (incl. anonymous), ${stats.countriesCount} countries`);
     } catch (e) { /* ignore */ }
   }).catch(err => console.error("[startup] Leaderboard backfill error:", err));
+
+  // Purge any self-notifications (sender == receiver) that may have been created before the guard was in place
+  db.delete(notificationsTable).where(
+    sql`${notificationsTable.userId} = ${notificationsTable.fromUserId}`
+  ).then(result => {
+    const count = (result as any).rowCount ?? 0;
+    if (count > 0) console.log(`[startup] Purged ${count} self-notification(s) from the database`);
+  }).catch(err => console.error("[startup] Self-notification purge error:", err));
 
   // Deduplicate inflated progress records caused by double-tracking bug (Home.tsx + GlobalAudioContext both logging)
   storage.deduplicateProgressAllUsers().then(result => {
@@ -2103,9 +2114,11 @@ export function registerBibleApiRoutes(app: Express) {
       const existing = await storage.getFriendship(fromUserId, toUserId);
       if (existing) return res.status(409).json({ error: 'Friend request already exists' });
       const friend = await storage.sendFriendRequest(fromUserId, toUserId);
-      // Notify the target user
-      const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
-      await storage.createNotification(toUserId, 'friend_request', fromUserId, `${senderInfo?.displayName || 'Someone'} sent you a friend request`);
+      // Notify the receiver only - never notify the sender
+      if (toUserId !== fromUserId) {
+        const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
+        await storage.createNotification(toUserId, 'friend_request', fromUserId, `${senderInfo?.displayName || 'Someone'} sent you a friend request`);
+      }
       res.json(friend);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -2122,8 +2135,11 @@ export function registerBibleApiRoutes(app: Express) {
     try {
       const updated = await storage.respondToFriendRequest(Number(friendId), status);
       if (status === 'accepted') {
-        const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
-        await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, `${recipientInfo?.displayName || 'Someone'} accepted your friend request`);
+        // Notify the original requester only - never notify the person who just accepted
+        if (updated.userId !== updated.friendId) {
+          const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
+          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, `${recipientInfo?.displayName || 'Someone'} accepted your friend request`);
+        }
       }
       res.json(updated);
     } catch (err: any) {
@@ -2160,7 +2176,10 @@ export function registerBibleApiRoutes(app: Express) {
       }
 
       const enc = await storage.sendEncouragement(fromUserId, toUserId, message);
-      await storage.createNotification(toUserId, 'encouragement', fromUserId, message);
+      // Notify the receiver only - never notify the sender of their own encouragement
+      if (toUserId !== fromUserId) {
+        await storage.createNotification(toUserId, 'encouragement', fromUserId, message);
+      }
       checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });
     } catch (err: any) {
