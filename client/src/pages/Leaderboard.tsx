@@ -46,10 +46,10 @@ function GlobalPresenceMap({
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
     const map = L.map(mapRef.current, {
-      center: [22, 8],
+      center: [20, -20],
       zoom: 1,
       minZoom: 1,
-      maxZoom: 1,
+      maxZoom: 2,
       scrollWheelZoom: false,
       zoomControl: false,
       attributionControl: false,
@@ -101,6 +101,18 @@ function GlobalPresenceMap({
       });
       L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon, interactive: false }).addTo(map);
     });
+
+    // Auto-fit viewport to show all user points
+    if (valid.length > 0) {
+      try {
+        const bounds = L.latLngBounds(
+          valid.map(loc => [parseFloat(loc.lat), parseFloat(loc.lng)] as [number, number])
+        );
+        map.fitBounds(bounds, { padding: [32, 48], maxZoom: 1, animate: false });
+      } catch {
+        // fallback: keep default center if bounds fails
+      }
+    }
   }, [locations]);
 
   return (

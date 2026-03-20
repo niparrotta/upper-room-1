@@ -969,7 +969,21 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    const allUsers = await db.select({ id: users.id }).from(users);
+    // Count registered users + unique email subscribers not already registered
+    // This matches the admin panel's "Community" count exactly
+    const memberCountResult = await db.execute(sql`
+      SELECT
+        (SELECT COUNT(*) FROM users) +
+        (SELECT COUNT(*) FROM email_subscribers
+         WHERE LOWER(email) NOT IN (
+           SELECT LOWER(email) FROM users WHERE email IS NOT NULL
+         )
+        ) AS total_members,
+        (SELECT COUNT(*) FROM users) AS registered_users
+    `);
+    const memberCountRow = ((memberCountResult as any).rows ?? [])[0] ?? {};
+    const totalMembersCount = Number(memberCountRow.total_members ?? 0);
+    const registeredUsersCount = Number(memberCountRow.registered_users ?? 0);
 
     const last15min = new Date(Date.now() - 15 * 60 * 1000);
     const [nowStats] = await db.select({
@@ -982,9 +996,9 @@ export class DatabaseStorage implements IStorage {
       totalTimeToday: Number(todayStats.totalTime) || 0,
       listeners24h: Number(stats24h.uniqueListeners) || 0,
       totalTime24h: Number(stats24h.totalTime) || 0,
-      totalListenersAllTime: allUsers.length + (Number(anonStats.count) || 0),
+      totalListenersAllTime: registeredUsersCount + (Number(anonStats.count) || 0),
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
-      totalMembers: allUsers.length,
+      totalMembers: totalMembersCount,
       countriesCount: allCountrySet.size,
       countriesToday: todayCountrySetFromMap.size,
       countries24h: countries24hSet.size,
