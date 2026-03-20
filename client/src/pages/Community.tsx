@@ -53,9 +53,9 @@ export default function Community() {
       <div className="flex-1 bg-card rounded-2xl border border-border overflow-hidden flex flex-col shadow-sm">
         <div className="p-4 border-b border-border/40 bg-muted/30 flex items-center gap-2">
           <MessageCircle className="w-5 h-5 text-primary" />
-          <span className="font-medium text-sm text-foreground">General Chat</span>
+          <span className="font-medium text-sm text-foreground">{t('community.generalChat')}</span>
           <span className="ml-auto text-xs text-muted-foreground bg-background/80 px-2.5 py-1 rounded-full">
-            {messages?.length || 0} messages
+            {t('community.messageCount', { count: messages?.length || 0 })}
           </span>
         </div>
 
@@ -66,7 +66,7 @@ export default function Community() {
              </div>
           ) : messages?.length === 0 ? (
              <div className="text-center py-20 text-muted-foreground italic">
-               Be the first to share a word of encouragement...
+               {t('community.chatEmptyState')}
              </div>
           ) : (
             messages?.map((msg) => {

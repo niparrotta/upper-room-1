@@ -119,7 +119,7 @@ export default function Profile() {
   const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
   const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
 
-  const displayName = profile?.displayName || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
+  const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
   const avatarSrc = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
   const username = profile?.username || null;
   const bio = profile?.bio || null;

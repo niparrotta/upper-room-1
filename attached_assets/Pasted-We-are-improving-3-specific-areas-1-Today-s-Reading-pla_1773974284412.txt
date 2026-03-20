@@ -1,0 +1,130 @@
+We are improving 3 specific areas:
+1. Today’s Reading player transition
+2. Daily Consistency visibility on Community and Friends
+3. Friends page readability and interactivity
+
+Do NOT redesign the app.
+Do NOT change layout structure drastically.
+This is a polish and clarity update.
+
+--------------------------------------------------
+1. TODAY’S READING PLAYER (CRITICAL FIX)
+--------------------------------------------------
+
+Current issue:
+Opening Today’s Reading feels visually broken, not smooth.
+
+Fix:
+- smooth transition when entering player
+- no flashing, snapping, or layout jumping
+- no delayed loading of UI elements
+- background and player card should fade/scale in cleanly
+- progress bar, play button, and text must appear stable
+
+Requirements:
+- eliminate re-renders on load
+- preload required data before showing player
+- ensure animation runs once, not multiple times
+- maintain consistent layout during load
+
+Goal:
+Opening Today’s Reading should feel fluid, calm, and premium.
+
+--------------------------------------------------
+2. DAILY CONSISTENCY VISIBILITY (CORE FEATURE)
+--------------------------------------------------
+
+Daily Consistency must be visible across the app.
+
+-----------------------------------
+COMMUNITY PAGE
+-----------------------------------
+
+Add Daily Consistency to each user row.
+
+Current:
+- name
+- title / stage
+- time today
+
+Add:
+- Daily Consistency (🔥 number)
+
+Placement:
+- small, clean, aligned with existing info
+- do NOT clutter UI
+- example placement:
+  under name line OR next to stage line
+
+Rules:
+- subtle but clearly readable
+- same value as profile
+- no recalculation per screen
+
+-----------------------------------
+FRIENDS PAGE
+-----------------------------------
+
+Each friend card must show:
+
+- name
+- title / stage
+- Daily Consistency (🔥 number)
+
+Make consistency:
+- easy to see at a glance
+- slightly more prominent than current tiny text
+
+Goal:
+Users should instantly compare:
+- who is showing up daily
+- who is consistent
+
+--------------------------------------------------
+3. FRIENDS PAGE READABILITY + INTERACTION
+--------------------------------------------------
+
+Current issue:
+- cards are hard to scan
+- low contrast text
+- feels less interactive
+
+Fix:
+
+READABILITY:
+- increase contrast of name and main text
+- improve spacing between lines
+- make hierarchy clear:
+  name > progression > secondary text
+
+INTERACTION:
+- entire card should feel tappable
+- add subtle hover / press feedback
+- improve button clarity (Encourage)
+
+ENCourage button:
+- keep style but ensure:
+  - clearly clickable
+  - no lag on tap
+
+CARD STRUCTURE:
+- consistent spacing between cards
+- avoid visual clutter
+- keep premium minimal style
+
+Goal:
+Friends page should feel:
+- alive
+- easy to read in 1 second
+- clearly interactive
+
+--------------------------------------------------
+FINAL GOAL
+--------------------------------------------------
+
+- Player feels smooth and stable
+- Daily Consistency is visible and meaningful
+- Friends page feels clean, readable, and interactive
+
+This is NOT a redesign.
+This is polish, clarity, and experience improvement.

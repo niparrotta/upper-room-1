@@ -173,7 +173,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             <Heart className={`w-3 h-3 transition-all duration-200 ${
               heartBurst ? 'scale-150 fill-primary text-primary' : ''
             } ${encourageMutation.isPending ? 'animate-pulse' : ''}`} />
-            <span>{encouraged ? 'Sent' : 'Encourage'}</span>
+            <span>{encouraged ? t('friends.encouraged') : t('friends.encourage')}</span>
           </button>
 
           {showMessages && !encouraged && (
@@ -193,26 +193,26 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   );
 }
 
-function relativeTime(dateStr: string): string {
+function relativeTime(dateStr: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
   const ms = Date.now() - new Date(dateStr).getTime();
   const mins = Math.floor(ms / 60_000);
   const hours = Math.floor(ms / 3_600_000);
   const days = Math.floor(ms / 86_400_000);
-  if (mins < 1) return 'just now';
-  if (mins < 60) return `${mins}m ago`;
-  if (hours < 24) return `${hours}h ago`;
-  if (days === 1) return 'yesterday';
-  return `${days}d ago`;
+  if (mins < 1) return t('friends.justNow');
+  if (mins < 60) return t('friends.minutesAgo', { count: mins });
+  if (hours < 24) return t('friends.hoursAgo', { count: hours });
+  if (days === 1) return t('friends.yesterdayRelative');
+  return t('friends.daysAgo', { count: days });
 }
 
-function dayGroup(dateStr: string): 'Today' | 'Yesterday' | 'Earlier' {
+function dayGroup(dateStr: string): 'todayGroup' | 'yesterdayGroup' | 'earlierGroup' {
   const now = new Date();
   const d = new Date(dateStr);
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const yestStart = new Date(todayStart.getTime() - 86_400_000);
-  if (d >= todayStart) return 'Today';
-  if (d >= yestStart) return 'Yesterday';
-  return 'Earlier';
+  if (d >= todayStart) return 'todayGroup';
+  if (d >= yestStart) return 'yesterdayGroup';
+  return 'earlierGroup';
 }
 
 function NotifAvatar({ name, src }: { name: string | null; src: string | null }) {
@@ -229,11 +229,12 @@ function NotifAvatar({ name, src }: { name: string | null; src: string | null })
 
 function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pendingId: number, status: 'accepted' | 'declined') => void }) {
   const [, navigate] = useLocation();
+  const { t } = useTranslation();
   const isEncourage = n.type === 'encouragement';
   const isRequest = n.type === 'friend_request';
   const isAccepted = n.type === 'friend_accepted';
 
-  const name = n.senderName || 'Someone';
+  const name = n.senderName || t('friends.sentRequest');
   const firstName = name.split(' ')[0];
 
   let borderClass = 'border-primary/10';
@@ -277,7 +278,7 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
             {isEncourage ? (
               <>
                 <p className="text-sm text-foreground leading-snug">
-                  <span className="font-semibold">{name}</span> encouraged you
+                  <span className="font-semibold">{name}</span> {t('friends.encouragedConfirmation')}
                 </p>
                 {n.message && (
                   <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5">
@@ -287,18 +288,18 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
               </>
             ) : isRequest ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{name}</span> sent you a friend request
+                <span className="font-semibold">{name}</span> {t('friends.sentFriendRequest')}
               </p>
             ) : isAccepted ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{name}</span> accepted your friend request
+                <span className="font-semibold">{name}</span> {t('friends.acceptedFriendRequest')}
               </p>
             ) : (
               <p className="text-sm text-foreground leading-snug">{n.message}</p>
             )}
           </div>
           <span className="text-[10px] text-muted-foreground/35 whitespace-nowrap flex-shrink-0 mt-0.5">
-            {relativeTime(n.createdAt)}
+            {relativeTime(n.createdAt, t)}
           </span>
         </div>
 
@@ -309,14 +310,14 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
               className="flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
               data-testid={`button-accept-notif-${n.id}`}
             >
-              Accept
+              {t('friends.accept')}
             </button>
             <button
               onClick={(e) => { e.stopPropagation(); onRespond(n.pendingFriendId!, 'declined'); }}
               className="flex-1 py-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-medium hover:text-foreground transition-colors"
               data-testid={`button-ignore-notif-${n.id}`}
             >
-              Ignore
+              {t('friends.ignore')}
             </button>
           </div>
         )}
@@ -330,6 +331,7 @@ function NotificationsSection() {
     queryKey: ['/api/social/notifications'],
   });
   const { toast } = useToast();
+  const { t } = useTranslation();
 
   const markReadMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/social/notifications/read", {}),
@@ -340,12 +342,12 @@ function NotificationsSection() {
     mutationFn: ({ friendId, status }: { friendId: number; status: string }) =>
       apiRequest("POST", "/api/social/friends/respond", { friendId, status }),
     onSuccess: (_, vars) => {
-      toast({ description: vars.status === 'accepted' ? 'Friend request accepted' : 'Request ignored', });
+      toast({ description: vars.status === 'accepted' ? t('friends.friendRequestAccepted') : t('friends.friendRequestIgnored') });
       queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
     },
-    onError: () => toast({ description: 'Something went wrong. Try again.' }),
+    onError: () => toast({ description: t('friends.somethingWentWrong') }),
   });
 
   useEffect(() => {
@@ -358,23 +360,24 @@ function NotificationsSection() {
     return (
       <div className="text-center py-10 text-muted-foreground">
         <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
-        <p className="text-sm">No notifications yet</p>
+        <p className="text-sm">{t('friends.noNotificationsYet')}</p>
       </div>
     );
   }
 
   const notifs = data.notifications;
-  const groups: Array<{ label: string; items: AppNotification[] }> = [];
-  for (const label of ['Today', 'Yesterday', 'Earlier'] as const) {
-    const items = notifs.filter(n => dayGroup(n.createdAt) === label);
-    if (items.length) groups.push({ label, items });
+  const groupKeys = ['todayGroup', 'yesterdayGroup', 'earlierGroup'] as const;
+  const groups: Array<{ key: typeof groupKeys[number]; items: AppNotification[] }> = [];
+  for (const key of groupKeys) {
+    const items = notifs.filter(n => dayGroup(n.createdAt) === key);
+    if (items.length) groups.push({ key, items });
   }
 
   return (
     <div className="space-y-5">
-      {groups.map(({ label, items }) => (
-        <div key={label}>
-          <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-1">{label}</p>
+      {groups.map(({ key, items }) => (
+        <div key={key}>
+          <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-1">{t(`friends.${key}`)}</p>
           <div className="space-y-2">
             {items.map(n => (
               <NotificationItem
@@ -672,7 +675,7 @@ export default function Friends() {
                           <span className="text-sm text-foreground truncate">{s.displayName}</span>
                         </div>
                         {sentToThis ? (
-                          <span className="text-xs text-muted-foreground">Sent</span>
+                          <span className="text-xs text-muted-foreground">{t('friends.sentRequest')}</span>
                         ) : (
                           <Button
                             size="sm"

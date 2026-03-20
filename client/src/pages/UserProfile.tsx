@@ -107,21 +107,21 @@ function StatBlock({
   );
 }
 
-const BACK_LABELS: Record<string, string> = {
-  "/friends": "Friends",
-  "/leaderboard": "Community",
-};
-
 export default function UserProfile() {
   const { userId } = useParams<{ userId: string }>();
   const [, navigate] = useLocation();
   const searchStr = useSearch();
   const fromRoute = new URLSearchParams(searchStr).get("from") || "/friends";
-  const backLabel = BACK_LABELS[fromRoute] || "Back";
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const { t: rawT } = useTranslation();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
+
+  const BACK_LABELS: Record<string, string> = {
+    "/friends": t('nav.friends'),
+    "/leaderboard": t('nav.community'),
+  };
+  const backLabel = BACK_LABELS[fromRoute] || t('common.back', 'Back');
   const [showEncourage, setShowEncourage] = useState(false);
   const [encourageSent, setEncourageSent] = useState(false);
   const [showRemoveConfirm, setShowRemoveConfirm] = useState(false);
@@ -141,11 +141,11 @@ export default function UserProfile() {
   const addFriendMutation = useMutation({
     mutationFn: () => apiRequest("POST", "/api/social/friends/request", { toUserId: userId }),
     onSuccess: () => {
-      toast({ description: "Friend request sent" });
+      toast({ description: t('userProfile.friendRequestSent') });
       queryClient.invalidateQueries({ queryKey: ["/api/social/user", userId] });
     },
     onError: (err: any) => {
-      toast({ description: parseApiError(err, "Could not send request") });
+      toast({ description: parseApiError(err, t('userProfile.couldNotSendRequest')) });
     },
   });
 
@@ -158,20 +158,20 @@ export default function UserProfile() {
       setTimeout(() => setEncourageSent(false), 2000);
     },
     onError: (err: any) => {
-      toast({ description: parseApiError(err, "Could not send encouragement") });
+      toast({ description: parseApiError(err, t('userProfile.couldNotSendEncouragement')) });
     },
   });
 
   const removeFriendMutation = useMutation({
     mutationFn: () => apiRequest("DELETE", `/api/social/friends/${userId}`, {}),
     onSuccess: () => {
-      toast({ description: "Friend removed" });
+      toast({ description: t('userProfile.friendRemoved') });
       queryClient.invalidateQueries({ queryKey: ["/api/social/user", userId] });
       queryClient.invalidateQueries({ queryKey: ["/api/social/friends"] });
       setShowRemoveConfirm(false);
     },
     onError: (err: any) => {
-      toast({ description: parseApiError(err, "Could not remove friend") });
+      toast({ description: parseApiError(err, t('userProfile.couldNotRemoveFriend')) });
     },
   });
 
@@ -250,7 +250,7 @@ export default function UserProfile() {
                 )}
                 {showFallback && (
                   <p className="text-[11px] text-muted-foreground/35 tracking-wide mt-0.5">
-                    Showing up in the Word
+                    {t('userProfile.showingUpInWord')}
                   </p>
                 )}
               </div>
@@ -267,10 +267,10 @@ export default function UserProfile() {
           const activityLabel = active
             ? null
             : daysAgo === 0
-              ? "active today"
+              ? t('userProfile.activeToday')
               : daysAgo === 1
-                ? "last active yesterday"
-                : `last active ${daysAgo} days ago`;
+                ? t('userProfile.lastActiveYesterday')
+                : t('userProfile.lastActiveDays', { days: daysAgo });
           return (
             <Card className="bg-card/50 border-primary/15" data-testid="card-currently-listening">
               <CardContent className="py-3 px-4 flex items-center gap-3">
@@ -279,7 +279,7 @@ export default function UserProfile() {
                 </div>
                 <div>
                   <p className="text-xs text-muted-foreground">
-                    {active ? 'Currently Listening' : 'Last in the Word'}
+                    {active ? t('userProfile.currentlyListening') : t('userProfile.lastInWord')}
                   </p>
                   <p className="text-sm font-semibold text-foreground leading-tight" data-testid="text-currently-listening">
                     {profile.lastListened.bookName} {profile.lastListened.chapter}
@@ -304,7 +304,7 @@ export default function UserProfile() {
       {profile.stats ? (
         <div>
           <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
-            Journey Progress
+            {t('userProfile.journeyProgress')}
           </h2>
           <div className="grid grid-cols-3 gap-3">
             <StatBlock
@@ -315,31 +315,31 @@ export default function UserProfile() {
             />
             <StatBlock
               icon={<Star className="w-5 h-5" />}
-              label="Journey Score"
+              label={t('userProfile.journeyScore')}
               value={profile.stats.journeyScore.toLocaleString()}
               color="text-primary"
             />
             <StatBlock
               icon={<Calendar className="w-5 h-5" />}
-              label="Days Active"
+              label={t('userProfile.daysActive')}
               value={profile.stats.daysOnJourney}
               color="text-green-500"
             />
           </div>
           {profile.stats.journeyScore === 0 ? (
             <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
-              Not active yet
+              {t('userProfile.notActiveYet')}
             </p>
           ) : profile.stats.journeyScore < 50 && profile.stats.daysOnJourney <= 3 ? (
             <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
-              Beginning their journey
+              {t('userProfile.beginningJourney')}
             </p>
           ) : null}
         </div>
       ) : (
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
           <CardContent className="py-6 text-center text-sm text-muted-foreground">
-            This person has chosen to keep their progress private.
+            {t('userProfile.progressPrivate')}
           </CardContent>
         </Card>
       )}
@@ -350,7 +350,7 @@ export default function UserProfile() {
         return (
           <div data-testid="section-milestones-friend">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
-              Milestones
+              {t('userProfile.milestones')}
             </h2>
             <div className="flex flex-wrap gap-3 justify-center">
               {topBadges.map(({ def }) => (
@@ -374,11 +374,11 @@ export default function UserProfile() {
         <Card className="bg-card/60 border-primary/15 backdrop-blur-sm">
           <CardContent className="p-5 text-center space-y-3">
             <p className="text-sm text-foreground leading-relaxed">
-              Create an account to connect with others in the Word
+              {t('userProfile.signInToConnect')}
             </p>
             <a href={getLoginUrl()} className="block">
               <Button className="w-full" data-testid="button-signin-profile">
-                Sign In
+                {t('userProfile.signIn')}
               </Button>
             </a>
           </CardContent>
@@ -391,7 +391,7 @@ export default function UserProfile() {
                 {encourageSent ? (
                   <div className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-primary/10 border border-primary/20 text-sm text-primary font-medium transition-all" data-testid="status-encouraged">
                     <Heart className="w-4 h-4 fill-primary" />
-                    Encouragement sent
+                    {t('userProfile.encouragementSent')}
                   </div>
                 ) : (
                   <Button
@@ -401,7 +401,7 @@ export default function UserProfile() {
                     data-testid="button-encourage"
                   >
                     <Heart className="w-4 h-4" />
-                    Encourage
+                    {t('userProfile.encourage')}
                   </Button>
                 )}
                 {!encourageSent && showEncourage && (
@@ -423,7 +423,7 @@ export default function UserProfile() {
                   data-testid="button-remove-friend"
                 >
                   <UserMinus className="w-3.5 h-3.5" />
-                  Remove friend
+                  {t('userProfile.removeFriend')}
                 </Button>
               ) : (
                 <div className="flex gap-2">
@@ -436,7 +436,7 @@ export default function UserProfile() {
                     data-testid="button-confirm-remove"
                   >
                     {removeFriendMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <UserMinus className="w-3.5 h-3.5" />}
-                    Yes, remove
+                    {t('userProfile.confirmRemove')}
                   </Button>
                   <Button
                     variant="outline"
@@ -445,7 +445,7 @@ export default function UserProfile() {
                     onClick={() => setShowRemoveConfirm(false)}
                     data-testid="button-cancel-remove"
                   >
-                    Cancel
+                    {t('userProfile.cancel')}
                   </Button>
                 </div>
               )}
@@ -464,26 +464,26 @@ export default function UserProfile() {
               ) : (
                 <UserPlus className="w-4 h-4" />
               )}
-              Add Friend
+              {t('userProfile.addFriend')}
             </Button>
           )}
 
           {profile.friendshipStatus === "pending_sent" && (
             <div className="flex items-center justify-center gap-2 py-2.5 text-sm text-muted-foreground/50" data-testid="button-pending-sent">
               <Clock className="w-3.5 h-3.5 text-primary/40" />
-              Request sent
+              {t('userProfile.requestSent')}
             </div>
           )}
 
           {profile.friendshipStatus === "pending_received" && (
             <div className="space-y-2">
               <p className="text-sm text-center text-muted-foreground">
-                {profile.displayName.split(" ")[0]} sent you a friend request
+                {profile.displayName.split(" ")[0]} {t('userProfile.sentYouFriendRequest')}
               </p>
               <Link href="/friends">
                 <Button variant="outline" className="w-full gap-2" data-testid="button-respond-request">
                   <ChevronRight className="w-4 h-4" />
-                  Respond in Friends
+                  {t('userProfile.respondInFriends')}
                 </Button>
               </Link>
             </div>

@@ -1,0 +1,166 @@
+We are enforcing 3 centralized core systems across the app.
+
+This is a STRUCTURE and CONSISTENCY update.
+Do NOT redesign the app.
+Do NOT add new features.
+Do NOT rebuild unrelated logic.
+
+Goal:
+Stop page-by-page inconsistencies by making all pages use the same shared sources of truth.
+
+--------------------------------------------------
+1. CENTRAL LANGUAGE SYSTEM
+--------------------------------------------------
+
+Create ONE centralized language system for the entire app.
+
+Rules:
+- App language must follow device language automatically
+- Supported languages:
+  - English
+  - Spanish
+  - Italian
+- No screen should define or hardcode its own copy separately
+- All user-facing text must come from the same translation source
+
+This includes:
+- onboarding
+- start page
+- path selection
+- friends
+- community
+- profile
+- notifications
+- dates
+- streak / Daily Consistency labels
+- milestone labels
+- buttons and feedback messages
+
+Requirements:
+- no mixed-language screens
+- no English fallback showing inside Italian or Spanish screens
+- dates must also be localized correctly
+- translations must feel natural, not robotic
+
+--------------------------------------------------
+2. CENTRAL USER IDENTITY SYSTEM
+--------------------------------------------------
+
+Create ONE centralized user identity system for all social and profile surfaces.
+
+Every user must have a consistent identity object with:
+- id
+- username
+- displayName (optional)
+- title
+- stage
+- profileImage
+
+Rules for showing a name:
+1. displayName if it exists
+2. otherwise username
+
+NEVER use:
+- title
+- stage
+- fallback seed names
+- role names like Walker / Builder as the display name
+
+This identity rule must apply everywhere:
+- friends page
+- community page
+- notifications
+- friend profile
+- own profile
+- any user card
+- any social message
+
+If displayName is missing:
+- automatically fall back to username
+
+No page should create its own name logic.
+
+--------------------------------------------------
+3. CENTRAL PROGRESSION SYSTEM
+--------------------------------------------------
+
+Create ONE centralized progression source of truth for the entire app.
+
+Use shared fields only:
+
+user.currentTitle
+user.currentStage
+user.nextTitle
+user.totalCompletions
+user.currentStreak
+user.longestStreak
+user.totalHoursInWord
+user.activeDays
+user.booksCompletedCurrentCycle
+user.milestones
+
+Rules:
+- No page should calculate title or stage independently
+- No local UI component should guess progression
+- No alternate logic on profile, friends, or community
+- All progression displays must pull from the same shared object
+
+This applies to:
+- profile
+- friends cards
+- community cards
+- friend profile
+- notifications if progression is referenced anywhere
+
+Display consistency:
+- same user = same title, stage, streak, completions everywhere
+- no mismatches between pages
+
+--------------------------------------------------
+4. GLOBAL IMPLEMENTATION RULE
+--------------------------------------------------
+
+If any page currently uses local logic, fallback values, old seed names, hardcoded text, or page-specific calculations:
+
+Replace all of that with the centralized systems above.
+
+No duplicate logic.
+No alternate versions.
+No separate page behavior.
+
+--------------------------------------------------
+5. VERIFICATION CHECKS
+--------------------------------------------------
+
+After implementing, verify all 3 systems with these checks:
+
+LANGUAGE
+- switch device language to English, Spanish, Italian
+- app updates fully
+- no mixed language
+- dates localized correctly
+
+IDENTITY
+- same user shows same name everywhere
+- displayName or username only
+- no Walker / Builder / seed names used as person names
+
+PROGRESSION
+- same user shows same title, stage, streak, completions on:
+  - profile
+  - friends
+  - community
+  - friend profile
+
+--------------------------------------------------
+6. FINAL GOAL
+--------------------------------------------------
+
+The app should feel stable, trustworthy, and consistent.
+
+Language should never feel mixed.
+Names should always feel human and real.
+Progression should always match everywhere.
+
+This is not a redesign.
+This is central system enforcement so the app stops drifting.
