@@ -882,6 +882,7 @@ export class DatabaseStorage implements IStorage {
       ));
     const countries24hSet = new Set(countries24hRows.map(r => r.country).filter(Boolean));
 
+    // All-time locations (one entry per unique city-country, for historical map)
     const allLocations = await db.select({
       country: scriptureProgress.country,
       city: scriptureProgress.city,
@@ -890,19 +891,7 @@ export class DatabaseStorage implements IStorage {
     }).from(scriptureProgress)
       .where(sql`${scriptureProgress.country} IS NOT NULL`);
 
-    const todayLocations = await db.select({
-      country: scriptureProgress.country,
-      city: scriptureProgress.city,
-      lat: scriptureProgress.latitude,
-      lng: scriptureProgress.longitude,
-    }).from(scriptureProgress)
-      .where(and(
-        gte(scriptureProgress.completedAt, midnightLocal),
-        sql`${scriptureProgress.country} IS NOT NULL`
-      ));
-
     const locationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
-    const todayLocationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
     const allCountrySet = new Set<string>();
 
     for (const row of allLocations) {
@@ -923,20 +912,60 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    for (const row of todayLocations) {
-      if (!row.country) continue;
-      const city = row.city || row.country;
-      const key = `${city}-${row.country}`;
-      if (!todayLocationMap.has(key)) {
-        todayLocationMap.set(key, {
-          country: row.country,
-          city: city,
-          lat: row.lat || '0',
-          lng: row.lng || '0',
-          count: 1
-        });
+    // Today's locations — one dot per user (latest known location), clustered by city
+    // Uses historical fallback for users whose today records lack location data
+    const todayLocationRows = await db.execute(sql`
+      WITH today_active AS (
+        SELECT DISTINCT user_id
+        FROM scripture_progress
+        WHERE completed_at >= ${midnightLocal}
+      ),
+      latest_loc AS (
+        SELECT DISTINCT ON (sp.user_id)
+          sp.user_id,
+          sp.country,
+          sp.city,
+          sp.latitude  AS lat,
+          sp.longitude AS lng
+        FROM scripture_progress sp
+        WHERE sp.user_id IN (SELECT user_id FROM today_active)
+          AND sp.country IS NOT NULL
+          AND sp.latitude IS NOT NULL
+          AND sp.longitude IS NOT NULL
+          AND CAST(sp.latitude  AS FLOAT) != 0
+          AND CAST(sp.longitude AS FLOAT) != 0
+        ORDER BY sp.user_id, sp.completed_at DESC
+      )
+      SELECT
+        country,
+        city,
+        MAX(lat) AS lat,
+        MAX(lng) AS lng,
+        COUNT(*)::int AS count
+      FROM latest_loc
+      GROUP BY country, city
+      ORDER BY count DESC
+    `);
+
+    const todayLocationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
+    const todayCountrySetFromMap = new Set<string>();
+
+    const normalizeCity = (s: string) =>
+      s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
+    for (const row of (todayLocationRows as any[])) {
+      const country = row.country as string;
+      const city = (row.city as string) || country;
+      const lat = row.lat as string;
+      const lng = row.lng as string;
+      const count = Number(row.count) || 1;
+      if (!country || !lat || !lng) continue;
+      todayCountrySetFromMap.add(country);
+      const key = `${normalizeCity(city)}-${normalizeCity(country)}`;
+      if (todayLocationMap.has(key)) {
+        todayLocationMap.get(key)!.count += count;
       } else {
-        todayLocationMap.get(key)!.count++;
+        todayLocationMap.set(key, { country, city, lat, lng, count });
       }
     }
 
@@ -957,7 +986,7 @@ export class DatabaseStorage implements IStorage {
       totalTimeAllTime: Number(allTimeStats.totalTime) || 0,
       totalMembers: allUsers.length,
       countriesCount: allCountrySet.size,
-      countriesToday: todayCountrySet.size,
+      countriesToday: todayCountrySetFromMap.size,
       countries24h: countries24hSet.size,
       listeningNow: Number(nowStats.count) || 0,
       listenerLocations: Array.from(locationMap.values()),
