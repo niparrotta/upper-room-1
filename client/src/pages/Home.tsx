@@ -663,7 +663,7 @@ export default function Home() {
 
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const [personalViewingBase, setPersonalViewingBase] = useState<{ bookName: string; chapter: number } | null>(null);
-  const hasAutoSwitchedRef = useRef(false);
+  const lastSyncedPlanTypeRef = useRef<string | null>(null);
   const modeLoading = isAuthenticated && userSettingsLoading;
 
   const pace = userSettings?.dailyGoalChapters ?? 5;
@@ -801,11 +801,14 @@ export default function Home() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (isAuthenticated && userSettings && !hasAutoSwitchedRef.current) {
-      hasAutoSwitchedRef.current = true;
-      if (userSettings.planType === 'personal') {
-        setViewMode('personal');
-      }
+    if (!isAuthenticated || !userSettings) return;
+    const incoming = userSettings.planType as string;
+    if (incoming === lastSyncedPlanTypeRef.current) return;
+    lastSyncedPlanTypeRef.current = incoming;
+    if (incoming === 'personal') {
+      setViewMode('personal');
+    } else {
+      setViewMode('community');
     }
   }, [isAuthenticated, userSettings]);
 
