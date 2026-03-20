@@ -61,7 +61,7 @@ function GlobalPresenceMap({
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.46 }
+      { attribution: "", opacity: 0.32 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
@@ -86,14 +86,14 @@ function GlobalPresenceMap({
     const maxCount = Math.max(1, ...valid.map(l => l.count));
     valid.forEach((loc, i) => {
       const density = Math.min(1, loc.count / maxCount);
-      const baseSize = 7 + Math.round(density * 13);
-      const glowStrength = 0.55 + density * 0.45;
-      const glowSpread = 6 + Math.round(density * 14);
-      const glowOuter = 16 + Math.round(density * 30);
+      const baseSize = 5 + Math.round(density * 9);
+      const glowStrength = 0.38 + density * 0.32;
+      const glowSpread = 4 + Math.round(density * 10);
+      const glowOuter = 10 + Math.round(density * 20);
       const delay = (i * 400) % 3200;
-      const duration = (2.0 + (1 - density) * 1.4).toFixed(1);
-      const innerShadow = `0 0 ${glowSpread}px ${Math.round(glowSpread * 0.35)}px rgba(218,175,90,${glowStrength.toFixed(2)})`;
-      const outerShadow = `0 0 ${glowOuter}px ${Math.round(glowOuter * 0.55)}px rgba(218,175,90,${(glowStrength * 0.38).toFixed(2)})`;
+      const duration = (2.2 + (1 - density) * 1.4).toFixed(1);
+      const innerShadow = `0 0 ${glowSpread}px ${Math.round(glowSpread * 0.3)}px rgba(218,175,90,${glowStrength.toFixed(2)})`;
+      const outerShadow = `0 0 ${glowOuter}px ${Math.round(glowOuter * 0.45)}px rgba(218,175,90,${(glowStrength * 0.32).toFixed(2)})`;
       const shadow = `${innerShadow},${outerShadow}`;
       const icon = L.divIcon({
         className: "presence-marker-icon",
@@ -128,11 +128,11 @@ function GlobalPresenceMap({
           will-change: opacity, transform;
         }
         @keyframes presencePulse {
-          0%, 100% { opacity: 0.58; transform: scale(1); }
-          50%       { opacity: 1;    transform: scale(1.28); }
+          0%, 100% { opacity: 0.50; transform: scale(1); }
+          50%       { opacity: 0.88; transform: scale(1.16); }
         }
         .leaflet-container { background: transparent !important; }
-        .leaflet-tile-pane { filter: brightness(1.42) contrast(1.12) saturate(0.72); }
+        .leaflet-tile-pane { filter: brightness(1.22) contrast(1.08) saturate(0.65); }
       `}</style>
 
       <div

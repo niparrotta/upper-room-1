@@ -233,6 +233,12 @@ export class DatabaseStorage implements IStorage {
   }
 
   async logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress> {
+    // Ignore sessions shorter than 60 seconds to prevent noise from taps or accidental opens
+    if (durationSeconds < 60) {
+      const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
+      return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
+    }
+
     const [progress] = await db.insert(scriptureProgress).values({
       userId,
       chapter,
@@ -1288,9 +1294,19 @@ export class DatabaseStorage implements IStorage {
     return Number(result.count) || 0;
   }
 
-  async autoIncrementJourneyIfReady(userId: string, chaptersPerDay: number = 5): Promise<void> {
-    const todayCount = await this.countTodayChapterCompletions(userId);
-    if (todayCount >= chaptersPerDay) {
+  async autoIncrementJourneyIfReady(userId: string, _chaptersPerDay: number = 5): Promise<void> {
+    // A journey day now counts whenever the user has at least 60 seconds of valid listening today.
+    // This makes the streak and active-days stats listening-based rather than chapter-goal-based.
+    const todayStr = new Date().toISOString().split('T')[0];
+    const [todayTotal] = await db.select({
+      total: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+    }).from(scriptureProgress).where(
+      and(
+        eq(scriptureProgress.userId, userId),
+        sql`DATE(${scriptureProgress.completedAt}) = ${todayStr}`
+      )
+    );
+    if (Number(todayTotal?.total) >= 60) {
       await this.incrementJourneyDay(userId);
     }
   }
@@ -1476,22 +1492,23 @@ export class DatabaseStorage implements IStorage {
   async backfillUserJourney(userId: string): Promise<UserJourney> {
     const journey = await this.getOrCreateJourney(userId);
 
-    const completionDays = await db.select({
+    // Active day = any calendar day where the user logged at least 60 seconds of valid listening
+    const listeningDays = await db.select({
       dateKey: sql<string>`DATE(completed_at)`.as('date_key')
-    }).from(chapterCompletions)
-      .where(eq(chapterCompletions.userId, userId))
+    }).from(scriptureProgress)
+      .where(eq(scriptureProgress.userId, userId))
       .groupBy(sql`DATE(completed_at)`)
-      .having(sql`COUNT(DISTINCT (book_name || ':' || chapter)) >= 5`)
+      .having(sql`SUM(duration_seconds) >= 60`)
       .orderBy(sql`DATE(completed_at)`);
 
-    if (completionDays.length === 0) return journey;
+    if (listeningDays.length === 0) return journey;
 
     let longestStreak = 0;
     let tempStreak = 1;
 
-    for (let i = 1; i < completionDays.length; i++) {
-      const prev = new Date(completionDays[i - 1].dateKey);
-      const curr = new Date(completionDays[i].dateKey);
+    for (let i = 1; i < listeningDays.length; i++) {
+      const prev = new Date(listeningDays[i - 1].dateKey);
+      const curr = new Date(listeningDays[i].dateKey);
       const diff = (curr.getTime() - prev.getTime()) / (1000 * 60 * 60 * 24);
       if (Math.round(diff) === 1) {
         tempStreak++;
@@ -1502,7 +1519,7 @@ export class DatabaseStorage implements IStorage {
     }
     longestStreak = Math.max(longestStreak, tempStreak);
 
-    const lastDay = completionDays[completionDays.length - 1].dateKey;
+    const lastDay = listeningDays[listeningDays.length - 1].dateKey;
     const todayStr = new Date().toISOString().split('T')[0];
     const yesterdayDate = new Date();
     yesterdayDate.setDate(yesterdayDate.getDate() - 1);
@@ -1515,7 +1532,7 @@ export class DatabaseStorage implements IStorage {
 
     const [updated] = await db.update(userJourney)
       .set({
-        journeyDaysCompleted: completionDays.length,
+        journeyDaysCompleted: listeningDays.length,
         currentStreak,
         longestStreak,
         lastJourneyDayCompletedAt: new Date(lastDay),

@@ -1,0 +1,63 @@
+We are doing a full audit and repair of stats, progression, and minor UI polish. Do not change any core UX or map data logic.
+
+1. SINGLE SOURCE OF TRUTH (CRITICAL)
+Create one unified stats engine used everywhere:
+- profile page
+- friend profiles
+- community rankings
+- admin panel
+
+Metrics:
+- totalTimeInWord
+- dailyStreak
+- activeDays
+- booksCompleted
+
+All UI must read from this one computed source only.
+
+2. REBUILD STATS FROM RAW DATA
+Recalculate all users using listening session history:
+- Aggregate total listening time from valid sessions
+- Count active days as unique calendar days with valid listening
+- Compute booksCompleted from chapter completion tracking
+
+Session rules:
+- Ignore duplicate session events
+- Minimum duration threshold (ex: 60 seconds)
+- Merge overlapping sessions
+- Prevent double counting
+
+3. STREAK LOGIC FIX
+Rebuild streak logic using full history:
+- A streak increases if user has ≥1 valid session in a day
+- A streak only resets after a full missed day (respect timezone)
+- Backfill streaks correctly from historical data
+- Prevent random drops or resets
+
+4. PREVENT FUTURE DATA CORRUPTION
+- Do not allow partial writes to stats
+- Always recompute from sessions or use atomic updates
+- Add validation checks before saving stats
+- Ensure consistency across all endpoints
+
+5. BIBLE PROGRESSION FIX
+- If a user completes the last chapter of a book:
+  → automatically move to next book (example: Psalms 150 → Proverbs 1)
+- “Continue Listening” must always point to the next unread chapter
+- Never allow a completed book to remain in continue state
+
+6. MAP UI POLISH (NO LOGIC CHANGES)
+- Keep existing map data exactly the same
+- Reduce glow intensity and brightness of hotspots
+- Soften highlight gradients and button glow
+- Improve contrast so map feels premium, not overexposed
+
+7. VALIDATION
+After implementation:
+- Profile stats = Friend view stats = Community stats
+- Streak values remain stable and accurate
+- Total hours reflect real listening time
+- Completed books progress correctly
+- Map visuals feel softer but unchanged in data
+
+Do not redesign. Do not change features. Only fix logic and polish visuals.
