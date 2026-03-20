@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format } from "date-fns";
+import { enUS, es, it } from "date-fns/locale";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
@@ -30,6 +31,12 @@ import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
+
+function getDateFnsLocale(lang: string) {
+  if (lang.startsWith('es')) return es;
+  if (lang.startsWith('it')) return it;
+  return enUS;
+}
 
 function formatTime(seconds: number): string {
   const hours = Math.floor(seconds / 3600);
@@ -448,7 +455,7 @@ function DailyReadingPlayer({
       <header>
         <div className="flex items-center gap-2 text-primary font-medium mb-2">
           <Calendar className="w-4 h-4" />
-          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, dayNumber - 1), "EEEE, MMMM d, yyyy")}</span>
+          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, dayNumber - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })}</span>
         </div>
         
         <div className="flex items-center justify-between gap-4 mb-4">
@@ -1113,7 +1120,7 @@ export default function Home() {
   const displayPlanChapters = (planType === 'personal' && isAuthenticated) ? pace : (staticChapterCount || 5);
   const unifiedDayNum = effectiveViewMode === 'personal' ? personalPlanDayNum : dayNumber;
   const unifiedTotalDays = effectiveViewMode === 'personal' ? personalPlanTotalDays : READING_PLAN.length;
-  const todayDateStr = format(new Date(), "EEEE, MMMM d, yyyy");
+  const todayDateStr = format(new Date(), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
 
   const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
 
@@ -1184,7 +1191,7 @@ export default function Home() {
               <Calendar className="w-3 h-3" />
               <span className="text-[11px] font-medium tracking-widest uppercase">
                 {effectiveViewMode === 'community'
-                  ? format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy")
+                  ? format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })
                   : todayDateStr}
               </span>
             </div>

@@ -15,6 +15,8 @@ const resources = {
         events: "Events",
         walks: "Walks",
         community: "Community",
+        friends: "Friends",
+        admin: "Admin",
         myTimeWithFather: "My Time with FATHER",
         settings: "Settings",
         signIn: "Sign In",
@@ -155,7 +157,21 @@ const resources = {
         male: "Male",
         female: "Female",
         continue: "Continue",
-        skip: "Skip for now"
+        skip: "Skip for now",
+        pathChoice: "Choose your path",
+        communityLabel: "Community",
+        communityTagline: "Walk together daily",
+        communityDesc: "Stay consistent in the Word with others",
+        personalLabel: "Personal",
+        personalTagline: "Walk at your own pace",
+        personalDesc: "Move through the Word freely",
+        yourPath: "Your path",
+        whereToBegin: "Where would you like to begin?",
+        startBeginning: "Start from the beginning",
+        chooseBook: "Choose a book",
+        selectBook: "Select book",
+        continueLeftOff: "Continue where you left off",
+        chaptersPerDay: "How many chapters each day?"
       },
       info: {
         whyTitle: "Why Five Chapters Per Day?",
@@ -561,7 +577,11 @@ const resources = {
       start: {
         subtitle: "A daily rhythm in the Word and real community in your city",
         signUpSignIn: "Sign Up / Sign In",
-        signInHelper: "Track your progress and save your place"
+        signInHelper: "Track your progress and save your place",
+        signInTitle: "Sign in to continue",
+        signInSubtitle: "Your progress is saved to your account",
+        back: "Back",
+        tagline: "Walk in the Word daily"
       },
       walks: {
         onlineInstead: "Want to start online instead?",
@@ -724,6 +744,8 @@ const resources = {
         events: "Eventos",
         walks: "Caminatas",
         community: "Comunidad",
+        friends: "Amigos",
+        admin: "Admin",
         myTimeWithFather: "Mi Tiempo con el PADRE",
         settings: "Configuración",
         signIn: "Iniciar Sesión",
@@ -864,7 +886,21 @@ const resources = {
         male: "Masculino",
         female: "Femenino",
         continue: "Continuar",
-        skip: "Omitir por ahora"
+        skip: "Omitir por ahora",
+        pathChoice: "Elige tu camino",
+        communityLabel: "Comunidad",
+        communityTagline: "Camina junto a otros diariamente",
+        communityDesc: "Permanece constante en la Palabra con otros",
+        personalLabel: "Personal",
+        personalTagline: "Camina a tu propio ritmo",
+        personalDesc: "Avanza en la Palabra libremente",
+        yourPath: "Tu camino",
+        whereToBegin: "¿Dónde te gustaría comenzar?",
+        startBeginning: "Empezar desde el principio",
+        chooseBook: "Elegir un libro",
+        selectBook: "Seleccionar libro",
+        continueLeftOff: "Continuar donde lo dejaste",
+        chaptersPerDay: "¿Cuántos capítulos al día?"
       },
       info: {
         whyTitle: "¿Por Qué Cinco Capítulos al Día?",
@@ -1270,7 +1306,11 @@ const resources = {
       start: {
         subtitle: "Un ritmo diario en la Palabra y comunidad real en tu ciudad",
         signUpSignIn: "Registrarse / Iniciar sesion",
-        signInHelper: "Sigue tu progreso y guarda tu lugar"
+        signInHelper: "Sigue tu progreso y guarda tu lugar",
+        signInTitle: "Inicia sesión para continuar",
+        signInSubtitle: "Tu progreso se guarda en tu cuenta",
+        back: "Volver",
+        tagline: "Camina en la Palabra cada día"
       },
       about: {
         drawNear: "\"Acercaos a Dios, y El se acercara a vosotros.\"",
@@ -1429,6 +1469,8 @@ const resources = {
         events: "Eventi",
         walks: "Camminate",
         community: "Comunità",
+        friends: "Amici",
+        admin: "Admin",
         myTimeWithFather: "Il Mio Tempo con il PADRE",
         settings: "Impostazioni",
         signIn: "Accedi",
@@ -1569,7 +1611,21 @@ const resources = {
         male: "Maschile",
         female: "Femminile",
         continue: "Continua",
-        skip: "Salta per ora"
+        skip: "Salta per ora",
+        pathChoice: "Scegli il tuo percorso",
+        communityLabel: "Comunità",
+        communityTagline: "Cammina insieme quotidianamente",
+        communityDesc: "Rimani costante nella Parola con gli altri",
+        personalLabel: "Personale",
+        personalTagline: "Cammina al tuo ritmo",
+        personalDesc: "Avanza nella Parola liberamente",
+        yourPath: "Il tuo percorso",
+        whereToBegin: "Da dove vuoi iniziare?",
+        startBeginning: "Inizia dall'inizio",
+        chooseBook: "Scegli un libro",
+        selectBook: "Seleziona libro",
+        continueLeftOff: "Continua da dove eri rimasto",
+        chaptersPerDay: "Quanti capitoli al giorno?"
       },
       info: {
         whyTitle: "Perché Cinque Capitoli al Giorno?",
@@ -1975,7 +2031,11 @@ const resources = {
       start: {
         subtitle: "Un ritmo quotidiano nella Parola e vera comunita nella tua citta",
         signUpSignIn: "Registrati / Accedi",
-        signInHelper: "Segui i tuoi progressi e salva il tuo punto"
+        signInHelper: "Segui i tuoi progressi e salva il tuo punto",
+        signInTitle: "Accedi per continuare",
+        signInSubtitle: "Il tuo progresso viene salvato sul tuo account",
+        back: "Indietro",
+        tagline: "Cammina nella Parola ogni giorno"
       },
       about: {
         drawNear: "\"Avvicinatevi a Dio ed Egli si avvicinera a voi.\"",

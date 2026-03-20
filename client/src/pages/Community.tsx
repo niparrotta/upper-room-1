@@ -4,11 +4,14 @@ import { Input } from "@/components/ui/input";
 import { Send, MessageCircle, User, Loader2, Users } from "lucide-react";
 import { useState, useRef, useEffect } from "react";
 import { formatDistanceToNow } from "date-fns";
+import { enUS, es, it } from "date-fns/locale";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "react-i18next";
 
 export default function Community() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language || 'en';
+  const dateFnsLocale = lang.startsWith('es') ? es : lang.startsWith('it') ? it : enUS;
   const { data: messages, isLoading } = useMessages();
   const sendMutation = useSendMessage();
   const [content, setContent] = useState("");
@@ -77,7 +80,7 @@ export default function Community() {
                     <div className="flex items-center gap-2 text-xs text-muted-foreground px-1">
                       <span className="font-bold text-foreground">{msg.username}</span>
                       <span>·</span>
-                      <span>{msg.createdAt && formatDistanceToNow(new Date(msg.createdAt))} ago</span>
+                      <span>{msg.createdAt && formatDistanceToNow(new Date(msg.createdAt), { locale: dateFnsLocale, addSuffix: true })}</span>
                     </div>
                     <div className={`px-4 py-3 rounded-2xl text-sm leading-relaxed ${
                       isMe 

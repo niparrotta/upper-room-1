@@ -1,0 +1,263 @@
+We are fixing the onboarding entry flow, Custom Path logic, and global language consistency.
+
+Do NOT add new features.
+Do NOT redesign unrelated pages.
+Focus only on these issues and make sure they actually work end to end.
+
+IMPORTANT:
+This must be implemented correctly, not partially.
+After changes, verify the real behavior matches the selected language and selected path.
+
+-----------------------------------
+1. GLOBAL LANGUAGE FIX
+-----------------------------------
+
+The app language must follow the user’s device language automatically.
+
+Supported languages:
+- English
+- Spanish
+- Italian
+
+Rules:
+- No mixed-language screens
+- No English fallback on Italian or Spanish screens
+- Dates must be localized correctly
+- Navigation labels must be localized
+- Friends page must be localized
+- Community page must be localized
+- Profile page must be localized
+- Streak / Daily Consistency text must be localized
+- Onboarding / entry screens must be localized
+- Path selection screens must be localized
+
+Examples of current broken behavior that must be fixed:
+- “Friends” still showing in English
+- dates still showing in English
+- streak / consistency labels still showing in English
+- Custom Path flow landing in Italian after English selection or vice versa
+
+Use one centralized language source based on device locale.
+Do not hardcode page-level strings separately.
+
+-----------------------------------
+2. ENTRY / START PAGE REDESIGN
+-----------------------------------
+
+Current issue:
+The start page still has people in the background and does not match the premium design language of the app.
+
+Fix:
+- Remove all people / beach / lifestyle imagery
+- Remove all generic onboarding visuals
+- Match the visual quality of the best app screens
+
+New design direction:
+- dark background
+- subtle gradient or texture
+- premium, minimal, intentional
+- same dark and gold system as the rest of the app
+- no stock-photo feeling
+- no playful onboarding art
+
+Layout:
+- centered logo
+- app name
+- one primary button: Continue
+
+Optional small supporting line:
+- Walk in the Word daily
+
+Keep it very minimal and elevated.
+
+-----------------------------------
+3. SIGN IN SCREEN REDESIGN
+-----------------------------------
+
+Current issue:
+The sign-in page still uses the same ugly people background and feels off-brand.
+
+Fix:
+- Remove people background here too
+- Match the same premium dark minimal design as the new entry page
+- Keep only what is needed:
+  - logo
+  - title
+  - primary sign in button
+  - back button if needed
+
+No stock-photo background.
+No marketing feel.
+This is product UI, not a landing page.
+
+-----------------------------------
+4. CHOOSE YOUR PATH SCREEN CLEANUP
+-----------------------------------
+
+Current issue:
+This screen is better than the first page, but still needs to feel cleaner and more aligned with the app.
+
+Fix:
+- Keep the centered premium style
+- Use large, elegant choice cards
+- Better spacing and stronger hierarchy
+- Selected state should be clear and refined
+- No clutter
+- No unnecessary helper text
+
+Keep these two options only:
+
+Community
+Walk together daily
+Stay consistent in the Word with others
+
+Personal
+Walk at your own pace
+Move through the Word freely
+
+Use “Personal” instead of “Custom” if it feels cleaner in the translations.
+Keep tone calm and premium.
+
+-----------------------------------
+5. PERSONAL PATH LOGIC FIX
+-----------------------------------
+
+Current issue:
+The Personal Path setup is wrong visually and wrong logically.
+
+Fix both.
+
+NEW RULES:
+- User chooses a BOOK only
+- User does NOT choose a chapter
+- Personal Path always starts at Chapter 1 of the selected book
+
+Remove chapter dropdown entirely.
+
+Correct setup flow:
+
+Step 1
+Title:
+Where would you like to begin?
+
+Show book selection only
+
+Options:
+- Start from the beginning
+  Genesis
+
+- Choose a book
+  Book selector only
+
+No chapter selector anywhere.
+
+Step 2
+Title:
+How many chapters each day?
+
+Use these options only:
+1
+3
+5
+10
+15
+20
+25
+
+Default:
+5
+
+No slider
+No custom input
+No free text
+No extra options
+
+-----------------------------------
+6. PERSONAL PATH UI REDESIGN
+-----------------------------------
+
+Current issue:
+The Personal Path screen looks ugly and too utility-like.
+
+Fix:
+- cleaner spacing
+- less empty awkward space
+- stronger typography hierarchy
+- elegant book selection component
+- premium pill or button row for chapter-count choices
+- selected states with subtle gold highlight
+- same visual language as the rest of the app
+
+The screen should feel like:
+a deliberate setup inside a premium app
+
+Not:
+a web form
+
+-----------------------------------
+7. CRITICAL LOGIC BUG FIX
+-----------------------------------
+
+Current bug:
+User selects Matthew but app opens Job.
+
+This must be fixed fully.
+
+Behavior must be:
+- if user selects Matthew in Personal Path
+- and selects 15 chapters per day
+- app opens Matthew Chapter 1
+- and Personal Path session uses the chosen daily chapter count
+
+No random book fallback.
+No defaulting to Job.
+No ignoring user selection.
+
+This must persist correctly after Continue.
+
+-----------------------------------
+8. VERIFICATION CHECKS (REQUIRED)
+-----------------------------------
+
+After implementation, verify all of the following actually work:
+
+A.
+If device language is Italian:
+- entry page is Italian
+- sign in page is Italian
+- path screen is Italian
+- friends page is Italian
+- dates are Italian
+- consistency / streak labels are Italian
+
+B.
+If device language is Spanish:
+- all same behavior in Spanish
+
+C.
+If device language is English:
+- all same behavior in English
+
+D.
+If Personal Path user selects Matthew:
+- app opens Matthew Chapter 1
+- not Job
+- no chapter selector appears
+
+E.
+If user picks 15 chapters:
+- that value is saved and used for Personal Path rhythm
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+We need this part of the app to feel:
+- polished
+- intentional
+- premium
+- consistent
+- fully localized
+
+And most importantly:
+the logic must actually work correctly.

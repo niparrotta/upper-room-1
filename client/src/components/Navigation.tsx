@@ -23,7 +23,7 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Trophy },
-    { href: "/friends", label: "Friends", icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
+    { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
   ];
 
   return (
@@ -192,7 +192,7 @@ export function Navigation() {
                 </span>
               )}
             </div>
-            <span className="text-[8px] font-medium">Friends</span>
+            <span className="text-[8px] font-medium">{t('nav.friends', 'Friends')}</span>
           </Link>
 
           {isAuthenticated ? (

@@ -5,6 +5,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
+import { useTranslation } from "react-i18next";
 import {
   Select,
   SelectContent,
@@ -17,7 +18,7 @@ interface OnboardingProps {
   onComplete?: () => void;
 }
 
-type Step = 'path' | 'custom-setup';
+type Step = 'path' | 'personal-setup';
 type StartingPoint = 'beginning' | 'choose' | 'continue';
 
 interface UserSettings {
@@ -33,6 +34,7 @@ const selectedCardStyle = {
 };
 
 export default function Onboarding({ onComplete }: OnboardingProps) {
+  const { t } = useTranslation();
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
   const [step, setStep] = useState<Step>('path');
@@ -40,7 +42,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   const [startingPoint, setStartingPoint] = useState<StartingPoint>('beginning');
   const [selectedBook, setSelectedBook] = useState('Genesis');
-  const [selectedChapter, setSelectedChapter] = useState(1);
   const [dailyGoal, setDailyGoal] = useState(5);
 
   const { data: settings } = useQuery<UserSettings>({ queryKey: ['/api/user/settings'] });
@@ -49,14 +50,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const currentBook = settings?.personalPlanCurrentBook || 'Genesis';
   const currentChapter = settings?.personalPlanCurrentChapter || 1;
 
-  const bookChapterCount =
-    BIBLE_BOOKS_IN_ORDER.find(b => b.name === selectedBook)?.chapters || 1;
-
   const saveSettingsMutation = useMutation({
     mutationFn: async (data: Record<string, any>) =>
       apiRequest("PATCH", "/api/user/settings", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
       if (onComplete) {
         onComplete();
       } else {
@@ -69,11 +68,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     if (planType === 'community') {
       saveSettingsMutation.mutate({ planType: 'community', onboardingComplete: true });
     } else {
-      setStep('custom-setup');
+      setStep('personal-setup');
     }
   };
 
-  const handleCustomContinue = () => {
+  const handlePersonalContinue = () => {
     let startBook = 'Genesis';
     let startChapter = 1;
     let currentBookSave = 'Genesis';
@@ -81,9 +80,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
     if (startingPoint === 'choose') {
       startBook = selectedBook;
-      startChapter = selectedChapter;
+      startChapter = 1;
       currentBookSave = selectedBook;
-      currentChapterSave = selectedChapter;
+      currentChapterSave = 1;
     } else if (startingPoint === 'continue') {
       startBook = currentBook;
       startChapter = currentChapter;
@@ -102,7 +101,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     });
   };
 
-  if (step === 'custom-setup') {
+  if (step === 'personal-setup') {
     return (
       <div className="min-h-screen bg-background flex flex-col">
         <div className="flex items-center gap-2 px-5 pt-12 pb-2">
@@ -113,16 +112,18 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-sm text-muted-foreground">Your path</span>
+          <span className="text-sm text-muted-foreground">
+            {t('onboarding.yourPath', 'Your path')}
+          </span>
         </div>
 
-        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-6 space-y-10">
+        <div className="flex-1 overflow-y-auto px-5 pt-6 pb-6 space-y-12">
           <div>
             <h2
-              className="text-2xl font-display font-bold text-foreground mb-5"
+              className="text-2xl font-display font-bold text-foreground mb-6"
               data-testid="text-starting-point-title"
             >
-              Where would you like to begin?
+              {t('onboarding.whereToBegin', 'Where would you like to begin?')}
             </h2>
             <div className="space-y-3">
               <button
@@ -135,7 +136,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 onClick={() => setStartingPoint('beginning')}
                 data-testid="card-start-beginning"
               >
-                <p className="font-semibold text-foreground">Start from the beginning</p>
+                <p className="font-semibold text-foreground">
+                  {t('onboarding.startBeginning', 'Start from the beginning')}
+                </p>
                 <p className="text-sm text-muted-foreground mt-0.5">Genesis</p>
               </button>
 
@@ -149,47 +152,32 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                 onClick={() => setStartingPoint('choose')}
                 data-testid="card-start-choose"
               >
-                <p className="font-semibold text-foreground">Choose a starting point</p>
-                <p className="text-sm text-muted-foreground mt-0.5">Select book and chapter</p>
+                <p className="font-semibold text-foreground">
+                  {t('onboarding.chooseBook', 'Choose a book')}
+                </p>
+                <p className="text-sm text-muted-foreground mt-0.5">
+                  {startingPoint === 'choose' ? selectedBook : t('onboarding.selectBook', 'Select book')}
+                </p>
 
                 {startingPoint === 'choose' && (
                   <div
-                    className="mt-4 space-y-2"
+                    className="mt-4"
                     onClick={e => e.stopPropagation()}
                   >
                     <Select
                       value={selectedBook}
-                      onValueChange={v => { setSelectedBook(v); setSelectedChapter(1); }}
+                      onValueChange={v => setSelectedBook(v)}
                     >
                       <SelectTrigger
                         className="w-full bg-background/50"
                         data-testid="select-book"
                       >
-                        <SelectValue placeholder="Select book" />
+                        <SelectValue placeholder={t('onboarding.selectBook', 'Select book')} />
                       </SelectTrigger>
                       <SelectContent>
                         {BIBLE_BOOKS_IN_ORDER.map(b => (
                           <SelectItem key={b.name} value={b.name}>
                             {b.name}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-
-                    <Select
-                      value={String(selectedChapter)}
-                      onValueChange={v => setSelectedChapter(Number(v))}
-                    >
-                      <SelectTrigger
-                        className="w-full bg-background/50"
-                        data-testid="select-chapter"
-                      >
-                        <SelectValue placeholder="Select chapter" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Array.from({ length: bookChapterCount }, (_, i) => i + 1).map(ch => (
-                          <SelectItem key={ch} value={String(ch)}>
-                            Chapter {ch}
                           </SelectItem>
                         ))}
                       </SelectContent>
@@ -209,7 +197,9 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
                   onClick={() => setStartingPoint('continue')}
                   data-testid="card-start-continue"
                 >
-                  <p className="font-semibold text-foreground">Continue where you left off</p>
+                  <p className="font-semibold text-foreground">
+                    {t('onboarding.continueLeftOff', 'Continue where you left off')}
+                  </p>
                   <p className="text-sm text-muted-foreground mt-0.5">
                     {currentBook} {currentChapter}
                   </p>
@@ -220,17 +210,17 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
           <div>
             <h2
-              className="text-2xl font-display font-bold text-foreground mb-5"
+              className="text-2xl font-display font-bold text-foreground mb-6"
               data-testid="text-daily-rhythm-title"
             >
-              How many chapters each day?
+              {t('onboarding.chaptersPerDay', 'How many chapters each day?')}
             </h2>
-            <div className="flex flex-wrap gap-2">
+            <div className="flex flex-wrap gap-2.5">
               {DAILY_GOALS.map(n => (
                 <button
                   key={n}
                   onClick={() => setDailyGoal(n)}
-                  className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${
+                  className={`px-6 py-3 rounded-xl text-sm font-semibold transition-all ${
                     dailyGoal === n
                       ? 'bg-primary text-primary-foreground'
                       : 'bg-card/60 text-muted-foreground border border-border/50 hover:border-border hover:text-foreground'
@@ -251,15 +241,15 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
         <div className="px-5 pb-10 pt-4 border-t border-border/30">
           <Button
-            onClick={handleCustomContinue}
+            onClick={handlePersonalContinue}
             className="w-full h-12 text-base font-semibold rounded-2xl"
             disabled={saveSettingsMutation.isPending}
-            data-testid="button-continue-custom"
+            data-testid="button-continue-personal"
           >
             {saveSettingsMutation.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              "Continue"
+              t('onboarding.continue', 'Continue')
             )}
           </Button>
         </div>
@@ -271,14 +261,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
       <div className="max-w-sm w-full space-y-10">
         <div className="text-center space-y-2">
-          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
-            The Upper Room
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40">
+            {t('common.appName')}
           </p>
           <h1
             className="text-3xl font-display font-bold text-foreground"
             data-testid="text-choose-path"
           >
-            Choose your path
+            {t('onboarding.pathChoice', 'Choose your path')}
           </h1>
         </div>
 
@@ -293,11 +283,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             onClick={() => setPlanType('community')}
             data-testid="card-community-path"
           >
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">
+              {t('onboarding.communityLabel', 'Community')}
+            </p>
             <p className="text-lg font-display font-bold text-foreground">
-              Walk together daily
+              {t('onboarding.communityTagline', 'Walk together daily')}
             </p>
             <p className="text-sm text-muted-foreground mt-1.5">
-              Stay consistent in the Word with others
+              {t('onboarding.communityDesc', 'Stay consistent in the Word with others')}
             </p>
           </button>
 
@@ -311,11 +304,14 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             onClick={() => setPlanType('personal')}
             data-testid="card-custom-path"
           >
+            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">
+              {t('onboarding.personalLabel', 'Personal')}
+            </p>
             <p className="text-lg font-display font-bold text-foreground">
-              Walk at your own pace
+              {t('onboarding.personalTagline', 'Walk at your own pace')}
             </p>
             <p className="text-sm text-muted-foreground mt-1.5">
-              Move through the Word freely
+              {t('onboarding.personalDesc', 'Move through the Word freely')}
             </p>
           </button>
         </div>
@@ -329,7 +325,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           {saveSettingsMutation.isPending ? (
             <Loader2 className="w-5 h-5 animate-spin" />
           ) : (
-            "Continue"
+            t('onboarding.continue', 'Continue')
           )}
         </Button>
       </div>
