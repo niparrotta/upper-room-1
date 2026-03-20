@@ -81,6 +81,17 @@ function SingleChapterPlayer({
   const lastPlayedChapter = useRef<string>('');
   const chipScrollRef = useRef<HTMLDivElement>(null);
 
+  const allBooksFlat = useMemo(() =>
+    [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
+    []
+  );
+  const currentBookIndex = allBooksFlat.findIndex(b => b.name === bookName);
+  const nextBookEntry = useMemo(() => {
+    if (chapter !== totalChapters) return null;
+    if (currentBookIndex < 0 || currentBookIndex >= allBooksFlat.length - 1) return null;
+    return allBooksFlat[currentBookIndex + 1];
+  }, [chapter, totalChapters, currentBookIndex, allBooksFlat]);
+
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
@@ -171,13 +182,19 @@ function SingleChapterPlayer({
       pendingAutoPlay.current = true;
       lastPlayedChapter.current = '';
       onSelectChapter(chapter + 1);
+    } else if (isThisChapterPlaying && globalAudio.hasEnded && chapter >= totalChapters && nextBookEntry && onSelectBook) {
+      globalAudio.clearEnded();
+      try { sessionStorage.setItem('__pending_autoplay_book', nextBookEntry.name); } catch {}
+      onSelectBook(nextBookEntry.name, 1);
     } else if (isThisChapterPlaying && globalAudio.hasEnded) {
       globalAudio.clearEnded();
     }
-  }, [isThisChapterPlaying, globalAudio.hasEnded, continuousPlay, chapter, totalChapters, onSelectChapter]);
+  }, [isThisChapterPlaying, globalAudio.hasEnded, continuousPlay, chapter, totalChapters, onSelectChapter, onSelectBook, nextBookEntry]);
 
   useEffect(() => {
-    if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && !isThisChapterPlaying) {
+    if (!chapterData?.audioUrl || isFetching || isThisChapterPlaying) return;
+
+    if (pendingAutoPlay.current) {
       pendingAutoPlay.current = false;
       lastPlayedChapter.current = chapterKey;
       globalAudio.play({
@@ -189,7 +206,25 @@ function SingleChapterPlayer({
         chapter: chapter,
         sourceRoute: window.location.pathname,
       });
+      return;
     }
+
+    try {
+      const pendingBook = sessionStorage.getItem('__pending_autoplay_book');
+      if (pendingBook === bookName && chapter === 1) {
+        sessionStorage.removeItem('__pending_autoplay_book');
+        lastPlayedChapter.current = chapterKey;
+        globalAudio.play({
+          type: 'scripture',
+          audioUrl: chapterData.audioUrl,
+          title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
+          subtitle: t('bible.audioNarration', 'Audio Bible'),
+          bookName: bookName,
+          chapter: chapter,
+          sourceRoute: window.location.pathname,
+        });
+      }
+    } catch {}
   }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
 
   const { data: nextChapterData } = useQuery<ChapterData>({
@@ -200,6 +235,17 @@ function SingleChapterPlayer({
       return res.json();
     },
     enabled: chapter < totalChapters && continuousPlay,
+    staleTime: 1000 * 60 * 60,
+  });
+
+  const { data: nextBookChapter1Data } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', nextBookEntry?.name ?? '_none_', 1, language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextBookEntry!.name)}/1?language=${language}`);
+      if (!res.ok) throw new Error('Failed to fetch next book');
+      return res.json();
+    },
+    enabled: !!nextBookEntry && continuousPlay,
     staleTime: 1000 * 60 * 60,
   });
 
@@ -214,10 +260,20 @@ function SingleChapterPlayer({
         chapter: chapter + 1,
         sourceRoute: window.location.pathname,
       });
+    } else if (isPlaying && continuousPlay && chapter === totalChapters && nextBookEntry && nextBookChapter1Data?.audioUrl) {
+      globalAudio.setAutoAdvanceTrack({
+        type: 'scripture',
+        audioUrl: nextBookChapter1Data.audioUrl,
+        title: `${t(`bibleBooks.${nextBookEntry.name}`, nextBookEntry.name)} 1`,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: nextBookEntry.name,
+        chapter: 1,
+        sourceRoute: window.location.pathname,
+      });
     } else if (!isPlaying || !continuousPlay) {
       globalAudio.setAutoAdvanceTrack(null);
     }
-  }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, bookName, globalAudio, t]);
+  }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, nextBookEntry, nextBookChapter1Data?.audioUrl, bookName, globalAudio, t]);
 
   const togglePlay = async () => {
     if (!chapterData?.audioUrl) return;
@@ -265,8 +321,13 @@ function SingleChapterPlayer({
     if (track.bookName === bookName && track.chapter === chapter + 1 && globalAudio.isPlaying) {
       pendingAutoPlay.current = false;
       onSelectChapter(chapter + 1);
+      return;
     }
-  }, [globalAudio.currentTrack?.chapter, globalAudio.currentTrack?.bookName, globalAudio.isPlaying]);
+    if (nextBookEntry && track.bookName === nextBookEntry.name && track.chapter === 1 && globalAudio.isPlaying && onSelectBook) {
+      try { sessionStorage.removeItem('__pending_autoplay_book'); } catch {}
+      onSelectBook(nextBookEntry.name, 1);
+    }
+  }, [globalAudio.currentTrack?.chapter, globalAudio.currentTrack?.bookName, globalAudio.isPlaying, bookName, chapter, nextBookEntry, onSelectBook, onSelectChapter]);
 
   const progress = duration > 0 ? (currentTime / duration) * 100 : 0;
   const bookImage = getBookImage(bookName);
