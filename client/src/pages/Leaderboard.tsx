@@ -25,10 +25,12 @@ function formatTime(seconds: number, _t?: (key: string, fallback?: string) => st
 
 function GlobalPresenceMap({
   locations,
+  totalMembers,
   walkingToday,
   countries,
 }: {
-  locations: GlobalListenerStats["listenerLocationsToday"];
+  locations: GlobalListenerStats["listenerLocations"];
+  totalMembers: number;
   walkingToday: number;
   countries: number;
 }) {
@@ -84,13 +86,13 @@ function GlobalPresenceMap({
     const maxCount = Math.max(1, ...valid.map(l => l.count));
     valid.forEach((loc, i) => {
       const density = Math.min(1, loc.count / maxCount);
-      const baseSize = 6 + Math.round(density * 8);
-      const glowStrength = 0.28 + density * 0.52;
-      const glowSpread = 3 + Math.round(density * 10);
-      const glowOuter = 8 + Math.round(density * 20);
-      const delay = (i * 500) % 3000;
-      const duration = (2.5 + (1 - density) * 1).toFixed(1);
-      const shadow = `0 0 ${glowSpread}px ${Math.round(glowSpread/2)}px rgba(218,175,90,${(glowStrength*0.7).toFixed(2)}),0 0 ${glowOuter}px ${Math.round(glowOuter/2)}px rgba(218,175,90,${(glowStrength*0.25).toFixed(2)})`;
+      const baseSize = 5 + Math.round(density * 10);
+      const glowStrength = 0.32 + density * 0.58;
+      const glowSpread = 4 + Math.round(density * 12);
+      const glowOuter = 10 + Math.round(density * 24);
+      const delay = (i * 400) % 3200;
+      const duration = (2.2 + (1 - density) * 1.2).toFixed(1);
+      const shadow = `0 0 ${glowSpread}px ${Math.round(glowSpread/2)}px rgba(218,175,90,${(glowStrength*0.75).toFixed(2)}),0 0 ${glowOuter}px ${Math.round(glowOuter/2)}px rgba(218,175,90,${(glowStrength*0.28).toFixed(2)})`;
       const icon = L.divIcon({
         className: "presence-marker-icon",
         html: `<div class="presence-glow-dot" style="width:${baseSize}px;height:${baseSize}px;box-shadow:${shadow};animation-delay:${delay}ms;animation-duration:${duration}s;"></div>`,
@@ -112,8 +114,8 @@ function GlobalPresenceMap({
           will-change: opacity, transform;
         }
         @keyframes presencePulse {
-          0%, 100% { opacity: 0.45; transform: scale(1); }
-          50%       { opacity: 1;    transform: scale(1.55); }
+          0%, 100% { opacity: 0.40; transform: scale(1); }
+          50%       { opacity: 1;    transform: scale(1.6); }
         }
         .leaflet-container { background: transparent !important; }
       `}</style>
@@ -128,25 +130,31 @@ function GlobalPresenceMap({
           boxShadow: "inset 0 0 60px 0 hsl(220 30% 6% / 0.6)",
         }}
       >
-        {/* Heading */}
+        {/* Heading: total global members */}
         <div className="relative z-20 px-5 pt-5 pb-3 text-center">
           <p
             className="text-xs font-medium tracking-widest uppercase mb-2"
             style={{ color: "hsl(45 60% 62% / 0.65)", letterSpacing: "0.18em" }}
           >
-            People walking with you today
+            Global Community
           </p>
           <p
             className="font-display font-bold leading-none"
             style={{ fontSize: "2.6rem", color: "hsl(45 70% 72% / 0.9)", textShadow: "0 0 32px hsl(45 80% 55% / 0.22)" }}
-            data-testid="text-walking-today"
+            data-testid="text-total-members-map"
           >
-            {walkingToday}
+            {totalMembers}
+          </p>
+          <p
+            className="text-xs mt-1"
+            style={{ color: "hsl(45 55% 62% / 0.6)" }}
+          >
+            in the Word
           </p>
           {countries > 1 && (
             <p
-              className="text-xs mt-1.5"
-              style={{ color: "hsl(220 15% 52% / 0.7)" }}
+              className="text-xs mt-1"
+              style={{ color: "hsl(220 15% 52% / 0.55)" }}
               data-testid="text-countries-count"
             >
               {countries} {countries === 1 ? "country" : "countries"}
@@ -169,6 +177,29 @@ function GlobalPresenceMap({
             `,
           }} />
         </div>
+
+        {/* Walking today footer */}
+        {walkingToday > 0 && (
+          <div
+            className="relative z-20 flex items-center justify-center gap-2 px-5 py-3"
+            style={{ borderTop: "1px solid hsl(220 20% 18% / 0.6)" }}
+          >
+            <span
+              className="w-1.5 h-1.5 rounded-full animate-pulse flex-shrink-0"
+              style={{ background: "hsl(45 70% 60% / 0.7)" }}
+            />
+            <span
+              className="text-sm font-medium tabular-nums"
+              style={{ color: "hsl(45 60% 68% / 0.8)" }}
+              data-testid="text-walking-today"
+            >
+              {walkingToday}
+            </span>
+            <span className="text-xs" style={{ color: "hsl(220 15% 52% / 0.6)" }}>
+              walking today
+            </span>
+          </div>
+        )}
       </div>
     </>
   );
@@ -401,32 +432,49 @@ export default function Leaderboard() {
         </span>
       </div>
 
-      {/* Walking today count — near header, above rankings */}
-      {globalStats && (globalStats.listenersToday || 0) > 0 && (
+      {/* Community scale banner — total members + daily activity */}
+      {globalStats && (
         <div
-          className="flex items-center gap-2 px-3 py-2 rounded-xl"
+          className="px-4 py-3 rounded-xl space-y-2"
           style={{
-            background: 'hsl(45 70% 55% / 0.07)',
-            border: '1px solid hsl(45 60% 55% / 0.18)',
+            background: 'hsl(45 70% 55% / 0.06)',
+            border: '1px solid hsl(45 60% 55% / 0.15)',
           }}
-          data-testid="banner-walking-today"
+          data-testid="banner-community-scale"
         >
-          <span
-            className="font-display font-bold tabular-nums"
-            style={{ fontSize: '1.15rem', color: 'hsl(45 70% 70% / 0.92)', textShadow: '0 0 18px hsl(45 80% 55% / 0.28)' }}
-            data-testid="text-walking-today-header"
-          >
-            {globalStats.listenersToday}
-          </span>
-          <span className="text-sm" style={{ color: 'hsl(45 50% 62% / 0.75)' }}>
-            walking today
-          </span>
-          {(globalStats.listeningNow || 0) > 0 && (
-            <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 60% 62% / 0.6)' }}>
-              <span className="w-1.5 h-1.5 rounded-full bg-amber-400/70 animate-pulse inline-block" />
-              {globalStats.listeningNow} listening now
+          {/* Total global members */}
+          <div className="flex items-baseline gap-2">
+            <span
+              className="font-display font-bold tabular-nums"
+              style={{ fontSize: '1.45rem', color: 'hsl(45 70% 72% / 0.95)', textShadow: '0 0 22px hsl(45 80% 55% / 0.30)', lineHeight: 1 }}
+              data-testid="text-total-members-banner"
+            >
+              {globalStats.totalMembers || 0}
             </span>
-          )}
+            <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
+              in the Word
+            </span>
+          </div>
+
+          {/* Daily activity */}
+          <div className="flex items-center gap-2" style={{ borderTop: '1px solid hsl(45 40% 40% / 0.12)', paddingTop: '0.45rem' }}>
+            <span
+              className="font-semibold tabular-nums text-sm"
+              style={{ color: 'hsl(45 60% 60% / 0.72)' }}
+              data-testid="text-walking-today-header"
+            >
+              {globalStats.listenersToday || 0}
+            </span>
+            <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
+              walking today
+            </span>
+            {(globalStats.listeningNow || 0) > 0 && (
+              <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
+                {globalStats.listeningNow} now
+              </span>
+            )}
+          </div>
         </div>
       )}
 
@@ -550,11 +598,12 @@ export default function Leaderboard() {
       )}
 
       {/* Global Presence */}
-      {globalStats && ((globalStats.listenerLocationsToday?.length ?? 0) > 0 || (globalStats.listenersToday || 0) > 0) && (
+      {globalStats && ((globalStats.listenerLocations?.length ?? 0) > 0 || (globalStats.totalMembers || 0) > 0) && (
         <GlobalPresenceMap
-          locations={globalStats.listenerLocationsToday ?? []}
+          locations={globalStats.listenerLocations ?? []}
+          totalMembers={globalStats.totalMembers || 0}
           walkingToday={globalStats.listenersToday || 0}
-          countries={globalStats.countriesToday || 0}
+          countries={globalStats.countriesCount || 0}
         />
       )}
 

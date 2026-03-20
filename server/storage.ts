@@ -891,6 +891,9 @@ export class DatabaseStorage implements IStorage {
     }).from(scriptureProgress)
       .where(sql`${scriptureProgress.country} IS NOT NULL`);
 
+    const normalizeCityKey = (s: string) =>
+      s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+
     const locationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
     const allCountrySet = new Set<string>();
 
@@ -898,7 +901,7 @@ export class DatabaseStorage implements IStorage {
       if (!row.country) continue;
       allCountrySet.add(row.country);
       const city = row.city || row.country;
-      const key = `${city}-${row.country}`;
+      const key = `${normalizeCityKey(city)}-${normalizeCityKey(row.country)}`;
       if (!locationMap.has(key)) {
         locationMap.set(key, {
           country: row.country,
@@ -950,10 +953,7 @@ export class DatabaseStorage implements IStorage {
     const todayLocationMap = new Map<string, { country: string; city: string; lat: string; lng: string; count: number }>();
     const todayCountrySetFromMap = new Set<string>();
 
-    const normalizeCity = (s: string) =>
-      s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
-
-    for (const row of (todayLocationRows as any[])) {
+    for (const row of ((todayLocationRows as any).rows ?? (todayLocationRows as any) ?? [])) {
       const country = row.country as string;
       const city = (row.city as string) || country;
       const lat = row.lat as string;
@@ -961,7 +961,7 @@ export class DatabaseStorage implements IStorage {
       const count = Number(row.count) || 1;
       if (!country || !lat || !lng) continue;
       todayCountrySetFromMap.add(country);
-      const key = `${normalizeCity(city)}-${normalizeCity(country)}`;
+      const key = `${normalizeCityKey(city)}-${normalizeCityKey(country)}`;
       if (todayLocationMap.has(key)) {
         todayLocationMap.get(key)!.count += count;
       } else {
