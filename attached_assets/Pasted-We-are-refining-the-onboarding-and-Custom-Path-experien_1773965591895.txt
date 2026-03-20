@@ -1,0 +1,183 @@
+We are refining the onboarding and Custom Path experience.
+
+This is a DESIGN + LOGIC update.
+Do NOT add new systems.
+Do NOT change the overall app design system.
+
+-----------------------------------
+CORE PRINCIPLE
+-----------------------------------
+
+The app must feel:
+- intentional
+- calm
+- structured
+- premium
+
+NOT:
+- playful
+- generic
+- like a template onboarding
+
+-----------------------------------
+1. REMOVE ILLUSTRATIONS
+-----------------------------------
+
+Remove all “people walking” illustrations and any onboarding-style graphics.
+
+Reason:
+They feel generic and do not match the app’s elevated design.
+
+Replace with:
+- clean dark background
+- subtle texture or gradient
+- optional very faint glow or logo motif
+
+No characters, no cartoons, no stock visuals.
+
+-----------------------------------
+2. PATH SELECTION SCREEN (UPGRADE DESIGN)
+-----------------------------------
+
+Keep:
+Community vs Custom choice
+
+Update layout:
+
+Title:
+Choose your path
+
+Options (large card style):
+
+Community:
+Walk together daily
+Stay consistent in the Word with others
+
+Custom:
+Walk at your own pace
+Move through the Word freely
+
+Design rules:
+- centered layout
+- strong spacing between elements
+- cards feel full and elevated
+- selected card has subtle gold border/glow
+- smooth tap feedback
+- no illustrations
+
+CTA:
+Continue
+
+-----------------------------------
+3. CUSTOM PATH SETUP (FIX + REDESIGN)
+-----------------------------------
+
+After user selects:
+Walk at your own pace
+
+Show ONE clean setup screen.
+
+-----------------------------------
+SECTION 1 — STARTING POINT
+-----------------------------------
+
+Title:
+Where would you like to begin?
+
+Options (card style):
+
+1. Start from the beginning
+   Genesis
+
+2. Choose a starting point
+   - Select Book
+   - Select Chapter
+
+3. If user has history:
+   Continue where you left off
+
+-----------------------------------
+SECTION 2 — DAILY RHYTHM
+-----------------------------------
+
+Title:
+How many chapters each day?
+
+Options (button or pill style):
+
+1
+3
+5
+10
+15
+20
+25
+
+Rules:
+- only one selectable
+- default = 5
+- clear selected state (gold highlight)
+- no slider
+- no custom input
+
+-----------------------------------
+CTA
+-----------------------------------
+
+Button:
+Continue
+
+-----------------------------------
+BEHAVIOR
+-----------------------------------
+
+- Save:
+  - selected starting point
+  - selected daily chapter count
+
+- Load user directly into their reading
+- Do NOT default to random books (like Job)
+
+-----------------------------------
+4. DESIGN IMPROVEMENTS (IMPORTANT)
+-----------------------------------
+
+Fix current issues:
+
+- reduce empty vertical space
+- bring sections closer together
+- improve hierarchy:
+  title → options → CTA
+- cards should feel fuller and slightly elevated
+- selected states must feel premium
+- maintain existing dark + gold system
+- keep everything consistent with the rest of the app
+
+-----------------------------------
+5. CONSISTENCY ACROSS APP
+-----------------------------------
+
+This design style must match:
+
+- Today’s Reading
+- Audio Bible
+- Profile
+- Community
+- Friends
+
+Do NOT introduce a new visual style here.
+
+-----------------------------------
+FINAL GOAL
+-----------------------------------
+
+This should feel like:
+
+- a real decision moment
+- not onboarding fluff
+- not playful
+- not generic
+
+The user should feel:
+
+“I am choosing how I walk”

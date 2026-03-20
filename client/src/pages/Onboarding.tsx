@@ -1,24 +1,60 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
-import { Loader2, Users, BookOpen } from "lucide-react";
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { Loader2, ChevronLeft } from "lucide-react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 
 interface OnboardingProps {
   onComplete?: () => void;
 }
 
+type Step = 'path' | 'custom-setup';
+type StartingPoint = 'beginning' | 'choose' | 'continue';
+
+interface UserSettings {
+  personalPlanCurrentBook: string | null;
+  personalPlanCurrentChapter: number | null;
+  [key: string]: any;
+}
+
+const DAILY_GOALS = [1, 3, 5, 10, 15, 20, 25];
+
+const selectedCardStyle = {
+  boxShadow: '0 0 0 1px hsl(var(--primary) / 0.35), 0 8px 32px hsl(var(--primary) / 0.18)',
+};
+
 export default function Onboarding({ onComplete }: OnboardingProps) {
   const queryClient = useQueryClient();
   const [, setLocation] = useLocation();
+  const [step, setStep] = useState<Step>('path');
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
 
+  const [startingPoint, setStartingPoint] = useState<StartingPoint>('beginning');
+  const [selectedBook, setSelectedBook] = useState('Genesis');
+  const [selectedChapter, setSelectedChapter] = useState(1);
+  const [dailyGoal, setDailyGoal] = useState(5);
+
+  const { data: settings } = useQuery<UserSettings>({ queryKey: ['/api/user/settings'] });
+
+  const hasHistory = !!(settings?.personalPlanCurrentBook);
+  const currentBook = settings?.personalPlanCurrentBook || 'Genesis';
+  const currentChapter = settings?.personalPlanCurrentChapter || 1;
+
+  const bookChapterCount =
+    BIBLE_BOOKS_IN_ORDER.find(b => b.name === selectedBook)?.chapters || 1;
+
   const saveSettingsMutation = useMutation({
-    mutationFn: async (data: { planType: string; onboardingComplete: boolean }) => {
-      return apiRequest("PATCH", "/api/user/settings", data);
-    },
+    mutationFn: async (data: Record<string, any>) =>
+      apiRequest("PATCH", "/api/user/settings", data),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
       if (onComplete) {
@@ -26,72 +62,266 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       } else {
         setLocation('/');
       }
-    }
+    },
   });
 
-  const handleContinue = () => {
-    saveSettingsMutation.mutate({ planType, onboardingComplete: true });
+  const handlePathContinue = () => {
+    if (planType === 'community') {
+      saveSettingsMutation.mutate({ planType: 'community', onboardingComplete: true });
+    } else {
+      setStep('custom-setup');
+    }
   };
 
+  const handleCustomContinue = () => {
+    let startBook = 'Genesis';
+    let startChapter = 1;
+    let currentBookSave = 'Genesis';
+    let currentChapterSave = 1;
+
+    if (startingPoint === 'choose') {
+      startBook = selectedBook;
+      startChapter = selectedChapter;
+      currentBookSave = selectedBook;
+      currentChapterSave = selectedChapter;
+    } else if (startingPoint === 'continue') {
+      startBook = currentBook;
+      startChapter = currentChapter;
+      currentBookSave = currentBook;
+      currentChapterSave = currentChapter;
+    }
+
+    saveSettingsMutation.mutate({
+      planType: 'personal',
+      dailyGoalChapters: dailyGoal,
+      personalPlanStartBook: startBook,
+      personalPlanStartChapter: startChapter,
+      personalPlanCurrentBook: currentBookSave,
+      personalPlanCurrentChapter: currentChapterSave,
+      onboardingComplete: true,
+    });
+  };
+
+  if (step === 'custom-setup') {
+    return (
+      <div className="min-h-screen bg-background flex flex-col">
+        <div className="flex items-center gap-2 px-5 pt-12 pb-2">
+          <button
+            onClick={() => setStep('path')}
+            className="p-2 -ml-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
+            data-testid="button-back-to-path"
+          >
+            <ChevronLeft className="w-5 h-5" />
+          </button>
+          <span className="text-sm text-muted-foreground">Your path</span>
+        </div>
+
+        <div className="flex-1 overflow-y-auto px-5 pt-4 pb-6 space-y-10">
+          <div>
+            <h2
+              className="text-2xl font-display font-bold text-foreground mb-5"
+              data-testid="text-starting-point-title"
+            >
+              Where would you like to begin?
+            </h2>
+            <div className="space-y-3">
+              <button
+                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all ${
+                  startingPoint === 'beginning'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border/50 bg-card/40 hover:border-border'
+                }`}
+                style={startingPoint === 'beginning' ? selectedCardStyle : {}}
+                onClick={() => setStartingPoint('beginning')}
+                data-testid="card-start-beginning"
+              >
+                <p className="font-semibold text-foreground">Start from the beginning</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Genesis</p>
+              </button>
+
+              <button
+                className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all ${
+                  startingPoint === 'choose'
+                    ? 'border-primary bg-primary/10'
+                    : 'border-border/50 bg-card/40 hover:border-border'
+                }`}
+                style={startingPoint === 'choose' ? selectedCardStyle : {}}
+                onClick={() => setStartingPoint('choose')}
+                data-testid="card-start-choose"
+              >
+                <p className="font-semibold text-foreground">Choose a starting point</p>
+                <p className="text-sm text-muted-foreground mt-0.5">Select book and chapter</p>
+
+                {startingPoint === 'choose' && (
+                  <div
+                    className="mt-4 space-y-2"
+                    onClick={e => e.stopPropagation()}
+                  >
+                    <Select
+                      value={selectedBook}
+                      onValueChange={v => { setSelectedBook(v); setSelectedChapter(1); }}
+                    >
+                      <SelectTrigger
+                        className="w-full bg-background/50"
+                        data-testid="select-book"
+                      >
+                        <SelectValue placeholder="Select book" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {BIBLE_BOOKS_IN_ORDER.map(b => (
+                          <SelectItem key={b.name} value={b.name}>
+                            {b.name}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+
+                    <Select
+                      value={String(selectedChapter)}
+                      onValueChange={v => setSelectedChapter(Number(v))}
+                    >
+                      <SelectTrigger
+                        className="w-full bg-background/50"
+                        data-testid="select-chapter"
+                      >
+                        <SelectValue placeholder="Select chapter" />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {Array.from({ length: bookChapterCount }, (_, i) => i + 1).map(ch => (
+                          <SelectItem key={ch} value={String(ch)}>
+                            Chapter {ch}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                )}
+              </button>
+
+              {hasHistory && (
+                <button
+                  className={`w-full text-left px-5 py-4 rounded-2xl border-2 transition-all ${
+                    startingPoint === 'continue'
+                      ? 'border-primary bg-primary/10'
+                      : 'border-border/50 bg-card/40 hover:border-border'
+                  }`}
+                  style={startingPoint === 'continue' ? selectedCardStyle : {}}
+                  onClick={() => setStartingPoint('continue')}
+                  data-testid="card-start-continue"
+                >
+                  <p className="font-semibold text-foreground">Continue where you left off</p>
+                  <p className="text-sm text-muted-foreground mt-0.5">
+                    {currentBook} {currentChapter}
+                  </p>
+                </button>
+              )}
+            </div>
+          </div>
+
+          <div>
+            <h2
+              className="text-2xl font-display font-bold text-foreground mb-5"
+              data-testid="text-daily-rhythm-title"
+            >
+              How many chapters each day?
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {DAILY_GOALS.map(n => (
+                <button
+                  key={n}
+                  onClick={() => setDailyGoal(n)}
+                  className={`px-5 py-3 rounded-xl text-sm font-semibold transition-all ${
+                    dailyGoal === n
+                      ? 'bg-primary text-primary-foreground'
+                      : 'bg-card/60 text-muted-foreground border border-border/50 hover:border-border hover:text-foreground'
+                  }`}
+                  style={
+                    dailyGoal === n
+                      ? { boxShadow: '0 0 14px hsl(var(--primary) / 0.45)' }
+                      : {}
+                  }
+                  data-testid={`button-goal-${n}`}
+                >
+                  {n}
+                </button>
+              ))}
+            </div>
+          </div>
+        </div>
+
+        <div className="px-5 pb-10 pt-4 border-t border-border/30">
+          <Button
+            onClick={handleCustomContinue}
+            className="w-full h-12 text-base font-semibold rounded-2xl"
+            disabled={saveSettingsMutation.isPending}
+            data-testid="button-continue-custom"
+          >
+            {saveSettingsMutation.isPending ? (
+              <Loader2 className="w-5 h-5 animate-spin" />
+            ) : (
+              "Continue"
+            )}
+          </Button>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center p-6">
-      <div className="max-w-sm w-full space-y-8">
-        <div className="text-center">
-          <img
-            src={logoImage}
-            alt="The Upper Room"
-            className="w-14 h-14 mx-auto rounded-2xl shadow-lg mb-7"
-            data-testid="img-onboarding-logo"
-          />
-          <h1 className="text-2xl font-display font-bold text-foreground" data-testid="text-choose-path">
+    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+      <div className="max-w-sm w-full space-y-10">
+        <div className="text-center space-y-2">
+          <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/50">
+            The Upper Room
+          </p>
+          <h1
+            className="text-3xl font-display font-bold text-foreground"
+            data-testid="text-choose-path"
+          >
             Choose your path
           </h1>
         </div>
 
-        <div className="space-y-3">
+        <div className="space-y-4">
           <button
-            className={`w-full text-left p-5 rounded-2xl border-2 transition-all ${
+            className={`w-full text-left px-6 py-6 rounded-2xl border-2 transition-all ${
               planType === 'community'
                 ? 'border-primary bg-primary/10'
-                : 'border-border bg-card/50 hover:border-muted-foreground/30'
+                : 'border-border/50 bg-card/40 hover:border-border/80'
             }`}
+            style={planType === 'community' ? selectedCardStyle : {}}
             onClick={() => setPlanType('community')}
             data-testid="card-community-path"
           >
-            <div className="flex items-start gap-4">
-              <div className={`p-2 rounded-xl transition-colors ${planType === 'community' ? 'bg-primary/20' : 'bg-muted'}`}>
-                <Users className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Walk together daily</p>
-                <p className="text-sm text-muted-foreground mt-0.5">Stay consistent in the Word with others</p>
-              </div>
-            </div>
+            <p className="text-lg font-display font-bold text-foreground">
+              Walk together daily
+            </p>
+            <p className="text-sm text-muted-foreground mt-1.5">
+              Stay consistent in the Word with others
+            </p>
           </button>
 
           <button
-            className={`w-full text-left p-5 rounded-2xl border-2 transition-all ${
+            className={`w-full text-left px-6 py-6 rounded-2xl border-2 transition-all ${
               planType === 'personal'
                 ? 'border-primary bg-primary/10'
-                : 'border-border bg-card/50 hover:border-muted-foreground/30'
+                : 'border-border/50 bg-card/40 hover:border-border/80'
             }`}
+            style={planType === 'personal' ? selectedCardStyle : {}}
             onClick={() => setPlanType('personal')}
             data-testid="card-custom-path"
           >
-            <div className="flex items-start gap-4">
-              <div className={`p-2 rounded-xl transition-colors ${planType === 'personal' ? 'bg-primary/20' : 'bg-muted'}`}>
-                <BookOpen className="w-5 h-5 text-primary" />
-              </div>
-              <div>
-                <p className="font-semibold text-foreground">Walk at your own pace</p>
-                <p className="text-sm text-muted-foreground mt-0.5">Move through the Word freely</p>
-              </div>
-            </div>
+            <p className="text-lg font-display font-bold text-foreground">
+              Walk at your own pace
+            </p>
+            <p className="text-sm text-muted-foreground mt-1.5">
+              Move through the Word freely
+            </p>
           </button>
         </div>
 
         <Button
-          onClick={handleContinue}
+          onClick={handlePathContinue}
           className="w-full h-12 text-base font-semibold rounded-2xl"
           disabled={saveSettingsMutation.isPending}
           data-testid="button-continue-onboarding"
