@@ -2,6 +2,7 @@ import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { LeaderboardEntry } from "@shared/schema";
+import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
 import { notifications as notificationsTable } from "@shared/schema";
 import { db } from "./db";
 import { sql } from "drizzle-orm";
@@ -1384,63 +1385,10 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
   });
 
   // === Reading Plan Routes ===
-  
-  // Static reading plan configuration (matching client/src/lib/readingPlan.ts)
-  const READING_PLAN_START_DATE = new Date('2025-12-16');
-  const READING_PLAN = [
-    { day: 1, readings: [{ book: "Genesis", startChapter: 1, endChapter: 5 }] },
-    { day: 2, readings: [{ book: "Genesis", startChapter: 6, endChapter: 10 }] },
-    { day: 3, readings: [{ book: "Genesis", startChapter: 11, endChapter: 15 }] },
-    { day: 4, readings: [{ book: "Genesis", startChapter: 16, endChapter: 20 }] },
-    { day: 5, readings: [{ book: "Genesis", startChapter: 21, endChapter: 25 }] },
-    { day: 6, readings: [{ book: "Genesis", startChapter: 26, endChapter: 30 }] },
-    { day: 7, readings: [{ book: "Genesis", startChapter: 31, endChapter: 35 }] },
-    { day: 8, readings: [{ book: "Genesis", startChapter: 36, endChapter: 40 }] },
-    { day: 9, readings: [{ book: "Genesis", startChapter: 41, endChapter: 45 }] },
-    { day: 10, readings: [{ book: "Genesis", startChapter: 46, endChapter: 50 }] },
-    { day: 11, readings: [{ book: "Exodus", startChapter: 1, endChapter: 5 }] },
-    { day: 12, readings: [{ book: "Exodus", startChapter: 6, endChapter: 10 }] },
-    { day: 13, readings: [{ book: "Exodus", startChapter: 11, endChapter: 15 }] },
-    { day: 14, readings: [{ book: "Exodus", startChapter: 16, endChapter: 20 }] },
-    { day: 15, readings: [{ book: "Exodus", startChapter: 21, endChapter: 25 }] },
-    { day: 16, readings: [{ book: "Exodus", startChapter: 26, endChapter: 30 }] },
-    { day: 17, readings: [{ book: "Exodus", startChapter: 31, endChapter: 35 }] },
-    { day: 18, readings: [{ book: "Exodus", startChapter: 36, endChapter: 40 }] },
-    { day: 19, readings: [{ book: "Leviticus", startChapter: 1, endChapter: 5 }] },
-    { day: 20, readings: [{ book: "Leviticus", startChapter: 6, endChapter: 10 }] },
-    { day: 21, readings: [{ book: "Leviticus", startChapter: 11, endChapter: 15 }] },
-    { day: 22, readings: [{ book: "Leviticus", startChapter: 16, endChapter: 20 }] },
-    { day: 23, readings: [{ book: "Leviticus", startChapter: 21, endChapter: 27 }] },
-    { day: 24, readings: [{ book: "Numbers", startChapter: 1, endChapter: 5 }] },
-    { day: 25, readings: [{ book: "Numbers", startChapter: 6, endChapter: 10 }] },
-    { day: 26, readings: [{ book: "Numbers", startChapter: 11, endChapter: 15 }] },
-    { day: 27, readings: [{ book: "Numbers", startChapter: 16, endChapter: 20 }] },
-    { day: 28, readings: [{ book: "Numbers", startChapter: 21, endChapter: 25 }] },
-    { day: 29, readings: [{ book: "Numbers", startChapter: 26, endChapter: 30 }] },
-    { day: 30, readings: [{ book: "Numbers", startChapter: 31, endChapter: 36 }] },
-    { day: 31, readings: [{ book: "Deuteronomy", startChapter: 1, endChapter: 5 }] },
-    { day: 32, readings: [{ book: "Deuteronomy", startChapter: 6, endChapter: 10 }] },
-    { day: 33, readings: [{ book: "Deuteronomy", startChapter: 11, endChapter: 15 }] },
-    { day: 34, readings: [{ book: "Deuteronomy", startChapter: 16, endChapter: 20 }] },
-    { day: 35, readings: [{ book: "Deuteronomy", startChapter: 21, endChapter: 25 }] },
-    { day: 36, readings: [{ book: "Deuteronomy", startChapter: 26, endChapter: 30 }] },
-    { day: 37, readings: [{ book: "Deuteronomy", startChapter: 31, endChapter: 34 }] },
-    { day: 38, readings: [{ book: "Joshua", startChapter: 1, endChapter: 5 }] },
-    { day: 39, readings: [{ book: "Joshua", startChapter: 6, endChapter: 10 }] },
-    { day: 40, readings: [{ book: "Joshua", startChapter: 11, endChapter: 15 }] },
-    { day: 41, readings: [{ book: "Joshua", startChapter: 16, endChapter: 20 }] },
-    { day: 42, readings: [{ book: "Joshua", startChapter: 21, endChapter: 24 }] },
-    { day: 43, readings: [{ book: "Judges", startChapter: 1, endChapter: 5 }] },
-    { day: 44, readings: [{ book: "Judges", startChapter: 6, endChapter: 10 }] },
-    { day: 45, readings: [{ book: "Judges", startChapter: 11, endChapter: 15 }] },
-    { day: 46, readings: [{ book: "Judges", startChapter: 16, endChapter: 21 }] },
-    { day: 47, readings: [{ book: "Ruth", startChapter: 1, endChapter: 4 }] },
-    { day: 48, readings: [{ book: "1 Samuel", startChapter: 1, endChapter: 5 }] },
-    { day: 49, readings: [{ book: "1 Samuel", startChapter: 6, endChapter: 10 }] },
-    { day: 50, readings: [{ book: "1 Samuel", startChapter: 11, endChapter: 15 }] },
-  ];
-  
-  function formatReadingReference(reading: { readings: { book: string; startChapter: number; endChapter: number }[] }): string {
+  // READING_PLAN and READING_PLAN_START_DATE are imported from client/src/lib/readingPlan
+  // to ensure the server always uses the same 234-day plan as the client.
+
+  function formatServerReadingReference(reading: { readings: { book: string; startChapter: number; endChapter: number }[] }): string {
     return reading.readings.map(r => {
       if (r.startChapter === r.endChapter) {
         return `${r.book} ${r.startChapter}`;
@@ -1484,7 +1432,7 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
         }, 
         dayNumber, 
         chapters,
-        reference: formatReadingReference(todaysReading)
+        reference: formatServerReadingReference(todaysReading)
       });
     } catch (err) {
       console.error(err);
