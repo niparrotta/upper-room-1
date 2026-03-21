@@ -1176,6 +1176,69 @@ export default function Home() {
     return t('home.dayNumber', { day: displayDay });
   })();
 
+  // Fallback auto-advance: fires when a chapter ends but the displayed ChapterCard
+  // doesn't match the track (e.g. the user toggled view mode while listening).
+  // The ChapterCard uses `isThisChapterPlaying` to gate onEnded, so when the
+  // displayed chapter is different from what is playing, nothing advances.
+  useEffect(() => {
+    if (!globalAudio.hasEnded) return;
+    const track = globalAudio.currentTrack;
+    if (!track || track.sourceRoute !== '/') return;
+
+    const displayed = activeAllChapters[currentChapterIndex];
+    if (displayed?.bookName === track.bookName && displayed?.chapter === track.chapter) {
+      return;
+    }
+
+    const pIdx = personalInlineChapters.findIndex(
+      ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+    );
+    if (pIdx !== -1) {
+      globalAudio.clearEnded();
+      if (pIdx < personalInlineChapters.length - 1) {
+        if (viewMode !== 'personal') setViewMode('personal');
+        setCurrentChapterIndex(pIdx + 1);
+        setIsAutoPlaying(true);
+        setHasStartedPlaying(true);
+      } else {
+        goToNextPersonalChapter();
+      }
+      return;
+    }
+
+    const cIdx = inlineChapters.findIndex(
+      ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+    );
+    if (cIdx !== -1) {
+      globalAudio.clearEnded();
+      if (cIdx < inlineChapters.length - 1) {
+        setCurrentChapterIndex(cIdx + 1);
+        setIsAutoPlaying(true);
+        setHasStartedPlaying(true);
+      } else {
+        goToNextChapter();
+      }
+      return;
+    }
+
+    globalAudio.clearEnded();
+  }, [
+    globalAudio.hasEnded,
+    globalAudio.currentTrack,
+    globalAudio.clearEnded,
+    activeAllChapters,
+    currentChapterIndex,
+    personalInlineChapters,
+    inlineChapters,
+    viewMode,
+    setViewMode,
+    setCurrentChapterIndex,
+    setIsAutoPlaying,
+    setHasStartedPlaying,
+    goToNextPersonalChapter,
+    goToNextChapter,
+  ]);
+
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       {/*
