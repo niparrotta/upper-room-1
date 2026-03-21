@@ -382,6 +382,13 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
+  const { data: globalStats } = useQuery<GlobalListenerStats>({
+    queryKey: ['/api/stats/global'],
+    queryFn: () => fetch(`/api/stats/global?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
+    refetchInterval: 120000,
+  });
+  useLiveStats();
+
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const [personalViewingBase, setPersonalViewingBase] = useState<{ bookName: string; chapter: number } | null>(null);
   const lastSyncedPlanTypeRef = useRef<string | null>(null);
@@ -586,13 +593,6 @@ export default function Home() {
       }
     }
   }, [isAuthenticated, user]);
-
-  const { data: globalStats } = useQuery<GlobalListenerStats>({
-    queryKey: ['/api/stats/global'],
-    queryFn: () => fetch(`/api/stats/global?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
-    refetchInterval: 120000,
-  });
-  useLiveStats();
 
   const isLoading = legacyLoading || planLoading;
 
