@@ -40,12 +40,6 @@ export function GlobalMiniPlayer() {
   };
 
   const handleTitleClick = () => {
-    // For Library tracks, always navigate to the exact chapter currently playing
-    // (sourceRoute may point to where playback started, not the current chapter)
-    if (currentTrack.sourceRoute?.startsWith('/library') && currentTrack.bookName && currentTrack.chapter) {
-      navigate(`/library?book=${encodeURIComponent(currentTrack.bookName)}&chapter=${currentTrack.chapter}`);
-      return;
-    }
     if (currentTrack.sourceRoute) {
       navigate(currentTrack.sourceRoute);
     }

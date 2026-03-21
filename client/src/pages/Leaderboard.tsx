@@ -16,17 +16,11 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 function formatHours(seconds: number): string {
-  if (seconds < 3600) {
-    const mins = Math.max(1, Math.round(seconds / 60));
-    return `${mins}m`;
-  }
-  return `${Math.round(seconds / 3600)}h`;
+  return `${Math.max(1, Math.round(seconds / 3600))}h`;
 }
 
-function formatTime(seconds: number, period?: string): string {
-  return period === '7d'
-    ? `${formatHours(seconds)} this week`
-    : `${formatHours(seconds)} today`;
+function formatTime(seconds: number, _t?: (key: string, fallback?: string) => string): string {
+  return `${formatHours(seconds)} today`;
 }
 
 function GlobalPresenceMap({
@@ -227,14 +221,12 @@ function LeaderRow({
   entry,
   index,
   onClick,
-  period,
 }: {
   entry: LeaderboardEntry;
   index: number;
   rank?: number;
   onClick?: () => void;
   highlight?: boolean;
-  period?: string;
 }) {
   const { t: rawT } = useTranslation();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
@@ -314,7 +306,7 @@ function LeaderRow({
 
         <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
           <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
-            {formatTime(entry.totalScriptureTime, period)}
+            {formatTime(entry.totalScriptureTime, t)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
             <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
@@ -369,7 +361,7 @@ function LeaderRow({
       <div className="flex items-center gap-1.5 flex-shrink-0">
         <div className="flex flex-col items-end gap-0.5">
           <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
-            {formatTime(entry.totalScriptureTime, period)}
+            {formatTime(entry.totalScriptureTime, t)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
             <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
@@ -537,7 +529,6 @@ export default function Leaderboard() {
                   key={entry.userId}
                   entry={entry}
                   index={index}
-                  period={period}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
                     navigate(`/user/${entry.userId}?from=/leaderboard`);
@@ -555,7 +546,6 @@ export default function Leaderboard() {
                   key={entry.userId}
                   entry={entry}
                   index={i + 3}
-                  period={period}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
                     navigate(`/user/${entry.userId}?from=/leaderboard`);
@@ -660,7 +650,7 @@ export default function Leaderboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
                 </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, period)}</p>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, t)}</p>
               </div>
             )}
 
@@ -683,7 +673,7 @@ export default function Leaderboard() {
                   );
                 })()}
               </div>
-              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, period)}</p>
+              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, t)}</p>
             </div>
 
             {myRank.below && (
@@ -695,7 +685,7 @@ export default function Leaderboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
                 </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, period)}</p>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, t)}</p>
               </div>
             )}
           </div>
