@@ -1,0 +1,245 @@
+Skip to content
+Library
+
+Other
+Production
+Status
+nicola published about 13 hours ago
+Visibility
+Public
+Domain
+https://the-upper-room.replit.app
+https://upperroomlearning.com
+Type
+Autoscale
+(4 vCPU / 8 GiB RAM / 3 Max)
+See all usage
+Database
+Production database connected
+Your production database is ready! Your app can now save and manage live user data securely.
+5f4f260b
+NP
+niparrotta
+nicola
+published about 23 hours ago
+03e2aeb5
+NP
+niparrotta
+nicola
+published about 24 hours ago
+6fb8ab63
+NP
+niparrotta
+nicola
+published 1 day ago
+6ba8ea0b
+NP
+niparrotta
+nicola
+published 1 day ago
+d442b63e
+NP
+niparrotta
+nicola
+published 1 day ago
+3fa66721
+NP
+niparrotta
+nicola
+published 1 day ago
+aeac5027
+NP
+niparrotta
+nicola
+published 1 day ago
+bc541db2
+NP
+niparrotta
+nicola
+published 1 day ago
+546a7da8
+NP
+niparrotta
+nicola
+published 1 day ago
+3bab6a2d
+NP
+niparrotta
+nicola
+published 1 day ago
+f424a7f5
+NP
+niparrotta
+nicola
+published 1 day ago
+75316bff
+NP
+niparrotta
+nicola
+published 2 days ago
+a13066e4
+NP
+niparrotta
+nicola
+published 2 days ago
+10706689
+NP
+niparrotta
+nicola
+published 2 days ago
+f299977a
+NP
+niparrotta
+nicola
+published 2 days ago
+d37e72b8
+NP
+niparrotta
+nicola
+published 2 days ago
+57b3cc71
+NP
+niparrotta
+nicola
+published 2 days ago
+6135260e
+NP
+niparrotta
+nicola
+published 2 days ago
+34c3773f
+NP
+niparrotta
+nicola
+published 2 days ago
+7e788a08
+NP
+niparrotta
+nicola
+published 2 days ago
+Fix playback, listening time, activity labels, and app crashes
+Publish
+Let me start by checking the crash and understanding the current state of the codebase:
+Port conflict - let me restart the app and investigate the codebase while it recovers:
+
+Scroll to latest
+
+Make, test, iterate…
+
+Attached file
+Pasted-Fix-the-current-core-playback-progress-timing-activity-_1774095081365.txt
+Fix the current core playback, progress, timing, activity labels, read along, and crash issues in the app.
+
+This is a logic and state management repair.
+Do not redesign anything.
+
+1. PLAYBACK STATE PERSISTENCE
+
+Problem:
+When the user listens to chapters in Today’s Reading, leaves the page, then returns through the floating player, playback restarts from chapter 1 instead of resuming where it left off.
+
+Fix:
+a. Persist playback state globally across the app
+b. Save:
+   1. current book
+   2. current chapter
+   3. chapter position in seconds
+   4. chapter queue position
+   5. whether playback is active or paused
+c. When returning from community, profile, friends, or any other page, resume from the correct chapter and timestamp
+d. Do not reset playback unless the user explicitly starts over
+
+2. COMPLETED CHAPTER PILLS
+
+Problem:
+Chapter pills are not highlighting correctly after chapters are listened to.
+
+Fix:
+a. Mark each chapter as completed only when valid listening conditions are met
+b. Keep completed chapter state synced with the UI in real time
+c. When chapters 1 through 3 are completed, pills 1, 2, and 3 must appear completed
+d. Completed pill state must persist when moving between pages and after refresh
+
+3. LISTENING TIME AND ANALYTICS
+
+Problem:
+Listening hours are being inflated and users are being shown as having listened for long periods when that is not actually true.
+
+Fix:
+a. Audit all time tracking logic for duplicate intervals, overlapping timers, and repeated session writes
+b. Only count valid listening time once
+c. Prevent multiple listeners, timers, or hidden page events from stacking the same session
+d. Ensure session end logic is triggered correctly when playback stops, pauses, crashes, or app state changes
+e. Recalculate displayed listening time using real session duration only
+
+4. FALSE USER ACTIVITY LABELS
+
+Problem:
+The app says users listened for 1 hour or more even when they clearly did not.
+
+Fix:
+a. Any activity label such as “1h today” or similar must be based only on real completed listening time
+b. Do not round users up to 1 hour unless they have actually reached that threshold
+c. Use accurate thresholds for display
+d. Prevent partial sessions, duplicate timers, background glitches, or page switching from falsely increasing displayed listening time
+e. Verify this for the current user and other users across community and profile views
+
+5. READ ALONG TOGGLE
+
+Problem:
+Read along sometimes shows text and other times shows nothing when switching pages during playback.
+
+Fix:
+a. Keep read along state synced with the current playback state
+b. When returning to the page, reload the correct chapter text automatically
+c. Do not allow the toggle to appear active if no text is actually loaded
+d. Ensure read along works consistently while moving between pages
+
+6. FLOATING PLAYER
+
+Problem:
+The floating player can return the user to Today’s Reading but restore the wrong playback position.
+
+Fix:
+a. Floating player must always reflect the real current playback state
+b. Tapping it should resume the exact current chapter and timestamp
+c. It must never restart chapter 1 unless that is truly the active state
+
+7. PRODUCTION CRASH
+
+Problem:
+After republishing, the app hit a production React error #310 and showed the “Something went wrong” screen.
+
+Fix:
+a. Identify and repair the root production error
+b. Audit any invalid state, undefined values, or unsafe rendering paths related to playback, chapter progress, read along, and analytics
+c. Add safe guards so one corrupted state does not crash the full page
+d. Ensure this production error cannot happen again after republish
+
+8. SINGLE SOURCE OF TRUTH
+
+All of the following must use one shared state and data system:
+a. Today’s Reading
+b. floating player
+c. read along
+d. completed chapter pills
+e. listening analytics
+f. community activity labels
+g. profile progress
+
+9. VALIDATION
+
+Specifically test this flow:
+a. Set personal plan to 15 chapters starting at Proverbs 1
+b. Start listening in Today’s Reading
+c. Listen through multiple chapters
+d. Switch to Community while audio continues
+e. Return through floating player
+f. Confirm playback resumes at correct chapter and timestamp
+g. Confirm completed pills are highlighted correctly
+h. Confirm read along still loads correctly
+i. Confirm no false “1 hour listened” or inflated listening totals appear
+j. Confirm no crash occurs after republish
+
+Goal:
+Playback, chapter completion, read along, floating player, and listening analytics must all stay accurate, persistent, and stable across page switching with no false hours and no crashes.

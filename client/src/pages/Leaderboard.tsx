@@ -16,7 +16,11 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
 function formatHours(seconds: number): string {
-  return `${Math.max(1, Math.round(seconds / 3600))}h`;
+  if (seconds < 3600) {
+    const mins = Math.max(1, Math.round(seconds / 60));
+    return `${mins}m`;
+  }
+  return `${Math.round(seconds / 3600)}h`;
 }
 
 function formatTime(seconds: number, period?: string): string {

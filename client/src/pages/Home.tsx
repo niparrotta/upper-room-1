@@ -4,11 +4,8 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, BookOpen, SkipForward, SkipBack, Pause, CheckCircle, ChevronLeft, Globe, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, Clock, BookOpen, CheckCircle, ChevronLeft, Globe, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
-import { Slider } from "@/components/ui/slider";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -22,7 +19,7 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
-import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, DayReading, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
 import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, getPrevPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage } from "@/lib/bookImages";
@@ -333,286 +330,6 @@ interface ChapterInfo {
   bookName: string;
   chapter: number;
   title: string;
-}
-
-interface DailyReadingPlayerProps {
-  reading: DayReading;
-  dayNumber: number;
-  planTitle: string;
-  onBack: () => void;
-  onPreviousDay?: () => void;
-  onNextDay?: () => void;
-  canGoPreviousDay?: boolean;
-  canGoNextDay?: boolean;
-  isViewingToday?: boolean;
-  onGoToToday?: () => void;
-}
-
-function DailyReadingPlayer({ 
-  reading, 
-  dayNumber, 
-  planTitle, 
-  onBack,
-  onPreviousDay,
-  onNextDay,
-  canGoPreviousDay = false,
-  canGoNextDay = false,
-  isViewingToday = true,
-  onGoToToday
-}: DailyReadingPlayerProps) {
-  const { t } = useTranslation();
-  const { isAuthenticated } = useAuth();
-  const logProgress = useLogProgress();
-  const globalAudioCtx = useGlobalAudio();
-  const startTimeRef = useRef<number>(Date.now());
-  const chapterStartedWithAudioRef = useRef(false);
-  const [currentTextContent, setCurrentTextContent] = useState<string>('');
-
-  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
-    queryKey: ['/api/progress/playback-state'],
-    enabled: isAuthenticated,
-  });
-  
-  // Guard for empty readings
-  if (!reading.readings || reading.readings.length === 0) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full min-h-[50vh] text-center p-6">
-        <BookOpen className="w-16 h-16 text-muted-foreground mb-4" />
-        <h2 className="text-2xl font-display font-bold text-foreground mb-2">{t('home.noChaptersAvailable', 'No Chapters Available')}</h2>
-        <p className="text-muted-foreground">{t('home.noReadingToday', 'No reading available for today.')}</p>
-        <Button onClick={onBack} className="mt-4" data-testid="button-back-no-reading">
-          {t('home.goBack', 'Go Back')}
-        </Button>
-      </div>
-    );
-  }
-  
-  // Build list of individual chapters from the reading plan
-  const chapters: ChapterInfo[] = reading.readings.flatMap(r => {
-    const result: ChapterInfo[] = [];
-    for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
-      result.push({
-        bookName: r.book,
-        chapter: ch,
-        title: `${r.book} ${ch}`
-      });
-    }
-    return result;
-  });
-  
-  const [currentChapterIndex, setCurrentChapterIndex] = useState(0);
-  const [isAutoPlaying, setIsAutoPlaying] = useState(false);
-  const currentChapter = chapters[currentChapterIndex];
-
-  // Reset state when day changes
-  useEffect(() => {
-    setCurrentChapterIndex(0);
-    setIsAutoPlaying(false);
-  }, [dayNumber]);
-
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    chapterStartedWithAudioRef.current = globalAudioCtx.isPlaying;
-    setCurrentTextContent('');
-    
-    return () => {
-      if (chapterStartedWithAudioRef.current) return;
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
-      if (elapsed > 5 && currentChapter) {
-        logProgress.mutate({
-          type: "scripture",
-          durationSeconds: elapsed,
-          chapter: currentChapter.title,
-        });
-      }
-    };
-  }, [currentChapterIndex, currentChapter?.title]);
-
-  const goToNext = useCallback(() => {
-    if (currentChapterIndex < chapters.length - 1) {
-      setCurrentChapterIndex(i => i + 1);
-    }
-  }, [currentChapterIndex, chapters.length]);
-
-  const goToPrev = useCallback(() => {
-    if (currentChapterIndex > 0) {
-      setCurrentChapterIndex(i => i - 1);
-    }
-  }, [currentChapterIndex]);
-
-  const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
-  const readingRef = formatReadingReference(reading, translateBook);
-
-  return (
-    <div className="space-y-6 max-w-4xl mx-auto">
-      <button 
-        onClick={onBack}
-        className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
-        data-testid="button-back-to-home"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t('home.backToOptions', 'Back')}
-      </button>
-
-      <header>
-        <div className="flex items-center gap-2 text-primary font-medium mb-2">
-          <Calendar className="w-4 h-4" />
-          <span className="text-sm tracking-wide">{format(addDays(READING_PLAN_START_DATE, dayNumber - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })}</span>
-        </div>
-        
-        <div className="flex items-center justify-between gap-4 mb-4">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!canGoPreviousDay}
-            onClick={onPreviousDay}
-            className="flex items-center gap-1"
-            data-testid="button-prev-day-player"
-          >
-            <ChevronLeft className="w-4 h-4" />
-            <span className="hidden sm:inline">{t('home.previousDay', 'Previous')}</span>
-          </Button>
-          
-          <div className="flex flex-col items-center">
-            <Badge variant="secondary" className="text-sm">
-              {t('home.dayNumber', { day: dayNumber })}
-            </Badge>
-            {!isViewingToday && onGoToToday && (
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={onGoToToday}
-                className="text-xs text-primary h-auto px-2 py-1 mt-1"
-                data-testid="button-go-to-today-player"
-              >
-                {t('home.goToToday', 'Go to Today')}
-              </Button>
-            )}
-          </div>
-          
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={!canGoNextDay}
-            onClick={onNextDay}
-            className="flex items-center gap-1"
-            data-testid="button-next-day-player"
-          >
-            <span className="hidden sm:inline">{t('home.nextDay', 'Next')}</span>
-            <ChevronRight className="w-4 h-4" />
-          </Button>
-        </div>
-        
-        <h1 className="text-3xl md:text-4xl font-display font-bold text-foreground mb-2">
-          {readingRef}
-        </h1>
-        <p className="text-lg text-muted-foreground">{t('home.todays5Chapters', "Today's 5 Chapters")}</p>
-      </header>
-
-      {/* Audio Bible Player - IQ Bible API */}
-      <Card className="bg-card border-border overflow-hidden">
-        <CardContent className="p-0">
-          <HomeAudioBiblePlayer
-            bookName={currentChapter.bookName}
-            chapter={currentChapter.chapter}
-            title={currentChapter.title}
-            fullReference={readingRef}
-            onEnded={goToNext}
-            onTextLoaded={setCurrentTextContent}
-            autoPlay={isAutoPlaying}
-            onPlayStarted={() => setIsAutoPlaying(true)}
-            resumeTime={
-              savedPlaybackState?.bookName === currentChapter.bookName &&
-              savedPlaybackState?.chapter === currentChapter.chapter
-                ? savedPlaybackState.timeSeconds
-                : undefined
-            }
-          />
-        </CardContent>
-      </Card>
-
-      {/* Current Chapter Info */}
-      <div className="text-center py-4">
-        <p className="text-sm text-muted-foreground mb-1">{t('home.nowPlaying', 'Now Playing')}</p>
-        <h2 className="text-2xl font-display font-bold text-primary">
-          {translateBook(currentChapter.bookName)} {currentChapter.chapter}
-        </h2>
-        <p className="text-sm text-muted-foreground mt-2">
-          {t('home.chapterOf', { current: currentChapterIndex + 1, total: chapters.length })}
-        </p>
-      </div>
-
-      {/* Progress Bar */}
-      <div className="px-4">
-        <Progress 
-          value={((currentChapterIndex + 1) / chapters.length) * 100} 
-          className="h-2"
-        />
-        <div className="flex justify-between text-xs text-muted-foreground mt-1">
-          <span>{t('home.progress', 'Progress')}</span>
-          <span>{currentChapterIndex + 1} / {chapters.length}</span>
-        </div>
-      </div>
-
-      {/* Read Along Text */}
-      {currentTextContent && (
-        <FollowAlongText 
-          textContent={currentTextContent} 
-          title={`${translateBook(currentChapter.bookName)} ${currentChapter.chapter}`} 
-        />
-      )}
-
-      {/* Playback Controls */}
-      <div className="flex items-center justify-center gap-4">
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={currentChapterIndex === 0}
-          onClick={goToPrev}
-          data-testid="button-prev-chapter"
-        >
-          <SkipBack className="w-5 h-5" />
-        </Button>
-        <Button
-          variant="outline"
-          size="icon"
-          disabled={currentChapterIndex === chapters.length - 1}
-          onClick={goToNext}
-          data-testid="button-next-chapter"
-        >
-          <SkipForward className="w-5 h-5" />
-        </Button>
-      </div>
-
-      {/* Chapter List */}
-      <div className="space-y-2">
-        <h3 className="font-display font-bold text-foreground text-center">{t('home.allChapters', 'All Chapters')}</h3>
-        <div className="flex flex-wrap justify-center gap-2">
-          {chapters.map((chapter, i) => (
-            <Button
-              key={`${chapter.bookName}-${chapter.chapter}`}
-              variant={i === currentChapterIndex ? "default" : "outline"}
-              size="sm"
-              onClick={() => setCurrentChapterIndex(i)}
-              className="min-w-[100px]"
-              data-testid={`button-chapter-${i}`}
-            >
-              {i < currentChapterIndex && <span className="mr-1 text-green-500">✓</span>}
-              {translateBook(chapter.bookName)} {chapter.chapter}
-            </Button>
-          ))}
-        </div>
-      </div>
-
-      {/* Community Message */}
-      <div className="bg-primary/5 border border-primary/10 rounded-2xl p-6 text-center mt-8">
-        <h3 className="text-xl font-display font-bold text-primary mb-2">{t('home.communityJourney', 'We are on this journey together')}</h3>
-        <p className="text-muted-foreground italic">
-          "{t('home.communityJourneyMsg', { day: dayNumber })}"
-        </p>
-      </div>
-    </div>
-  );
 }
 
 export default function Home() {
@@ -950,33 +667,61 @@ export default function Home() {
     if (hasRestoredRef.current) return;
     const track = globalAudio.currentTrack;
     if (!track || track.sourceRoute !== '/') return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters
-      : inlineChapters;
-    if (!chapters.length) return;
-    hasRestoredRef.current = true;
-    const idx = chapters.findIndex(
-      ch => ch.bookName === track.bookName && ch.chapter === track.chapter
-    );
-    setHasStartedPlaying(true);
-    if (idx >= 0) setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
+
+    // Search personal chapters first (correct for personal plan users)
+    if (personalInlineChapters.length > 0) {
+      const idx = personalInlineChapters.findIndex(
+        ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+      );
+      if (idx >= 0) {
+        hasRestoredRef.current = true;
+        setCurrentChapterIndex(idx);
+        setHasStartedPlaying(true);
+        return;
+      }
+    }
+
+    // Fall back to community chapters
+    if (inlineChapters.length > 0) {
+      const idx = inlineChapters.findIndex(
+        ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+      );
+      if (idx >= 0) {
+        hasRestoredRef.current = true;
+        setCurrentChapterIndex(idx);
+        setHasStartedPlaying(true);
+        return;
+      }
+    }
+
+    // Once settings have finished loading and neither list has the track, give up
+    // so we don't block rendering indefinitely.
+    if (!modeLoading && (personalInlineChapters.length > 0 || inlineChapters.length > 0)) {
+      hasRestoredRef.current = true;
+      setHasStartedPlaying(true);
+    }
+  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, modeLoading]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
     chapterStartedWithAudioRef.current = globalAudio.isPlaying;
+    // Capture the chapter at effect-setup time so the cleanup doesn't fire
+    // spuriously when view mode switches (which changes activeInlineChapter
+    // without changing the actual chapter index in the queue).
+    const capturedChapter = activeInlineChapter;
+    const capturedLogProgress = logProgress;
     return () => {
       if (chapterStartedWithAudioRef.current) return;
       const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
-      if (elapsed > 5 && activeInlineChapter) {
-        logProgress.mutate({
+      if (elapsed > 5 && capturedChapter) {
+        capturedLogProgress.mutate({
           type: "scripture",
           durationSeconds: elapsed,
-          chapter: activeInlineChapter.title,
+          chapter: capturedChapter.title,
         });
       }
     };
-  }, [currentChapterIndex, activeInlineChapter?.title]);
+  }, [currentChapterIndex]); // Only re-run when chapter index changes, not on view mode switch
 
   const goToNextChapter = useCallback(() => {
     const completedChapter = inlineChapters[currentChapterIndex];
