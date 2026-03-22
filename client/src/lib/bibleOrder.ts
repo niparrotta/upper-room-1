@@ -176,13 +176,33 @@ export function findPersonalPlanDayNumber(
   currentChapter: number,
   pace: number
 ): number {
-  const all = getAllChapters();
-  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
-  const currentIdx = all.findIndex(c => c.bookName === currentBook && c.chapter === currentChapter);
-  if (startIdx === -1 || currentIdx === -1) return 1;
-  const relative = currentIdx - startIdx;
-  if (relative < 0) return 1;
-  return Math.floor(relative / pace) + 1;
+  const plan = generatePersonalPlan(startBook, startChapter, pace);
+  // First look for a day whose FIRST chapter matches (fast path, used for navigation)
+  for (let i = 0; i < plan.length; i++) {
+    const first = plan[i][0];
+    if (first?.bookName === currentBook && first?.chapter === currentChapter) return i + 1;
+  }
+  // Fallback: scan all chapters within each day (handles mid-day cursor positions)
+  for (let i = 0; i < plan.length; i++) {
+    if (plan[i].some(c => c.bookName === currentBook && c.chapter === currentChapter)) return i + 1;
+  }
+  return 1;
+}
+
+/**
+ * Returns the first chapter of a specific plan day (1-indexed).
+ * Uses the pre-computed plan so forward and backward navigation are identical.
+ * Returns null when dayNum is out of range (< 1 or > total days).
+ */
+export function getPersonalPlanDayStart(
+  startBook: string,
+  startChapter: number,
+  pace: number,
+  dayNum: number
+): ChapterRef | null {
+  if (dayNum < 1) return null;
+  const plan = generatePersonalPlan(startBook, startChapter, pace);
+  return plan[dayNum - 1]?.[0] ?? null;
 }
 
 function getFlexRange(pace: number): [number, number] {

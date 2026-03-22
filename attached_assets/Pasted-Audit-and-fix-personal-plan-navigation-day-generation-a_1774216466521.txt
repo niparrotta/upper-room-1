@@ -1,0 +1,108 @@
+Audit and fix personal plan navigation, day generation, and labeling across ALL private plan sizes so the calendar flow is complete, continuous, and correctly labeled in both directions.
+
+Do NOT redesign UI.
+Do NOT change community logic.
+Do NOT rebuild the audio engine.
+Do NOT touch user data, listening history, streaks, hours, or journey score.
+
+Apply this across ALL private plans:
+1 chapter
+3 chapters
+5 chapters
+10 chapters
+15 chapters
+20 chapters
+25 chapters
+
+Problems to fix:
+1. Some personal plan days are missing or skipped
+2. “Current Day” still appears on future or past personal plan days
+3. Moving forward updates some date logic, but moving backward must use the exact same date/day calculation rules
+4. Personal plan date, day number, chapter range, and chapter count must always stay aligned
+
+Requirements:
+
+1. EVERY PERSONAL PLAN DAY MUST EXIST
+For every private plan size, generate a complete continuous sequence of days from Day 1 to the final day.
+No skipped days.
+No missing day numbers.
+No collapsed days.
+No jumping from Day 4 to Day 6.
+
+2. SAME LOGIC FOR FORWARD AND BACKWARD NAVIGATION
+When the user taps either arrow in personal plan:
+- previous and next must use the same underlying date/day calculation logic
+- moving backward must be just as accurate as moving forward
+- no stale values should remain when navigating in either direction
+
+3. DATE, DAY, RANGE, AND COUNT MUST MATCH
+For every viewed personal plan day, the following must always align:
+- displayed calendar date
+- displayed personal day number
+- displayed chapter range
+- displayed chapter count
+
+No mismatches such as:
+- correct date but wrong day number
+- correct range but wrong count
+- correct chapter but wrong calendar day
+
+4. CURRENT DAY LABEL RULE
+Show “Current Day” ONLY when the viewed personal plan page matches the actual current calendar date.
+
+If viewing a future personal plan day:
+- hide “Current Day”
+- do not show any current-day marker
+- use future context such as Tomorrow if exactly one day ahead, otherwise just the correct future date/day
+
+If viewing a past personal plan day:
+- hide “Current Day”
+- do not show any current-day marker
+- use the correct past date/day context
+
+5. TODAY WORDING RULE
+Only the true current personal plan day may use “today” wording.
+Future and past personal plan days must use neutral wording such as:
+- 1 chapter
+- 5 chapters
+- 15 chapters
+instead of “today”
+
+6. BOOK BOUNDARIES MUST NOT BREAK DAY COUNT
+Crossing books or smoothing around short books must never:
+- skip a day
+- repeat a day
+- mislabel a day
+- break the date mapping
+
+If a day is slightly shorter or longer due to boundary smoothing, that is acceptable, but it must still belong to one valid sequential day.
+
+7. CHAPTER COUNT MUST BE INCLUSIVE
+Displayed chapter counts must always match the actual inclusive range.
+Examples:
+- Psalms 6–10 = 5 chapters
+- Isaiah 50–66 = 17 chapters
+- Song of Solomon 2 = 1 chapter
+
+8. VALIDATION
+Audit and test ALL private plan sizes:
+1, 3, 5, 10, 15, 20, 25
+
+For each size verify:
+- no missing days anywhere in the cycle
+- next and previous arrows both work correctly
+- current day only appears on the real current date
+- future/past days are labeled correctly
+- date/day/range/count always match
+- no skipped or stale labels remain when navigating
+
+9. REPORT
+After fixing, report the root causes found, including any:
+- off by one day indexing
+- stale label state
+- asymmetric next vs previous logic
+- date mapping bug
+- book-boundary merge bug
+
+Goal:
+Personal plan navigation must be fully reliable and symmetrical in both directions across every private plan size, with no missing days, no wrong labels, and no stale “Current Day” text on future or past dates.
