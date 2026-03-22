@@ -57,7 +57,10 @@ function formatHours(seconds: number): string {
 }
 
 function formatTime(seconds: number, range: LeaderboardRange): string {
-  return `${formatHours(seconds)} ${RANGE_SUFFIX[range]}`;
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  const timeStr = hours > 0 ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`;
+  return `${timeStr} ${RANGE_SUFFIX[range]}`;
 }
 
 function GlobalPresenceMap({
