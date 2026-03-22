@@ -403,7 +403,7 @@ export type LeaderboardEntry = {
 
 export type TimedLeaderboardResponse = {
   entries: LeaderboardEntry[];
-  period: '24h' | '7d';
+  period: string;
   myRank: {
     rank: number;
     entry: LeaderboardEntry;

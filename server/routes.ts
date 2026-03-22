@@ -1092,15 +1092,18 @@ export async function registerRoutes(
   // Leaderboard (public) - time-based, top 25, with user rank if authenticated
   app.get('/api/leaderboard', async (req, res) => {
     try {
-      const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
-      let allEntries = await storage.getTimedLeaderboard(24, tz);
-      let period: '24h' | '7d' = '24h';
+      const range = typeof req.query.range === 'string' ? req.query.range : 'today';
+      const sinceMs = typeof req.query.since === 'string' ? parseInt(req.query.since, 10) : NaN;
 
-      if (allEntries.length < 5) {
-        allEntries = await storage.getTimedLeaderboard(24 * 7, tz);
-        period = '7d';
+      let cutoff: Date;
+      if (!isNaN(sinceMs)) {
+        cutoff = new Date(sinceMs);
+      } else {
+        const now = new Date();
+        cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
       }
 
+      const allEntries = await storage.getLeaderboardSince(cutoff);
       const entries = allEntries.slice(0, 10);
 
       let myRank: { rank: number; entry: LeaderboardEntry; above: LeaderboardEntry | null; below: LeaderboardEntry | null } | null = null;
@@ -1118,7 +1121,7 @@ export async function registerRoutes(
         }
       }
 
-      res.json({ entries, period, myRank });
+      res.json({ entries, period: range, myRank });
     } catch (err) {
       console.error('Leaderboard error:', err);
       res.status(500).json({ message: "Failed to fetch leaderboard" });

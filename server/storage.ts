@@ -100,6 +100,7 @@ export interface IStorage {
   upsertLeaderboardSettings(userId: string, data: Partial<LeaderboardSettings>): Promise<LeaderboardSettings>;
   getLeaderboard(): Promise<LeaderboardEntry[]>;
   getTimedLeaderboard(periodHours: number, timezone?: string): Promise<LeaderboardEntry[]>;
+  getLeaderboardSince(cutoff: Date): Promise<LeaderboardEntry[]>;
   backfillLeaderboardSettings(): Promise<number>;
 
   // Chapter Completions
@@ -767,6 +768,68 @@ export class DatabaseStorage implements IStorage {
         profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
         currentTitle: titleMap.get(r.userId) ?? 'Seeker',
         currentStage: stageMap2.get(r.userId) ?? 1,
+        currentStreak: streakMap.get(r.userId) ?? 0,
+      };
+    });
+  }
+
+  async getLeaderboardSince(cutoff: Date): Promise<LeaderboardEntry[]> {
+    const [results, journeyScores, profileRows] = await Promise.all([
+      db.select({
+        userId: users.id,
+        firstName: users.firstName,
+        lastName: users.lastName,
+        email: users.email,
+        displayName: leaderboardSettings.displayName,
+        isAnonymous: leaderboardSettings.isAnonymous,
+        totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+      })
+        .from(users)
+        .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
+        .innerJoin(scriptureProgress, and(
+          eq(users.id, scriptureProgress.userId),
+          gte(scriptureProgress.completedAt, cutoff)
+        ))
+        .where(eq(leaderboardSettings.showOnLeaderboard, true))
+        .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
+        .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
+        .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`),
+      db.select({
+        userId: userJourney.userId,
+        score: userJourney.journeyScore,
+        currentTitle: userJourney.currentTitle,
+        currentStage: userJourney.currentStage,
+        currentStreak: userJourney.currentStreak,
+      }).from(userJourney),
+      db.select({
+        userId: profiles.userId,
+        displayName: profiles.displayName,
+        username: profiles.username,
+        profileImageUrl: profiles.profileImageUrl,
+      }).from(profiles),
+    ]);
+
+    const scoreMap = new Map(journeyScores.map(r => [r.userId, Number(r.score)]));
+    const titleMap = new Map(journeyScores.map(r => [r.userId, r.currentTitle ?? 'Seeker']));
+    const stageMap = new Map(journeyScores.map(r => [r.userId, r.currentStage ?? 1]));
+    const streakMap = new Map(journeyScores.map(r => [r.userId, r.currentStreak ?? 0]));
+    const profileMap = new Map(profileRows.map(r => [r.userId, r]));
+
+    return results.map(r => {
+      const prof = profileMap.get(r.userId);
+      const fullName = [r.firstName, r.lastName].filter(Boolean).join(" ") || null;
+      const emailPrefix = r.email?.includes('@') ? r.email.split('@')[0] : null;
+      const name = prof?.displayName || prof?.username || r.displayName || fullName || emailPrefix || 'Member';
+      return {
+        userId: r.userId,
+        displayName: r.isAnonymous ? "Anonymous" : name,
+        isAnonymous: r.isAnonymous ?? false,
+        totalScriptureTime: Number(r.totalTime),
+        chaptersCompleted: 0,
+        journeyScore: scoreMap.get(r.userId) || 0,
+        profileImageUrl: r.isAnonymous ? null : (prof?.profileImageUrl || null),
+        currentTitle: titleMap.get(r.userId) ?? 'Seeker',
+        currentStage: stageMap.get(r.userId) ?? 1,
         currentStreak: streakMap.get(r.userId) ?? 0,
       };
     });

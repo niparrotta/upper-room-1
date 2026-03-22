@@ -15,12 +15,49 @@ import { StageAvatar } from "@/components/StageAvatar";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 
+type LeaderboardRange = 'today' | 'week' | 'month' | 'year';
+
+const RANGE_LABELS: Record<LeaderboardRange, string> = {
+  today: 'Today',
+  week: 'This Week',
+  month: 'This Month',
+  year: 'This Year',
+};
+
+const RANGE_SUFFIX: Record<LeaderboardRange, string> = {
+  today: 'today',
+  week: 'this week',
+  month: 'this month',
+  year: 'this year',
+};
+
+function getSince(range: LeaderboardRange): number {
+  const now = new Date();
+  switch (range) {
+    case 'today': {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      return d.getTime();
+    }
+    case 'week': {
+      const d = new Date(now);
+      d.setHours(0, 0, 0, 0);
+      d.setDate(d.getDate() - d.getDay());
+      return d.getTime();
+    }
+    case 'month':
+      return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
+    case 'year':
+      return new Date(now.getFullYear(), 0, 1).getTime();
+  }
+}
+
 function formatHours(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 3600))}h`;
 }
 
-function formatTime(seconds: number, _t?: (key: string, fallback?: string) => string): string {
-  return `${formatHours(seconds)} today`;
+function formatTime(seconds: number, range: LeaderboardRange): string {
+  return `${formatHours(seconds)} ${RANGE_SUFFIX[range]}`;
 }
 
 function GlobalPresenceMap({
@@ -221,12 +258,14 @@ function LeaderRow({
   entry,
   index,
   onClick,
+  range = 'today',
 }: {
   entry: LeaderboardEntry;
   index: number;
   rank?: number;
   onClick?: () => void;
   highlight?: boolean;
+  range?: LeaderboardRange;
 }) {
   const { t: rawT } = useTranslation();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
@@ -306,7 +345,7 @@ function LeaderRow({
 
         <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
           <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
-            {formatTime(entry.totalScriptureTime, t)}
+            {formatTime(entry.totalScriptureTime, range)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
             <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
@@ -361,7 +400,7 @@ function LeaderRow({
       <div className="flex items-center gap-1.5 flex-shrink-0">
         <div className="flex flex-col items-end gap-0.5">
           <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
-            {formatTime(entry.totalScriptureTime, t)}
+            {formatTime(entry.totalScriptureTime, range)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
             <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
@@ -384,10 +423,11 @@ export default function Leaderboard() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
+  const [range, setRange] = useState<LeaderboardRange>('today');
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
-    queryKey: ["/api/leaderboard", userTz],
-    queryFn: () => fetch(`/api/leaderboard?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
+    queryKey: ["/api/leaderboard", range],
+    queryFn: () => fetch(`/api/leaderboard?range=${range}&since=${getSince(range)}`).then(r => r.json()),
     refetchInterval: 120000,
   });
 
@@ -409,14 +449,13 @@ export default function Leaderboard() {
 
   const rawEntries = leaderboard?.entries ?? [];
   const entries = rawEntries.filter(e => e.totalScriptureTime >= 60);
-  const period = leaderboard?.period ?? '24h';
   const myRank = leaderboard?.myRank ?? null;
   const showYourPosition = isAuthenticated && myRank !== null && myRank.rank > 10;
 
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="flex items-end justify-between pb-1">
+      <div className="space-y-3 pb-1">
         <div className="space-y-1">
           <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
@@ -425,16 +464,32 @@ export default function Leaderboard() {
             {t('community.subtitle', "See who's been spending time with FATHER")}
           </p>
         </div>
-        <span
-          className={`text-[10px] font-semibold uppercase tracking-wider px-2.5 py-1 rounded-full border transition-all duration-200 ${
-            period === '24h'
-              ? 'bg-primary/15 border-primary/35 text-primary'
-              : 'bg-muted/40 border-border/60 text-muted-foreground'
-          }`}
-          style={period === '24h' ? { boxShadow: '0 0 10px hsl(var(--primary) / 0.22), 0 0 3px hsl(var(--primary) / 0.14)' } : {}}
+        {/* Range segmented control */}
+        <div
+          className="flex rounded-xl p-0.5 gap-0.5"
+          style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
+          data-testid="segmented-range"
         >
-          {period === '24h' ? t('community.activeToday', 'Active Today') : t('community.activeWeek', 'This Week')}
-        </span>
+          {(Object.keys(RANGE_LABELS) as LeaderboardRange[]).map(r => (
+            <button
+              key={r}
+              data-testid={`btn-range-${r}`}
+              onClick={() => setRange(r)}
+              className="flex-1 text-[11px] font-semibold py-1.5 rounded-lg transition-all duration-150"
+              style={range === r ? {
+                background: 'hsl(var(--primary) / 0.18)',
+                color: 'hsl(var(--primary))',
+                boxShadow: '0 0 8px hsl(var(--primary) / 0.18)',
+                border: '1px solid hsl(var(--primary) / 0.28)',
+              } : {
+                color: 'hsl(var(--muted-foreground) / 0.6)',
+                border: '1px solid transparent',
+              }}
+            >
+              {RANGE_LABELS[r]}
+            </button>
+          ))}
+        </div>
       </div>
 
       {/* Community scale banner — total members + daily activity */}
@@ -529,6 +584,7 @@ export default function Leaderboard() {
                   key={entry.userId}
                   entry={entry}
                   index={index}
+                  range={range}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
                     navigate(`/user/${entry.userId}?from=/leaderboard`);
@@ -546,6 +602,7 @@ export default function Leaderboard() {
                   key={entry.userId}
                   entry={entry}
                   index={i + 3}
+                  range={range}
                   onClick={() => {
                     if (!isAuthenticated) { setShowSignupPrompt(true); return; }
                     navigate(`/user/${entry.userId}?from=/leaderboard`);
@@ -650,7 +707,7 @@ export default function Leaderboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
                 </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, t)}</p>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, range)}</p>
               </div>
             )}
 
@@ -673,7 +730,7 @@ export default function Leaderboard() {
                   );
                 })()}
               </div>
-              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, t)}</p>
+              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, range)}</p>
             </div>
 
             {myRank.below && (
@@ -685,7 +742,7 @@ export default function Leaderboard() {
                 <div className="flex-1 min-w-0">
                   <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
                 </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, t)}</p>
+                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, range)}</p>
               </div>
             )}
           </div>
