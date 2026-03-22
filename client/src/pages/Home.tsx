@@ -1031,7 +1031,7 @@ export default function Home() {
                     {t('home.goToToday', 'Go to Today')}
                   </button>
                 )}
-                {effectiveViewMode === 'personal' && personalViewingBase !== null && (
+                {effectiveViewMode === 'personal' && personalDayDiff !== 0 && (
                   <button
                     onClick={() => setPersonalViewingBase(null)}
                     className="text-[9px] text-primary/60 hover:text-primary transition-colors mt-0.5"
