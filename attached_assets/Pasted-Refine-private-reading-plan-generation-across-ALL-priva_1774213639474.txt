@@ -1,0 +1,79 @@
+Refine private reading plan generation across ALL private plans so daily chunks feel natural around book boundaries.
+
+Do NOT change community reading logic.
+Do NOT redesign UI.
+Do NOT modify user data, stats, streaks, hours, or listening history.
+This is a private-plan chunk generation refinement only.
+
+Goal:
+Keep private plans smooth and human by allowing small flexibility around short books and book endings.
+
+Apply this to ALL private plans:
+- 1 chapter
+- 3 chapters
+- 5 chapters
+- 10 chapters
+- 15 chapters
+- 20 chapters
+- 25 chapters
+
+Rules:
+
+1. BASE TARGET
+Each plan still has a normal daily target based on its selected chapter count.
+
+2. FLEXIBLE BOOK-BOUNDARY LOGIC
+When a day is near the end of a book, allow small flexibility so the reading does not split awkwardly.
+
+This means:
+- it is acceptable to go slightly over the target to finish a short remaining book section
+- it is also acceptable to stop slightly under the target if that creates a cleaner next day
+
+Examples:
+- If a 15 chapter plan would otherwise stop at Titus 2, allow Titus 3 to be included so the book finishes cleanly
+- If a 15 chapter plan lands more naturally at 13 chapters because that avoids a strange split, that is acceptable too
+
+3. NO WEIRD SPLITS
+Avoid awkward daily chunks that:
+- leave 1 tiny leftover chapter of a short book for the next day
+- create unnatural breaks in very short books
+- feel mathematically correct but visually and spiritually clunky
+
+4. CONTROLLED FLEXIBILITY
+Keep flexibility small and reasonable.
+
+Allowed behavior:
+- slightly under target when it creates a cleaner stop
+- slightly over target when it finishes a short book cleanly
+
+Do NOT:
+- create wild swings in chapter count
+- turn a 15 chapter day into 10 or 22 without reason
+- introduce compensation logic later to “make up” the difference
+
+5. NO COMPENSATION DAYS
+Do NOT rebalance later days because of a slightly short or slightly long day.
+Each day should still be generated fresh and naturally from the reading flow.
+
+6. PRIVATE PLANS ONLY
+This logic must apply ONLY to private/personal plans.
+Leave community reading completely unchanged.
+
+7. STARTING BOOK AGNOSTIC
+This must work correctly no matter where the user starts:
+- Genesis
+- Psalms
+- Titus
+- Revelation
+- any other book
+
+8. VALIDATION
+Audit all private plan sizes and verify:
+- chapter counts are generally consistent
+- short books are handled gracefully
+- there are no awkward one-chapter leftovers unless truly unavoidable
+- daily chunks feel natural across book boundaries
+- community plan remains untouched
+
+Goal:
+Private plans should feel structured but natural, with clean daily reading chunks across the whole Bible.

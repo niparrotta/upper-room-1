@@ -185,30 +185,6 @@ export function findPersonalPlanDayNumber(
   return Math.floor(relative / pace) + 1;
 }
 
-export function getPersonalPlanTotalDays(
-  startBook: string,
-  startChapter: number,
-  pace: number
-): number {
-  const all = getAllChapters();
-  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
-  if (startIdx === -1) return 0;
-  return Math.ceil((all.length - startIdx) / pace);
-}
-
-export function getPersonalPlanDayChapters(
-  startBook: string,
-  startChapter: number,
-  pace: number,
-  dayNum: number
-): ChapterRef[] {
-  const all = getAllChapters();
-  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
-  if (startIdx === -1) return [];
-  const dayStartIdx = startIdx + (dayNum - 1) * pace;
-  return all.slice(dayStartIdx, dayStartIdx + pace);
-}
-
 function getFlexRange(pace: number): [number, number] {
   if (pace === 1)  return [1, 1];
   if (pace === 3)  return [2, 4];
@@ -220,20 +196,19 @@ function getFlexRange(pace: number): [number, number] {
 }
 
 /**
- * Builds one day's reading for a personal plan starting at (startBook, startChapter).
- * Applies smart book-transition logic:
- *   - Never ends on Ch 1 or Ch 2 of a new book (highest priority)
- *   - If a new book begins within the reading, includes at least 3 chapters (when possible)
- *   - Stays within the flexibility range for the given pace
+ * Core flex-aware day builder. Works entirely on indices into the `all` array.
+ * Called by both buildPersonalPlanDay (browse mode) and generatePersonalPlan
+ * (pre-computed fixed schedule), ensuring both use identical chunk logic.
+ *
+ * Rules applied in order:
+ *  1. adjustForEndingOnNewBook   - avoid stopping on Ch 1 or Ch 2 of a fresh book
+ *  2. adjustForNewBookEntries    - avoid introducing < 3 chapters of a new book mid-day
+ *  3. adjustForShortBookTail     - avoid leaving 1-2 orphan chapters of the current
+ *                                  book for the very next day (e.g. Titus 2 + Titus 3)
+ *  4. adjustForEndingOnNewBook   - re-check after the two interior adjustments
  */
-export function buildPersonalPlanDay(
-  startBook: string,
-  startChapter: number,
-  pace: number
-): ChapterRef[] {
-  const all = getAllChapters();
-  const startIdx = getChapterIndex(startBook, startChapter);
-  if (startIdx === -1) return [];
+function _buildDayFromIdx(all: ChapterRef[], startIdx: number, pace: number): ChapterRef[] {
+  if (startIdx >= all.length) return [];
 
   const [minCount, maxCount] = getFlexRange(pace);
   let endIdx = Math.min(startIdx + pace, all.length);
@@ -247,11 +222,10 @@ export function buildPersonalPlanDay(
     const lastChap = all[endIdx - 1];
     const prevChap = all[endIdx - 2];
     if (!lastChap || !prevChap) return;
-
     if (lastChap.bookName === prevChap.bookName || lastChap.chapter > 2) return;
 
-    const newBookFirstIdx = endIdx - lastChap.chapter;
-    const trimmedCount = newBookFirstIdx - startIdx;
+    const newBookStartIdx = endIdx - lastChap.chapter;
+    const trimmedCount = newBookStartIdx - startIdx;
 
     const bookInfo = BIBLE_BOOKS_IN_ORDER.find(b => b.name === lastChap.bookName);
     const bookTotal = bookInfo?.chapters ?? 3;
@@ -261,17 +235,16 @@ export function buildPersonalPlanDay(
     const extendedCount = extendedEndIdx - startIdx;
 
     if (trimmedCount >= minCount && trimmedCount >= 1) {
-      endIdx = newBookFirstIdx;
+      endIdx = newBookStartIdx;
     } else if (extendedCount <= maxCount && extendedEndIdx <= all.length) {
       endIdx = extendedEndIdx;
     } else if (trimmedCount >= 1) {
-      endIdx = newBookFirstIdx;
+      endIdx = newBookStartIdx;
     }
   };
 
   const adjustForNewBookEntries = (): void => {
     if (pace < 3) return;
-
     for (let i = startIdx + 1; i < endIdx; i++) {
       const curr = all[i];
       const prev = all[i - 1];
@@ -300,12 +273,111 @@ export function buildPersonalPlanDay(
     }
   };
 
+  /**
+   * If the chapter immediately after our cutoff is in the SAME book as the
+   * last included chapter, and only 1-2 chapters of that book remain after
+   * the cutoff, extend to finish the book cleanly.
+   *
+   * Example: 15-chapter day ends at Titus 2. Next chapter is Titus 3 (1 left
+   * in Titus). Extend to include Titus 3 so the book ends cleanly.
+   */
+  const adjustForShortBookTail = (): void => {
+    if (endIdx >= all.length) return;
+    const nextChap = all[endIdx];
+    const lastIncluded = all[endIdx - 1];
+    if (!nextChap || !lastIncluded) return;
+    if (nextChap.bookName !== lastIncluded.bookName) return;
+
+    const bookInfo = BIBLE_BOOKS_IN_ORDER.find(b => b.name === nextChap.bookName);
+    const bookTotal = bookInfo?.chapters ?? 99;
+    const remaining = bookTotal - nextChap.chapter + 1;
+
+    if (remaining <= 2) {
+      const extendedEndIdx = endIdx + remaining;
+      const extendedCount = extendedEndIdx - startIdx;
+      if (extendedCount <= maxCount && extendedEndIdx <= all.length) {
+        endIdx = extendedEndIdx;
+      }
+    }
+  };
+
   adjustForEndingOnNewBook();
   adjustForNewBookEntries();
+  adjustForShortBookTail();
   adjustForEndingOnNewBook();
 
   endIdx = Math.max(startIdx + 1, Math.min(endIdx, all.length));
   return all.slice(startIdx, endIdx);
+}
+
+/**
+ * Pre-generates the complete personal reading plan from the given start
+ * position, applying flex book-boundary logic to every day. The result is
+ * cached so repeated lookups are instant.
+ *
+ * This is the single source of truth for personal plan daily assignments.
+ * Both getPersonalPlanDayChapters and getPersonalPlanTotalDays use it.
+ */
+const _personalPlanCache = new Map<string, ChapterRef[][]>();
+
+function generatePersonalPlan(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): ChapterRef[][] {
+  const key = `${startBook}-${startChapter}-${pace}`;
+  if (_personalPlanCache.has(key)) return _personalPlanCache.get(key)!;
+
+  const all = getAllChapters();
+  const startIdx = all.findIndex(c => c.bookName === startBook && c.chapter === startChapter);
+  if (startIdx === -1) return [];
+
+  const days: ChapterRef[][] = [];
+  let cursor = startIdx;
+
+  while (cursor < all.length) {
+    const dayChapters = _buildDayFromIdx(all, cursor, pace);
+    if (dayChapters.length === 0) break;
+    days.push(dayChapters);
+    cursor += dayChapters.length;
+  }
+
+  _personalPlanCache.set(key, days);
+  return days;
+}
+
+export function getPersonalPlanTotalDays(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): number {
+  return generatePersonalPlan(startBook, startChapter, pace).length;
+}
+
+export function getPersonalPlanDayChapters(
+  startBook: string,
+  startChapter: number,
+  pace: number,
+  dayNum: number
+): ChapterRef[] {
+  const plan = generatePersonalPlan(startBook, startChapter, pace);
+  return plan[dayNum - 1] ?? [];
+}
+
+/**
+ * Builds one day's reading for a personal plan starting at (startBook, startChapter).
+ * Used for browse mode (previous/next day navigation) where the cursor position
+ * is known. Delegates to the same _buildDayFromIdx logic as the pre-computed plan.
+ */
+export function buildPersonalPlanDay(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): ChapterRef[] {
+  const all = getAllChapters();
+  const startIdx = getChapterIndex(startBook, startChapter);
+  if (startIdx === -1) return [];
+  return _buildDayFromIdx(all, startIdx, pace);
 }
 
 /**
