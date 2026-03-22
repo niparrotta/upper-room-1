@@ -696,12 +696,12 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Read Along Text */}
-      {currentTextContent && readAlongEnabled && (
+      {/* Read Along Text — prefer fresh chapter data, fall back to previous text while loading */}
+      {(chapterData?.textContent || currentTextContent) && readAlongEnabled && (
         <div className="max-h-[420px] overflow-y-auto px-1">
           <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{translatedBook} {chapter}</h4>
           <div>
-            {currentTextContent.split('\n').map((paragraph, i) =>
+            {(chapterData?.textContent || currentTextContent).split('\n').map((paragraph, i) =>
               paragraph.trim() ? (
                 <p key={i} className="text-foreground/90 leading-8 mb-4 text-sm">
                   {paragraph}

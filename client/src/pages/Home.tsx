@@ -666,6 +666,22 @@ export default function Home() {
   const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
   const activeInlineChapter = viewMode === 'personal' ? currentPersonalInlineChapter : currentInlineChapter;
 
+  // Read chapter text directly from the TanStack Query cache (same key as HomeAudioBiblePlayer).
+  // This avoids the race condition where the parent's setCurrentTextContent('') effect fires
+  // after the child's onTextLoaded effect, leaving currentTextContent empty for cached chapters.
+  const audioBibleLanguage = i18n.language || 'en';
+  const { data: activeChapterQueryData } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', activeInlineChapter?.bookName, activeInlineChapter?.chapter, audioBibleLanguage],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(activeInlineChapter!.bookName)}/${activeInlineChapter!.chapter}?language=${audioBibleLanguage}`);
+      if (!res.ok) throw new Error('Failed to fetch chapter');
+      return res.json();
+    },
+    enabled: !!activeInlineChapter && hasStartedPlaying,
+    staleTime: 1000 * 60 * 60,
+  });
+  const textForReadAlong = activeChapterQueryData?.textContent || currentTextContent || '';
+
   useEffect(() => {
     setCurrentChapterIndex(0);
     setCurrentTextContent('');
@@ -1302,10 +1318,10 @@ export default function Home() {
         </div>
       )}
 
-      {hasStartedPlaying && activeInlineChapter && !todayCompleted && followAlongEnabled && currentTextContent && (
+      {hasStartedPlaying && activeInlineChapter && !todayCompleted && followAlongEnabled && textForReadAlong && (
         <div key={`scripture-${currentChapterIndex}`} className="animate-scripture-in">
           <FollowAlongText
-            textContent={currentTextContent}
+            textContent={textForReadAlong}
             title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
           />
         </div>
