@@ -12,6 +12,14 @@ const bookTotalChaptersMap = new Map<string, number>(
   allBooksFlat.map(b => [b.name, b.totalChapters])
 );
 
+function getCompletionThreshold(bookName: string, chapter: number): number {
+  const totalChapters = bookTotalChaptersMap.get(bookName);
+  if (totalChapters && chapter >= totalChapters) {
+    return 0.55;
+  }
+  return 0.9;
+}
+
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
   const { isAuthenticated } = useAuth();
@@ -104,7 +112,8 @@ export function useChapterTracking() {
     if (!isAuthenticated || !currentTrack?.bookName || !currentTrack?.chapter) return;
     if (duration <= 0) return;
     const pct = currentTime / duration;
-    if (pct >= 0.9) {
+    const threshold = getCompletionThreshold(currentTrack.bookName, currentTrack.chapter);
+    if (pct >= threshold) {
       markComplete(currentTrack.bookName, currentTrack.chapter);
     }
   }, [isPlaying, currentTime, duration, isAuthenticated, currentTrack?.bookName, currentTrack?.chapter, markComplete]);
@@ -141,7 +150,8 @@ export function useChapterTracking() {
         timeSeconds: Math.floor(time),
       });
       navigator.sendBeacon('/api/progress/playback-state', new Blob([body], { type: 'application/json' }));
-      if (dur > 0 && (time / dur) >= 0.9) {
+      const threshold = getCompletionThreshold(track.bookName, track.chapter);
+      if (dur > 0 && (time / dur) >= threshold) {
         markCompleteBeacon(track.bookName, track.chapter);
       }
     };
