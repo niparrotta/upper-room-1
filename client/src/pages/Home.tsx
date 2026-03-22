@@ -888,7 +888,9 @@ export default function Home() {
   const activeFullRef = effectiveViewMode === 'personal' ? formatChapterRange(personalChapters) : readingRef;
   const activeAllChapters = effectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
 
-  const displayPlanChapters = (planType === 'personal' && isAuthenticated) ? pace : (staticChapterCount || 5);
+  const displayPlanChapters = (planType === 'personal' && isAuthenticated)
+    ? (personalChapters.length > 0 ? personalChapters.length : pace)
+    : (staticChapterCount || 5);
   const unifiedDayNum = effectiveViewMode === 'personal' ? personalPlanDayNum : dayNumber;
   const unifiedTotalDays = effectiveViewMode === 'personal' ? personalPlanTotalDays : READING_PLAN.length;
   const todayDateStr = format(new Date(), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
