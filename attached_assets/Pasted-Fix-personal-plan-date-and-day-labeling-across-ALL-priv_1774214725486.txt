@@ -1,0 +1,86 @@
+Fix personal plan date and day labeling across ALL private plan sizes so future and past personal plan pages always show the correct calendar context instead of always saying current day and today.
+
+Do NOT redesign UI.
+Do NOT change community logic.
+Do NOT rebuild the audio engine.
+This is a display and labeling fix for personal plan navigation only.
+
+Apply this to ALL private plans:
+- 1 chapter
+- 3 chapters
+- 5 chapters
+- 10 chapters
+- 15 chapters
+- 20 chapters
+- 25 chapters
+
+Problem:
+When viewing personal plan pages with the left and right arrows, the chapter content changes correctly, but the displayed date, current day label, and today wording do not update correctly.
+This must work consistently for every private plan size.
+
+Requirements:
+
+1. PERSONAL PLAN NAVIGATION MUST BE DATE AWARE
+
+For every private plan size, when user taps previous or next in personal plan:
+a. move to the correct adjacent calendar day
+b. update the displayed date to match that personal plan day
+c. never keep showing the original date when viewing a different day
+
+2. LABELS MUST MATCH THE SELECTED DAY
+
+If the viewed personal plan page is the actual current calendar day:
+a. show Current Day
+b. show today language
+
+If the viewed personal plan page is a future day:
+a. do NOT show Current Day
+b. do NOT show today language
+c. show future appropriate context such as Tomorrow if one day ahead, otherwise the correct calendar date or neutral plan day label
+
+If the viewed personal plan page is a past day:
+a. do NOT show Current Day
+b. do NOT show today language
+c. show the correct past date or neutral past context
+
+3. FIX CHAPTER COUNT WORDING
+
+The chapter count wording must match the viewed date context for every private plan size.
+
+Examples:
+a. current day can say 1 chapter today, 3 chapters today, 5 chapters today, etc.
+b. future days must not say today
+c. past days must not say today
+d. use neutral wording like 1 chapter, 3 chapters, 5 chapters when not on the current day
+
+4. KEEP PERSONAL PLAN CONTENT UNCHANGED
+
+Do not change the underlying chapter assignments for the personal plans.
+Do not change which chapters belong to which personal plan day.
+Only fix the displayed date and contextual labels so they align with the selected day.
+
+5. COMMUNITY REMAINS UNCHANGED
+
+Leave community reading exactly as it is.
+This fix is only for personal plan day navigation and labeling.
+
+6. VALIDATION
+
+Audit and test ALL private plan sizes:
+- 1
+- 3
+- 5
+- 10
+- 15
+- 20
+- 25
+
+For each plan size, verify:
+a. current day shows correct current date and today wording
+b. next day shows correct next calendar date and does not say Current Day or today
+c. previous day shows correct previous calendar date and does not say Current Day or today
+d. chapter count wording matches the selected day context
+e. no stale date or label remains when switching days
+
+Goal:
+Personal plan navigation must show the correct calendar date and contextual labels for the selected day across every private plan size, with no future or past day mislabeled as today.

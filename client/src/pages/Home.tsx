@@ -880,6 +880,10 @@ export default function Home() {
 
   const isViewingCurrentContent = effectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
 
+  const personalDayDiff = personalPlanDayNum - todayDayNum;
+  const personalViewingDateStr = format(addDays(new Date(), personalDayDiff), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
+  const isViewingTodayContent = effectiveViewMode === 'community' ? isViewingToday : personalDayDiff === 0;
+
   const prevPersonalBase = effectiveViewMode === 'personal'
     ? getPrevPersonalPlanStart(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace)
     : null;
@@ -912,7 +916,9 @@ export default function Home() {
 
   const dayViewLabel = (() => {
     if (effectiveViewMode === 'personal') {
-      if (personalViewingBase === null) return t('home.todaySession', "Today's reading");
+      if (personalDayDiff === 0) return t('home.todaySession', "Today's reading");
+      if (personalDayDiff === -1) return t('home.yesterday', 'Yesterday');
+      if (personalDayDiff === 1) return t('home.tomorrow', 'Tomorrow');
       return t('home.dayNumber', { day: personalPlanDayNum });
     }
     if (isViewingToday) return t('home.todaySession', "Today's reading");
@@ -946,7 +952,7 @@ export default function Home() {
               <span className="text-[11px] font-medium tracking-widest uppercase">
                 {effectiveViewMode === 'community'
                   ? format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })
-                  : todayDateStr}
+                  : personalViewingDateStr}
               </span>
             </div>
             <div className="flex items-center justify-center gap-2">
@@ -1040,7 +1046,7 @@ export default function Home() {
                 {activeTitleText}
               </h2>
               <p className="text-white/70 text-sm drop-shadow-md">
-                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')} today
+                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}{isViewingTodayContent ? ' today' : ''}
               </p>
             </div>
           ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
