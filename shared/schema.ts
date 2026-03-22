@@ -151,6 +151,7 @@ export const userSettings = pgTable("user_settings", {
   planType: text("plan_type").default("community").notNull(), // 'community' | 'personal'
   personalPlanStartBook: text("personal_plan_start_book"), // book where personal plan begins
   personalPlanStartChapter: integer("personal_plan_start_chapter").default(1),
+  personalPlanStartDate: text("personal_plan_start_date"), // ISO date YYYY-MM-DD when plan was last reset
   personalPlanCurrentBook: text("personal_plan_current_book"), // tracks current progress in personal plan
   personalPlanCurrentChapter: integer("personal_plan_current_chapter").default(1),
   // Activity tracking

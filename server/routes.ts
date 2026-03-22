@@ -184,6 +184,7 @@ const userSettingsUpdateSchema = z.object({
   planType: z.enum(['community', 'personal']).optional(),
   personalPlanStartBook: z.string().nullable().optional(),
   personalPlanStartChapter: z.number().int().min(1).optional(),
+  personalPlanStartDate: z.string().nullable().optional(),
   personalPlanCurrentBook: z.string().nullable().optional(),
   personalPlanCurrentChapter: z.number().int().min(1).optional(),
 });
@@ -1340,9 +1341,13 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
       }
       const updated = await storage.updateUserSettings(userId, validatedData);
 
-      // When the user picks a new personal plan start book, mirror it into the
-      // Bible-run cycle tracker — but only if they haven't started reading yet.
-      if (validatedData.personalPlanStartBook) {
+      // When the user picks a new personal plan start book, stamp today as the
+      // plan start date so the fixed daily schedule resets from today.
+      if (validatedData.personalPlanStartBook && !validatedData.personalPlanStartDate) {
+        const today = new Date().toISOString().split('T')[0];
+        await storage.updateUserSettings(userId, { personalPlanStartDate: today });
+        storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
+      } else if (validatedData.personalPlanStartBook) {
         storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
       }
 

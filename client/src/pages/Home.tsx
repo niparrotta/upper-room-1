@@ -23,7 +23,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/component
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, getPrevPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, buildPersonalPlanDay, getNextPersonalPlanStart, getPrevPersonalPlanStart, findPersonalPlanDayNumber, getPersonalPlanTotalDays, getPersonalPlanDayChapters } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
@@ -373,6 +373,7 @@ export default function Home() {
     planType: string;
     personalPlanStartBook: string | null;
     personalPlanStartChapter: number | null;
+    personalPlanStartDate: string | null;
     personalPlanCurrentBook: string | null;
     personalPlanCurrentChapter: number | null;
   }>({
@@ -410,24 +411,54 @@ export default function Home() {
 
   const effectivePersonalBase = personalViewingBase ?? { bookName: personalPlanBaseBook, chapter: personalPlanBaseChapter };
 
-  const personalPlanDayNum = useMemo(() => {
-    if (planType !== 'personal') return 1;
-    return findPersonalPlanDayNumber(
-      personalPlanStartBook, personalPlanStartChapter,
-      effectivePersonalBase.bookName, effectivePersonalBase.chapter,
-      pace
-    );
-  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
-
   const personalPlanTotalDays = useMemo(() => {
     if (planType !== 'personal') return 0;
     return getPersonalPlanTotalDays(personalPlanStartBook, personalPlanStartChapter, pace);
   }, [planType, pace, personalPlanStartBook, personalPlanStartChapter]);
 
+  // Calendar-based day number: days elapsed since the plan start date + 1.
+  // Falls back to the cursor-derived day for users who have no start date stored.
+  const todayDayNum = useMemo(() => {
+    if (planType !== 'personal') return 1;
+    const startDateStr = userSettings?.personalPlanStartDate;
+    if (startDateStr) {
+      const start = new Date(startDateStr + 'T00:00:00');
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      start.setHours(0, 0, 0, 0);
+      const elapsed = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+      const dayNum = Math.max(1, elapsed + 1);
+      return personalPlanTotalDays > 0 ? Math.min(dayNum, personalPlanTotalDays) : dayNum;
+    }
+    return findPersonalPlanDayNumber(
+      personalPlanStartBook, personalPlanStartChapter,
+      personalPlanBaseBook, personalPlanBaseChapter,
+      pace
+    );
+  }, [planType, userSettings?.personalPlanStartDate, personalPlanStartBook, personalPlanStartChapter, personalPlanBaseBook, personalPlanBaseChapter, pace, personalPlanTotalDays]);
+
+  // Display day number: today's fixed day when not browsing, browsed day otherwise.
+  const personalPlanDayNum = useMemo(() => {
+    if (planType !== 'personal') return 1;
+    if (personalViewingBase !== null) {
+      return findPersonalPlanDayNumber(
+        personalPlanStartBook, personalPlanStartChapter,
+        personalViewingBase.bookName, personalViewingBase.chapter,
+        pace
+      );
+    }
+    return todayDayNum;
+  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, personalViewingBase, todayDayNum]);
+
+  // Today's fixed assignment uses the calendar day number.
+  // Browse mode (personalViewingBase != null) uses the old cursor-based day builder.
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (planType !== 'personal') return [];
-    return buildPersonalPlanDay(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace);
-  }, [planType, pace, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
+    if (personalViewingBase !== null) {
+      return buildPersonalPlanDay(personalViewingBase.bookName, personalViewingBase.chapter, pace);
+    }
+    return getPersonalPlanDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, todayDayNum);
+  }, [planType, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, todayDayNum]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
@@ -451,28 +482,23 @@ export default function Home() {
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (personalViewingBase !== null) {
+        // Browse mode: advance the viewing base to the next day
         const next = getNextPersonalPlanStart(effectivePersonalBase.bookName, effectivePersonalBase.chapter, pace);
         setPersonalViewingBase(next);
         hasShownModalRef.current = false;
       } else if (isAuthenticated) {
+        // Today's fixed assignment is complete. Record the journey day but
+        // do NOT advance the cursor — tomorrow's chapters are determined by
+        // the calendar date, not by a cursor stored in the database.
         apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
-        const nextDayFirst = getNextPersonalPlanStart(personalPlanBaseBook, personalPlanBaseChapter, pace);
-        if (nextDayFirst) {
-          apiRequest('PATCH', '/api/settings', {
-            personalPlanCurrentBook: nextDayFirst.bookName,
-            personalPlanCurrentChapter: nextDayFirst.chapter,
-          }).then(() => {
-            queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-            hasShownModalRef.current = false;
-            setCurrentChapterIndex(0);
-          }).catch(() => {});
-        }
+        hasShownModalRef.current = false;
+        setCurrentChapterIndex(0);
       } else {
         setTodayCompleted(true);
         setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalPlanBaseBook, personalPlanBaseChapter, personalViewingBase, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, effectivePersonalBase.bookName, effectivePersonalBase.chapter]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
