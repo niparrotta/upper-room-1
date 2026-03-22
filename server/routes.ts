@@ -542,6 +542,20 @@ export async function registerRoutes(
     }
   });
 
+  // Manually start a new Bible-run cycle (resets current-cycle chapter check marks).
+  // Called when a user intentionally restarts their personal plan.
+  app.post('/api/progress/new-cycle', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.startNewCycle(userId);
+      res.json({ ok: true });
+    } catch (err) {
+      console.error('New-cycle error:', err);
+      res.status(500).json({ message: "Failed to start new cycle" });
+    }
+  });
+
   // ── ACHIEVEMENTS ────────────────────────────────────────────────────────────
   app.get('/api/achievements', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });

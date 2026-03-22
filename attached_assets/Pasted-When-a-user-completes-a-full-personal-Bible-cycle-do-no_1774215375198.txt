@@ -1,0 +1,105 @@
+When a user completes a full personal Bible cycle, do not auto restart and do not leave the Home screen empty.
+
+Implement a completion flow for personal plans with acknowledgment, reward visibility, and clear next step options.
+
+Requirements:
+
+When a personal cycle is fully completed:
+1. Show a completion state on the Home screen in personal mode
+2. Clearly acknowledge that the user completed their Bible reading cycle
+3. Show the earned reward and updated bibleCompletions count
+4. Preserve all listening history, stats, streaks, hours, Journey Score, and prior completion credit
+
+Completion logic:
+If the user started from a custom book, the completed cycle should still be recognized correctly.
+Example:
+If they started at Proverbs and finished by wrapping through Revelation and ending in Psalms, the cycle is complete and should be honored.
+
+After completion, present these three next step options:
+
+Option 1
+Start a new personal cycle from the same starting book
+Example:
+Started at Proverbs before, restart again from Proverbs
+
+Option 2
+Start a new personal cycle from Genesis
+
+Option 3
+Follow along with the community plan instead
+
+If the user chooses Option 1 or Option 2:
+1. Ask how many chapters per day they want for the new cycle
+2. Use the same supported personal plan sizes already in the app
+3. Create the new personal plan only after they confirm the chapter count
+4. Reset the personal plan start date and begin the new cycle from the selected starting book
+5. Do not erase any existing history or prior completion records
+
+If the user chooses Option 3:
+1. Switch them into community reading mode
+2. Do not create a new personal plan automatically
+3. Preserve their finished personal cycle history and stats
+
+Important behavior:
+1. Do not auto restart without the user choosing
+2. Do not force Genesis if they want to restart from their prior custom starting point
+3. Do not force a new personal plan if they want to follow the community
+4. Do not leave the screen blank after completion
+
+Leave community plan behavior unchanged except for allowing the completed personal plan user to switch into it intentionally.
+
+Goal:
+Finishing a personal Bible cycle should feel meaningful and acknowledged, and the user should be able to intentionally choose their next path:
+restart from the same book, restart from Genesis, or move into the community plan.
+
+Update the Audio Bible page so current-cycle progress and lifetime Bible completions are handled separately.
+
+Do NOT redesign the whole page.
+Do NOT erase user history, listening stats, Journey Score, streaks, or bibleCompletions.
+This is a progress-display refinement only.
+
+Requirements:
+
+When a user completes a full personal Bible cycle and starts a new cycle:
+
+1. Reset chapter check marks for the new cycle
+- The check marks on the Audio Bible page should represent progress in the CURRENT active cycle only
+- When a new personal cycle begins, clear the current-cycle check marks so the user can track the new run from the beginning
+
+2. Preserve lifetime completion history
+- Do NOT erase or reduce bibleCompletions
+- Do NOT erase total listening history or total stats
+
+3. Add lifetime completion display to the Audio Bible page
+- At the top of the Audio Bible page, show a small stat such as:
+  - Bible cycles completed: X
+  - or Completed X times
+- This should reflect the lifetime number of completed Bible cycles
+
+4. Keep the meaning clear
+- Current check marks = this cycle only
+- Lifetime completions = total times finished
+
+5. Apply this cleanly
+- If the user restarts from the same custom starting book, reset current-cycle check marks for that new cycle
+- If the user restarts from Genesis, reset current-cycle check marks for that new cycle
+- If the user switches to community instead of starting a new personal cycle, do not falsely reset anything unless a new personal cycle is actually created
+
+6. HIDE ZERO COMPLETIONS STATE
+
+- If bibleCompletions = 0:
+  - Do NOT display “0 completions”
+  - Do NOT show an empty or negative stat
+  - Hide the completion count entirely
+
+- If bibleCompletions ≥ 1:
+  - Display a clean label such as:
+    - “Completed 1 time”
+    - “Completed X times”
+  - Ensure correct singular vs plural formatting
+
+Goal:
+Only show completion count when it represents an achievement, not when it is zero.
+
+Goal:
+Make the Audio Bible page show both current-cycle progress and lifetime Bible completions clearly, without confusing permanent check marks from past completed cycles.

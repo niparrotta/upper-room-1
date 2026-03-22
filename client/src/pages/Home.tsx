@@ -363,7 +363,7 @@ export default function Home() {
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
 
-  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null }>({
+  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; bibleCompletions?: number }>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -395,6 +395,10 @@ export default function Home() {
 
   const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
   const [personalViewingBase, setPersonalViewingBase] = useState<{ bookName: string; chapter: number } | null>(null);
+  const [completionStep, setCompletionStep] = useState<'choose' | 'pace'>('choose');
+  const [completionChoice, setCompletionChoice] = useState<'same' | 'genesis' | null>(null);
+  const [completionNewPace, setCompletionNewPace] = useState<number>(5);
+  const [completionLoading, setCompletionLoading] = useState(false);
   const lastSyncedPlanTypeRef = useRef<string | null>(null);
   const modeLoading = isAuthenticated && userSettingsLoading;
 
@@ -436,6 +440,19 @@ export default function Home() {
       pace
     );
   }, [planType, userSettings?.personalPlanStartDate, personalPlanStartBook, personalPlanStartChapter, personalPlanBaseBook, personalPlanBaseChapter, pace, personalPlanTotalDays]);
+
+  // True when calendar days elapsed since plan start has exceeded total plan days.
+  const personalPlanExhausted = useMemo(() => {
+    if (planType !== 'personal' || !isAuthenticated || personalPlanTotalDays <= 0) return false;
+    const startDateStr = userSettings?.personalPlanStartDate;
+    if (!startDateStr) return false;
+    const start = new Date(startDateStr + 'T00:00:00');
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    start.setHours(0, 0, 0, 0);
+    const elapsed = Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
+    return (elapsed + 1) > personalPlanTotalDays;
+  }, [planType, isAuthenticated, userSettings?.personalPlanStartDate, personalPlanTotalDays]);
 
   // Display day number: today's fixed day when not browsing, browsed day otherwise.
   const personalPlanDayNum = useMemo(() => {
@@ -928,6 +945,39 @@ export default function Home() {
     return t('home.dayNumber', { day: displayDay });
   })();
 
+  const handleRestartPersonalPlan = async (startBook: string) => {
+    setCompletionLoading(true);
+    try {
+      await apiRequest('POST', '/api/progress/new-cycle', {});
+      await apiRequest('PATCH', '/api/settings', {
+        planType: 'personal',
+        personalPlanStartBook: startBook,
+        personalPlanStartChapter: 1,
+        dailyGoalChapters: completionNewPace,
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+      setCompletionStep('choose');
+      setCompletionChoice(null);
+      setPersonalViewingBase(null);
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
+  const handleSwitchToCommunity = async () => {
+    setCompletionLoading(true);
+    try {
+      await apiRequest('PATCH', '/api/settings', { planType: 'community' });
+      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+      setCompletionStep('choose');
+      setCompletionChoice(null);
+    } finally {
+      setCompletionLoading(false);
+    }
+  };
+
   return (
     <div className="max-w-2xl mx-auto space-y-5">
       {/*
@@ -1014,7 +1064,89 @@ export default function Home() {
         </div>
       )}
 
-      {!modeLoading && !personalStillLoading && (
+      {!modeLoading && !personalStillLoading && personalPlanExhausted && personalViewingBase === null && viewMode === 'personal' && isAuthenticated && (
+        <div className="relative rounded-2xl overflow-hidden bg-card border border-border p-8 text-center space-y-5 animate-in fade-in slide-in-from-bottom-1 duration-500" data-testid="card-plan-complete">
+          <div className="flex flex-col items-center gap-3">
+            <CheckCircle className="w-14 h-14 text-primary drop-shadow-lg" />
+            <h2 className="text-2xl font-display font-bold text-foreground">{t('home.cycleComplete', 'Personal Cycle Complete')}</h2>
+            {(journeyData?.bibleCompletions ?? 0) > 0 && (
+              <p className="text-sm text-muted-foreground">
+                {journeyData!.bibleCompletions === 1
+                  ? t('home.completedOnce', 'You have completed the Bible 1 time.')
+                  : t('home.completedTimes', { count: journeyData!.bibleCompletions, defaultValue: `You have completed the Bible ${journeyData!.bibleCompletions} times.` })}
+              </p>
+            )}
+          </div>
+
+          {completionStep === 'choose' && (
+            <div className="space-y-3 pt-1">
+              <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.chooseNextStep', 'Choose your next step')}</p>
+              <button
+                onClick={() => { setCompletionChoice('same'); setCompletionStep('pace'); }}
+                disabled={completionLoading}
+                data-testid="button-restart-same-book"
+                className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+              >
+                {t('home.restartSameBook', 'Restart from {{book}}', { book: personalPlanStartBook })}
+              </button>
+              <button
+                onClick={() => { setCompletionChoice('genesis'); setCompletionStep('pace'); }}
+                disabled={completionLoading}
+                data-testid="button-restart-genesis"
+                className="w-full py-3 px-4 rounded-xl bg-card border border-primary/30 text-foreground text-sm font-semibold hover:border-primary/60 transition-colors disabled:opacity-50"
+              >
+                {t('home.restartFromGenesis', 'Start fresh from Genesis')}
+              </button>
+              <button
+                onClick={handleSwitchToCommunity}
+                disabled={completionLoading}
+                data-testid="button-switch-community"
+                className="w-full py-3 px-4 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground hover:border-primary/30 transition-colors disabled:opacity-50"
+              >
+                {completionLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('home.joinCommunityPlan', 'Follow the Community Plan')}
+              </button>
+            </div>
+          )}
+
+          {completionStep === 'pace' && (
+            <div className="space-y-4 pt-1">
+              <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.selectPace', 'Chapters per day for new cycle')}</p>
+              <div className="grid grid-cols-4 gap-2">
+                {[1, 3, 5, 10, 15, 20, 25].map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setCompletionNewPace(p)}
+                    data-testid={`button-pace-${p}`}
+                    className={`py-2 rounded-lg text-sm font-semibold transition-all ${completionNewPace === p ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-primary/20 text-muted-foreground hover:border-primary/50'}`}
+                  >
+                    {p}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2 pt-1">
+                <button
+                  onClick={() => setCompletionStep('choose')}
+                  disabled={completionLoading}
+                  data-testid="button-back-to-choose"
+                  className="flex-1 py-3 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground transition-colors disabled:opacity-50"
+                >
+                  {t('home.back', 'Back')}
+                </button>
+                <button
+                  onClick={() => handleRestartPersonalPlan(completionChoice === 'genesis' ? 'Genesis' : personalPlanStartBook)}
+                  disabled={completionLoading}
+                  data-testid="button-confirm-restart"
+                  className="flex-2 flex-1 py-3 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                >
+                  {completionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('home.startNewCycle', 'Begin New Cycle')}
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {!modeLoading && !personalStillLoading && !(personalPlanExhausted && personalViewingBase === null && viewMode === 'personal' && isAuthenticated) && (
         <div
           ref={playerRef}
           className="relative rounded-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-1 duration-500"

@@ -796,6 +796,13 @@ export default function Library() {
     enabled: isAuthenticated,
   });
 
+  const { data: journeyData } = useQuery<{ bibleCompletions?: number } | null>({
+    queryKey: ['/api/progress/journey'],
+    enabled: isAuthenticated,
+  });
+
+  const bibleCompletions = journeyData?.bibleCompletions ?? 0;
+
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
@@ -915,6 +922,13 @@ export default function Library() {
         <h1 className="text-2xl font-display font-semibold text-foreground/85">
           {t('bible.listenToScripture')}
         </h1>
+        {bibleCompletions > 0 && (
+          <p className="text-xs text-primary/60 mt-1" data-testid="text-bible-completions">
+            {bibleCompletions === 1
+              ? t('bible.completedOnce', 'Completed 1 time')
+              : t('bible.completedTimes', { count: bibleCompletions, defaultValue: `Completed ${bibleCompletions} times` })}
+          </p>
+        )}
         <Link
           href="/"
           data-testid="link-back-home"

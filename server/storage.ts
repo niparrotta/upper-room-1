@@ -117,6 +117,7 @@ export interface IStorage {
   incrementJourneyDay(userId: string): Promise<UserJourney>;
   checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }>;
   syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
+  startNewCycle(userId: string): Promise<void>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -1342,6 +1343,13 @@ export class DatabaseStorage implements IStorage {
         .set({ cycleStartBook: newStartBook, cycleWrapped: false })
         .where(eq(userJourney.userId, userId));
     }
+  }
+
+  async startNewCycle(userId: string): Promise<void> {
+    const journey = await this.getOrCreateJourney(userId);
+    await db.update(userJourney)
+      .set({ currentRunNumber: journey.currentRunNumber + 1, cycleWrapped: false })
+      .where(eq(userJourney.userId, userId));
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {
