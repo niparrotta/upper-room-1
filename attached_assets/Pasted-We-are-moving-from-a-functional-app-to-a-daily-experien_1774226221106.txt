@@ -1,0 +1,179 @@
+We are moving from a functional app to a daily experience.
+
+This update is focused on:
+- emotional connection
+- consistency
+- simplicity
+- presence
+
+This is NOT gamification.
+This is about building a daily return habit.
+
+Apply across ALL languages:
+- English
+- Spanish
+- Italian
+
+---
+
+1. IDENTITY-BASED CONSISTENCY (REPLACE STREAK LANGUAGE)
+
+Replace any “streak” or purely numeric messaging with identity-based language.
+
+Instead of:
+"32 day streak"
+
+Use:
+
+English:
+"You have shown up for 32 days"
+
+Spanish:
+"Has vuelto durante 32 días"
+
+Italian:
+"Sei tornato per 32 giorni"
+
+Goal:
+Make it feel like identity, not pressure.
+
+---
+
+2. AUDIO EXPERIENCE (MAKE IT A RITUAL)
+
+When user presses play:
+
+- Add ~1 second silence before audio starts
+- Add soft fade-in (1–2 seconds)
+- Keep transitions smooth and calm
+- Optional: very light ambient layer if supported
+
+Do NOT:
+- introduce lag
+- break playback continuity
+
+Goal:
+User feels like they are entering a space, not pressing a button.
+
+---
+
+3. COMPLETION MOMENT (DAILY)
+
+When user finishes today's reading:
+
+- Stop playback
+- Mark day complete
+- Show a soft, minimal completion state (card or modal)
+
+Content:
+
+English:
+"You listened today.
+That is enough.
+Come back tomorrow."
+
+Spanish:
+"Escuchaste hoy.
+Eso es suficiente.
+Vuelve mañana."
+
+Italian:
+"Hai ascoltato oggi.
+Questo basta.
+Torna domani."
+
+Style:
+- minimal
+- calm
+- soft fade-in
+- no confetti
+- no bright or gamified visuals
+
+Do NOT auto-navigate.
+
+---
+
+4. COMMUNITY = PRESENCE, NOT COMPETITION
+
+On user profile preview (when opening a friend):
+
+Add:
+
+English:
+- "Last listened: Today"
+- "Currently in: Psalms 6"
+- "Time today: 25m"
+
+Spanish:
+- "Última escucha: Hoy"
+- "Actualmente en: Salmos 6"
+- "Tiempo hoy: 25 min"
+
+Italian:
+- "Ultimo ascolto: Oggi"
+- "Attualmente in: Salmi 6"
+- "Tempo oggi: 25 min"
+
+Goal:
+Make it feel like walking together, not ranking.
+
+---
+
+5. REMOVE PRESSURE LANGUAGE (GLOBAL)
+
+Remove or replace any wording like:
+- "Keep your streak"
+- "Don't lose progress"
+- "You missed a day"
+
+Replace with tone of:
+- return
+- presence
+- continuation
+
+Never create guilt or pressure.
+
+---
+
+6. OPTIONAL EMPTY / RETURN STATE
+
+If user has not listened yet today:
+
+Show a soft message:
+
+English:
+"We’re here when you’re ready."
+
+Spanish:
+"Aquí estamos cuando estés listo."
+
+Italian:
+"Siamo qui quando sei pronto."
+
+Keep it subtle and non-intrusive.
+
+---
+
+7. GLOBAL EXPERIENCE RULE
+
+All interactions across the app must feel:
+
+- calm
+- intentional
+- human
+- consistent across languages
+
+No harsh transitions
+No aggressive feedback
+No gamified pressure
+
+---
+
+FINAL GOAL:
+
+The app should feel like:
+a quiet place you return to every day
+
+Not a task
+Not a tracker
+A rhythm

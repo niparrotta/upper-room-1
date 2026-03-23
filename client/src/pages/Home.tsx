@@ -4,7 +4,7 @@ import { useProgress, useLogProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, Library, ChevronRight, ChevronDown, ChevronUp, ArrowLeft, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Globe, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -19,7 +19,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import type { GlobalListenerStats } from "@shared/schema";
-import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
@@ -29,7 +28,7 @@ import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
-import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
+
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
 
@@ -66,47 +65,6 @@ function FollowAlongText({ textContent, title }: { textContent: string; title: s
   );
 }
 
-function WhyWeDoThis() {
-  const { t } = useTranslation();
-  const [isOpen, setIsOpen] = useState(() => {
-    try {
-      return localStorage.getItem('whyWeDoThis_open') === 'true';
-    } catch { return false; }
-  });
-
-  const handleToggle = (open: boolean) => {
-    setIsOpen(open);
-    try {
-      localStorage.setItem('whyWeDoThis_open', String(open));
-    } catch {}
-  };
-
-  return (
-    <Collapsible open={isOpen} onOpenChange={handleToggle}>
-      <CollapsibleTrigger asChild>
-        <button
-          className="w-full text-center space-y-1.5 py-3 group"
-          data-testid="button-why-we-do-this"
-        >
-          <div className="flex items-center justify-center gap-2 text-xs text-muted-foreground/60 group-hover:text-muted-foreground transition-colors">
-            <span className="font-medium">{t('home.whyWeDoThis', 'Why we do this')}</span>
-            {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
-          </div>
-          {!isOpen && (
-            <p className="text-[11px] text-muted-foreground/40 italic leading-relaxed max-w-xs mx-auto">
-              {t('presence.line1')}
-            </p>
-          )}
-        </button>
-      </CollapsibleTrigger>
-      <CollapsibleContent>
-        <div className="space-y-4 pt-2">
-          <PresenceExplanationBlock />
-        </div>
-      </CollapsibleContent>
-    </Collapsible>
-  );
-}
 
 interface ChapterData {
   audioUrl: string | null;
@@ -1028,7 +986,7 @@ export default function Home() {
   };
 
   return (
-    <div className="max-w-2xl mx-auto space-y-5">
+    <div className="max-w-2xl mx-auto space-y-7">
       {/*
         Pre-hero header — always occupies its natural height so the hero card below
         never shifts position when listening mode starts.  We fade opacity instead of
@@ -1259,7 +1217,7 @@ export default function Home() {
                 {activeTitleText}
               </h2>
               <p className="text-white/70 text-sm drop-shadow-md">
-                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}{isViewingTodayContent ? ' today' : ''}
+                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
               </p>
             </div>
           ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
@@ -1271,7 +1229,6 @@ export default function Home() {
             </div>
           ) : activeInlineChapter ? (
             <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
-              <p className="text-white/80 text-sm font-medium mb-1 drop-shadow-lg tracking-wide uppercase">{t('home.nowPlaying', 'Now Playing')}</p>
               <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
                 {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
               </h2>
@@ -1332,22 +1289,17 @@ export default function Home() {
       )}
 
       {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
-        <div className="space-y-2" data-testid="row-progress-stats">
-          <p className="text-center text-[10px] font-medium tracking-widest uppercase text-muted-foreground/35">
-            {t('home.yourJourney', 'Your journey')}
-          </p>
-          <div className="flex items-center justify-center gap-8">
-            <div className="flex items-center gap-2 text-muted-foreground/70">
-              <Flame className="w-4 h-4 text-primary/60" />
-              <span className="text-sm font-medium">{progress.streak}</span>
-            </div>
-            {progress.totalScriptureTime > 0 && (
-              <div className="flex items-center gap-2 text-muted-foreground/70">
-                <Clock className="w-4 h-4 text-primary/60" />
-                <span className="text-sm font-medium">{formatTime(progress.totalScriptureTime)}</span>
-              </div>
-            )}
+        <div className="flex items-center justify-center gap-6" data-testid="row-progress-stats">
+          <div className="flex items-center gap-1.5 text-muted-foreground/45">
+            <Flame className="w-3 h-3 text-primary/40" />
+            <span className="text-xs">{progress.streak}</span>
           </div>
+          {progress.totalScriptureTime > 0 && (
+            <div className="flex items-center gap-1.5 text-muted-foreground/45">
+              <Clock className="w-3 h-3 text-primary/40" />
+              <span className="text-xs">{formatTime(progress.totalScriptureTime)}</span>
+            </div>
+          )}
         </div>
       )}
 
@@ -1357,10 +1309,6 @@ export default function Home() {
           <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.completedToday')}</p>
           <p className="text-sm text-muted-foreground mt-2">{t('home.comeBackTomorrow')}</p>
         </div>
-      )}
-
-      {!isListeningMode && !todayCompleted && !hasStartedPlaying && (
-        <WhyWeDoThis />
       )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
