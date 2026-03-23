@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { Play, Pause, X, Loader2, BookOpen, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
 import { useLocation } from "wouter";
@@ -17,11 +18,16 @@ export function GlobalMiniPlayer() {
     suppressMiniPlayer,
     pause,
     resume,
-    stop,
     seekRelative,
+    setSuppressMiniPlayer,
   } = useGlobalAudio();
   const [location, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
+
+  useEffect(() => {
+    setSuppressMiniPlayer(false);
+  }, [location, setSuppressMiniPlayer]);
+
   const { data: achievements } = useQuery<{ currentTitle?: string }>({
     queryKey: ['/api/achievements'],
     enabled: isAuthenticated,
@@ -144,10 +150,10 @@ export function GlobalMiniPlayer() {
           </button>
 
           <button
-            onClick={stop}
+            onClick={() => { if (isPlaying) pause(); setSuppressMiniPlayer(true); }}
             className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground/60 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all ml-0.5"
-            data-testid="button-mini-player-stop"
-            aria-label="Stop"
+            data-testid="button-mini-player-dismiss"
+            aria-label="Dismiss"
           >
             <X className="w-4 h-4" />
           </button>

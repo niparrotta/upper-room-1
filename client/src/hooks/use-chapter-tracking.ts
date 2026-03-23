@@ -155,7 +155,29 @@ export function useChapterTracking() {
         markCompleteBeacon(track.bookName, track.chapter);
       }
     };
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        const track = currentTrackRef.current;
+        const time = currentTimeRef.current;
+        const dur = durationRef.current;
+        if (!track?.bookName || !track?.chapter || time <= 0) return;
+        const body = JSON.stringify({
+          bookName: track.bookName,
+          chapter: track.chapter,
+          timeSeconds: Math.floor(time),
+        });
+        navigator.sendBeacon('/api/progress/playback-state', new Blob([body], { type: 'application/json' }));
+        const threshold = getCompletionThreshold(track.bookName, track.chapter);
+        if (dur > 0 && (time / dur) >= threshold) {
+          markCompleteBeacon(track.bookName, track.chapter);
+        }
+      }
+    };
     window.addEventListener('beforeunload', handleBeforeUnload);
-    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
   }, [isAuthenticated, markCompleteBeacon]);
 }

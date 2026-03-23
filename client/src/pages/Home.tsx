@@ -707,6 +707,21 @@ export default function Home() {
   }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
 
   useEffect(() => {
+    if (globalAudio.currentTrack) return;
+    if (hasRestoredRef.current) return;
+    if (!savedPlaybackState || savedPlaybackState.timeSeconds <= 0) return;
+    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+      ? personalInlineChapters
+      : inlineChapters;
+    if (!chapters.length) return;
+    const idx = chapters.findIndex(
+      ch => ch.bookName === savedPlaybackState.bookName && ch.chapter === savedPlaybackState.chapter
+    );
+    if (idx < 0 || idx === currentChapterIndex) return;
+    setCurrentChapterIndex(idx);
+  }, [globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex]);
+
+  useEffect(() => {
     startTimeRef.current = Date.now();
     chapterStartedWithAudioRef.current = globalAudio.isPlaying;
     return () => {
@@ -889,6 +904,24 @@ export default function Home() {
   const activeGoToNext = effectiveViewMode === 'personal' ? goToNextPersonalChapter : goToNextChapter;
   const activeFullRef = effectiveViewMode === 'personal' ? formatChapterRange(personalChapters) : readingRef;
   const activeAllChapters = effectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
+
+  const hasSavedPosition = isAuthenticated &&
+    !globalAudio.currentTrack &&
+    !!savedPlaybackState &&
+    savedPlaybackState.timeSeconds > 5 &&
+    activeAllChapters.some(ch => ch.bookName === savedPlaybackState.bookName && ch.chapter === savedPlaybackState.chapter);
+
+  const resolvedResumeTime = (savedPlaybackState && !globalAudio.currentTrack &&
+    activeInlineChapter?.bookName === savedPlaybackState.bookName &&
+    activeInlineChapter?.chapter === savedPlaybackState.chapter)
+    ? savedPlaybackState.timeSeconds
+    : undefined;
+
+  const formatSavedTime = (secs: number) => {
+    const m = Math.floor(secs / 60);
+    const s = Math.floor(secs % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  };
 
   const displayPlanChapters = (planType === 'personal' && isAuthenticated)
     ? (personalChapters.length > 0 ? personalChapters.length : pace)
@@ -1221,7 +1254,10 @@ export default function Home() {
               </p>
               {isAuthenticated && isViewingTodayContent && (
                 <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
-                  {t('home.weAreHereReady')}
+                  {hasSavedPosition
+                    ? t('home.continueFrom', { time: formatSavedTime(savedPlaybackState!.timeSeconds), defaultValue: `Continue from ${formatSavedTime(savedPlaybackState!.timeSeconds)}` })
+                    : t('home.weAreHereReady')
+                  }
                 </p>
               )}
             </div>
@@ -1249,6 +1285,7 @@ export default function Home() {
                 onTextLoaded={setCurrentTextContent}
                 autoPlay={isAutoPlaying}
                 onPlayStarted={() => setIsAutoPlaying(true)}
+                resumeTime={resolvedResumeTime}
               />
             </div>
           ) : null}
