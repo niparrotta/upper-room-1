@@ -6,9 +6,10 @@ import bibleCity from "@assets/bible-city.jpg";
 import bibleScroll from "@assets/bible-scroll.jpg";
 import bibleField from "@assets/bible-field.jpg";
 import bibleStars from "@assets/bible-stars.jpg";
+import genesisArt from "@assets/Genesis_1774285573630.jpg";
 
 const bookImageMap: Record<string, string> = {
-  "Genesis": bibleSunrise,
+  "Genesis": genesisArt,
   "Exodus": bibleSunrise,
   "Leviticus": bibleMountain,
   "Numbers": bibleSunrise,

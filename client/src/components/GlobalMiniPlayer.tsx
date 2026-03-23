@@ -1,10 +1,11 @@
 import { useEffect } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { Play, Pause, X, Loader2, BookOpen, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
+import { Play, Pause, X, Loader2, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { getTitleStyle } from "@/lib/badges";
+import { getBookImage } from "@/lib/bookImages";
 
 export function GlobalMiniPlayer() {
   const {
@@ -80,10 +81,13 @@ export function GlobalMiniPlayer() {
       </div>
 
       <div className="flex items-center gap-3 px-4 py-2.5 md:px-6">
-        {/* Book icon */}
-        <div className="w-8 h-8 rounded-lg bg-primary/12 border border-primary/15 flex items-center justify-center flex-shrink-0">
-          <BookOpen className="w-4 h-4 text-primary" />
-        </div>
+        {/* Book cover art */}
+        <img
+          src={getBookImage(currentTrack.bookName || '')}
+          alt={currentTrack.bookName || ''}
+          className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-primary/15"
+          data-testid="img-mini-player-cover"
+        />
 
         {/* Track info */}
         <div
