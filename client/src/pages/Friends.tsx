@@ -96,7 +96,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
   const identityLine = (() => {
     const raw = friend.bio?.trim();
     if (raw) return raw.length > 40 ? raw.slice(0, 40).trimEnd() + '\u2026' : raw;
-    return 'Showing up in the Word';
+    return t('userProfile.showingUpInWord', 'Showing up in the Word');
   })();
 
   return (

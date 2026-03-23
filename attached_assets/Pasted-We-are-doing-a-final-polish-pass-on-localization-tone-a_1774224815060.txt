@@ -1,0 +1,156 @@
+We are doing a final polish pass on localization, tone, and UI consistency across Spanish and Italian.
+
+This is NOT just translation.
+This is about making the app feel native, intentional, and emotionally aligned.
+
+---
+
+1. FIX MIXED LANGUAGE (CRITICAL)
+
+We still have English leaking into Spanish UI:
+
+Examples:
+- "Letting God lead the way."
+- "Showing up in the Word"
+
+These MUST be translated.
+
+Spanish:
+- "Letting God lead the way." → "Dejando que Dios guíe el camino"
+- "Showing up in the Word" → "Presentándote en la Palabra"
+
+Italian:
+- "Letting God lead the way." → "Lasciando che Dio guidi il cammino"
+- "Showing up in the Word" → "Presenti nella Parola"
+
+RULE:
+No English text should ever appear when language ≠ English.
+
+---
+
+2. FIX BUTTON LANGUAGE (IMPORTANT UX)
+
+"Alentar" is technically correct but feels robotic.
+
+Replace with:
+
+Spanish:
+- "Encourage" → "Animar"
+
+Italian:
+- "Encourage" → "Incoraggia"
+
+Make tone:
+- simple
+- human
+- natural
+
+---
+
+3. PROFILE PAGE TONE (REFINE, NOT FIX)
+
+Current:
+"Aprendiendo a estar en silencio"
+
+This is good, but slightly formal.
+
+Option (more natural):
+"Aprendiendo a estar en calma"
+
+Italian equivalent:
+"Imparando a stare nella calma"
+
+Keep tone:
+- peaceful
+- simple
+- spiritual, not academic
+
+---
+
+4. CONTINUE SECTION (MICROCOPY POLISH)
+
+"CONTINÚA DONDE LO DEJASTE"
+
+Better Spanish:
+"Continúa donde lo dejaste" (remove caps styling if possible)
+
+Button:
+"Seguir escuchando" ✅ (this is good)
+
+Italian:
+"Continua da dove hai lasciato"
+Button:
+"Continua ad ascoltare"
+
+---
+
+5. STAGE TITLES CONSISTENCY
+
+You already have:
+
+Buscador → Oyente → Discípulo → Constructor → Pastor → Mayor
+
+Check:
+- spacing
+- capitalization
+- consistency across ALL pages
+
+Italian:
+Cercatore → Ascoltatore → Discepolo → Costruttore → Pastore → Guida
+
+---
+
+6. FRIENDS PAGE HEADER
+
+"AMIGOS" is good.
+
+But subtitle:
+"Mantente constante en la Palabra juntos"
+
+Fix grammar:
+
+Spanish:
+"Mantente constante en la Palabra, juntos"
+
+Or better:
+"Permanezcan constantes en la Palabra juntos"
+
+Italian:
+"Rimanete costanti nella Parola insieme"
+
+---
+
+7. EMPTY / SUBTLE STATES
+
+"No estás solo hoy" ✅ good
+
+Italian:
+"Non sei solo oggi"
+
+Ensure this appears consistently when:
+- friends exist
+- or when low activity
+
+---
+
+8. GLOBAL RULE
+
+We are not translating words.
+We are translating EXPERIENCE.
+
+Every sentence must feel:
+- natural
+- human
+- simple
+- spiritually aligned
+
+---
+
+FINAL CHECK:
+
+When switching language:
+The app should feel like it was written originally in that language.
+
+No stiffness.
+No direct translations.
+No English leakage.
