@@ -1944,8 +1944,9 @@ export class DatabaseStorage implements IStorage {
     const [journey] = await db.select().from(userJourney).where(eq(userJourney.userId, friendId));
 
     const lastListenedAt = settings?.lastListenedAt ? settings.lastListenedAt.toISOString() : null;
-    const today = new Date().toISOString().split('T')[0];
-    const activeToday = lastListenedAt ? lastListenedAt.split('T')[0] === today : false;
+    const activeToday = settings?.lastListenedAt
+      ? (Date.now() - settings.lastListenedAt.getTime()) < 24 * 60 * 60 * 1000
+      : false;
 
     return {
       userId: info.userId,
