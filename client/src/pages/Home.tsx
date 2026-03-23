@@ -478,14 +478,19 @@ export default function Home() {
           .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
           .catch(() => {});
         hasShownModalRef.current = false;
-        setCurrentChapterIndex(0);
+        globalAudio.stop();
+        globalAudio.clearChapterQueue();
+        setIsAutoPlaying(false);
         setShowDayCompleteModal(true);
       } else {
+        globalAudio.stop();
+        globalAudio.clearChapterQueue();
+        setIsAutoPlaying(false);
         setTodayCompleted(true);
         setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
@@ -781,6 +786,9 @@ export default function Home() {
       const nextDay = displayDay + 1;
       if (nextDay <= READING_PLAN.length) {
         if (isAuthenticated && isViewingToday) {
+          globalAudio.stop();
+          globalAudio.clearChapterQueue();
+          setIsAutoPlaying(false);
           setPendingNextViewingDay(nextDay);
           setShowDayCompleteModal(true);
         } else {
@@ -790,6 +798,9 @@ export default function Home() {
         }
       } else {
         if (isViewingToday) {
+          globalAudio.stop();
+          globalAudio.clearChapterQueue();
+          setIsAutoPlaying(false);
           setTodayCompleted(true);
           if (isAuthenticated) {
             setShowDayCompleteModal(true);
@@ -799,7 +810,7 @@ export default function Home() {
         }
       }
     }
-  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, isViewingToday, t, toast, translateBook]);
+  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, isViewingToday, t, toast, translateBook, globalAudio]);
 
   const goToPrevChapter = useCallback(() => {
     if (currentChapterIndex > 0) {
@@ -810,7 +821,6 @@ export default function Home() {
   const handleDayCompleteContinue = useCallback(() => {
     setShowDayCompleteModal(false);
     if (pendingNextViewingDay !== null) {
-      isAutoAdvancingRef.current = true;
       hasShownModalRef.current = false;
       setViewingDay(pendingNextViewingDay);
       setPendingNextViewingDay(null);
