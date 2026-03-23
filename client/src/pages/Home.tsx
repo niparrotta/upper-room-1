@@ -459,6 +459,9 @@ export default function Home() {
     }, 300);
   };
 
+  const currentDay = getCurrentReadingDay();
+  const displayDay = viewingDay ?? currentDay;
+
   const goToNextPersonalChapter = useCallback(() => {
     if (currentChapterIndex < personalInlineChapters.length - 1) {
       setCurrentChapterIndex(i => i + 1);
@@ -620,8 +623,6 @@ export default function Home() {
 
   const isLoading = legacyLoading || planLoading;
 
-  const currentDay = getCurrentReadingDay();
-  const displayDay = viewingDay ?? currentDay;
   const staticReading = READING_PLAN.find(r => r.day === displayDay) || null;
   const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
   const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
