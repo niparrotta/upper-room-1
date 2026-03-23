@@ -52,6 +52,7 @@ import johnArt from "@assets/John_1774296169462.jpg";
 import actsArt from "@assets/Acts_1774296213916.jpg";
 import romansArt from "@assets/Romans_1774296285039.jpg";
 import firstCorinthiansArt from "@assets/1_Corinthians_1774296371495.jpg";
+import secondCorinthiansArt from "@assets/2_Corinthians_1774296436677.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -100,7 +101,7 @@ const bookImageMap: Record<string, string> = {
   "Acts": actsArt,
   "Romans": romansArt,
   "1 Corinthians": firstCorinthiansArt,
-  "2 Corinthians": bibleScroll,
+  "2 Corinthians": secondCorinthiansArt,
   "Galatians": bibleScroll,
   "Ephesians": bibleScroll,
   "Philippians": bibleScroll,
