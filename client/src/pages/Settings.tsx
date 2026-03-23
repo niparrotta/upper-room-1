@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -64,6 +64,14 @@ export default function Settings() {
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
   const [startBook, setStartBook] = useState<string>('Genesis');
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [saveState, setSaveState] = useState<'idle' | 'success'>('idle');
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const GENERIC_MESSAGES = [
+    { title: 'Settings updated', description: 'Your path is aligned' },
+    { title: 'Saved successfully', description: 'Your journey is set' },
+    { title: 'Preferences updated', description: 'Stay the course' },
+  ];
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
     queryKey: ['/api/bible/versions', language],
@@ -123,6 +131,22 @@ export default function Settings() {
   };
 
   const handleSave = async () => {
+    if (isAuthenticated && settings) {
+      const planChanged = planType !== (settings.planType || 'community');
+      const langOrVersionChanged =
+        language !== (settings.language || 'en') ||
+        bibleVersionId !== (settings.bibleVersionId || '');
+      const dailyGoalChanged = dailyGoal !== (settings.dailyGoalChapters || 5);
+      const startBookChanged =
+        planType === 'personal' && startBook !== (settings.personalPlanStartBook || 'Genesis');
+      const hasChanges = planChanged || langOrVersionChanged || dailyGoalChanged || startBookChanged;
+
+      if (!hasChanges) {
+        toast({ title: 'No changes to save', description: 'Everything is already up to date' });
+        return;
+      }
+    }
+
     try {
       const payload: Partial<UserSettings> = {
         language,
@@ -144,9 +168,35 @@ export default function Settings() {
       queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
 
-      toast({ title: t('common.success'), description: t('settings.savedSuccess', 'Settings saved successfully') });
+      setSaveState('success');
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
+      saveTimerRef.current = setTimeout(() => setSaveState('idle'), 2000);
+
+      const planChanged = planType !== (settings?.planType || 'community');
+      const langOrVersionChanged =
+        language !== (settings?.language || 'en') ||
+        bibleVersionId !== (settings?.bibleVersionId || '');
+
+      if (planChanged) {
+        toast({
+          title: 'Your reading plan has been updated',
+          description: 'Stay consistent. Faith comes by hearing.',
+        });
+      } else if (langOrVersionChanged) {
+        toast({
+          title: 'Preferences updated',
+          description: 'Your experience is now tailored to you',
+        });
+      } else {
+        const msg = GENERIC_MESSAGES[Math.floor(Math.random() * GENERIC_MESSAGES.length)];
+        toast({ title: msg.title, description: msg.description });
+      }
     } catch {
-      toast({ title: t('common.error'), variant: 'destructive' });
+      toast({
+        title: 'Something went wrong',
+        description: 'Please try again',
+        variant: 'destructive',
+      });
     }
   };
 
@@ -381,10 +431,14 @@ export default function Settings() {
       {isAuthenticated && (
         <Button
           onClick={handleSave}
-          className="w-full py-5 text-base font-semibold"
+          className={`w-full py-5 text-base font-semibold transition-all duration-300 ${
+            saveState === 'success' ? 'scale-[1.01]' : ''
+          }`}
           disabled={updateSettingsMutation.isPending}
           style={{
-            boxShadow: '0 0 22px hsl(var(--primary) / 0.38), 0 2px 10px hsl(var(--primary) / 0.22)',
+            boxShadow: saveState === 'success'
+              ? '0 0 36px hsl(var(--primary) / 0.60), 0 2px 14px hsl(var(--primary) / 0.38)'
+              : '0 0 22px hsl(var(--primary) / 0.38), 0 2px 10px hsl(var(--primary) / 0.22)',
           }}
           data-testid="button-save-settings"
         >
@@ -392,6 +446,11 @@ export default function Settings() {
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               {t('settings.saving')}
+            </>
+          ) : saveState === 'success' ? (
+            <>
+              <Check className="w-4 h-4 mr-2" />
+              Saved
             </>
           ) : (
             <>
