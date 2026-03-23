@@ -143,13 +143,6 @@ function HomeAudioBiblePlayer({
   }, [autoPlay, chapterKey, isThisChapterPlaying]);
 
   useEffect(() => {
-    if (autoPlay && isThisChapterPlaying && !globalAudio.isPlaying && chapterData) {
-      globalAudio.resume();
-      onPlayStarted?.();
-    }
-  }, [autoPlay, isThisChapterPlaying, globalAudio.isPlaying, globalAudio.resume, chapterData, onPlayStarted]);
-
-  useEffect(() => {
     if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
       pendingAutoPlay.current = false;
       lastPlayedChapter.current = chapterKey;
@@ -454,8 +447,13 @@ export default function Home() {
 
   const handleHeroPlayPersonal = () => {
     if (personalChapters.length === 0) return;
-    setHasStartedPlaying(true);
-    setIsAutoPlaying(true);
+    if (isDismissed && dismissedChapterInList) {
+      globalAudio.resume();
+      setHasStartedPlaying(true);
+    } else {
+      setHasStartedPlaying(true);
+      setIsAutoPlaying(true);
+    }
     setTimeout(() => {
       playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 300);
@@ -820,8 +818,13 @@ export default function Home() {
 
   const handleHeroPlay = () => {
     if (!staticReading) return;
-    setHasStartedPlaying(true);
-    setIsAutoPlaying(true);
+    if (isDismissed && dismissedChapterInList) {
+      globalAudio.resume();
+      setHasStartedPlaying(true);
+    } else {
+      setHasStartedPlaying(true);
+      setIsAutoPlaying(true);
+    }
     setTimeout(() => {
       playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 300);
