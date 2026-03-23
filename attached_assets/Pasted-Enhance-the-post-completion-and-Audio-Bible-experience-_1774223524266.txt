@@ -1,0 +1,126 @@
+Enhance the post-completion and Audio Bible experience without changing any existing plan logic.
+
+DO NOT modify:
+- Community plan structure  
+- Personal plan structure  
+- Day calculations  
+- Navigation logic  
+
+Only improve UX and completion flow.
+
+---
+
+1. DAILY COMPLETION EXPERIENCE
+
+When a user finishes all chapters for the day:
+
+- Stop playback automatically  
+- Mark the day as complete  
+
+Show a full-screen completion state:
+
+Content:
+- Title: “Day Complete”
+- Subtitle: “You stayed in the Word today.”
+- Show:
+  - Total time listened today  
+  - Chapters completed  
+  - Updated streak  
+
+Add 2 buttons:
+- “Continue Tomorrow”
+- “Go to Community”
+
+Optional small verse at bottom:
+“Faith cometh by hearing.” Romans 10:17
+
+Make this visually beautiful:
+- Soft glow
+- Gold accents
+- Calm, rewarding feeling
+
+---
+
+2. FULL BIBLE COMPLETION EXPERIENCE
+
+When a user completes all 1,189 chapters:
+
+Show a special full-screen moment:
+
+- Title: “You Finished the Word”
+- Subtitle: “From beginning to end.”
+
+Display:
+- Total time in the Word  
+- Total days active  
+- Number of completions  
+
+Reward:
+- +150 Journey Score (already exists)
+
+Buttons:
+- “Start New Cycle”
+- “Join Community Plan”
+
+---
+
+3. NEXT STEP FLOW AFTER COMPLETION
+
+After full completion, prompt user:
+
+“What would you like to do next?”
+
+Options:
+1. Restart from Genesis  
+2. Restart from previous starting book  
+3. Join Community Plan  
+4. Create new personal plan (choose chapters per day)
+
+---
+
+4. AUDIO BIBLE PAGE IMPROVEMENTS
+
+At the top of the Audio Bible page:
+
+If completions > 0:
+- Show: “Bible completed X times”
+
+If completions = 0:
+- Show nothing (do NOT show 0)
+
+---
+
+5. BOOK PROGRESS RESET LOGIC
+
+When a full Bible completion happens:
+
+- Reset all book progress visually (remove checkmarks)
+- Keep completion count stored
+- Keep total stats (time, streak, etc.)
+
+User should feel like:
+“I’m starting fresh, but I’ve done this before.”
+
+---
+
+6. CONTINUE LISTENING CARD
+
+Ensure “Continue listening”:
+- Always points to the exact last unfinished chapter
+- Never resets incorrectly
+- Works across all plans and manual listening
+
+---
+
+7. MICRO POLISH
+
+- Smooth transitions between chapters  
+- No abrupt restarts  
+- No looping unless user manually restarts  
+- Keep experience calm, clean, and intentional  
+
+---
+
+Goal:
+Make completion feel meaningful, not mechanical.
+Reinforce consistency, identity, and progress without adding complexity.

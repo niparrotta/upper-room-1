@@ -28,6 +28,7 @@ import { addDays } from "date-fns";
 import { getBookImage } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
+import { DayCompleteModal } from "@/components/DayCompleteModal";
 import PresenceExplanationBlock from "@/components/PresenceExplanationBlock";
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -352,6 +353,8 @@ export default function Home() {
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
   const [showListeningModal, setShowListeningModal] = useState(false);
+  const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
+  const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
   const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
     try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
@@ -363,7 +366,7 @@ export default function Home() {
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const { isAuthenticated, user } = useAuth();
 
-  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; bibleCompletions?: number }>({
+  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number }>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -508,9 +511,12 @@ export default function Home() {
         // Today's fixed assignment is complete. Record the journey day but
         // do NOT advance the cursor — tomorrow's chapters are determined by
         // the calendar date, not by a cursor stored in the database.
-        apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
+        apiRequest('POST', '/api/progress/journey/complete-day', {})
+          .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
+          .catch(() => {});
         hasShownModalRef.current = false;
         setCurrentChapterIndex(0);
+        setShowDayCompleteModal(true);
       } else {
         setTodayCompleted(true);
         setTimeout(() => setShowListeningModal(true), 2000);
@@ -775,17 +781,28 @@ export default function Home() {
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (isAuthenticated && isViewingToday) {
-        apiRequest('POST', '/api/progress/journey/complete-day', {}).catch(() => {});
+        apiRequest('POST', '/api/progress/journey/complete-day', {})
+          .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
+          .catch(() => {});
       }
       const nextDay = displayDay + 1;
       if (nextDay <= READING_PLAN.length) {
-        isAutoAdvancingRef.current = true;
-        hasShownModalRef.current = false;
-        setViewingDay(nextDay);
+        if (isAuthenticated && isViewingToday) {
+          setPendingNextViewingDay(nextDay);
+          setShowDayCompleteModal(true);
+        } else {
+          isAutoAdvancingRef.current = true;
+          hasShownModalRef.current = false;
+          setViewingDay(nextDay);
+        }
       } else {
         if (isViewingToday) {
           setTodayCompleted(true);
-          setTimeout(() => setShowListeningModal(true), 2000);
+          if (isAuthenticated) {
+            setShowDayCompleteModal(true);
+          } else {
+            setTimeout(() => setShowListeningModal(true), 2000);
+          }
         }
       }
     }
@@ -796,6 +813,16 @@ export default function Home() {
       setCurrentChapterIndex(i => i - 1);
     }
   }, [currentChapterIndex]);
+
+  const handleDayCompleteContinue = useCallback(() => {
+    setShowDayCompleteModal(false);
+    if (pendingNextViewingDay !== null) {
+      isAutoAdvancingRef.current = true;
+      hasShownModalRef.current = false;
+      setViewingDay(pendingNextViewingDay);
+      setPendingNextViewingDay(null);
+    }
+  }, [pendingNextViewingDay]);
 
   const handleHeroPlay = () => {
     if (!staticReading) return;
@@ -1087,84 +1114,116 @@ export default function Home() {
       )}
 
       {!modeLoading && !personalStillLoading && personalPlanExhausted && personalViewingBase === null && viewMode === 'personal' && isAuthenticated && (
-        <div className="relative rounded-2xl overflow-hidden bg-card border border-border p-8 text-center space-y-5 animate-in fade-in slide-in-from-bottom-1 duration-500" data-testid="card-plan-complete">
-          <div className="flex flex-col items-center gap-3">
-            <CheckCircle className="w-14 h-14 text-primary drop-shadow-lg" />
-            <h2 className="text-2xl font-display font-bold text-foreground">{t('home.cycleComplete', 'Personal Cycle Complete')}</h2>
+        <div className="relative rounded-2xl overflow-hidden bg-card border border-primary/20 text-center animate-in fade-in slide-in-from-bottom-1 duration-500" data-testid="card-plan-complete">
+          <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-transparent to-transparent pointer-events-none" />
+          <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primary/8 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="relative px-8 pt-10 pb-8 space-y-6">
+            <div className="flex flex-col items-center gap-4">
+              <div className="relative">
+                <div className="absolute inset-0 rounded-full bg-primary/20 blur-lg scale-150" />
+                <div className="relative w-16 h-16 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
+                  <CheckCircle className="w-9 h-9 text-primary" />
+                </div>
+              </div>
+              <div className="space-y-1">
+                <h2 className="text-2xl font-display font-bold text-foreground" data-testid="text-cycle-complete-title">
+                  {t('home.youFinishedTheWord', 'You Finished the Word')}
+                </h2>
+                <p className="text-sm text-muted-foreground">
+                  {t('home.fromBeginningToEnd', 'From beginning to end.')}
+                </p>
+              </div>
+            </div>
+
             {(journeyData?.bibleCompletions ?? 0) > 0 && (
-              <p className="text-sm text-muted-foreground">
-                {journeyData!.bibleCompletions === 1
-                  ? t('home.completedOnce', 'You have completed the Bible 1 time.')
-                  : t('home.completedTimes', { count: journeyData!.bibleCompletions, defaultValue: `You have completed the Bible ${journeyData!.bibleCompletions} times.` })}
-              </p>
+              <div className="flex justify-center gap-3 flex-wrap">
+                {(progress?.totalScriptureTime ?? 0) > 0 && (
+                  <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-total-time">
+                    <p className="text-lg font-bold text-primary">{formatTime(progress!.totalScriptureTime)}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('home.timeInWord', 'time in the Word')}</p>
+                  </div>
+                )}
+                {(journeyData?.journeyDaysCompleted ?? 0) > 0 && (
+                  <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-active-days">
+                    <p className="text-lg font-bold text-primary">{journeyData!.journeyDaysCompleted}</p>
+                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('home.activeDays', 'active days')}</p>
+                  </div>
+                )}
+                <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-completions">
+                  <p className="text-lg font-bold text-primary">{journeyData!.bibleCompletions}</p>
+                  <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{(journeyData!.bibleCompletions ?? 0) === 1 ? t('home.completion', 'completion') : t('home.completions', 'completions')}</p>
+                </div>
+              </div>
+            )}
+
+            <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium pt-1">{t('home.whatWouldYouLikeNext', 'What would you like to do next?')}</p>
+
+            {completionStep === 'choose' && (
+              <div className="space-y-3">
+                <button
+                  onClick={() => { setCompletionChoice('same'); setCompletionStep('pace'); }}
+                  disabled={completionLoading}
+                  data-testid="button-restart-same-book"
+                  className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
+                >
+                  {t('home.restartSameBook', 'Restart from {{book}}', { book: personalPlanStartBook })}
+                </button>
+                <button
+                  onClick={() => { setCompletionChoice('genesis'); setCompletionStep('pace'); }}
+                  disabled={completionLoading}
+                  data-testid="button-restart-genesis"
+                  className="w-full py-3 px-4 rounded-xl bg-card border border-primary/30 text-foreground text-sm font-semibold hover:border-primary/60 transition-colors disabled:opacity-50"
+                >
+                  {t('home.restartFromGenesis', 'Start fresh from Genesis')}
+                </button>
+                <button
+                  onClick={handleSwitchToCommunity}
+                  disabled={completionLoading}
+                  data-testid="button-switch-community"
+                  className="w-full py-3 px-4 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground hover:border-primary/30 transition-colors disabled:opacity-50"
+                >
+                  {completionLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('home.joinCommunityPlan', 'Follow the Community Plan')}
+                </button>
+              </div>
+            )}
+
+            {completionStep === 'pace' && (
+              <div className="space-y-4">
+                <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.selectPace', 'Chapters per day for new cycle')}</p>
+                <div className="grid grid-cols-4 gap-2">
+                  {[1, 3, 5, 10, 15, 20, 25].map(p => (
+                    <button
+                      key={p}
+                      onClick={() => setCompletionNewPace(p)}
+                      data-testid={`button-pace-${p}`}
+                      className={`py-2 rounded-lg text-sm font-semibold transition-all ${completionNewPace === p ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-primary/20 text-muted-foreground hover:border-primary/50'}`}
+                    >
+                      {p}
+                    </button>
+                  ))}
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setCompletionStep('choose')}
+                    disabled={completionLoading}
+                    data-testid="button-back-to-choose"
+                    className="flex-1 py-3 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground transition-colors disabled:opacity-50"
+                  >
+                    {t('home.back', 'Back')}
+                  </button>
+                  <button
+                    onClick={() => handleRestartPersonalPlan(completionChoice === 'genesis' ? 'Genesis' : personalPlanStartBook)}
+                    disabled={completionLoading}
+                    data-testid="button-confirm-restart"
+                    className="flex-2 flex-1 py-3 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
+                  >
+                    {completionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('home.startNewCycle', 'Begin New Cycle')}
+                  </button>
+                </div>
+              </div>
             )}
           </div>
-
-          {completionStep === 'choose' && (
-            <div className="space-y-3 pt-1">
-              <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.chooseNextStep', 'Choose your next step')}</p>
-              <button
-                onClick={() => { setCompletionChoice('same'); setCompletionStep('pace'); }}
-                disabled={completionLoading}
-                data-testid="button-restart-same-book"
-                className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
-              >
-                {t('home.restartSameBook', 'Restart from {{book}}', { book: personalPlanStartBook })}
-              </button>
-              <button
-                onClick={() => { setCompletionChoice('genesis'); setCompletionStep('pace'); }}
-                disabled={completionLoading}
-                data-testid="button-restart-genesis"
-                className="w-full py-3 px-4 rounded-xl bg-card border border-primary/30 text-foreground text-sm font-semibold hover:border-primary/60 transition-colors disabled:opacity-50"
-              >
-                {t('home.restartFromGenesis', 'Start fresh from Genesis')}
-              </button>
-              <button
-                onClick={handleSwitchToCommunity}
-                disabled={completionLoading}
-                data-testid="button-switch-community"
-                className="w-full py-3 px-4 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground hover:border-primary/30 transition-colors disabled:opacity-50"
-              >
-                {completionLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('home.joinCommunityPlan', 'Follow the Community Plan')}
-              </button>
-            </div>
-          )}
-
-          {completionStep === 'pace' && (
-            <div className="space-y-4 pt-1">
-              <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.selectPace', 'Chapters per day for new cycle')}</p>
-              <div className="grid grid-cols-4 gap-2">
-                {[1, 3, 5, 10, 15, 20, 25].map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setCompletionNewPace(p)}
-                    data-testid={`button-pace-${p}`}
-                    className={`py-2 rounded-lg text-sm font-semibold transition-all ${completionNewPace === p ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-primary/20 text-muted-foreground hover:border-primary/50'}`}
-                  >
-                    {p}
-                  </button>
-                ))}
-              </div>
-              <div className="flex gap-2 pt-1">
-                <button
-                  onClick={() => setCompletionStep('choose')}
-                  disabled={completionLoading}
-                  data-testid="button-back-to-choose"
-                  className="flex-1 py-3 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground transition-colors disabled:opacity-50"
-                >
-                  {t('home.back', 'Back')}
-                </button>
-                <button
-                  onClick={() => handleRestartPersonalPlan(completionChoice === 'genesis' ? 'Genesis' : personalPlanStartBook)}
-                  disabled={completionLoading}
-                  data-testid="button-confirm-restart"
-                  className="flex-2 flex-1 py-3 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-                >
-                  {completionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('home.startNewCycle', 'Begin New Cycle')}
-                </button>
-              </div>
-            </div>
-          )}
         </div>
       )}
 
@@ -1326,6 +1385,15 @@ export default function Home() {
           />
         </div>
       )}
+
+      <DayCompleteModal
+        open={showDayCompleteModal}
+        onOpenChange={setShowDayCompleteModal}
+        listenTimeSeconds={cumulativeListenTime}
+        chaptersCount={activeAllChapters.length}
+        streak={journeyData?.currentStreak ?? 0}
+        onContinueTomorrow={handleDayCompleteContinue}
+      />
 
       <ListeningCompleteModal
         open={showListeningModal}
