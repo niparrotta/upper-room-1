@@ -24,12 +24,6 @@ const RANGE_LABELS: Record<LeaderboardRange, string> = {
   year: 'This Year',
 };
 
-const RANGE_SUFFIX: Record<LeaderboardRange, string> = {
-  today: 'today',
-  week: 'this week',
-  month: 'this month',
-  year: 'this year',
-};
 
 function getSince(range: LeaderboardRange): number {
   const now = new Date();
@@ -56,11 +50,10 @@ function formatHours(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 3600))}h`;
 }
 
-function formatTime(seconds: number, range: LeaderboardRange): string {
+function formatTime(seconds: number, _range?: LeaderboardRange): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
-  const timeStr = hours > 0 ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`;
-  return `${timeStr} ${RANGE_SUFFIX[range]}`;
+  return hours > 0 ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`;
 }
 
 function GlobalPresenceMap({
