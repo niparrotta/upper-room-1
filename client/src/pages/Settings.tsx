@@ -60,6 +60,7 @@ export default function Settings() {
 
   const [language, setLanguage] = useState('en');
   const savedLanguageRef = useRef('en');
+  const settingsLoadedRef = useRef(false);
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [dailyGoal, setDailyGoal] = useState(5);
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
@@ -84,7 +85,8 @@ export default function Settings() {
   });
 
   useEffect(() => {
-    if (settings) {
+    if (settings && !settingsLoadedRef.current) {
+      settingsLoadedRef.current = true;
       const lang = settings.language || 'en';
       setLanguage(lang);
       savedLanguageRef.current = lang;
