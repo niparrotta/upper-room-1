@@ -134,7 +134,7 @@ export default function Settings() {
     if (isAuthenticated && settings) {
       const planChanged = planType !== (settings.planType || 'community');
       const langOrVersionChanged =
-        language !== (settings.language || 'en') ||
+        language !== settings.language ||
         bibleVersionId !== (settings.bibleVersionId || '');
       const dailyGoalChanged = dailyGoal !== (settings.dailyGoalChapters || 5);
       const startBookChanged =
@@ -174,7 +174,7 @@ export default function Settings() {
 
       const planChanged = planType !== (settings?.planType || 'community');
       const langOrVersionChanged =
-        language !== (settings?.language || 'en') ||
+        language !== settings?.language ||
         bibleVersionId !== (settings?.bibleVersionId || '');
 
       if (planChanged) {
