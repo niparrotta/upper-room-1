@@ -43,6 +43,7 @@ import nahumArt from "@assets/Nahum_1774292147043.jpg";
 import habakkukArt from "@assets/Nabakkuk_1774292234994.jpg";
 import zephaniahArt from "@assets/Zephaniah_1774292307438.jpg";
 import haggaiArt from "@assets/Haggai_1774292424859.jpg";
+import zechariahArt from "@assets/Zechariah_1774292481844.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -82,7 +83,7 @@ const bookImageMap: Record<string, string> = {
   "Habakkuk": habakkukArt,
   "Zephaniah": zephaniahArt,
   "Haggai": haggaiArt,
-  "Zechariah": bibleStars,
+  "Zechariah": zechariahArt,
   "Malachi": bibleSunrise,
   "Matthew": bibleGarden,
   "Mark": bibleWater,
