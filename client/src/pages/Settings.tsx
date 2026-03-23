@@ -109,60 +109,42 @@ export default function Settings() {
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
     document.documentElement.lang = lang;
-    if (isAuthenticated) {
-      try { await updateSettingsMutation.mutateAsync({ language: lang }); } catch {}
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-    }
     queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
   };
 
-  const handleBibleVersionChange = async (versionId: string) => {
+  const handleBibleVersionChange = (versionId: string) => {
     setBibleVersionId(versionId);
-    queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
-    if (isAuthenticated) {
-      try { await updateSettingsMutation.mutateAsync({ bibleVersionId: versionId }); } catch {}
-    }
   };
 
-  const handlePlanTypeChange = async (type: 'community' | 'personal') => {
+  const handlePlanTypeChange = (type: 'community' | 'personal') => {
     setPlanType(type);
-    if (isAuthenticated) {
-      await updateSettingsMutation.mutateAsync({ planType: type });
-      toast({
-        title: type === 'community' ? 'Switched to Community Plan' : 'Switched to Personal Plan',
-        description: type === 'community'
-          ? 'You are now following the shared community reading'
-          : 'Set your pace and starting book below',
-      });
-    }
-  };
-
-  const handlePersonalPlanSave = async () => {
-    if (!isAuthenticated) return;
-    try {
-      await updateSettingsMutation.mutateAsync({
-        planType: 'personal',
-        dailyGoalChapters: dailyGoal,
-        personalPlanStartBook: startBook,
-        personalPlanStartChapter: 1,
-        personalPlanCurrentBook: startBook,
-        personalPlanCurrentChapter: 1,
-      });
-      toast({
-        title: 'Personal plan saved',
-        description: `${dailyGoal} chapters/day starting from ${startBook} 1`,
-      });
-    } catch {
-      toast({ title: 'Could not save plan', variant: 'destructive' });
-    }
   };
 
   const handleSave = async () => {
     try {
-      await updateSettingsMutation.mutateAsync({ language, bibleVersionId });
-      toast({ title: t('common.success'), description: t('settings.savedSuccess') });
+      const payload: Partial<UserSettings> = {
+        language,
+        bibleVersionId,
+        planType,
+        dailyGoalChapters: dailyGoal,
+      };
+
+      if (planType === 'personal') {
+        payload.personalPlanStartBook = startBook;
+        payload.personalPlanStartChapter = 1;
+        payload.personalPlanCurrentBook = startBook;
+        payload.personalPlanCurrentChapter = 1;
+      }
+
+      await updateSettingsMutation.mutateAsync(payload);
+
+      queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
+
+      toast({ title: t('common.success'), description: t('settings.savedSuccess', 'Settings saved successfully') });
     } catch {
       toast({ title: t('common.error'), variant: 'destructive' });
     }
@@ -391,25 +373,11 @@ export default function Settings() {
                 <span className="text-muted-foreground/50"> (saving will restart from {startBook} 1)</span>
               </div>
             )}
-
-            <Button
-              onClick={handlePersonalPlanSave}
-              className="w-full gap-2"
-              disabled={updateSettingsMutation.isPending}
-              data-testid="button-save-personal-plan"
-            >
-              {updateSettingsMutation.isPending ? (
-                <Loader2 className="w-4 h-4 animate-spin" />
-              ) : (
-                <Check className="w-4 h-4" />
-              )}
-              Save personal plan
-            </Button>
           </CardContent>
         </Card>
       )}
 
-      {/* Save Settings — primary action */}
+      {/* Save Settings — single primary action */}
       {isAuthenticated && (
         <Button
           onClick={handleSave}
