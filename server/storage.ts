@@ -1152,8 +1152,6 @@ export class DatabaseStorage implements IStorage {
       }
     }
 
-    this.checkAndCompleteBibleRun(userId).catch(() => {});
-
     return result;
   }
 

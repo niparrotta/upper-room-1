@@ -19,6 +19,9 @@ import UserProfile from "@/pages/UserProfile";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { MilestoneProvider } from "@/contexts/MilestoneContext";
+import { MilestoneOverlay } from "@/components/MilestoneOverlay";
+import { MilestoneDetector } from "@/components/MilestoneDetector";
 import { useChapterTracking } from "@/hooks/use-chapter-tracking";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, X, MessageCircle } from "lucide-react";
@@ -285,12 +288,16 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <GlobalAudioProvider>
-          <TooltipProvider>
-            <Toaster />
-            <Router />
-            <GlobalMiniPlayer />
-            <ChapterTracker />
-          </TooltipProvider>
+          <MilestoneProvider>
+            <TooltipProvider>
+              <Toaster />
+              <Router />
+              <GlobalMiniPlayer />
+              <ChapterTracker />
+              <MilestoneDetector />
+              <MilestoneOverlay />
+            </TooltipProvider>
+          </MilestoneProvider>
         </GlobalAudioProvider>
       </QueryClientProvider>
     </ErrorBoundary>

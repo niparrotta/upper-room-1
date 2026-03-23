@@ -3,6 +3,7 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
+import { useMilestone } from "@/contexts/MilestoneContext";
 
 const allBooksFlat = [
   ...BIBLE_CURRICULUM["Old Testament"],
@@ -23,6 +24,7 @@ function getCompletionThreshold(bookName: string, chapter: number): number {
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
   const { isAuthenticated } = useAuth();
+  const { notifyBibleCompleted } = useMilestone();
   const completedChaptersRef = useRef<Set<string>>(new Set());
   const lastSavedTimeRef = useRef<number>(0);
   const currentTimeRef = useRef(currentTime);
@@ -55,9 +57,18 @@ export function useChapterTracking() {
     if (completedChaptersRef.current.has(key)) return;
     completedChaptersRef.current.add(key);
     try {
-      await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
+      const response = await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+
+      try {
+        const data = await response.json() as { success: boolean; bibleCompleted?: boolean; bibleCompletions?: number };
+        if (data.bibleCompleted && typeof data.bibleCompletions === 'number') {
+          notifyBibleCompleted(data.bibleCompletions);
+        }
+      } catch {
+      }
 
       const totalChapters = bookTotalChaptersMap.get(bookName);
       if (totalChapters && chapter >= totalChapters) {
@@ -65,7 +76,7 @@ export function useChapterTracking() {
       }
     } catch {
     }
-  }, [advancePlaybackToNextBook]);
+  }, [advancePlaybackToNextBook, notifyBibleCompleted]);
 
   const markCompleteBeacon = useCallback((bookName: string, chapter: number) => {
     const key = `${bookName}-${chapter}`;
@@ -130,8 +141,6 @@ export function useChapterTracking() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    // Skip saving when the audio naturally ended: advancePlaybackToNextBook already
-    // wrote the correct next-book state and we must not overwrite it here.
     if (!isPlaying && !hasEnded && currentTime > 0 && currentTrack?.bookName) {
       savePlaybackNow();
     }

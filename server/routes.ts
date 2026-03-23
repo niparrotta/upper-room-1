@@ -468,6 +468,7 @@ export async function registerRoutes(
       const userId = user.claims.sub;
       const data = api.progress.chapterComplete.input.parse(req.body);
       await storage.markChapterComplete(userId, data.bookName, data.chapter);
+      const bibleCheck = await storage.checkAndCompleteBibleRun(userId);
       storage.getUserSettings(userId).then(userSettings => {
         const dailyGoal = userSettings?.dailyGoalChapters ?? 5;
         storage.autoIncrementJourneyIfReady(userId, dailyGoal).catch(err => {
@@ -475,7 +476,7 @@ export async function registerRoutes(
         });
       }).catch(err => console.error('Failed to get user settings:', err));
       checkAndUpdateAchievements(userId).catch(() => {});
-      res.status(201).json({ success: true });
+      res.status(201).json({ success: true, bibleCompleted: bibleCheck.completed, bibleCompletions: bibleCheck.bibleCompletions });
     } catch (err) {
       console.error(err);
       res.status(400).json({ message: "Invalid request" });
