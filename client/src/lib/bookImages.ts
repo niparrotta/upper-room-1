@@ -7,10 +7,11 @@ import bibleScroll from "@assets/bible-scroll.jpg";
 import bibleField from "@assets/bible-field.jpg";
 import bibleStars from "@assets/bible-stars.jpg";
 import genesisArt from "@assets/Genesis_1774285573630.jpg";
+import exodusArt from "@assets/Exodus_1774288064330.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
-  "Exodus": bibleSunrise,
+  "Exodus": exodusArt,
   "Leviticus": bibleMountain,
   "Numbers": bibleSunrise,
   "Deuteronomy": bibleMountain,
