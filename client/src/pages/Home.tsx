@@ -729,6 +729,7 @@ export default function Home() {
     if (globalAudio.currentTrack) return;
     if (hasRestoredRef.current) return;
     if (!savedPlaybackState || savedPlaybackState.timeSeconds <= 0) return;
+    if (!isViewingToday) return;
     const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
       ? personalInlineChapters
       : inlineChapters;
@@ -738,7 +739,7 @@ export default function Home() {
     );
     if (idx < 0 || idx === currentChapterIndex) return;
     setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex]);
+  }, [globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex, isViewingToday]);
 
   useEffect(() => {
     startTimeRef.current = Date.now();
