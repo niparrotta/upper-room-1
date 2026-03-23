@@ -81,40 +81,40 @@ export function GlobalMiniPlayer() {
       </div>
 
       <div className="flex items-center gap-3 px-4 py-2.5 md:px-6">
-        {/* Book cover art */}
-        <img
-          src={getBookImage(currentTrack.bookName || '')}
-          alt={currentTrack.bookName || ''}
-          className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-primary/15"
-          data-testid="img-mini-player-cover"
-        />
-
-        {/* Track info */}
+        {/* Cover art + track info — combined tap target */}
         <div
-          className="flex-1 min-w-0 cursor-pointer"
+          className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"
           onClick={handleTitleClick}
           data-testid="button-mini-player-navigate"
         >
-          <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid="text-mini-player-title">
-            {currentTrack.title}
-          </p>
-          {error ? (
-            <p className="text-xs text-destructive flex items-center gap-1 truncate mt-0.5">
-              <AlertCircle className="w-3 h-3 flex-shrink-0" />
-              {error}
+          <img
+            src={getBookImage(currentTrack.bookName || '')}
+            alt={currentTrack.bookName || ''}
+            className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-primary/15"
+            data-testid="img-mini-player-cover"
+          />
+          <div className="flex-1 min-w-0">
+            <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid="text-mini-player-title">
+              {currentTrack.title}
             </p>
-          ) : (
-            <p className="text-xs text-muted-foreground/60 truncate mt-0.5 tabular-nums">
-              {duration > 0
-                ? `${formatTime(currentTime)} / ${formatTime(duration)}`
-                : currentTrack.subtitle ?? ''}
-              {sleepTimerRemaining !== null && (
-                <span className="text-primary ml-2 font-medium">
-                  {formatTime(sleepTimerRemaining)}
-                </span>
-              )}
-            </p>
-          )}
+            {error ? (
+              <p className="text-xs text-destructive flex items-center gap-1 truncate mt-0.5">
+                <AlertCircle className="w-3 h-3 flex-shrink-0" />
+                {error}
+              </p>
+            ) : (
+              <p className="text-xs text-muted-foreground/60 truncate mt-0.5 tabular-nums">
+                {duration > 0
+                  ? `${formatTime(currentTime)} / ${formatTime(duration)}`
+                  : currentTrack.subtitle ?? ''}
+                {sleepTimerRemaining !== null && (
+                  <span className="text-primary ml-2 font-medium">
+                    {formatTime(sleepTimerRemaining)}
+                  </span>
+                )}
+              </p>
+            )}
+          </div>
         </div>
 
         {/* Controls — three balanced icon buttons */}

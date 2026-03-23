@@ -1,0 +1,55 @@
+Fix Genesis artwork coverage and restore mini player click behavior.
+
+Current state:
+- Genesis artwork correctly appears on Today’s Reading when private plan is set to Genesis
+- Genesis artwork appears when actively listening to a Genesis chapter inside Audio Bible
+- But Genesis artwork does NOT appear on:
+  - Audio Bible home page
+  - Genesis chapter buttons / chapter list cards
+- Also, the mini player no longer responds when clicked
+
+We need to fix both issues cleanly.
+
+1. AUDIO BIBLE HOME PAGE
+- Show the Genesis artwork on the Genesis book tile / card on the Audio Bible home page
+- This should use the same Genesis cover mapping already working elsewhere
+- Do not use generic fallback art for Genesis if Genesis artwork exists
+
+2. AUDIO BIBLE CHAPTER LIST / CHAPTER BUTTONS
+- When inside Genesis in the Audio Bible, apply the Genesis artwork consistently to the chapter-level UI wherever book art is supposed to appear
+- If chapter buttons themselves are not meant to each show a full image, still make sure the Genesis visual identity is present in the surrounding header / card / background
+- Keep it visually consistent with the current listening screen
+
+3. SINGLE SOURCE OF TRUTH FOR BOOK ART
+- Make sure Audio Bible home, chapter views, listening view, Today’s Reading, and mini player all pull Genesis artwork from the same book cover mapping
+- Do not duplicate special-case logic in separate places
+- Fix the shared mapping / resolver so all Genesis surfaces render the same artwork correctly
+
+4. MINI PLAYER CLICK BEHAVIOR
+- Restore mini player click / tap interaction
+- Clicking the mini player should open the correct active listening view
+- It must work again on mobile and web
+- Do not break playback state
+- Do not reset progress
+- Do not create a new audio instance
+
+5. MINI PLAYER EXPECTED RESULT
+When user taps mini player:
+- open the active chapter / listening screen for the currently playing audio
+- preserve current playback position
+- preserve play / pause state
+- keep Genesis artwork visible if Genesis is the active book
+
+6. VALIDATION
+Test all of this:
+- Set private plan to Genesis and confirm Today’s Reading still works
+- Open Audio Bible home and confirm Genesis tile shows Genesis artwork
+- Open Genesis inside Audio Bible and confirm Genesis visual identity shows in chapter area
+- Start playing Genesis
+- Confirm mini player shows Genesis artwork
+- Tap mini player
+- Confirm it opens the active listening screen and keeps current playback position
+- Confirm nothing resets and no duplicate audio starts
+
+Goal:
+Genesis artwork should appear consistently across all Genesis surfaces, and the mini player should be clickable again and open the active listening view correctly.
