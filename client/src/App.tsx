@@ -74,14 +74,13 @@ function AppLayout({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!settings) return;
-    const clientLang = i18n.language?.split('-')[0] || 'en';
-    if ((!settings.language || settings.language === 'en') && clientLang !== 'en') {
-      apiRequest('PATCH', '/api/user/settings', { language: clientLang }).catch(() => {});
-    } else if (settings.language && settings.language !== clientLang) {
-      i18n.changeLanguage(settings.language);
-      localStorage.setItem('i18nextLng', settings.language);
-      document.documentElement.lang = settings.language;
+    if (!settings?.language) return;
+    const savedLang = settings.language;
+    const currentLang = i18n.language?.split('-')[0];
+    if (currentLang !== savedLang) {
+      i18n.changeLanguage(savedLang);
+      localStorage.setItem('i18nextLng', savedLang);
+      document.documentElement.lang = savedLang;
       queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     }
   }, [settings?.language]);
