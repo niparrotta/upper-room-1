@@ -17,6 +17,7 @@ import ruthArt from "@assets/Ruth_1774289385044.jpg";
 import oneSamuelArt from "@assets/1_Samuel_1774289485643.jpg";
 import twoSamuelArt from "@assets/2_Samuel_1774289636633.jpg";
 import oneKingsArt from "@assets/1_Kings_1774289789758.jpg";
+import twoKingsArt from "@assets/2_Kings_1774289806783.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -30,7 +31,7 @@ const bookImageMap: Record<string, string> = {
   "1 Samuel": oneSamuelArt,
   "2 Samuel": twoSamuelArt,
   "1 Kings": oneKingsArt,
-  "2 Kings": bibleCity,
+  "2 Kings": twoKingsArt,
   "1 Chronicles": bibleScroll,
   "2 Chronicles": bibleCity,
   "Ezra": bibleCity,
