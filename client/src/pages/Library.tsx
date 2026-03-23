@@ -790,6 +790,17 @@ export default function Library() {
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const userNavigatedBack = useRef(false);
   const { isAuthenticated } = useAuth();
+  const { setSuppressMiniPlayer } = useGlobalAudio();
+
+  // Hide the mini player when the full SingleChapterPlayer is visible.
+  // Restore it when leaving that view or unmounting.
+  useEffect(() => {
+    const isFullPlayerOpen = selectedBook !== null && selectedChapter !== null;
+    setSuppressMiniPlayer(isFullPlayerOpen);
+    return () => {
+      setSuppressMiniPlayer(false);
+    };
+  }, [selectedBook, selectedChapter, setSuppressMiniPlayer]);
 
   const { data: bookProgressData } = useQuery<BookProgressType[]>({
     queryKey: ['/api/progress/books'],

@@ -23,6 +23,7 @@ interface GlobalAudioContextType {
   playbackRate: number;
   sleepTimerRemaining: number | null;
   chapterQueueLength: number;
+  suppressMiniPlayer: boolean;
   play: (track: AudioTrack) => void;
   loadTrack: (track: AudioTrack, startTime?: number) => void;
   pause: () => void;
@@ -36,6 +37,7 @@ interface GlobalAudioContextType {
   setAutoAdvanceTrack: (track: AudioTrack | null) => void;
   setChapterQueue: (tracks: AudioTrack[]) => void;
   clearChapterQueue: () => void;
+  setSuppressMiniPlayer: (suppress: boolean) => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -53,6 +55,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
   const chapterQueueRef = useRef<AudioTrack[]>([]);
   const isSeekingRef = useRef(false);
+  const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -630,6 +633,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         playbackRate,
         sleepTimerRemaining,
         chapterQueueLength,
+        suppressMiniPlayer,
         play,
         loadTrack,
         pause,
@@ -643,6 +647,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         setAutoAdvanceTrack,
         setChapterQueue,
         clearChapterQueue,
+        setSuppressMiniPlayer,
       }}
     >
       {children}

@@ -14,6 +14,7 @@ export function GlobalMiniPlayer() {
     isLoading,
     error,
     sleepTimerRemaining,
+    suppressMiniPlayer,
     pause,
     resume,
     stop,
@@ -28,8 +29,8 @@ export function GlobalMiniPlayer() {
   });
 
   if (!currentTrack) return null;
+  if (suppressMiniPlayer) return null;
   if (location === '/' || location === '/start') return null;
-  if (location.startsWith('/library') && currentTrack.sourceRoute === location) return null;
 
   const progressPercent = duration > 0 ? (currentTime / duration) * 100 : 0;
 
