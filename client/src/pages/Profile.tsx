@@ -6,14 +6,14 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Play, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Link, useLocation } from "wouter";
+import { Link } from "wouter";
 import type { BookProgress as BookProgressType, UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
@@ -41,7 +41,6 @@ export default function Profile() {
   const [editOpen, setEditOpen] = useState(false);
   const [expandedSection, setExpandedSection] = useState<string>('');
   const [bioExpanded, setBioExpanded] = useState(false);
-  const [, navigate] = useLocation();
   const milestonesRef = useRef<HTMLDivElement>(null);
 
   const toggleSection = (key: string) => {
@@ -65,11 +64,6 @@ export default function Profile() {
 
   const { data: books } = useQuery<BookProgressType[]>({
     queryKey: ['/api/progress/books'],
-    enabled: isAuthenticated,
-  });
-
-  const { data: playbackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
-    queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
   });
 
@@ -134,7 +128,6 @@ export default function Profile() {
     longestStreak: bestStreak,
   };
   const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
-  const currentBook = playbackState ? books?.find(b => b.bookName === playbackState.bookName) : null;
 
   const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
   const avatarSrc = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
@@ -284,39 +277,6 @@ export default function Profile() {
             </Card>
           );
         })()}
-
-        {/* 4. Continue Listening */}
-        {playbackState && (
-          <Card className="border-primary/30 backdrop-blur-sm shadow-sm" style={{ background: 'hsl(var(--primary) / 0.07)' }}>
-            <CardContent className="py-4 px-5">
-              <div className="flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <p className="text-[10px] font-semibold text-primary/55 uppercase tracking-widest mb-1" data-testid="text-continue-title">
-                    {t('profile.continueWhereYouLeftOff', 'Continue where you left off')}
-                  </p>
-                  <p className="text-foreground font-semibold text-sm leading-tight truncate" data-testid="text-current-book">
-                    {t(`bibleBooks.${playbackState.bookName}`, playbackState.bookName)}
-                  </p>
-                  <p className="text-xs text-muted-foreground/70 mt-0.5">
-                    {t('profile.chapterXofY', 'Chapter {{current}} of {{total}}', {
-                      current: playbackState.chapter,
-                      total: currentBook?.totalChapters || '?',
-                    })}
-                  </p>
-                </div>
-                <Button
-                  onClick={() => navigate(`/library?book=${encodeURIComponent(playbackState.bookName)}&chapter=${playbackState.chapter}`)}
-                  className="flex-shrink-0 gap-2 px-5 py-2.5 h-auto text-sm font-semibold"
-                  style={{ boxShadow: '0 0 16px hsl(var(--primary) / 0.2)' }}
-                  data-testid="button-continue-listening"
-                >
-                  <Play className="w-3.5 h-3.5" />
-                  {t('profile.continueListening', 'Continue')}
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        )}
 
         {/* 5. Milestones */}
         {achievements && (() => {

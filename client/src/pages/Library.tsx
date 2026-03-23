@@ -842,12 +842,6 @@ export default function Library() {
     return Math.min(maxCompleted + 1, book.totalChapters);
   };
 
-  const continueListeningBook = useMemo(() => {
-    if (!savedPlaybackState?.bookName) return null;
-    const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
-    return allBooks.find(b => b.name === savedPlaybackState.bookName) ?? null;
-  }, [savedPlaybackState]);
-
   useEffect(() => {
     if (searchString) {
       const params = new URLSearchParams(searchString);
@@ -1084,45 +1078,6 @@ export default function Library() {
         </div>
       </section>
 
-      {/* Continue Listening — supporting utility, lowest hierarchy */}
-      {continueListeningBook && savedPlaybackState && (
-        <button
-          className="w-full text-left active:scale-[0.985] active:opacity-90 transition-all duration-100"
-          onClick={() => {
-            userNavigatedBack.current = false;
-            setSelectedBook(continueListeningBook);
-            setSelectedChapter(savedPlaybackState.chapter);
-          }}
-          data-testid="button-continue-listening"
-        >
-          <Card className="bg-card/70 border-primary/30 hover:border-primary/50 hover:shadow-md transition-all duration-200">
-            <CardContent className="px-3.5 py-3">
-              <div className="flex items-center gap-3">
-                <div className="w-9 h-9 rounded-full bg-primary/25 hover:bg-primary/35 flex items-center justify-center flex-shrink-0 transition-colors">
-                  <Play className="w-4 h-4 text-primary ml-0.5" />
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground/90 truncate">
-                    {t(`bibleBooks.${savedPlaybackState.bookName}`, savedPlaybackState.bookName)}&nbsp;{savedPlaybackState.chapter}
-                  </p>
-                  <p className="text-[11px] text-muted-foreground/55">
-                    {savedPlaybackState.timeSeconds > 0
-                      ? t('bible.resumeAt', 'Resume at {{time}}', {
-                          time: `${Math.floor(savedPlaybackState.timeSeconds / 60)}:${String(Math.round(savedPlaybackState.timeSeconds % 60)).padStart(2, '0')}`
-                        })
-                      : t('bible.startListening', 'Start listening')}
-                  </p>
-                </div>
-                <div className="flex-shrink-0 flex items-center gap-1.5">
-                  <span className="text-[10px] font-medium text-primary/60 uppercase tracking-wide">
-                    {t('bible.continue', 'Continue')}
-                  </span>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </button>
-      )}
     </div>
   );
 }
