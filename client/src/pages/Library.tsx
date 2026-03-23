@@ -1027,17 +1027,16 @@ export default function Library() {
               >
                 {/* State: Completed */}
                 {isComplete && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/40 border-border/20 hover:border-border/40 hover:shadow-sm shadow-sm opacity-80 overflow-hidden">
-                    <div className="relative h-16 w-full overflow-hidden">
-                      <img src={getBookImage(book.name)} alt={book.name} className="w-full h-full object-cover opacity-60" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-card/80 to-transparent" />
-                      <CheckCircle2 className="absolute top-2 right-2 w-3.5 h-3.5 text-primary/70" />
-                    </div>
-                    <CardContent className="p-2.5 flex flex-col gap-0.5">
-                      <h3 className="font-semibold text-xs text-foreground/65 truncate leading-snug">
-                        {t(`bibleBooks.${book.name}`, book.name)}
-                      </h3>
-                      <p className="text-[10px] text-primary/55 font-medium">
+                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/40 border-border/20 hover:border-border/40 hover:shadow-sm shadow-sm opacity-80">
+                    <CardContent className="p-3.5 flex flex-col gap-1">
+                      <div className="flex items-start justify-between gap-1">
+                        <h3 className="font-semibold text-sm text-foreground/65 truncate leading-snug">
+                          {t(`bibleBooks.${book.name}`, book.name)}
+                        </h3>
+                        <CheckCircle2 className="w-4 h-4 text-primary/65 flex-shrink-0 mt-0.5" />
+                      </div>
+                      <p className="text-xs text-muted-foreground/45">{book.totalChapters} {t('bible.chapters')}</p>
+                      <p className="text-[11px] text-primary/55 font-medium mt-0.5">
                         {t('bible.completed', 'Completed')}
                       </p>
                     </CardContent>
@@ -1046,37 +1045,40 @@ export default function Library() {
 
                 {/* State: In Progress */}
                 {inProgress && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full border-primary/40 hover:border-primary/65 hover:shadow-lg shadow-md overflow-hidden" style={{ background: 'hsl(var(--primary) / 0.09)' }}>
-                    <div className="relative h-16 w-full overflow-hidden">
-                      <img src={getBookImage(book.name)} alt={book.name} className="w-full h-full object-cover" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 to-transparent" />
-                      {lastCh !== null && (
-                        <span className="absolute bottom-1.5 left-2 text-[10px] font-bold text-white/90 leading-tight">
-                          Ch.&nbsp;{lastCh}
-                        </span>
-                      )}
-                    </div>
-                    <CardContent className="p-2.5 flex flex-col gap-1">
-                      <h3 className="font-semibold text-xs text-foreground truncate leading-snug">
+                  <Card className="backdrop-blur-sm transition-all duration-200 h-full border-primary/40 hover:border-primary/65 hover:shadow-lg shadow-md" style={{ background: 'hsl(var(--primary) / 0.09)' }}>
+                    <CardContent className="p-3.5 flex flex-col gap-1.5">
+                      <h3 className="font-semibold text-sm text-foreground truncate leading-snug">
                         {t(`bibleBooks.${book.name}`, book.name)}
                       </h3>
-                      {completed > 0 && <AnimatedProgress value={pct} className="h-1 [&>div]:transition-all [&>div]:duration-700" />}
+                      <p className="text-xs text-muted-foreground/60">{book.totalChapters} {t('bible.chapters')}</p>
+                      {completed > 0 && <AnimatedProgress value={pct} className="h-1.5 mt-0.5 [&>div]:transition-all [&>div]:duration-700" />}
+                      {lastCh !== null && (
+                        <div className="mt-0.5 flex flex-col gap-0">
+                          <span className="text-xs font-bold text-primary leading-tight tracking-wide">
+                            {t('bible.continue', 'Continue')}
+                          </span>
+                          <span className="text-[10px] text-muted-foreground/55 font-medium">
+                            Ch.&nbsp;{lastCh}
+                          </span>
+                        </div>
+                      )}
+                      {isCurrent && (
+                        <p className="text-[10px] text-muted-foreground/40 leading-tight">
+                          {t('bible.lastOpened', 'Last opened recently')}
+                        </p>
+                      )}
                     </CardContent>
                   </Card>
                 )}
 
                 {/* State: Not Started */}
                 {!isComplete && !inProgress && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/45 border-border/20 hover:border-primary/25 hover:shadow-md shadow-sm overflow-hidden">
-                    <div className="relative h-16 w-full overflow-hidden">
-                      <img src={getBookImage(book.name)} alt={book.name} className="w-full h-full object-cover opacity-70" />
-                      <div className="absolute inset-0 bg-gradient-to-t from-card/70 to-transparent" />
-                    </div>
-                    <CardContent className="p-2.5 flex flex-col gap-0.5">
-                      <h3 className="font-semibold text-xs text-foreground/85 truncate leading-snug">
+                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/45 border-border/20 hover:border-primary/25 hover:shadow-md shadow-sm">
+                    <CardContent className="p-3.5 flex flex-col gap-1">
+                      <h3 className="font-semibold text-sm text-foreground/85 truncate leading-snug">
                         {t(`bibleBooks.${book.name}`, book.name)}
                       </h3>
-                      <p className="text-[10px] text-muted-foreground/50">{book.totalChapters} {t('bible.chapters')}</p>
+                      <p className="text-xs text-muted-foreground/55">{book.totalChapters} {t('bible.chapters')}</p>
                     </CardContent>
                   </Card>
                 )}
