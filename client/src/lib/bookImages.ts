@@ -57,6 +57,7 @@ import galatiansArt from "@assets/Galatians_1774296558398.jpg";
 import ephesiansArt from "@assets/Ephsians_1774296641571.jpg";
 import philippiansArt from "@assets/Philippians_1774296673942.jpg";
 import colossiansArt from "@assets/Colossians_1774296721704.jpg";
+import thessaloniansArt from "@assets/Thessalonians_1774296940260.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -110,8 +111,8 @@ const bookImageMap: Record<string, string> = {
   "Ephesians": ephesiansArt,
   "Philippians": philippiansArt,
   "Colossians": colossiansArt,
-  "1 Thessalonians": bibleScroll,
-  "2 Thessalonians": bibleScroll,
+  "1 Thessalonians": thessaloniansArt,
+  "2 Thessalonians": thessaloniansArt,
   "1 Timothy": bibleScroll,
   "2 Timothy": bibleScroll,
   "Titus": bibleScroll,
