@@ -58,7 +58,8 @@ export default function Settings() {
     enabled: isAuthenticated,
   });
 
-  const [language, setLanguage] = useState(i18n.language || localStorage.getItem('i18nextLng') || 'en');
+  const [language, setLanguage] = useState('en');
+  const savedLanguageRef = useRef('en');
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [dailyGoal, setDailyGoal] = useState(5);
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
@@ -84,13 +85,15 @@ export default function Settings() {
 
   useEffect(() => {
     if (settings) {
-      setLanguage(settings.language || i18n.language || 'en');
+      const lang = settings.language || 'en';
+      setLanguage(lang);
+      savedLanguageRef.current = lang;
       if (settings.bibleVersionId) setBibleVersionId(settings.bibleVersionId);
       if (settings.dailyGoalChapters) setDailyGoal(settings.dailyGoalChapters);
       if (settings.planType) setPlanType(settings.planType as 'community' | 'personal');
       if (settings.personalPlanStartBook) setStartBook(settings.personalPlanStartBook);
     }
-  }, [settings, i18n.language]);
+  }, [settings]);
 
   useEffect(() => {
     if (bibleVersions && bibleVersions.defaultVersionId && !bibleVersionId) {
@@ -134,7 +137,7 @@ export default function Settings() {
     if (isAuthenticated && settings) {
       const planChanged = planType !== (settings.planType || 'community');
       const langOrVersionChanged =
-        language !== settings.language ||
+        language !== savedLanguageRef.current ||
         bibleVersionId !== (settings.bibleVersionId || '');
       const dailyGoalChanged = dailyGoal !== (settings.dailyGoalChapters || 5);
       const startBookChanged =
@@ -164,6 +167,8 @@ export default function Settings() {
 
       await updateSettingsMutation.mutateAsync(payload);
 
+      savedLanguageRef.current = language;
+
       queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bible/chapters'] });
       queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
@@ -174,7 +179,7 @@ export default function Settings() {
 
       const planChanged = planType !== (settings?.planType || 'community');
       const langOrVersionChanged =
-        language !== settings?.language ||
+        language !== savedLanguageRef.current ||
         bibleVersionId !== (settings?.bibleVersionId || '');
 
       if (planChanged) {

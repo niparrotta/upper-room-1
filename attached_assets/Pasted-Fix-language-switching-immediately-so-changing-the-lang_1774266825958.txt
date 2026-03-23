@@ -1,0 +1,97 @@
+Fix language switching immediately so changing the language in Settings always saves and re-renders the entire app correctly.
+
+This is a critical bug.
+
+Current broken behavior:
+- User changes language in Settings
+- App says “No changes to save”
+- Language does NOT switch
+- UI becomes mixed-language
+- User cannot reliably switch between English, Spanish, or Italian
+
+Goal:
+When user selects a new language and taps Save Settings, the app must actually save the new language and immediately update the full UI everywhere.
+
+Requirements:
+
+1. LANGUAGE CHANGE MUST COUNT AS A REAL CHANGE
+- Selecting a different language must mark the form as dirty
+- “No changes to save” must NEVER appear if the language selection changed
+- Compare against the currently saved language correctly
+
+2. SAVE SETTINGS MUST PERSIST LANGUAGE
+- When Save Settings is pressed, save the selected language to the user settings / profile / local storage / app state, wherever the app uses as source of truth
+- Make sure the new language becomes the actual saved value
+
+3. IMMEDIATE FULL APP RE-RENDER
+After successful save:
+- re-render the full app in the selected language immediately
+- update ALL visible text
+- do not require refresh
+- do not require navigation away
+- do not leave stale strings on screen
+
+4. SINGLE SOURCE OF TRUTH FOR LANGUAGE
+- Find the real source of truth for active language
+- Remove any duplicate or conflicting state between:
+  - local component state
+  - settings form state
+  - local storage
+  - server user settings
+  - i18n provider / translation context
+- The whole app must read from one active language state
+
+5. NO MIXED LANGUAGE UI
+After switching language:
+- ALL text must be in that language
+- no mixed English / Italian / Spanish
+- no stale labels from previous language
+- no partial translation state
+
+6. FORCE TRANSLATION REFRESH
+If needed:
+- trigger i18n language change explicitly
+- invalidate cached UI
+- re-render route shell, tabs, settings page, home page, profile, community, audio bible, friends
+- make sure translation keys are re-evaluated after language save
+
+7. SETTINGS PAGE BUG
+Fix the exact scenario:
+- app is in Italian
+- user goes to Settings
+- switches to English
+- taps Save Settings
+- app must save English
+- app must immediately become English everywhere
+
+8. VALIDATION
+Test all directions:
+- Italian → English
+- English → Spanish
+- Spanish → Italian
+- Italian → Spanish
+- English → Italian
+- Spanish → English
+
+For each:
+- Save button recognizes change
+- save succeeds
+- UI updates immediately
+- no mixed language remains
+
+9. DEBUG THE ROOT CAUSE
+Find and fix whichever of these is causing it:
+- dirty state not detecting language changes
+- save payload missing language field
+- translation provider not updating after save
+- stale local state overriding saved language
+- app boot language overriding manual selection
+- route shell / tab bar not re-rendering
+
+10. SUCCESS MESSAGE
+After successful save:
+- show “Settings updated” in the selected language
+- not “No changes to save”
+
+Priority:
+This bug blocks core use. Fix this before any design or polish work.
