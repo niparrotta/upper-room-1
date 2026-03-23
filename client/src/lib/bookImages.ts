@@ -64,6 +64,7 @@ import philemonArt from "@assets/Philemon_1774297161484.jpg";
 import hebrewsArt from "@assets/Hebrews_1774297230610.jpg";
 import jamesArt from "@assets/James__1774297385470.jpg";
 import peterArt from "@assets/Peter_1774297489783.jpg";
+import johnEpistlesArt from "@assets/1-3_John_1774297622231.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -127,9 +128,9 @@ const bookImageMap: Record<string, string> = {
   "James": jamesArt,
   "1 Peter": peterArt,
   "2 Peter": peterArt,
-  "1 John": bibleGarden,
-  "2 John": bibleGarden,
-  "3 John": bibleGarden,
+  "1 John": johnEpistlesArt,
+  "2 John": johnEpistlesArt,
+  "3 John": johnEpistlesArt,
   "Jude": bibleMountain,
   "Revelation": bibleStars,
 };
