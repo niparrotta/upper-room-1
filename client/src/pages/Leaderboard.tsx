@@ -482,7 +482,7 @@ export default function Leaderboard() {
                 border: '1px solid transparent',
               }}
             >
-              {RANGE_LABELS[r]}
+              {t(`community.range${r.charAt(0).toUpperCase() + r.slice(1)}`, RANGE_LABELS[r])}
             </button>
           ))}
         </div>
