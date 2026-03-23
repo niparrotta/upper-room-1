@@ -22,6 +22,7 @@ import oneChroniclesArt from "@assets/1_Cronicles_1774289961971.jpg";
 import twoChroniclesArt from "@assets/2_Cronicles_1774290049757.jpg";
 import ezraArt from "@assets/Ezra_1774290129755.jpg";
 import nehemiahArt from "@assets/Nehemiah_1774290269864.jpg";
+import estherArt from "@assets/Esther_1774290378535.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -40,7 +41,7 @@ const bookImageMap: Record<string, string> = {
   "2 Chronicles": twoChroniclesArt,
   "Ezra": ezraArt,
   "Nehemiah": nehemiahArt,
-  "Esther": bibleCity,
+  "Esther": estherArt,
   "Job": bibleStars,
   "Psalms": bibleMountain,
   "Proverbs": bibleScroll,
