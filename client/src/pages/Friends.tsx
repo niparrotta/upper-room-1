@@ -533,14 +533,15 @@ export default function Friends() {
     .sort((a, b) => {
       const aTime = a.lastListenedAt ? new Date(a.lastListenedAt).getTime() : 0;
       const bTime = b.lastListenedAt ? new Date(b.lastListenedAt).getTime() : 0;
-      return bTime - aTime;
+      if (bTime !== aTime) return bTime - aTime;
+      if (b.currentStreak !== a.currentStreak) return b.currentStreak - a.currentStreak;
+      return (a.displayName || a.username || '').localeCompare(b.displayName || b.username || '');
     });
   const notActiveToday = (friends || [])
     .filter(f => !f.activeToday)
     .sort((a, b) => {
-      const aTime = a.lastListenedAt ? new Date(a.lastListenedAt).getTime() : 0;
-      const bTime = b.lastListenedAt ? new Date(b.lastListenedAt).getTime() : 0;
-      return bTime - aTime;
+      if (b.currentStreak !== a.currentStreak) return b.currentStreak - a.currentStreak;
+      return (a.displayName || a.username || '').localeCompare(b.displayName || b.username || '');
     });
 
   return (
@@ -748,9 +749,14 @@ export default function Friends() {
                   </p>
                 </div>
               ) : (
-                <p className="text-xs text-muted-foreground/45 pb-0.5 italic" data-testid="text-active-summary">
-                  {t('friends.notAloneToday', "You're not alone today")}
-                </p>
+                <div className="pb-0.5" data-testid="text-active-summary">
+                  <p className="text-sm font-medium text-muted-foreground/60">
+                    {t('friends.noneActiveToday', 'No one has started yet today')}
+                  </p>
+                  <p className="text-xs text-muted-foreground/38 mt-0.5 italic">
+                    {t('friends.beTheFirst', 'Be the first to walk')}
+                  </p>
+                </div>
               )}
 
               {/* Active Today */}
@@ -767,7 +773,7 @@ export default function Friends() {
                 <div className="space-y-1.5">
                   {activeToday.length > 0 && (
                     <p className="text-xs font-medium text-muted-foreground/35 uppercase tracking-wide">
-                      {t('friends.allFriends', 'All Friends')}
+                      {t('friends.continueYourPath', 'Continue your path')}
                     </p>
                   )}
                   <div className="space-y-1.5">
