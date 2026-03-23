@@ -1412,16 +1412,16 @@ export default function Home() {
         </div>
       )}
 
-      {isAuthenticated && progress && !isListeningMode && !todayCompleted && (
+      {isAuthenticated && progress && !todayCompleted && (
         <div className="flex items-center justify-center gap-6" data-testid="row-progress-stats">
           <div className="flex items-center gap-1.5 text-muted-foreground/45">
             <Flame className="w-3 h-3 text-primary/40" />
             <span className="text-xs">{progress.streak}</span>
           </div>
-          {progress.totalScriptureTime > 0 && (
+          {progress.todayScriptureTime > 0 && (
             <div className="flex items-center gap-1.5 text-muted-foreground/45">
               <Clock className="w-3 h-3 text-primary/40" />
-              <span className="text-xs">{formatTime(progress.totalScriptureTime)}</span>
+              <span className="text-xs">{formatTime(progress.todayScriptureTime)}</span>
             </div>
           )}
         </div>
