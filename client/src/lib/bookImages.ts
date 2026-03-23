@@ -61,6 +61,7 @@ import thessaloniansArt from "@assets/Thessalonians_1774296940260.jpg";
 import timothyArt from "@assets/Timothy_1774296994670.jpg";
 import titusArt from "@assets/Titus_1774297045977.jpg";
 import philemonArt from "@assets/Philemon_1774297161484.jpg";
+import hebrewsArt from "@assets/Hebrews_1774297230610.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -120,7 +121,7 @@ const bookImageMap: Record<string, string> = {
   "2 Timothy": timothyArt,
   "Titus": titusArt,
   "Philemon": philemonArt,
-  "Hebrews": bibleMountain,
+  "Hebrews": hebrewsArt,
   "James": bibleField,
   "1 Peter": bibleWater,
   "2 Peter": bibleWater,
