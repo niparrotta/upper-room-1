@@ -481,16 +481,19 @@ export default function Home() {
         globalAudio.stop();
         globalAudio.clearChapterQueue();
         setIsAutoPlaying(false);
+        setTodayCompleted(true);
+        try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
         setShowDayCompleteModal(true);
       } else {
         globalAudio.stop();
         globalAudio.clearChapterQueue();
         setIsAutoPlaying(false);
         setTodayCompleted(true);
+        try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
         setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio, displayDay]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
@@ -663,9 +666,15 @@ export default function Home() {
       isAutoAdvancingRef.current = false;
       setIsAutoPlaying(true);
       setHasStartedPlaying(true);
+      setTodayCompleted(false);
     } else {
       setIsAutoPlaying(false);
       setHasStartedPlaying(false);
+      try {
+        setTodayCompleted(localStorage.getItem(`completed_day_${displayDay}`) === 'true');
+      } catch {
+        setTodayCompleted(false);
+      }
     }
   }, [displayDay]);
 
@@ -789,6 +798,8 @@ export default function Home() {
           globalAudio.stop();
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
+          setTodayCompleted(true);
+          try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
           setPendingNextViewingDay(nextDay);
           setShowDayCompleteModal(true);
         } else {
@@ -802,6 +813,7 @@ export default function Home() {
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
           setTodayCompleted(true);
+          try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
           if (isAuthenticated) {
             setShowDayCompleteModal(true);
           } else {
@@ -820,12 +832,23 @@ export default function Home() {
 
   const handleDayCompleteContinue = useCallback(() => {
     setShowDayCompleteModal(false);
-    if (pendingNextViewingDay !== null) {
+    const nextDay = pendingNextViewingDay ?? (displayDay + 1);
+    if (nextDay <= READING_PLAN.length) {
       hasShownModalRef.current = false;
-      setViewingDay(pendingNextViewingDay);
+      setViewingDay(nextDay);
       setPendingNextViewingDay(null);
     }
-  }, [pendingNextViewingDay]);
+  }, [pendingNextViewingDay, displayDay]);
+
+  const handleReplayToday = useCallback(() => {
+    setShowDayCompleteModal(false);
+    setTodayCompleted(false);
+    try { localStorage.removeItem(`completed_day_${displayDay}`); } catch {}
+    setCurrentChapterIndex(0);
+    setIsAutoPlaying(false);
+    setHasStartedPlaying(false);
+    hasShownModalRef.current = false;
+  }, [displayDay]);
 
   const handleHeroPlay = () => {
     if (!staticReading) return;
@@ -1278,38 +1301,53 @@ export default function Home() {
           </div>
 
           {!hasStartedPlaying ? (
-            <div
-              key="hero-play"
-              className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group animate-in fade-in duration-300"
-              onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
-            >
-              <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
-                {dayViewLabel}
-              </p>
-              <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 animate-play-glow" data-testid="button-play-hero">
-                <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
-              </div>
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
-                {activeTitleText}
-              </h2>
-              <p className="text-white/70 text-sm drop-shadow-md">
-                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
-              </p>
-              {isAuthenticated && isViewingTodayContent && (
-                <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
-                  {hasSavedPosition
-                    ? t('home.continueFrom', { time: formatSavedTime(continueFromTime), defaultValue: `Continue from ${formatSavedTime(continueFromTime)}` })
-                    : t('home.weAreHereReady')
-                  }
+            todayCompleted && isViewingCurrentContent ? (
+              <div key="completed-hero" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
+                <CheckCircle className="w-14 h-14 text-primary mb-4 drop-shadow-lg" />
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-2 drop-shadow-lg text-center">
+                  {t('home.todayComplete', 'Today Complete')}
+                </h2>
+                <p className="text-white/60 text-sm drop-shadow-md text-center">
+                  {t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}
                 </p>
-              )}
-            </div>
-          ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
-            <div key="completed" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
-              <CheckCircle className="w-12 h-12 text-primary mb-4 drop-shadow-lg" />
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                {t('home.todaysListeningComplete')}
+              </div>
+            ) : (
+              <div
+                key="hero-play"
+                className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group animate-in fade-in duration-300"
+                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+              >
+                <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
+                  {dayViewLabel}
+                </p>
+                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 animate-play-glow" data-testid="button-play-hero">
+                  <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
+                </div>
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
+                  {activeTitleText}
+                </h2>
+                <p className="text-white/70 text-sm drop-shadow-md">
+                  {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
+                </p>
+                {isAuthenticated && isViewingTodayContent && (
+                  <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
+                    {hasSavedPosition
+                      ? t('home.continueFrom', { time: formatSavedTime(continueFromTime), defaultValue: `Continue from ${formatSavedTime(continueFromTime)}` })
+                      : t('home.weAreHereReady')
+                    }
+                  </p>
+                )}
+              </div>
+            )
+          ) : todayCompleted && isViewingCurrentContent ? (
+            <div key="completed-hero-playing" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
+              <CheckCircle className="w-14 h-14 text-primary mb-4 drop-shadow-lg" />
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-2 drop-shadow-lg text-center">
+                {t('home.todayComplete', 'Today Complete')}
               </h2>
+              <p className="text-white/60 text-sm drop-shadow-md text-center">
+                {t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}
+              </p>
             </div>
           ) : activeInlineChapter ? (
             <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
@@ -1389,11 +1427,38 @@ export default function Home() {
       )}
 
       {todayCompleted && isViewingCurrentContent && (
-        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl p-7 text-center animate-in fade-in duration-700 animate-completion-glow" data-testid="card-completed-today">
-          <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
-          <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.completedToday')}</p>
-          <p className="text-base text-muted-foreground mt-1">{t('home.completedTodayLine2')}</p>
-          <p className="text-sm text-muted-foreground/60 mt-4">{t('home.comeBackTomorrow')}</p>
+        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl p-7 text-center animate-in fade-in duration-700 animate-completion-glow space-y-4" data-testid="card-completed-today">
+          <div>
+            <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
+            <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.todayComplete', 'Today Complete')}</p>
+            <p className="text-base text-muted-foreground mt-1">{t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}</p>
+            <p className="text-sm text-muted-foreground/50 mt-2">{t('home.comeBackTomorrow')}</p>
+          </div>
+          <div className="space-y-2 pt-1">
+            <Button
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"
+              onClick={handleDayCompleteContinue}
+              data-testid="button-completed-tomorrow"
+            >
+              {t('home.continueTomorrow', 'Continue Tomorrow')}
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full text-sm text-muted-foreground hover:text-foreground"
+              onClick={() => navigate('/leaderboard')}
+              data-testid="button-completed-community"
+            >
+              {t('home.goToCommunity', 'Go to Community')}
+            </Button>
+            <Button
+              variant="ghost"
+              className="w-full text-sm text-muted-foreground/60 hover:text-muted-foreground"
+              onClick={handleReplayToday}
+              data-testid="button-completed-replay"
+            >
+              {t('home.replayToday', 'Replay Today')}
+            </Button>
+          </div>
         </div>
       )}
 
@@ -1427,6 +1492,7 @@ export default function Home() {
         chaptersCount={activeAllChapters.length}
         streak={journeyData?.currentStreak ?? 0}
         onContinueTomorrow={handleDayCompleteContinue}
+        onReplayToday={handleReplayToday}
       />
 
       <ListeningCompleteModal

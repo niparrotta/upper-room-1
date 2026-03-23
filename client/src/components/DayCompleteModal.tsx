@@ -11,6 +11,7 @@ interface DayCompleteModalProps {
   chaptersCount: number;
   streak: number;
   onContinueTomorrow: () => void;
+  onReplayToday: () => void;
 }
 
 function formatDuration(seconds: number): string {
@@ -31,6 +32,7 @@ export function DayCompleteModal({
   chaptersCount,
   streak,
   onContinueTomorrow,
+  onReplayToday,
 }: DayCompleteModalProps) {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
@@ -43,6 +45,11 @@ export function DayCompleteModal({
   const handleCommunity = () => {
     onOpenChange(false);
     navigate("/leaderboard");
+  };
+
+  const handleReplay = () => {
+    onReplayToday();
+    onOpenChange(false);
   };
 
   return (
@@ -67,10 +74,10 @@ export function DayCompleteModal({
 
             <div className="space-y-2">
               <h2 className="text-2xl font-display font-bold text-foreground" data-testid="text-day-complete-title">
-                {t("dayComplete.title", "Day Complete")}
+                {t("dayComplete.title", "Today Complete")}
               </h2>
               <p className="text-sm text-muted-foreground leading-relaxed" data-testid="text-day-complete-subtitle">
-                {t("dayComplete.subtitle", "You stayed in the Word today.")}
+                {t("dayComplete.subtitle", "You finished today\u2019s reading.")}
               </p>
             </div>
 
@@ -107,6 +114,14 @@ export function DayCompleteModal({
                 data-testid="button-day-complete-community"
               >
                 {t("dayComplete.goCommunity", "Go to Community")}
+              </Button>
+              <Button
+                onClick={handleReplay}
+                variant="ghost"
+                className="w-full text-sm text-muted-foreground/60 hover:text-muted-foreground"
+                data-testid="button-day-complete-replay"
+              >
+                {t("dayComplete.replayToday", "Replay Today")}
               </Button>
             </div>
 

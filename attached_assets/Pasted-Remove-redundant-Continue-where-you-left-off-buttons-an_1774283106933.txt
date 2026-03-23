@@ -1,0 +1,54 @@
+Remove redundant “Continue where you left off” buttons and make resume behavior consistent across the app.
+
+Problem:
+The app currently has multiple resume entry points:
+- mini player
+- profile page “Continue where you left off”
+- Audio Bible page resume button
+This feels redundant and cluttered.
+
+Goal:
+Use one clear resume system only.
+
+Requirements:
+
+1. MINI PLAYER IS THE PRIMARY RESUME CONTROL
+- Keep the mini player as the universal way to continue current playback
+- If audio is active or paused, user can always resume from the mini player
+
+2. TODAY’S READING SHOULD RESUME PROPERLY
+- If user taps Today’s Reading while in the middle of today’s assigned reading, it should open exactly where they left off
+- It must not restart from chapter 1 unless the user explicitly chooses replay or restart
+- This applies to both personal plan and community reading
+
+3. REMOVE REDUNDANT RESUME BUTTON FROM PROFILE
+- Remove the “Continue where you left off” card or button from the Profile page
+
+4. REMOVE REDUNDANT RESUME BUTTON FROM AUDIO BIBLE PAGE
+- Remove the extra “Continue where you left off” button or card from the Audio Bible home page
+
+5. KEEP RESUME LOGIC, REMOVE ONLY REDUNDANT UI
+- Do not break saved progress
+- Do not break playback persistence
+- Do not remove actual resume functionality
+- Only remove duplicate resume entry points
+
+6. SINGLE RESUME BEHAVIOR
+The app should now behave like this:
+- mini player resumes current playback from anywhere
+- Today’s Reading resumes the current daily reading session
+- Audio Bible book and chapter pages remain for browsing and manual selection
+- Profile page focuses on identity and stats, not playback controls
+
+7. VALIDATION
+Test:
+- start today’s reading
+- leave the page
+- mini player still resumes correctly
+- tap Today’s Reading and it resumes from the last saved spot
+- Profile page has no redundant continue button
+- Audio Bible home page has no redundant continue button
+
+8. EXPERIENCE GOAL
+The app should feel cleaner, simpler, and less repetitive.
+There should be one obvious resume system, not several competing ones.
