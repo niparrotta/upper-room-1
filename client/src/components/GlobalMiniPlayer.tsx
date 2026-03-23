@@ -25,7 +25,9 @@ export function GlobalMiniPlayer() {
   const { isAuthenticated } = useAuth();
 
   useEffect(() => {
-    setSuppressMiniPlayer(false);
+    if (location !== '/' && location !== '/start') {
+      setSuppressMiniPlayer(false);
+    }
   }, [location, setSuppressMiniPlayer]);
 
   const { data: achievements } = useQuery<{ currentTitle?: string }>({

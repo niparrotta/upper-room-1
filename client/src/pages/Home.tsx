@@ -143,6 +143,13 @@ function HomeAudioBiblePlayer({
   }, [autoPlay, chapterKey, isThisChapterPlaying]);
 
   useEffect(() => {
+    if (autoPlay && isThisChapterPlaying && !globalAudio.isPlaying && chapterData) {
+      globalAudio.resume();
+      onPlayStarted?.();
+    }
+  }, [autoPlay, isThisChapterPlaying, globalAudio.isPlaying, globalAudio.resume, chapterData, onPlayStarted]);
+
+  useEffect(() => {
     if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
       pendingAutoPlay.current = false;
       lastPlayedChapter.current = chapterKey;
@@ -694,6 +701,7 @@ export default function Home() {
     if (hasRestoredRef.current) return;
     const track = globalAudio.currentTrack;
     if (!track || track.sourceRoute !== '/') return;
+    if (globalAudio.suppressMiniPlayer) return;
     const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
       ? personalInlineChapters
       : inlineChapters;
@@ -704,7 +712,20 @@ export default function Home() {
     );
     setHasStartedPlaying(true);
     if (idx >= 0) setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode]);
+  }, [globalAudio.currentTrack, globalAudio.suppressMiniPlayer, inlineChapters, personalInlineChapters, viewMode]);
+
+  useEffect(() => {
+    if (!globalAudio.suppressMiniPlayer || !globalAudio.currentTrack) return;
+    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+      ? personalInlineChapters
+      : inlineChapters;
+    if (!chapters.length) return;
+    const idx = chapters.findIndex(
+      ch => ch.bookName === globalAudio.currentTrack!.bookName && ch.chapter === globalAudio.currentTrack!.chapter
+    );
+    if (idx < 0 || idx === currentChapterIndex) return;
+    setCurrentChapterIndex(idx);
+  }, [globalAudio.suppressMiniPlayer, globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex]);
 
   useEffect(() => {
     if (globalAudio.currentTrack) return;
@@ -905,11 +926,19 @@ export default function Home() {
   const activeFullRef = effectiveViewMode === 'personal' ? formatChapterRange(personalChapters) : readingRef;
   const activeAllChapters = effectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
 
-  const hasSavedPosition = isAuthenticated &&
-    !globalAudio.currentTrack &&
-    !!savedPlaybackState &&
+  const isDismissed = globalAudio.suppressMiniPlayer && !!globalAudio.currentTrack;
+  const dismissedChapterInList = isDismissed && activeAllChapters.some(
+    ch => ch.bookName === globalAudio.currentTrack!.bookName && ch.chapter === globalAudio.currentTrack!.chapter
+  );
+  const dbSavedChapterInList = !globalAudio.currentTrack && !!savedPlaybackState &&
     savedPlaybackState.timeSeconds > 5 &&
     activeAllChapters.some(ch => ch.bookName === savedPlaybackState.bookName && ch.chapter === savedPlaybackState.chapter);
+
+  const hasSavedPosition = isAuthenticated && (dismissedChapterInList || dbSavedChapterInList);
+
+  const continueFromTime = isDismissed
+    ? globalAudio.currentTime
+    : (savedPlaybackState?.timeSeconds || 0);
 
   const resolvedResumeTime = (savedPlaybackState && !globalAudio.currentTrack &&
     activeInlineChapter?.bookName === savedPlaybackState.bookName &&
@@ -1255,7 +1284,7 @@ export default function Home() {
               {isAuthenticated && isViewingTodayContent && (
                 <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
                   {hasSavedPosition
-                    ? t('home.continueFrom', { time: formatSavedTime(savedPlaybackState!.timeSeconds), defaultValue: `Continue from ${formatSavedTime(savedPlaybackState!.timeSeconds)}` })
+                    ? t('home.continueFrom', { time: formatSavedTime(continueFromTime), defaultValue: `Continue from ${formatSavedTime(continueFromTime)}` })
                     : t('home.weAreHereReady')
                   }
                 </p>
