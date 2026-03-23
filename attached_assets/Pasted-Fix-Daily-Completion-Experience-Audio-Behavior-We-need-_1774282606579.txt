@@ -1,0 +1,84 @@
+Fix Daily Completion Experience + Audio Behavior
+
+We need to implement a proper completion state after the user finishes all daily chapters.
+
+Problem:
+After the user completes today’s reading, the app still looks like it wants them to start again.
+In some cases audio even restarts in the background or jumps back to chapter 1.
+This breaks the feeling of completion.
+
+Requirements:
+
+1. DETECT TRUE DAILY COMPLETION
+- Detect when the final assigned chapter of today’s reading finishes
+- Trigger completion state immediately when the last chapter ends
+
+2. STOP AUDIO COMPLETELY
+- Stop playback fully when the last chapter ends
+- Do NOT auto replay
+- Do NOT restart chapter 1
+- Do NOT keep hidden background playback running
+- Clear or freeze mini player state while completion UI is shown
+
+3. SHOW A “TODAY COMPLETE” STATE
+Replace the active reading/player state with a calm completion state
+
+Title:
+Today Complete
+
+Body:
+You finished today’s reading.
+
+Optional small line:
+Come back tomorrow.
+
+4. ADD 3 ACTIONS
+- Continue Tomorrow
+  - Load tomorrow’s reading only
+  - Do NOT resume today’s completed session
+
+- Go to Community
+  - Navigate to Community tab
+  - No background audio should continue unless user explicitly starts playback there
+
+- Replay Today
+  - Manual only
+  - Should restart today’s reading from the beginning
+  - Must NOT autoplay unless user presses play
+
+5. SAVE COMPLETION PROPERLY
+- Mark today as completed in storage / state
+- Save completion state so returning user does NOT see chapter 1 as if unfinished
+- If user comes back later the same day, show completed state instead of restart state
+
+6. PREVENT RESET BUG
+Fix the current broken behavior where:
+- completion prompt appears
+- audio starts again in background
+- app jumps back to first chapter
+- user loses the feeling of completion
+
+This must never happen once the day is finished.
+
+7. VALIDATION
+Test this exact flow:
+- Listen through all 15 chapters
+- Final chapter ends
+- Audio stops fully
+- Completion state appears
+- No background replay
+- Click Continue Tomorrow
+- Tomorrow loads correctly
+- No old chapter resumes
+- No reset to chapter 1
+
+8. EXPERIENCE GOAL
+Finishing today’s reading should feel:
+- calm
+- complete
+- intentional
+
+Not:
+- restarted
+- confusing
+- broken
