@@ -29,6 +29,7 @@ import proverbsArt from "@assets/Proverbs_1774290752595.jpg";
 import ecclesiastesArt from "@assets/Ecclesiastes_1774290845075.jpg";
 import songOfSolomonArt from "@assets/Song_of_Solomon_1774290997491.jpg";
 import isaiahArt from "@assets/Isaiah_1774291076654.jpg";
+import jeremiahArt from "@assets/Jeremiah_1774291136079.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -54,7 +55,7 @@ const bookImageMap: Record<string, string> = {
   "Ecclesiastes": ecclesiastesArt,
   "Song of Solomon": songOfSolomonArt,
   "Isaiah": isaiahArt,
-  "Jeremiah": bibleCity,
+  "Jeremiah": jeremiahArt,
   "Lamentations": bibleCity,
   "Ezekiel": bibleStars,
   "Daniel": bibleStars,
