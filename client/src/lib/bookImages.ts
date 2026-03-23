@@ -49,6 +49,7 @@ import matthewArt from "@assets/Matthew_1774296010970.jpg";
 import markArt from "@assets/Mark_1774296074184.jpg";
 import lukeArt from "@assets/Luke_1774296129564.jpg";
 import johnArt from "@assets/John_1774296169462.jpg";
+import actsArt from "@assets/Acts_1774296213916.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -94,7 +95,7 @@ const bookImageMap: Record<string, string> = {
   "Mark": markArt,
   "Luke": lukeArt,
   "John": johnArt,
-  "Acts": bibleCity,
+  "Acts": actsArt,
   "Romans": bibleScroll,
   "1 Corinthians": bibleScroll,
   "2 Corinthians": bibleScroll,
