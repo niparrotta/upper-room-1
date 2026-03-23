@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { getTitleStyle } from "@/lib/badges";
-import { getBookImage } from "@/lib/bookImages";
+import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 
 export function GlobalMiniPlayer() {
   const {
@@ -91,6 +91,7 @@ export function GlobalMiniPlayer() {
             src={getBookImage(currentTrack.bookName || '')}
             alt={currentTrack.bookName || ''}
             className="w-9 h-9 rounded-lg object-cover flex-shrink-0 border border-primary/15"
+            style={{ objectPosition: getBookImagePosition(currentTrack.bookName || '') }}
             data-testid="img-mini-player-cover"
           />
           <div className="flex-1 min-w-0">

@@ -81,6 +81,14 @@ const bookImageMap: Record<string, string> = {
   "Revelation": bibleStars,
 };
 
+const bookImagePositionMap: Record<string, string> = {
+  "Leviticus": "center 65%",
+};
+
 export function getBookImage(bookName: string): string {
   return bookImageMap[bookName] || bibleScroll;
+}
+
+export function getBookImagePosition(bookName: string): string {
+  return bookImagePositionMap[bookName] || "center center";
 }

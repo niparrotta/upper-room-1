@@ -11,7 +11,7 @@ import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
-import { getBookImage } from "@/lib/bookImages";
+import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
@@ -370,6 +370,7 @@ function SingleChapterPlayer({
             src={bookImage}
             alt={translatedBook}
             className="w-full h-full object-cover"
+            style={{ objectPosition: getBookImagePosition(bookName) }}
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/50 to-black/15" />
         </div>
@@ -740,7 +741,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapt
 
       {/* Book header with artwork */}
       <div className="relative rounded-2xl overflow-hidden h-36 sm:h-44 shadow-lg">
-        <img src={bookImage} alt={book} className="w-full h-full object-cover" />
+        <img src={bookImage} alt={book} className="w-full h-full object-cover" style={{ objectPosition: getBookImagePosition(book) }} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-4">
           <h1 className="text-2xl md:text-3xl font-display font-bold text-white leading-tight">

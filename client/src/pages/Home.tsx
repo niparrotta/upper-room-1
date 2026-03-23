@@ -24,7 +24,7 @@ import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
 import { formatChapterRange, ChapterRef, findPersonalPlanDayNumber, getPersonalPlanTotalDays, getPersonalPlanDayChapters, getPersonalPlanDayStart } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
-import { getBookImage } from "@/lib/bookImages";
+import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
@@ -952,9 +952,11 @@ export default function Home() {
 
   const effectiveViewMode = (viewMode === 'personal' && personalChapters.length > 0) ? 'personal' : 'community';
 
-  const activeBookImage = effectiveViewMode === 'personal'
-    ? getBookImage(personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')
-    : getBookImage(staticReading?.readings[0]?.book || '');
+  const activeBookName = effectiveViewMode === 'personal'
+    ? (personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')
+    : (staticReading?.readings[0]?.book || '');
+  const activeBookImage = getBookImage(activeBookName);
+  const activeBookImagePosition = getBookImagePosition(activeBookName);
 
   const activeTitleText = effectiveViewMode === 'personal'
     ? formatChapterRange(personalChapters)
@@ -1296,6 +1298,7 @@ export default function Home() {
               src={activeBookImage}
               alt={activeTitleText}
               className="w-full h-full object-cover"
+              style={{ objectPosition: activeBookImagePosition }}
               data-testid="img-book-hero"
             />
             <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
