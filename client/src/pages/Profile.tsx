@@ -207,107 +207,7 @@ export default function Profile() {
       ) : (
         <>
 
-        {/* Today Card */}
-        <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-          <CardContent className="py-5 px-5">
-            <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3">
-              {t('profile.today', 'Today')}
-            </p>
-            <p className="text-sm text-foreground/60 mb-4 leading-snug">
-              {todaySeconds > 0
-                ? t('profile.youReturnedToday', 'You returned today.')
-                : t('profile.readyWhenYouAre', 'Ready when you are.')}
-            </p>
-            <div className="flex gap-6">
-              <div>
-                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums" data-testid="stat-today-chapters">
-                  {todayChapters}
-                </p>
-                <p className="text-[10px] text-muted-foreground/60 mt-1">
-                  {todayChapters === 1 ? t('profile.chapter', 'chapter') : t('profile.chapters', 'chapters')}
-                </p>
-              </div>
-              {todaySeconds > 0 && (
-                <div>
-                  <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums" data-testid="stat-today-time">
-                    {Math.floor(todaySeconds / 3600) > 0
-                      ? `${Math.floor(todaySeconds / 3600)}h ${Math.floor((todaySeconds % 3600) / 60)}m`
-                      : `${Math.floor(todaySeconds / 60)}m`}
-                  </p>
-                  <p className="text-[10px] text-muted-foreground/60 mt-1">
-                    {t('profile.today', 'Today')}
-                  </p>
-                </div>
-              )}
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* My Progress with Period Toggle */}
-        <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-          <CardContent className="py-5 px-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
-                {t('profile.myProgress', 'My Progress')}
-              </p>
-              <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
-                {(['today', 'week', 'month', 'year'] as const).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setStatsPeriod(p)}
-                    data-testid={`button-period-${p}`}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-semibold tracking-wide transition-all ${
-                      statsPeriod === p
-                        ? 'bg-card text-foreground shadow-sm'
-                        : 'text-muted-foreground/55 hover:text-muted-foreground'
-                    }`}
-                  >
-                    {p === 'today' ? t('profile.today', 'Today')
-                      : p === 'week' ? t('profile.week', 'Week')
-                      : p === 'month' ? t('profile.month', 'Month')
-                      : t('profile.year', 'Year')}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-time">
-                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <Clock className="w-3 h-3 text-primary" />
-                </div>
-                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodTimeDisplay}</p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.timeInTheWord', 'Time in the Word')}</p>
-              </div>
-              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-chapters">
-                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <BookOpen className="w-3 h-3 text-primary" />
-                </div>
-                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodChapters}</p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.chaptersListened', 'Chapters listened')}</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-active-days">
-                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
-                  <Target className="w-3 h-3 text-muted-foreground/70" />
-                </div>
-                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{activeDays}</p>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.activeDays', 'Active days')}</p>
-              </div>
-              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-current-streak">
-                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
-                  <Flame className="w-3 h-3 text-muted-foreground/70" />
-                </div>
-                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{currentStreak}</p>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.currentStreak', 'Daily streak')}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        {/* 2. Your Path */}
+        {/* 1. Your Path */}
         {achievements && (() => {
           const titleInfo = getTitleInfo(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
@@ -389,12 +289,76 @@ export default function Profile() {
           );
         })()}
 
-        {/* 5. Milestones */}
+        {/* 2. My Progress with Period Toggle */}
+        <Card className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
+          <CardContent className="py-5 px-5 space-y-4">
+            <div className="flex items-center justify-between">
+              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
+                {t('profile.myProgress', 'My Progress')}
+              </p>
+              <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
+                {(['today', 'week', 'month', 'year'] as const).map(p => (
+                  <button
+                    key={p}
+                    onClick={() => setStatsPeriod(p)}
+                    data-testid={`button-period-${p}`}
+                    className={`px-2.5 py-1 rounded-md text-[10px] font-semibold tracking-wide transition-all ${
+                      statsPeriod === p
+                        ? 'bg-card text-foreground shadow-sm'
+                        : 'text-muted-foreground/55 hover:text-muted-foreground'
+                    }`}
+                  >
+                    {p === 'today' ? t('profile.today', 'Today')
+                      : p === 'week' ? t('profile.week', 'Week')
+                      : p === 'month' ? t('profile.month', 'Month')
+                      : t('profile.year', 'Year')}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-time">
+                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                  <Clock className="w-3 h-3 text-primary" />
+                </div>
+                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodTimeDisplay}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.timeInTheWord', 'Time in the Word')}</p>
+              </div>
+              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-chapters">
+                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
+                  <BookOpen className="w-3 h-3 text-primary" />
+                </div>
+                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodChapters}</p>
+                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.chaptersListened', 'Chapters listened')}</p>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 text-center">
+              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-active-days">
+                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
+                  <Target className="w-3 h-3 text-muted-foreground/70" />
+                </div>
+                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{activeDays}</p>
+                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.activeDays', 'Active days')}</p>
+              </div>
+              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-current-streak">
+                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
+                  <Flame className="w-3 h-3 text-muted-foreground/70" />
+                </div>
+                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{currentStreak}</p>
+                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.currentStreak', 'Daily streak')}</p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        {/* 3. Milestones */}
         {achievements && (() => {
           const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
           const STRIP_MAX = 4;
           return (
-            <Card ref={milestonesRef} className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
+            <Card ref={milestonesRef} className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
               <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
                   {t('profile.milestones', 'Milestones')}
