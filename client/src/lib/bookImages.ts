@@ -10,13 +10,14 @@ import genesisArt from "@assets/Genesis_1774285573630.jpg";
 import exodusArt from "@assets/Exodus_1774288064330.jpg";
 import leviticusArt from "@assets/Leviticus_1774288140161.jpg";
 import numbersArt from "@assets/Numbers_1774288258359.jpg";
+import deuteronomyArt from "@assets/Deuteronomy_1774288305697.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
   "Exodus": exodusArt,
   "Leviticus": leviticusArt,
   "Numbers": numbersArt,
-  "Deuteronomy": bibleMountain,
+  "Deuteronomy": deuteronomyArt,
   "Joshua": bibleSunrise,
   "Judges": bibleMountain,
   "Ruth": bibleField,
