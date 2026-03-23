@@ -33,6 +33,7 @@ import jeremiahArt from "@assets/Jeremiah_1774291136079.jpg";
 import lamentationsArt from "@assets/Lamentations_1774291290363.jpg";
 import ezekielArt from "@assets/Ezeikel_1774291413832.jpg";
 import danielArt from "@assets/Daniel_1774291510561.jpg";
+import hoseaArt from "@assets/Hosea_1774291561719.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -62,7 +63,7 @@ const bookImageMap: Record<string, string> = {
   "Lamentations": lamentationsArt,
   "Ezekiel": ezekielArt,
   "Daniel": danielArt,
-  "Hosea": bibleField,
+  "Hosea": hoseaArt,
   "Joel": bibleField,
   "Amos": bibleField,
   "Obadiah": bibleMountain,
