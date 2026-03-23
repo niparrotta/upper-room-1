@@ -66,6 +66,7 @@ import jamesArt from "@assets/James__1774297385470.jpg";
 import peterArt from "@assets/Peter_1774297489783.jpg";
 import johnEpistlesArt from "@assets/1-3_John_1774297622231.jpg";
 import judeArt from "@assets/Jude_1774297890986.jpg";
+import revelationArt from "@assets/Revelation_1774297936602.jpg";
 
 const bookImageMap: Record<string, string> = {
   "Genesis": genesisArt,
@@ -133,7 +134,7 @@ const bookImageMap: Record<string, string> = {
   "2 John": johnEpistlesArt,
   "3 John": johnEpistlesArt,
   "Jude": judeArt,
-  "Revelation": bibleStars,
+  "Revelation": revelationArt,
 };
 
 const bookImagePositionMap: Record<string, string> = {
