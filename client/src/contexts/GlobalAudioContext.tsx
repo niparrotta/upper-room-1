@@ -67,6 +67,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [sleepTimerRemaining, setSleepTimerRemaining] = useState<number | null>(null);
   const [chapterQueueLength, setChapterQueueLength] = useState(0);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   // Create audio element on mount
   useEffect(() => {
@@ -186,6 +187,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     return () => {
       audio.pause();
       audio.src = '';
+      if (fadeIntervalRef.current) {
+        clearInterval(fadeIntervalRef.current);
+        fadeIntervalRef.current = null;
+      }
       audio.removeEventListener('timeupdate', handleTimeUpdate);
       audio.removeEventListener('seeked', handleSeeked);
       audio.removeEventListener('durationchange', handleDurationChange);
@@ -220,8 +225,14 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setDuration(0);
     setHasEnded(false);
 
-    // Ensure volume is set (never stuck at 0)
-    audio.volume = 1;
+    // Clear any in-progress fade
+    if (fadeIntervalRef.current) {
+      clearInterval(fadeIntervalRef.current);
+      fadeIntervalRef.current = null;
+    }
+
+    // Start quiet — will fade in after play() succeeds
+    audio.volume = 0;
     audio.muted = false;
     
     // Set source and play
@@ -231,6 +242,20 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.play()
       .then(() => {
         console.log('[GlobalAudio] Play started successfully');
+        // Fade volume from 0 → 1 over 1500ms
+        const FADE_DURATION = 1500;
+        const STEPS = 30;
+        const STEP_MS = FADE_DURATION / STEPS;
+        let step = 0;
+        fadeIntervalRef.current = setInterval(() => {
+          step++;
+          const a = audioRef.current;
+          if (a) a.volume = Math.min(1, step / STEPS);
+          if (step >= STEPS) {
+            clearInterval(fadeIntervalRef.current!);
+            fadeIntervalRef.current = null;
+          }
+        }, STEP_MS);
       })
       .catch((err) => {
         console.error('[GlobalAudio] Play failed:', err.name, err.message);

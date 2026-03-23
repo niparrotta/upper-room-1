@@ -1219,6 +1219,11 @@ export default function Home() {
               <p className="text-white/70 text-sm drop-shadow-md">
                 {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
               </p>
+              {isAuthenticated && isViewingTodayContent && (
+                <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
+                  {t('home.weAreHereReady')}
+                </p>
+              )}
             </div>
           ) : todayCompleted && isViewingCurrentContent && !isAuthenticated ? (
             <div key="completed" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
@@ -1305,9 +1310,10 @@ export default function Home() {
 
       {todayCompleted && isViewingCurrentContent && (
         <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl p-7 text-center animate-in fade-in duration-700 animate-completion-glow" data-testid="card-completed-today">
-          <CheckCircle className="w-10 h-10 text-primary mx-auto mb-3" />
+          <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
           <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.completedToday')}</p>
-          <p className="text-sm text-muted-foreground mt-2">{t('home.comeBackTomorrow')}</p>
+          <p className="text-base text-muted-foreground mt-1">{t('home.completedTodayLine2')}</p>
+          <p className="text-sm text-muted-foreground/60 mt-4">{t('home.comeBackTomorrow')}</p>
         </div>
       )}
 
