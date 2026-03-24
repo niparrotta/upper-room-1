@@ -509,9 +509,6 @@ export default function Leaderboard() {
           <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
           </h1>
-          <p className="text-sm text-muted-foreground/70">
-            {t('community.subtitle', "See who's been spending time with FATHER")}
-          </p>
         </div>
         {/* Range segmented control */}
         <div
@@ -563,6 +560,26 @@ export default function Leaderboard() {
             <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
               in the Word
             </span>
+          </div>
+
+          {/* Daily activity */}
+          <div className="flex items-center gap-2" style={{ borderTop: '1px solid hsl(45 40% 40% / 0.12)', paddingTop: '0.45rem' }}>
+            <span
+              className="font-semibold tabular-nums text-sm"
+              style={{ color: 'hsl(45 60% 60% / 0.72)' }}
+              data-testid="text-walking-today-header"
+            >
+              {globalStats.listenersToday || 0}
+            </span>
+            <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
+              walking today
+            </span>
+            {(globalStats.listeningNow || 0) > 0 && (
+              <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
+                <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
+                {globalStats.listeningNow} now
+              </span>
+            )}
           </div>
         </div>
       )}
