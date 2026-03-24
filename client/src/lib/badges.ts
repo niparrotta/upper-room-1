@@ -4,13 +4,15 @@ export interface BadgeDef {
   description: string;
   category: "consistency" | "time" | "completion" | "action";
   icon: string;
+  imagePath?: string;
 }
 
 export const BADGE_DEFINITIONS: BadgeDef[] = [
   // Consistency
-  { id: "streak_3",           name: "3 Days",                  description: "Active 3 days in a row",                   category: "consistency", icon: "flame" },
-  { id: "streak_7",           name: "7 Days",                  description: "Active 7 days in a row",                   category: "consistency", icon: "flame" },
-  { id: "streak_14",          name: "14 Days",                 description: "Active 14 days in a row",                  category: "consistency", icon: "flame" },
+  { id: "streak_3",           name: "3 Days",                  description: "Active 3 days in a row",                   category: "consistency", icon: "flame", imagePath: "/badges/consistency/tier1.png" },
+  { id: "streak_7",           name: "7 Days",                  description: "Active 7 days in a row",                   category: "consistency", icon: "flame", imagePath: "/badges/consistency/tier1.png" },
+  { id: "streak_14",          name: "14 Days",                 description: "Active 14 days in a row",                  category: "consistency", icon: "flame", imagePath: "/badges/consistency/tier1.png" },
+  { id: "streak_21",          name: "21 Days",                 description: "Active 21 days in a row",                  category: "consistency", icon: "flame", imagePath: "/badges/consistency/tier1.png" },
   { id: "streak_33",          name: "33 Days",                 description: "Active 33 days in a row",                  category: "consistency", icon: "flame" },
   { id: "streak_66",          name: "66 Days",                 description: "Active 66 days in a row",                  category: "consistency", icon: "flame" },
   { id: "streak_100",         name: "100 Days",                description: "Active 100 days in a row",                 category: "consistency", icon: "flame" },
@@ -157,7 +159,7 @@ export const MILESTONE_SECTIONS: MilestoneSection[] = [
     key: "consistency",
     label: "Consistency",
     badgeIds: [
-      "streak_3", "streak_7", "streak_14", "streak_33", "streak_66",
+      "streak_3", "streak_7", "streak_14", "streak_21", "streak_33", "streak_66",
       "streak_100", "streak_180", "streak_365",
       "identity_faithful", "identity_steadfast", "identity_rooted",
     ],

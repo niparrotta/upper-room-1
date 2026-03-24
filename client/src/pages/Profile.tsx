@@ -21,8 +21,9 @@ import { useToast } from "@/hooks/use-toast";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
 
-function BadgeIcon({ category, earned = true }: { category: BadgeDef["category"]; earned?: boolean }) {
+function BadgeIcon({ category, earned = true, imagePath }: { category: BadgeDef["category"]; earned?: boolean; imagePath?: string }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
+  if (imagePath) return <img src={imagePath} alt="" className={`w-3.5 h-3.5 object-contain ${earned ? "opacity-100" : "opacity-30"}`} />;
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
@@ -470,7 +471,7 @@ export default function Profile() {
                                     title={def.name}
                                     data-testid={`badge-strip-${def.id}`}
                                   >
-                                    <BadgeIcon category={def.category} earned={true} />
+                                    <BadgeIcon category={def.category} earned={true} imagePath={def.imagePath} />
                                   </div>
                                 ))}
                                 {overflow > 0 && (
@@ -500,7 +501,7 @@ export default function Profile() {
                                   <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
                                     isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
                                   }`}>
-                                    <BadgeIcon category={def.category} earned={isEarned} />
+                                    <BadgeIcon category={def.category} earned={isEarned} imagePath={def.imagePath} />
                                   </div>
                                   <div className="min-w-0 flex-1">
                                     <p className={`text-xs font-medium leading-snug ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>

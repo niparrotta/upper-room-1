@@ -79,8 +79,9 @@ function getStageConfig(stage: number) {
 }
 
 
-function BadgeIcon({ category }: { category: BadgeDef["category"] }) {
+function BadgeIcon({ category, imagePath }: { category: BadgeDef["category"]; imagePath?: string }) {
   const cls = "w-3 h-3 text-primary";
+  if (imagePath) return <img src={imagePath} alt="" className="w-3 h-3 object-contain" />;
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
@@ -386,7 +387,7 @@ export default function UserProfile() {
                   data-testid={`milestone-friend-${def.id}`}
                 >
                   <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
-                    <BadgeIcon category={def.category} />
+                    <BadgeIcon category={def.category} imagePath={def.imagePath} />
                   </div>
                   <span className="text-xs font-medium text-foreground/75 leading-none">{def.name}</span>
                 </div>
