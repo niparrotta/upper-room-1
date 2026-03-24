@@ -433,10 +433,7 @@ export default function Profile() {
                                   def.imagePath ? '' : isEarned ? 'bg-primary/10 border border-primary/20' : 'bg-muted/20 border border-border/15'
                                 }`;
 
-                            // Image filter: consistency earned gets glow
-                            const imgFilterEarned = isConsistency
-                              ? 'brightness(1.25) contrast(1.1) drop-shadow(0 0 8px rgba(255,168,80,0.45))'
-                              : 'brightness(1.15) contrast(1.05)';
+                            const imgFilterEarned = 'brightness(1.1) contrast(1.05)';
                             const imgFilterLocked = 'brightness(0.6) saturate(0.4)';
 
                             return (
@@ -462,7 +459,6 @@ export default function Profile() {
                                   ) : (
                                     <span
                                       className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}
-                                      style={isConsistency && isEarned ? { filter: 'drop-shadow(0 0 6px rgba(255,168,80,0.5))' } : {}}
                                     >
                                       {def.category === 'completion' && <Crown className="w-6 h-6" />}
                                       {def.category === 'consistency' && <Flame className="w-6 h-6" />}
