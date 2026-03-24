@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, BookOpen, Flame, Clock, Target, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Flame, Clock, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -317,37 +317,94 @@ export default function Profile() {
               </div>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-time">
-                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <Clock className="w-3 h-3 text-primary" />
-                </div>
-                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodTimeDisplay}</p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.timeInTheWord', 'Time in the Word')}</p>
-              </div>
-              <div className="py-4 bg-primary/5 rounded-xl" data-testid="stat-period-chapters">
-                <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-2">
-                  <BookOpen className="w-3 h-3 text-primary" />
-                </div>
-                <p className="text-3xl font-display font-bold text-foreground leading-tight tabular-nums">{periodChapters}</p>
-                <p className="text-[10px] text-muted-foreground/70 mt-1 leading-tight">{t('profile.chaptersListened', 'Chapters listened')}</p>
-              </div>
-            </div>
+            {/* Radial glow behind grid */}
+            <div className="relative">
+              <div
+                className="absolute inset-0 rounded-2xl pointer-events-none"
+                style={{ background: 'radial-gradient(ellipse at 50% 30%, rgba(212,175,55,0.05) 0%, transparent 65%)' }}
+              />
 
-            <div className="grid grid-cols-2 gap-3 text-center">
-              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-active-days">
-                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
-                  <Target className="w-3 h-3 text-muted-foreground/70" />
+              {/* Primary stats row */}
+              <div className="grid grid-cols-2 gap-3 text-center mb-3">
+                {/* Time in the Word — warm gold, primary emphasis */}
+                <div
+                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.11) 0%, rgba(0,0,0,0) 68%)',
+                    border: '1px solid rgba(212,175,55,0.24)',
+                    boxShadow: '0 0 16px rgba(212,175,55,0.08), inset 0 1px 0 rgba(255,255,255,0.04)',
+                  }}
+                  data-testid="stat-period-time"
+                >
+                  <p
+                    className="text-4xl font-display font-bold leading-tight tabular-nums"
+                    style={{ color: 'rgba(212,175,55,0.95)' }}
+                  >{periodTimeDisplay}</p>
+                  <p
+                    className="text-[10px] mt-1.5 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.32)' }}
+                  >{t('profile.timeInTheWord', 'Time in the Word')}</p>
                 </div>
-                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{activeDays}</p>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.activeDays', 'Active days')}</p>
+
+                {/* Chapters — neutral, secondary */}
+                <div
+                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.045) 0%, transparent 68%)',
+                    border: '1px solid rgba(255,255,255,0.08)',
+                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)',
+                  }}
+                  data-testid="stat-period-chapters"
+                >
+                  <p className="text-3xl font-display font-bold leading-tight tabular-nums text-foreground/90">{periodChapters}</p>
+                  <p
+                    className="text-[10px] mt-1.5 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.30)' }}
+                  >{t('profile.chaptersListened', 'Chapters listened')}</p>
+                </div>
               </div>
-              <div className="py-2 bg-muted/20 rounded-xl" data-testid="stat-current-streak">
-                <div className="w-6 h-6 rounded-full bg-muted/50 flex items-center justify-center mx-auto mb-1 mt-1">
-                  <Flame className="w-3 h-3 text-muted-foreground/70" />
+
+              {/* Secondary stats row */}
+              <div className="grid grid-cols-2 gap-3 text-center">
+                {/* Active days — cool blue */}
+                <div
+                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
+                    border: '1px solid rgba(100,160,255,0.16)',
+                    boxShadow: '0 0 10px rgba(100,160,255,0.05)',
+                  }}
+                  data-testid="stat-active-days"
+                >
+                  <p
+                    className="text-2xl font-display font-bold leading-tight tabular-nums"
+                    style={{ color: 'rgba(140,180,255,0.88)' }}
+                  >{activeDays}</p>
+                  <p
+                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.28)' }}
+                  >{t('profile.activeDays', 'Active days')}</p>
                 </div>
-                <p className="text-base font-display font-bold text-foreground/75 leading-tight">{currentStreak}</p>
-                <p className="text-[10px] text-muted-foreground/60 mt-0.5 mb-1 leading-tight">{t('profile.currentStreak', 'Daily streak')}</p>
+
+                {/* Daily streak — warm orange */}
+                <div
+                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)',
+                    border: '1px solid rgba(255,140,60,0.18)',
+                    boxShadow: '0 0 10px rgba(255,140,60,0.06)',
+                  }}
+                  data-testid="stat-current-streak"
+                >
+                  <p
+                    className="text-2xl font-display font-bold leading-tight tabular-nums"
+                    style={{ color: 'rgba(255,168,80,0.92)' }}
+                  >{currentStreak}</p>
+                  <p
+                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.28)' }}
+                  >{t('profile.currentStreak', 'Daily streak')}</p>
+                </div>
               </div>
             </div>
           </CardContent>
