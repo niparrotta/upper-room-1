@@ -10,7 +10,7 @@ import { StageAvatar } from "@/components/StageAvatar";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
+import { Loader2, ArrowLeft, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -80,6 +80,18 @@ function getStageConfig(stage: number) {
 }
 
 
+
+function getTimeTierImage(totalHours: number): string {
+  if (totalHours >= 100) return "/badges/time/tier3.png";
+  if (totalHours >= 10) return "/badges/time/tier2.png";
+  return "/badges/time/tier1.png";
+}
+
+function getStreakTierImage(currentStreak: number): string {
+  if (currentStreak >= 100) return "/badges/consistency/tier3.png";
+  if (currentStreak >= 21) return "/badges/consistency/tier2.png";
+  return "/badges/consistency/tier1.png";
+}
 
 function StatBlock({
   icon,
@@ -319,7 +331,7 @@ export default function UserProfile() {
               const timeDisplay = `${totalHours}h`;
               return (
                 <StatBlock
-                  icon={<Clock className="w-5 h-5" />}
+                  icon={<BadgePng imagePath={getTimeTierImage(totalHours)} alt="Time badge" size="medium" earned />}
                   label={t('profile.timeWithGod', 'Time in the Word')}
                   value={timeDisplay}
                   color="text-primary"
@@ -327,7 +339,7 @@ export default function UserProfile() {
               );
             })()}
             <StatBlock
-              icon={<Flame className="w-5 h-5 drop-shadow-[0_0_5px_rgba(249,115,22,0.45)]" />}
+              icon={<BadgePng imagePath={getStreakTierImage(profile.stats.currentStreak)} alt="Consistency badge" size="medium" earned />}
               label={t('profile.currentStreak', 'Consistency')}
               value={profile.stats.currentStreak}
               color="text-orange-500"
