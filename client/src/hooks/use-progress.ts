@@ -16,8 +16,13 @@ export function useProgress() {
   const tzParam = userTimezone ? `?tz=${encodeURIComponent(userTimezone)}` : '';
   return useQuery<UserProgress>({
     queryKey: ["/api/progress", userTimezone ?? 'utc'],
-    queryFn: () => fetch(`/api/progress${tzParam}`, { credentials: 'include' }).then(r => r.json()),
+    queryFn: async () => {
+      const res = await fetch(`/api/progress${tzParam}`, { credentials: 'include' });
+      if (!res.ok) throw new Error(`${res.status}: ${res.statusText}`);
+      return res.json();
+    },
     enabled: isAuthenticated,
+    retry: 2,
   });
 }
 

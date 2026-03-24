@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v16';
+const CACHE_VERSION = 'v17';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
@@ -10,7 +10,10 @@ const NO_CACHE_API_PATHS = [
   '/api/voice-meditations',
   '/api/stats',
   '/api/leaderboard',
-  '/api/stats/stream'
+  '/api/stats/stream',
+  '/api/progress',
+  '/api/progress/journey',
+  '/api/achievements'
 ];
 
 // IMPORTANT: Do NOT cache '/' (HTML) - it must always fetch fresh to get latest JS bundles
