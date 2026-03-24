@@ -296,7 +296,7 @@ export class DatabaseStorage implements IStorage {
   private async awardTimePoints(userId: string, newSeconds: number): Promise<void> {
     const todayStr = new Date().toISOString().split('T')[0];
     const [todayTotal] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`,
+      total: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`,
     }).from(scriptureProgress)
       .where(and(
         eq(scriptureProgress.userId, userId),
@@ -336,31 +336,31 @@ export class DatabaseStorage implements IStorage {
     const startOfYear = new Date(startOfToday.getFullYear(), 0, 1);
 
     const [scrTotalRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId}
     `)).rows as { total: string }[];
 
     const [scrTodayRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId} AND completed_at >= ${startOfToday}
     `)).rows as { total: string }[];
 
     const [scrWeekRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId} AND completed_at >= ${startOfWeek}
     `)).rows as { total: string }[];
 
     const [scrMonthRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId} AND completed_at >= ${startOfMonth}
     `)).rows as { total: string }[];
 
     const [scrYearRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId} AND completed_at >= ${startOfYear}
     `)).rows as { total: string }[];
@@ -687,15 +687,15 @@ export class DatabaseStorage implements IStorage {
         email: users.email,
         displayName: leaderboardSettings.displayName,
         isAnonymous: leaderboardSettings.isAnonymous,
-        totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+        totalTime: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)`,
       })
         .from(users)
         .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
         .innerJoin(scriptureProgress, eq(users.id, scriptureProgress.userId))
         .where(eq(leaderboardSettings.showOnLeaderboard, true))
         .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
-        .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
-        .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`),
+        .having(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) > 0`)
+        .orderBy(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) DESC`),
       db.select({
         userId: chapterCompletions.userId,
         count: sql<number>`COUNT(*)`,
@@ -769,7 +769,7 @@ export class DatabaseStorage implements IStorage {
         email: users.email,
         displayName: leaderboardSettings.displayName,
         isAnonymous: leaderboardSettings.isAnonymous,
-        totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+        totalTime: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)`,
       })
         .from(users)
         .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
@@ -779,8 +779,8 @@ export class DatabaseStorage implements IStorage {
         ))
         .where(eq(leaderboardSettings.showOnLeaderboard, true))
         .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
-        .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
-        .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`),
+        .having(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) > 0`)
+        .orderBy(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) DESC`),
       db.select({
         userId: userJourney.userId,
         score: userJourney.journeyScore,
@@ -831,7 +831,7 @@ export class DatabaseStorage implements IStorage {
         email: users.email,
         displayName: leaderboardSettings.displayName,
         isAnonymous: leaderboardSettings.isAnonymous,
-        totalTime: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+        totalTime: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)`,
       })
         .from(users)
         .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
@@ -841,8 +841,8 @@ export class DatabaseStorage implements IStorage {
         ))
         .where(eq(leaderboardSettings.showOnLeaderboard, true))
         .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
-        .having(sql`SUM(${scriptureProgress.durationSeconds}) > 0`)
-        .orderBy(sql`SUM(${scriptureProgress.durationSeconds}) DESC`),
+        .having(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) > 0`)
+        .orderBy(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) DESC`),
       db.select({
         userId: userJourney.userId,
         score: userJourney.journeyScore,
@@ -962,19 +962,19 @@ export class DatabaseStorage implements IStorage {
 
     const [todayStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
-      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      totalTime: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`
     }).from(scriptureProgress)
       .where(gte(scriptureProgress.completedAt, midnightLocal));
 
     const [stats24h] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
-      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      totalTime: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`
     }).from(scriptureProgress)
       .where(gte(scriptureProgress.completedAt, last24h));
 
     const [allTimeStats] = await db.select({
       uniqueListeners: sql<number>`COUNT(DISTINCT user_id)`,
-      totalTime: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      totalTime: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`
     }).from(scriptureProgress);
 
     const [anonStats] = await db.select({
@@ -1462,7 +1462,7 @@ export class DatabaseStorage implements IStorage {
     // This makes the streak and active-days stats listening-based rather than chapter-goal-based.
     const todayStr = new Date().toISOString().split('T')[0];
     const [todayTotal] = await db.select({
-      total: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)`,
+      total: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)`,
     }).from(scriptureProgress).where(
       and(
         eq(scriptureProgress.userId, userId),
@@ -1513,7 +1513,7 @@ export class DatabaseStorage implements IStorage {
     }
 
     const [timeResult] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
+      total: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`
     }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
     const totalMinutesListened = Math.round((Number(timeResult?.total) || 0) / 60);
 
@@ -1530,6 +1530,13 @@ export class DatabaseStorage implements IStorage {
     await db.delete(scriptureProgress).where(
       and(eq(scriptureProgress.userId, userId), sql`${scriptureProgress.durationSeconds} < 10`)
     );
+
+    // Clamp any entries exceeding 3600 seconds (written before the server-side cap was enforced)
+    await db.execute(sql`
+      UPDATE scripture_progress
+      SET duration_seconds = 3600
+      WHERE user_id = ${userId} AND duration_seconds > 3600
+    `);
 
     // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)
     await db.execute(sql`
@@ -1734,7 +1741,7 @@ export class DatabaseStorage implements IStorage {
     // A. Time in the Word: 1 pt per 5 min, 180 min/day cap, 25% after cap
     const dailyTime = await db.select({
       dateKey: sql<string>`DATE(completed_at)`,
-      totalSeconds: sql<number>`SUM(duration_seconds)`,
+      totalSeconds: sql<number>`SUM(LEAST(duration_seconds, 3600))`,
     }).from(scriptureProgress)
       .where(eq(scriptureProgress.userId, userId))
       .groupBy(sql`DATE(completed_at)`);
@@ -1861,7 +1868,7 @@ export class DatabaseStorage implements IStorage {
       this.getOrCreateJourney(targetId),
       this.getUserSettings(targetId),
       this.getPlaybackState(targetId),
-      db.select({ total: sql<string>`SUM(${scriptureProgress.durationSeconds})` })
+      db.select({ total: sql<string>`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600))` })
         .from(scriptureProgress)
         .where(eq(scriptureProgress.userId, targetId))
         .then(([r]) => r),
