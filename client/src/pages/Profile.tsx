@@ -426,13 +426,13 @@ export default function Profile() {
                             return (
                               <div
                                 key={def.id}
-                                className={`flex-shrink-0 flex flex-col items-center gap-2 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-40'}`}
+                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-30'}`}
                                 style={{ width: '68px' }}
                                 data-testid={`milestone-${def.id}`}
                               >
                                 {/* Badge visual */}
                                 <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                                  def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/30 border border-border/20'
+                                  def.imagePath ? '' : isEarned ? 'bg-primary/10 border border-primary/20' : 'bg-muted/20 border border-border/15'
                                 }`}>
                                   {def.imagePath ? (
                                     <img
@@ -440,19 +440,19 @@ export default function Profile() {
                                       alt={def.name}
                                       className="object-contain"
                                       style={{
-                                        width: '84%',
-                                        height: '84%',
+                                        width: '94%',
+                                        height: '94%',
                                         filter: isEarned
-                                          ? 'brightness(1.15) contrast(1.1)'
-                                          : 'brightness(0.7) saturate(0.5)',
+                                          ? 'brightness(1.15) contrast(1.05)'
+                                          : 'brightness(0.6) saturate(0.4)',
                                       }}
                                     />
                                   ) : (
                                     <span className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}>
-                                      {def.category === 'completion' && <Crown className="w-5 h-5" />}
-                                      {def.category === 'consistency' && <Flame className="w-5 h-5" />}
-                                      {def.category === 'time' && <Clock className="w-5 h-5" />}
-                                      {def.category === 'action' && <Heart className="w-5 h-5" />}
+                                      {def.category === 'completion' && <Crown className="w-6 h-6" />}
+                                      {def.category === 'consistency' && <Flame className="w-6 h-6" />}
+                                      {def.category === 'time' && <Clock className="w-6 h-6" />}
+                                      {def.category === 'action' && <Heart className="w-6 h-6" />}
                                     </span>
                                   )}
                                 </div>
