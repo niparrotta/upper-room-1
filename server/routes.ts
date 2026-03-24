@@ -1113,14 +1113,29 @@ export async function registerRoutes(
   app.get('/api/leaderboard', async (req, res) => {
     try {
       const range = typeof req.query.range === 'string' ? req.query.range : 'today';
-      const sinceMs = typeof req.query.since === 'string' ? parseInt(req.query.since, 10) : NaN;
 
+      // All range boundaries are computed server-side so every endpoint uses
+      // the same definition of "today", "this week", etc.
+      // This matches getUserProgress() which also uses server-local midnight,
+      // ensuring Profile and Leaderboard always agree on today's listening time.
+      const now = new Date();
+      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
       let cutoff: Date;
-      if (!isNaN(sinceMs)) {
-        cutoff = new Date(sinceMs);
-      } else {
-        const now = new Date();
-        cutoff = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      switch (range) {
+        case 'week': {
+          const d = new Date(startOfToday);
+          d.setDate(d.getDate() - d.getDay());
+          cutoff = d;
+          break;
+        }
+        case 'month':
+          cutoff = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+          break;
+        case 'year':
+          cutoff = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+          break;
+        default:
+          cutoff = startOfToday;
       }
 
       const allEntries = await storage.getLeaderboardSince(cutoff);

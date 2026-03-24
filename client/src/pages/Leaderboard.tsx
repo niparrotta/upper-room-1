@@ -25,26 +25,6 @@ const RANGE_LABELS: Record<LeaderboardRange, string> = {
 };
 
 
-function getSince(range: LeaderboardRange): number {
-  const now = new Date();
-  switch (range) {
-    case 'today': {
-      const d = new Date(now);
-      d.setHours(0, 0, 0, 0);
-      return d.getTime();
-    }
-    case 'week': {
-      const d = new Date(now);
-      d.setHours(0, 0, 0, 0);
-      d.setDate(d.getDate() - d.getDay());
-      return d.getTime();
-    }
-    case 'month':
-      return new Date(now.getFullYear(), now.getMonth(), 1).getTime();
-    case 'year':
-      return new Date(now.getFullYear(), 0, 1).getTime();
-  }
-}
 
 function formatHours(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / 3600))}h`;
@@ -423,7 +403,7 @@ export default function Leaderboard() {
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
     queryKey: ["/api/leaderboard", range],
-    queryFn: () => fetch(`/api/leaderboard?range=${range}&since=${getSince(range)}`).then(r => r.json()),
+    queryFn: () => fetch(`/api/leaderboard?range=${range}`).then(r => r.json()),
     refetchInterval: 120000,
   });
 
