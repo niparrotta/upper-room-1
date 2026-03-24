@@ -84,7 +84,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       setHeartBurst(true);
       setTimeout(() => setHeartBurst(false), 600);
       setTimeout(() => setEncouraged(false), 3000);
-      toast({ description: t('friends.encouragedConfirmation', 'You lifted them up') });
+      toast({ description: t('friends.encouragedConfirmation', 'Encouragement sent') });
     },
     onError: (err: any) => {
       toast({ description: parseApiError(err, "Could not send encouragement") });
@@ -278,11 +278,11 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
             {isEncourage ? (
               <>
                 <p className="text-sm text-foreground leading-snug">
-                  <span className="font-semibold">{name}</span> {t('friends.encouragedConfirmation')}
+                  <span className="font-semibold">{name}</span> {t('friends.encouragedYou', 'encouraged you')}
                 </p>
                 {n.message && (
-                  <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5">
-                    {n.message}
+                  <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5 italic">
+                    &ldquo;{n.message}&rdquo;
                   </p>
                 )}
               </>
