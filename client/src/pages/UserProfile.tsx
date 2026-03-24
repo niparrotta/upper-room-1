@@ -283,7 +283,7 @@ export default function UserProfile() {
               ? t('userProfile.activeToday')
               : daysAgo === 1
                 ? t('userProfile.lastActiveYesterday')
-                : t('userProfile.lastActiveDays', { days: daysAgo });
+                : rawT('userProfile.lastActiveDays', { days: daysAgo });
           return (
             <Card className="bg-card/50 border-primary/15" data-testid="card-currently-listening">
               <CardContent className="py-3 px-4 flex items-center gap-3">
