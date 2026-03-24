@@ -1488,14 +1488,16 @@ export default function Home() {
       )}
 
       {todayCompleted && isViewingCurrentContent && (
-        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl p-7 text-center animate-in fade-in duration-700 animate-completion-glow space-y-4" data-testid="card-completed-today">
-          <div>
-            <CheckCircle className="w-10 h-10 text-primary mx-auto mb-4" />
-            <p className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">{t('home.todayComplete', 'Today Complete')}</p>
-            <p className="text-base text-muted-foreground mt-1">{t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}</p>
-            <p className="text-sm text-muted-foreground/50 mt-2">{t('home.comeBackTomorrow')}</p>
+        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl px-7 py-9 text-center animate-in fade-in duration-700 animate-completion-glow" data-testid="card-completed-today">
+          <div className="mb-8 space-y-2">
+            <p className="text-sm text-foreground/70 leading-relaxed" data-testid="text-completed-today">
+              {t('home.completionLine1', "You\u2019ve completed your time in the Word today.")}
+            </p>
+            <p className="text-sm text-muted-foreground/55 leading-relaxed">
+              {t('home.completionLine2', "Well done. Stay in the peace you\u2019ve built.")}
+            </p>
           </div>
-          <div className="space-y-2 pt-1">
+          <div className="mb-6">
             <Button
               className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"
               onClick={handleDayCompleteContinue}
@@ -1503,22 +1505,23 @@ export default function Home() {
             >
               {t('home.continueTomorrow', 'Continue Tomorrow')}
             </Button>
-            <Button
-              variant="ghost"
-              className="w-full text-sm text-muted-foreground hover:text-foreground"
+          </div>
+          <div className="flex items-center justify-center gap-6">
+            <button
+              className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
               onClick={() => navigate('/leaderboard')}
               data-testid="button-completed-community"
             >
               {t('home.goToCommunity', 'Go to Community')}
-            </Button>
-            <Button
-              variant="ghost"
-              className="w-full text-sm text-muted-foreground/60 hover:text-muted-foreground"
+            </button>
+            <span className="text-muted-foreground/25 text-xs">|</span>
+            <button
+              className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
               onClick={handleReplayToday}
               data-testid="button-completed-replay"
             >
               {t('home.replayToday', 'Replay Today')}
-            </Button>
+            </button>
           </div>
         </div>
       )}
