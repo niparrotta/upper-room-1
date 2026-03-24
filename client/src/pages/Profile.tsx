@@ -431,11 +431,12 @@ export default function Profile() {
                   {t('profile.milestones', 'Milestones')}
                 </p>
 
-                <div className="flex justify-around gap-3">
+                <div className="flex justify-center gap-4">
                   {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
                     <div
                       key={category}
                       className="flex flex-col items-center gap-3 cursor-pointer select-none transition-transform duration-150 hover:scale-[1.05] active:scale-[1.05]"
+                      style={{ width: 80 }}
                       data-testid={`milestone-best-${category}`}
                     >
                       {/* Icon with soft radial glow behind it */}
@@ -454,17 +455,17 @@ export default function Profile() {
                         )}
                       </div>
 
-                      <div className="text-center space-y-1">
+                      <div className="text-center space-y-1 w-full">
                         <p
-                          className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none"
+                          className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none w-full"
                           style={{ color: 'rgba(212,175,55,0.72)' }}
                         >
                           {catLabel}
                         </p>
-                        <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium">
+                        <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium w-full">
                           {def.name}
                         </p>
-                        <p className="text-[9px] text-muted-foreground/30 tabular-nums">
+                        <p className="text-[9px] text-muted-foreground/30 tabular-nums w-full">
                           {earnedCount}/{total}
                         </p>
                       </div>
