@@ -16,6 +16,7 @@ import {
   type Friend, type Encouragement, type Notification
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, ne, inArray } from "drizzle-orm";
+import { BOOK_TOTALS } from "./achievements";
 
 export interface IStorage {
   // Profiles
@@ -118,6 +119,7 @@ export interface IStorage {
   checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }>;
   syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
   startNewCycle(userId: string): Promise<void>;
+  getBooksCompletedCurrentCycle(userId: string): Promise<number>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -1348,6 +1350,32 @@ export class DatabaseStorage implements IStorage {
     await db.update(userJourney)
       .set({ currentRunNumber: journey.currentRunNumber + 1, cycleWrapped: false })
       .where(eq(userJourney.userId, userId));
+  }
+
+  // Returns the number of distinct Bible books the user has fully completed in
+  // the current cycle (currentRunNumber). A book is complete when every chapter
+  // in BOOK_TOTALS has been recorded in chapterCompletions for that run.
+  // Resets automatically when currentRunNumber increments (new cycle).
+  async getBooksCompletedCurrentCycle(userId: string): Promise<number> {
+    const journey = await this.getOrCreateJourney(userId);
+    const rows = await db
+      .select({
+        bookName: chapterCompletions.bookName,
+        c: sql<number>`COUNT(*)`,
+      })
+      .from(chapterCompletions)
+      .where(and(
+        eq(chapterCompletions.userId, userId),
+        eq(chapterCompletions.runNumber, journey.currentRunNumber),
+      ))
+      .groupBy(chapterCompletions.bookName);
+
+    let completed = 0;
+    for (const row of rows) {
+      const total = BOOK_TOTALS[row.bookName] ?? 0;
+      if (total > 0 && Number(row.c) >= total) completed++;
+    }
+    return completed;
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {

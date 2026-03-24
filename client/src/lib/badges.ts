@@ -28,11 +28,10 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "hours_100",          name: "100 Hours",               description: "100 hours in the Word",                    category: "time", icon: "clock" },
   { id: "hours_300",          name: "300 Hours",               description: "300 hours in the Word",                    category: "time", icon: "clock" },
   { id: "hours_1000",         name: "1,000 Hours",             description: "1,000 hours in the Word",                  category: "time", icon: "clock" },
-  // Completion — books
+  // Completion — books (per-cycle: 66 books is excluded; that moment belongs to full Bible completion)
   { id: "books_1",            name: "First Book",              description: "Completed 1 book of the Bible",            category: "completion", icon: "book" },
   { id: "books_10",           name: "10 Books",                description: "Completed 10 books of the Bible",          category: "completion", icon: "book" },
   { id: "books_33",           name: "33 Books",                description: "Completed 33 books of the Bible",          category: "completion", icon: "book" },
-  { id: "books_66",           name: "66 Books",                description: "Completed all 66 books",                   category: "completion", icon: "book" },
   // Completion — full Bible cycles
   { id: "completion_1",       name: "First Completion",        description: "Completed the full Bible once",            category: "completion", icon: "crown" },
   { id: "completion_3",       name: "3 Completions",           description: "Completed the full Bible 3 times",         category: "completion", icon: "crown" },
@@ -172,7 +171,7 @@ export const MILESTONE_SECTIONS: MilestoneSection[] = [
     key: "completion",
     label: "Completion",
     badgeIds: [
-      "books_1", "books_10", "books_33", "books_66",
+      "books_1", "books_10", "books_33",
       "completion_1", "completion_3", "completion_5", "completion_10", "completion_33",
     ],
   },

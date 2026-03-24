@@ -244,11 +244,10 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "hours_100",           name: "100 Hours",              description: "100 hours in the Word",                    category: "time", icon: "clock" },
   { id: "hours_300",           name: "300 Hours",              description: "300 hours in the Word",                    category: "time", icon: "clock" },
   { id: "hours_1000",          name: "1,000 Hours",            description: "1,000 hours in the Word",                  category: "time", icon: "clock" },
-  // Completion — books and full Bibles
+  // Completion — books (66 books excluded: that moment belongs to full Bible completion)
   { id: "books_1",             name: "First Book",             description: "Completed 1 book of the Bible",            category: "completion", icon: "book" },
   { id: "books_10",            name: "10 Books",               description: "Completed 10 books of the Bible",          category: "completion", icon: "book" },
   { id: "books_33",            name: "33 Books",               description: "Completed 33 books of the Bible",          category: "completion", icon: "book" },
-  { id: "books_66",            name: "66 Books",               description: "Completed all 66 books",                   category: "completion", icon: "book" },
   { id: "completion_1",        name: "First Completion",       description: "Completed the full Bible once",            category: "completion", icon: "crown" },
   { id: "completion_3",        name: "3 Completions",          description: "Completed the full Bible 3 times",         category: "completion", icon: "crown" },
   { id: "completion_5",        name: "5 Completions",          description: "Completed the full Bible 5 times",         category: "completion", icon: "crown" },
@@ -339,11 +338,10 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
   check("minutes_1000",        totalMinutesListened >= 1000);
   check("minutes_10000",       totalMinutesListened >= 10000);
 
-  // Completion — books
+  // Completion — books (66 books excluded: that moment belongs to full Bible completion)
   check("books_1",             totalBooksLifetime >= 1);
   check("books_10",            totalBooksLifetime >= 10);
   check("books_33",            totalBooksLifetime >= 33);
-  check("books_66",            totalBooksLifetime >= 66);
 
   // Legacy chapter-based
   check("chapters_33",         totalChaptersLifetime >= 33);

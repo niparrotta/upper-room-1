@@ -18,6 +18,15 @@ function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
     return map[m.count] ?? { title: `${m.count} times through`, sub: "Faithfulness compounding." };
   }
 
+  if (m.kind === "books") {
+    const map: Record<number, { title: string; sub: string }> = {
+      1:  { title: "First book complete",       sub: "You have begun." },
+      10: { title: "Ten books complete",         sub: "The Word is becoming familiar." },
+      33: { title: "Thirty-three books",         sub: "Halfway through the whole Bible." },
+    };
+    return map[m.count] ?? { title: `${m.count} books complete`, sub: "A faithful reader." };
+  }
+
   if (m.kind === "days") {
     const map: Record<number, { title: string; sub: string }> = {
       7:   { title: "Seven days",         sub: "A week of faithfulness." },
@@ -113,6 +122,35 @@ function MilestoneIcon({ kind }: { kind: MilestoneType["kind"] }) {
             strokeWidth="2"
             strokeLinecap="round"
           />
+        </svg>
+      </motion.div>
+    );
+  }
+
+  if (kind === "books") {
+    return (
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
+        className="mb-8"
+      >
+        <svg width="38" height="32" viewBox="0 0 38 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M2 28 L2 4 Q2 2 4 2 L18 2 L18 28 L4 28 Q2 28 2 26 Z"
+            stroke="rgba(212,175,55,0.8)"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <path
+            d="M36 28 L36 4 Q36 2 34 2 L18 2 L18 28 L34 28 Q36 28 36 26 Z"
+            stroke="rgba(212,175,55,0.8)"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            fill="none"
+          />
+          <line x1="18" y1="2" x2="18" y2="28" stroke="rgba(212,175,55,0.5)" strokeWidth="1" />
         </svg>
       </motion.div>
     );

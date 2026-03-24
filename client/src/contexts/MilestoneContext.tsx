@@ -3,6 +3,7 @@ import { createContext, useContext, useState, useCallback, useRef, type ReactNod
 export type MilestoneType =
   | { kind: "bible_complete"; count: number }
   | { kind: "completions"; count: number }
+  | { kind: "books"; count: number }
   | { kind: "days"; days: number }
   | { kind: "time"; hours: number };
 
@@ -11,6 +12,7 @@ interface MilestoneContextValue {
   dismissCurrent: () => void;
   notifyBibleCompleted: (completionCount: number) => void;
   checkJourneyMilestones: (journeyDaysCompleted: number, totalSeconds: number) => void;
+  checkBookMilestones: (booksInCurrentCycle: number, cycleNumber: number) => void;
 }
 
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
@@ -63,6 +65,13 @@ const TIME_FIXED_THRESHOLDS_HOURS = [
   222, 300, 365,
   500, 777, 1000, 1500, 2000,
 ];
+
+// Book milestones: based on distinct books fully completed in the CURRENT Bible cycle.
+// Uses cycle-aware localStorage keys (e.g. "books_2_10") so milestones re-trigger on
+// each new cycle. 66 books is intentionally excluded — completing all 66 books belongs
+// exclusively to the full Bible completion system, not this book milestone system.
+// IMPORTANT: Do not modify this to affect consistency, time, or full-Bible-completion systems.
+const BOOK_MILESTONE_THRESHOLDS = [1, 10, 33];
 
 // Consistency milestones: fixed early/mid/long-term set, then +500 indefinitely after 2000.
 // A "consistency day" only counts when all required chapters for that day are fully completed.
@@ -279,11 +288,31 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
     [enqueue],
   );
 
+  // -------------------------------------------------------------------------
+  // Book milestones: 1 book, 10 books, 33 books in the current Bible cycle.
+  //
+  // Cycle-aware key prefix ("books_${cycleNumber}") ensures these milestones
+  // re-trigger on each new Bible cycle when currentRunNumber increments.
+  // 66 books is intentionally excluded — that moment is owned by the full
+  // Bible completion system (bible_complete + completions kinds).
+  // This function does not affect consistency, time, or full-Bible-completion logic.
+  // -------------------------------------------------------------------------
+  const checkBookMilestones = useCallback(
+    (booksInCurrentCycle: number, cycleNumber: number) => {
+      const keyPrefix = `books_${cycleNumber}`;
+      const highest = getHighestReachedMilestone(booksInCurrentCycle, BOOK_MILESTONE_THRESHOLDS, keyPrefix);
+      if (highest !== null) {
+        enqueue([{ kind: "books", count: highest }]);
+      }
+    },
+    [enqueue],
+  );
+
   const currentMilestone = queue[0] ?? null;
 
   return (
     <MilestoneContext.Provider
-      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones }}
+      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones, checkBookMilestones }}
     >
       {children}
     </MilestoneContext.Provider>

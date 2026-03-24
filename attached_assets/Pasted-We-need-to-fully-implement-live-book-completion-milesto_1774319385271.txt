@@ -1,0 +1,145 @@
+We need to fully implement live book completion milestones in The Upper Room app and remove any fake or UI-only book milestone behavior.
+
+IMPORTANT
+
+This is a real milestone system implementation task.
+Do not leave book milestones as display-only.
+Do not change Consistency milestones.
+Do not change Time milestones.
+Do not change full Bible Completion milestone thresholds.
+Do not change streak logic.
+Do not change unrelated UI or milestone systems.
+
+GOAL
+
+Make book milestones real, fully tracked achievements inside the live milestone engine.
+
+BOOK MILESTONES TO IMPLEMENT
+
+These must become real milestones with live tracking and popup behavior:
+1. First Book
+2. 10 Books
+3. 33 Books
+
+REMOVE COMPLETELY
+66 Books
+
+66 Books should not exist anywhere in the app:
+1. not in milestone logic
+2. not in popup logic
+3. not in profile milestone display
+4. not in achievement lists
+5. not in fallback or legacy UI
+6. not in old milestone arrays used by the running app
+
+IMPORTANT PRODUCT LOGIC
+
+Book milestones belong to the Completion family, but they are separate from full Bible completion milestones.
+
+Book milestones should be based on books completed in the current Bible cycle.
+
+That means:
+1. First Book = user completes 1 book in the current cycle
+2. 10 Books = user completes 10 books in the current cycle
+3. 33 Books = user completes 33 books in the current cycle
+
+When a user completes all 66 books in a cycle, that moment should belong to:
+First Completion or the relevant full Bible completion milestone
+
+It should NOT belong to:
+66 Books
+
+GLOBAL MILESTONE RULES
+
+Use the same live milestone rules already established elsewhere in the app:
+1. trigger immediately upon completion
+2. if multiple milestones are crossed at once, show only the highest
+3. mark all lower crossed milestones as seen so they do not appear later out of order
+4. do not break or reset unrelated milestone data
+5. do not affect streaks, consistency, time, or full Bible completion logic
+
+WHAT NEEDS TO BE BUILT
+
+1. Find or create the correct source of truth for books completed in the current cycle
+
+2. Expose that value through the live progress data flow used by the milestone system
+
+3. Feed that value into the milestone engine through the same live path used by MilestoneDetector and MilestoneContext
+
+4. Add book milestone checking for thresholds:
+1
+10
+33
+
+5. Ensure popup behavior works correctly for these book milestones
+
+6. Remove 66 Books from all live UI and logic
+
+7. Ensure existing profile milestone sections display only real, supported book milestones
+
+IMPLEMENTATION REQUIREMENTS
+
+Please inspect the codebase and update all required files, which may include:
+1. backend progress endpoint(s)
+2. frontend progress loader such as MilestoneDetector
+3. client/src/contexts/MilestoneContext.tsx
+4. any profile milestone display component or achievement list that currently shows book milestones
+5. any type definitions or shared progress models needed to carry booksCompletedCurrentCycle or equivalent
+
+SOURCE OF TRUTH REQUIREMENT
+
+Do not fake this with front end only assumptions.
+The app must use a real source of truth for how many books are completed in the current Bible cycle.
+
+If an equivalent field already exists, reuse it.
+If not, add the cleanest backend supported value, such as:
+booksCompletedCurrentCycle
+
+CYCLE BEHAVIOR
+
+Book milestones should be tied to the current Bible cycle, not lifetime books across all cycles.
+
+Please implement this carefully.
+
+If the current milestone-seen system is one-time only across the lifetime of the user, explain clearly whether that means book popups would only happen the first cycle ever, or whether cycle-aware seen keys are needed.
+
+Do not guess silently.
+If cycle-aware seen keys are required for correct repeated-cycle behavior, implement them cleanly only for book milestones without breaking existing milestone systems.
+
+IMPORTANT REPEATED CYCLE QUESTION
+
+We need clean logic for what happens when a user starts a new Bible cycle:
+1. books completed in current cycle resets to 0
+2. book milestone progress in the profile should reflect the current cycle
+3. popup behavior should follow whichever seen-key model is correct for current-cycle milestones
+
+Please choose the most correct architecture and explain it in your response.
+
+EDGE CASES
+
+1. user already has progress mid cycle
+2. user completes multiple books before sync catches up
+3. delayed progress update causes the app to jump across 1 and 10 at once
+4. only the highest should show
+5. lower newly crossed milestones should still be marked seen
+6. user completes the 66th book in a cycle, and only full Bible completion logic should own that moment
+7. existing users should not see broken milestone UI if book progress data is missing temporarily
+
+TEST CASES
+
+0 books completed in current cycle = no book milestone
+1 book completed = First Book triggers
+10 books completed = 10 Books triggers
+33 books completed = 33 Books triggers
+if user jumps from 0 to 12 books, 1 and 10 are marked seen and only 10 triggers
+if user jumps from 9 to 34 books, 10 and 33 are marked seen and only 33 triggers
+66 books completed in first cycle = full Bible completion milestone triggers, not 66 Books
+new cycle starts = book progress resets correctly for the new cycle
+
+Please confirm in your response:
+1. what source of truth is now used for books completed in the current cycle
+2. which files were changed
+3. how book milestones were integrated into the live milestone engine
+4. how 66 Books was removed from both logic and UI
+5. how repeated cycle behavior was handled
+6. that no other milestone systems were changed
