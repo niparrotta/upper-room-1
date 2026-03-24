@@ -37,7 +37,6 @@ export default function Profile() {
   }, []);
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const [statsPeriod, setStatsPeriod] = useState<'today' | 'week' | 'month' | 'year'>('today');
   const milestonesRef = useRef<HTMLDivElement>(null);
 
 
@@ -100,22 +99,6 @@ export default function Profile() {
   };
   const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
 
-  const todaySeconds = progress?.todayScriptureTime || 0;
-  const todayChapters = progress?.todayBooksCount || 0;
-
-  const periodSeconds = statsPeriod === 'today' ? (progress?.todayScriptureTime || 0)
-    : statsPeriod === 'week' ? (progress?.weeklyScriptureTime || 0)
-    : statsPeriod === 'month' ? (progress?.monthlyScriptureTime || 0)
-    : (progress?.yearlyScriptureTime || 0);
-
-  const periodChapters = statsPeriod === 'today' ? (progress?.todayBooksCount || 0)
-    : statsPeriod === 'week' ? (progress?.weeklyBooksCount || 0)
-    : statsPeriod === 'month' ? (progress?.monthlyBooksCount || 0)
-    : (progress?.yearlyBooksCount || 0);
-
-  const periodHours = Math.floor(periodSeconds / 3600);
-  const periodMinutes = Math.floor((periodSeconds % 3600) / 60);
-  const periodTimeDisplay = periodHours > 0 ? `${periodHours}h ${periodMinutes}m` : `${Math.max(1, periodMinutes)}m`;
 
   const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
   const avatarSrc = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
@@ -288,30 +271,9 @@ export default function Profile() {
         {/* 2. My Progress with Period Toggle */}
         <Card className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
           <CardContent className="py-5 px-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
-                {t('profile.myProgress', 'My Progress')}
-              </p>
-              <div className="flex gap-0.5 bg-muted/30 rounded-lg p-0.5">
-                {(['today', 'week', 'month', 'year'] as const).map(p => (
-                  <button
-                    key={p}
-                    onClick={() => setStatsPeriod(p)}
-                    data-testid={`button-period-${p}`}
-                    className={`px-2.5 py-1 rounded-md text-[10px] font-semibold tracking-wide transition-all ${
-                      statsPeriod === p
-                        ? 'bg-card text-foreground shadow-sm'
-                        : 'text-muted-foreground/55 hover:text-muted-foreground'
-                    }`}
-                  >
-                    {p === 'today' ? t('profile.today', 'Today')
-                      : p === 'week' ? t('profile.week', 'Week')
-                      : p === 'month' ? t('profile.month', 'Month')
-                      : t('profile.year', 'Year')}
-                  </button>
-                ))}
-              </div>
-            </div>
+            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
+              {t('profile.myProgress', 'My Progress')}
+            </p>
 
             {/* Radial glow behind grid */}
             <div className="relative">
@@ -319,29 +281,6 @@ export default function Profile() {
                 className="absolute inset-0 rounded-2xl pointer-events-none"
                 style={{ background: 'radial-gradient(ellipse at 50% 30%, rgba(212,175,55,0.05) 0%, transparent 65%)' }}
               />
-
-              {/* Primary stats row */}
-              <div className="mb-3">
-                {/* Time in the Word — warm gold, full width */}
-                <div
-                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97] text-center"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.11) 0%, rgba(0,0,0,0) 68%)',
-                    border: '1px solid rgba(212,175,55,0.24)',
-                    boxShadow: '0 0 16px rgba(212,175,55,0.08), inset 0 1px 0 rgba(255,255,255,0.04)',
-                  }}
-                  data-testid="stat-period-time"
-                >
-                  <p
-                    className="text-4xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(212,175,55,0.95)' }}
-                  >{periodTimeDisplay}</p>
-                  <p
-                    className="text-[10px] mt-1.5 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.32)' }}
-                  >{t('profile.timeInTheWord', 'Time in the Word')}</p>
-                </div>
-              </div>
 
               {/* Secondary stats row */}
               <div className="grid grid-cols-2 gap-3 text-center">
