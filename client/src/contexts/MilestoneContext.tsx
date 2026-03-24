@@ -16,11 +16,42 @@ interface MilestoneContextValue {
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
 const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
 
-// Completion milestones: 5 completions is tracked and marked seen but intentionally
-// excluded from triggering a popup (no screen). All others fire normally.
-// 66 Books milestone has been removed entirely from this system.
-const COMPLETION_THRESHOLDS = [3, 5, 10, 33];
+// Completion milestones: tracks full Bible cycle completions (66 books = 1 cycle).
+//
+// Tier structure:
+//   Early:       1 (First Completion), 3, 5, 10, 33
+//   Mid:         66, 100
+//   Long-term:   150, 222, 333
+//   Deep:        500, 777, 1000
+//   Infinite:    1500, 2000, 2500, ... (+500 every step after 1000)
+//
+// 5 completions is tracked and permanently marked as seen so it does not
+// appear out of order later, but intentionally excluded from triggering a popup.
+// All other milestones trigger normally.
+//
+// This list must not include 1 — the "First Completion" fires via a dedicated
+// bible_complete screen, not through this threshold array.
+//
+// IMPORTANT: Do not modify this logic to affect consistency, time, or streak systems.
+const COMPLETION_FIXED_THRESHOLDS = [3, 5, 10, 33, 66, 100, 150, 222, 333, 500, 777, 1000];
 const COMPLETION_NO_TRIGGER = new Set([5]);
+
+/**
+ * Returns all completion milestone thresholds up to and including `upTo`.
+ * Fixed thresholds cover early through deep stages.
+ * After 1000 the system scales indefinitely in +500 increments (1500, 2000, ...).
+ * Does not affect streak, consistency, or time milestone systems.
+ */
+function getCompletionThresholds(upTo: number): number[] {
+  const result = [...COMPLETION_FIXED_THRESHOLDS];
+  // Infinite scaling: +500 after 1000
+  let next = 1500;
+  while (next <= upTo) {
+    result.push(next);
+    next += 500;
+  }
+  return result;
+}
 
 // Time milestones: based on total lifetime scripture listening time in hours.
 // Only counts time when audio is actively playing and scripture is progressing.
@@ -163,8 +194,10 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   // Every new Bible completion queues a "bible_complete" screen — count=1 is
   // the "First Completion" moment. No 66-books logic exists here.
   //
-  // Completion-count milestones (3, 5, 10, 33) are checked using the shared
-  // getHighestReachedMilestone helper so that:
+  // Completion-count milestones are checked using the shared
+  // getHighestReachedMilestone helper via getCompletionThresholds(completionCount),
+  // which generates the full threshold list including +500 infinite scaling after
+  // 1000. Rules:
   //   - All newly crossed thresholds are marked seen in one pass.
   //   - Only the single highest crossed threshold can show a popup.
   //   - 5 completions is in COMPLETION_NO_TRIGGER: it is marked seen but
@@ -183,12 +216,14 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
       }
 
       // Determine the highest newly crossed completion milestone.
+      // getCompletionThresholds dynamically generates the full list including
+      // +500 scaling after 1000, so users with any completion count are covered.
       // getHighestReachedMilestone marks all crossed thresholds as seen and
       // returns only the highest one. If that highest is in COMPLETION_NO_TRIGGER
       // (currently: 5), no popup is shown but it is still permanently marked seen.
       const highestCompletion = getHighestReachedMilestone(
         completionCount,
-        COMPLETION_THRESHOLDS,
+        getCompletionThresholds(completionCount),
         "completions",
       );
       if (highestCompletion !== null && !COMPLETION_NO_TRIGGER.has(highestCompletion)) {
