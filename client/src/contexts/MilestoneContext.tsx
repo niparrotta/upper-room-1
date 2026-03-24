@@ -20,6 +20,7 @@ interface MilestoneContextValue {
 
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
 const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
+const PROGRESS_SNAPSHOT_KEY = "milestone_progress_snapshot_v2";
 
 // Completion milestones: tracks full Bible cycle completions (66 books = 1 cycle).
 //
@@ -49,7 +50,6 @@ const COMPLETION_NO_TRIGGER = new Set([5]);
  */
 function getCompletionThresholds(upTo: number): number[] {
   const result = [...COMPLETION_FIXED_THRESHOLDS];
-  // Infinite scaling: +500 after 1000
   let next = 1500;
   while (next <= upTo) {
     result.push(next);
@@ -120,6 +120,40 @@ function unlockMilestone(key: string): boolean {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// Progress snapshot: persists user progress values across sessions so that
+// on a fresh device/browser, we know what was already earned vs newly earned.
+// ---------------------------------------------------------------------------
+
+interface ProgressSnapshot {
+  days: number;
+  hours: number;
+  encouragements: number;
+  invites: number;
+}
+
+function getProgressSnapshot(): ProgressSnapshot | null {
+  try {
+    const raw = localStorage.getItem(PROGRESS_SNAPSHOT_KEY);
+    return raw ? (JSON.parse(raw) as ProgressSnapshot) : null;
+  } catch { return null; }
+}
+
+function saveProgressSnapshot(s: ProgressSnapshot): void {
+  try { localStorage.setItem(PROGRESS_SNAPSHOT_KEY, JSON.stringify(s)); } catch {}
+}
+
+/**
+ * Silently marks all milestone thresholds at or below `maxValue` as seen in
+ * localStorage, WITHOUT triggering any popup. Used to prevent replaying milestones
+ * that the user earned in a previous session on a different device/browser.
+ */
+function silentlySeedUpTo(maxValue: number, thresholds: number[], keyPrefix: string): void {
+  for (const t of thresholds) {
+    if (t <= maxValue) markUnlocked(`${keyPrefix}_${t}`);
+  }
+}
+
 /**
  * Returns all time milestone thresholds (in hours) up to and including `upTo`.
  * Fixed thresholds cover early/mid/deep/long-term listening stages.
@@ -128,7 +162,6 @@ function unlockMilestone(key: string): boolean {
  */
 function getTimeThresholds(upTo: number): number[] {
   const result = [...TIME_FIXED_THRESHOLDS_HOURS];
-  // Infinite scaling: +500 after 2000 hours
   let next = 2500;
   while (next <= upTo) {
     result.push(next);
@@ -144,7 +177,6 @@ function getTimeThresholds(upTo: number): number[] {
  */
 function getConsistencyThresholds(upTo: number): number[] {
   const result = [...CONSISTENCY_FIXED_THRESHOLDS];
-  // Infinite scaling: +500 after 2000
   let next = 2500;
   while (next <= upTo) {
     result.push(next);
@@ -207,12 +239,10 @@ function getHighestReachedMilestone(
 
   if (newlyReached.length === 0) return null;
 
-  // Mark every newly crossed threshold as seen so they never repeat.
   for (const t of newlyReached) {
     markUnlocked(`${keyPrefix}_${t}`);
   }
 
-  // Surface only the highest one.
   return Math.max(...newlyReached);
 }
 
@@ -229,6 +259,13 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   );
   const journeyCheckedRef = useRef<{ days: number; seconds: number }>({ days: -1, seconds: -1 });
   const actionCheckedRef = useRef<{ encouragements: number; invites: number }>({ encouragements: -1, invites: -1 });
+
+  // Load the progress snapshot once at mount. This is the user's known-good
+  // baseline from the end of their last session and is used to silently seed
+  // localStorage on a fresh device/browser, preventing milestone replays.
+  const snapshotRef = useRef<ProgressSnapshot | null>(getProgressSnapshot());
+  const journeyBootstrappedRef = useRef(false);
+  const actionBootstrappedRef = useRef(false);
 
   const enqueue = useCallback((items: MilestoneType[]) => {
     if (items.length === 0) return;
@@ -261,17 +298,10 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       const toQueue: MilestoneType[] = [];
 
-      // Queue a bible_complete screen for each newly finished cycle.
       for (let i = lastSeen + 1; i <= completionCount; i++) {
         toQueue.push({ kind: "bible_complete", count: i });
       }
 
-      // Determine the highest newly crossed completion milestone.
-      // getCompletionThresholds dynamically generates the full list including
-      // +500 scaling after 1000, so users with any completion count are covered.
-      // getHighestReachedMilestone marks all crossed thresholds as seen and
-      // returns only the highest one. If that highest is in COMPLETION_NO_TRIGGER
-      // (currently: 5), no popup is shown but it is still permanently marked seen.
       const highestCompletion = getHighestReachedMilestone(
         completionCount,
         getCompletionThresholds(completionCount),
@@ -291,39 +321,82 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   // -------------------------------------------------------------------------
   // Journey milestones: Consistency days + Time
   //
-  // Consistency: only the highest newly crossed threshold is shown. If the
-  // user jumps across multiple thresholds (e.g. from a sync), all are marked
-  // seen but only the highest surfaces.
+  // On the first call of each session (bootstrap phase):
+  //   - If a progress snapshot exists, silently seed all milestones up to the
+  //     snapshot baseline into localStorage WITHOUT triggering popups.
+  //     This prevents replays when localStorage was cleared or the user is on
+  //     a fresh device. Any progress ABOVE the baseline then triggers normally.
+  //   - If no snapshot exists (first time on this device), silently seed all
+  //     currently-earned milestones and save the snapshot. No popups this
+  //     session. Next session, only newly earned milestones will appear.
   //
-  // Time: same one-time unlock approach via unlockMilestone.
+  // After the bootstrap phase, normal milestone detection resumes:
+  //   - Only the highest newly crossed threshold shows a popup.
+  //   - All newly crossed thresholds are marked seen (no future replays).
   // -------------------------------------------------------------------------
   const checkJourneyMilestones = useCallback(
     (journeyDaysCompleted: number, totalSeconds: number) => {
+      const totalHours = totalSeconds / 3600;
+
+      if (!journeyBootstrappedRef.current) {
+        journeyBootstrappedRef.current = true;
+        const snap = snapshotRef.current;
+
+        if (snap) {
+          // Silently seed everything up to the previously recorded baseline.
+          // After this, getHighestReachedMilestone will only fire for values
+          // that exceed the baseline — which are genuinely new this session.
+          silentlySeedUpTo(snap.days, getConsistencyThresholds(snap.days), "days");
+          silentlySeedUpTo(snap.hours, getTimeThresholds(snap.hours), "time");
+          // Fall through to the normal check below — new progress (if any) will
+          // trigger correctly because the baseline is now seeded.
+        } else {
+          // No snapshot: fresh device/browser. We cannot distinguish "just earned"
+          // from "earned long ago", so silently seed everything to prevent a replay
+          // storm. Save a snapshot so future sessions work correctly.
+          silentlySeedUpTo(journeyDaysCompleted, getConsistencyThresholds(journeyDaysCompleted), "days");
+          silentlySeedUpTo(totalHours, getTimeThresholds(totalHours), "time");
+          const newSnap: ProgressSnapshot = {
+            days: journeyDaysCompleted,
+            hours: totalHours,
+            encouragements: snapshotRef.current?.encouragements ?? 0,
+            invites: snapshotRef.current?.invites ?? 0,
+          };
+          saveProgressSnapshot(newSnap);
+          snapshotRef.current = newSnap;
+          journeyCheckedRef.current = { days: journeyDaysCompleted, seconds: totalSeconds };
+          return;
+        }
+      }
+
+      // Normal check — only runs when values actually change.
       const prev = journeyCheckedRef.current;
       if (prev.days === journeyDaysCompleted && prev.seconds === totalSeconds) return;
       journeyCheckedRef.current = { days: journeyDaysCompleted, seconds: totalSeconds };
 
       const toQueue: MilestoneType[] = [];
-      const totalHours = totalSeconds / 3600;
 
-      // Consistency milestone: compute the full threshold list for this value,
-      // then surface only the single highest newly crossed threshold.
       const dayThresholds = getConsistencyThresholds(journeyDaysCompleted);
       const highestDay = getHighestReachedMilestone(journeyDaysCompleted, dayThresholds, "days");
       if (highestDay !== null) {
         toQueue.push({ kind: "days", days: highestDay });
       }
 
-      // Time milestones: based on total lifetime scripture listening hours.
-      // If multiple thresholds are newly crossed at once (e.g. from a sync),
-      // only the highest is shown — lower ones are still marked seen so they
-      // never surface out of order. Uses the same reusable helper as consistency.
-      // This block does not affect streaks or any other milestone system.
       const timeThresholds = getTimeThresholds(totalHours);
       const highestTime = getHighestReachedMilestone(totalHours, timeThresholds, "time");
       if (highestTime !== null) {
         toQueue.push({ kind: "time", hours: highestTime });
       }
+
+      // Update snapshot so the next session knows the current baseline.
+      const updatedSnap: ProgressSnapshot = {
+        days: journeyDaysCompleted,
+        hours: totalHours,
+        encouragements: snapshotRef.current?.encouragements ?? 0,
+        invites: snapshotRef.current?.invites ?? 0,
+      };
+      saveProgressSnapshot(updatedSnap);
+      snapshotRef.current = updatedSnap;
 
       enqueue(toQueue);
     },
@@ -353,18 +426,36 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   // -------------------------------------------------------------------------
   // Action milestones: Encouragements sent + Accepted friend connections.
   //
-  // Encouragements: uses ENCOURAGEMENT_FIXED_THRESHOLDS (1, 10, 33, ..., 1000)
-  // with +500 infinite scaling. Celebrates outward generosity.
-  //
-  // Invites: uses INVITE_FIXED_THRESHOLDS (1, 3, 10, ..., 100) with +100
-  // infinite scaling. Celebrates community growth via accepted connections.
-  //
-  // Both use getHighestReachedMilestone so only the highest newly crossed
-  // threshold surfaces — all crossed thresholds are still marked seen.
-  // This function does not affect consistency, time, or book milestone systems.
+  // Same bootstrap pattern as checkJourneyMilestones: on the first call of
+  // each session, silently seed the snapshot baseline into localStorage before
+  // running the normal check. This prevents replays on fresh devices.
   // -------------------------------------------------------------------------
   const checkActionMilestones = useCallback(
     (encouragementsSent: number, acceptedFriendsCount: number) => {
+      if (!actionBootstrappedRef.current) {
+        actionBootstrappedRef.current = true;
+        const snap = snapshotRef.current;
+
+        if (snap && snap.encouragements >= 0 && snap.invites >= 0) {
+          silentlySeedUpTo(snap.encouragements, getEncouragementThresholds(snap.encouragements), "encouragement");
+          silentlySeedUpTo(snap.invites, getInviteThresholds(snap.invites), "invite");
+          // Fall through to normal check.
+        } else {
+          silentlySeedUpTo(encouragementsSent, getEncouragementThresholds(encouragementsSent), "encouragement");
+          silentlySeedUpTo(acceptedFriendsCount, getInviteThresholds(acceptedFriendsCount), "invite");
+          const newSnap: ProgressSnapshot = {
+            days: snapshotRef.current?.days ?? 0,
+            hours: snapshotRef.current?.hours ?? 0,
+            encouragements: encouragementsSent,
+            invites: acceptedFriendsCount,
+          };
+          saveProgressSnapshot(newSnap);
+          snapshotRef.current = newSnap;
+          actionCheckedRef.current = { encouragements: encouragementsSent, invites: acceptedFriendsCount };
+          return;
+        }
+      }
+
       const prev = actionCheckedRef.current;
       if (prev.encouragements === encouragementsSent && prev.invites === acceptedFriendsCount) return;
       actionCheckedRef.current = { encouragements: encouragementsSent, invites: acceptedFriendsCount };
@@ -388,6 +479,15 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
       if (highestInvite !== null) {
         toQueue.push({ kind: "invite", count: highestInvite });
       }
+
+      const updatedSnap: ProgressSnapshot = {
+        days: snapshotRef.current?.days ?? 0,
+        hours: snapshotRef.current?.hours ?? 0,
+        encouragements: encouragementsSent,
+        invites: acceptedFriendsCount,
+      };
+      saveProgressSnapshot(updatedSnap);
+      snapshotRef.current = updatedSnap;
 
       enqueue(toQueue);
     },
