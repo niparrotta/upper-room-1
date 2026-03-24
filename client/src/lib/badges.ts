@@ -33,10 +33,10 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   // Completion — books (per-cycle: 66 books is excluded; that moment belongs to full Bible completion)
   { id: "books_1",            name: "First Book",              description: "Completed 1 book of the Bible",            category: "completion", icon: "book", imagePath: "/badges/completion/tier1.png" },
   { id: "books_10",           name: "10 Books",                description: "Completed 10 books of the Bible",          category: "completion", icon: "book", imagePath: "/badges/completion/tier1.png" },
-  { id: "books_33",           name: "33 Books",                description: "Completed 33 books of the Bible",          category: "completion", icon: "book" },
+  { id: "books_33",           name: "33 Books",                description: "Completed 33 books of the Bible",          category: "completion", icon: "book",  imagePath: "/badges/completion/tier2.png" },
   // Completion — full Bible cycles
-  { id: "completion_1",       name: "First Completion",        description: "Completed the full Bible once",            category: "completion", icon: "crown" },
-  { id: "completion_3",       name: "3 Completions",           description: "Completed the full Bible 3 times",         category: "completion", icon: "crown" },
+  { id: "completion_1",       name: "First Completion",        description: "Completed the full Bible once",            category: "completion", icon: "crown", imagePath: "/badges/completion/tier2.png" },
+  { id: "completion_3",       name: "3 Completions",           description: "Completed the full Bible 3 times",         category: "completion", icon: "crown", imagePath: "/badges/completion/tier2.png" },
   { id: "completion_5",       name: "5 Completions",           description: "Completed the full Bible 5 times",         category: "completion", icon: "crown" },
   { id: "completion_10",      name: "10 Completions",          description: "Completed the full Bible 10 times",        category: "completion", icon: "crown" },
   { id: "completion_33",      name: "33 Completions",          description: "Completed the full Bible 33 times",        category: "completion", icon: "crown" },
