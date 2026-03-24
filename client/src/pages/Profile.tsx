@@ -23,7 +23,11 @@ import { StageAvatar } from "@/components/StageAvatar";
 
 function BadgeIcon({ category, earned = true, imagePath }: { category: BadgeDef["category"]; earned?: boolean; imagePath?: string }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
-  if (imagePath) return <img src={imagePath} alt="" className={`w-3.5 h-3.5 object-contain ${earned ? "opacity-100" : "opacity-30"}`} />;
+  if (imagePath) return (
+    <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center bg-white/[0.06] ${earned ? "opacity-100" : "opacity-60"}`}>
+      <img src={imagePath} alt="" className="w-full h-full object-contain" />
+    </div>
+  );
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
   if (category === "time")        return <Clock className={cls} />;
