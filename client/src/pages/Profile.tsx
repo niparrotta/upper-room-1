@@ -29,8 +29,8 @@ function BadgeIcon({ category, earned = true, imagePath }: { category: BadgeDef[
       alt=""
       className="object-contain"
       style={{
-        width: "0.98rem",
-        height: "0.98rem",
+        width: "78%",
+        height: "78%",
         opacity: earned ? 1 : 0.7,
         filter: "brightness(1.15) contrast(1.1)",
         display: "block",
@@ -481,6 +481,7 @@ export default function Profile() {
                                   <div
                                     key={def.id}
                                     className={`w-7 h-7 rounded-full flex items-center justify-center ${def.imagePath ? '' : 'bg-primary/15 border border-primary/30'}`}
+                                    style={(def.imagePath && def.category === 'consistency') ? { width: '1.925rem', height: '1.925rem' } : {}}
                                     title={def.name}
                                     data-testid={`badge-strip-${def.id}`}
                                   >
@@ -511,9 +512,12 @@ export default function Profile() {
                                   className={`flex items-center gap-3 rounded-lg px-2 py-2 ${isEarned ? '' : 'opacity-35'}`}
                                   data-testid={`milestone-${def.id}`}
                                 >
-                                  <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                    def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
-                                  }`}>
+                                  <div
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
+                                      def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
+                                    }`}
+                                    style={(def.imagePath && def.category === 'consistency') ? { width: '1.925rem', height: '1.925rem' } : {}}
+                                  >
                                     <BadgeIcon category={def.category} earned={isEarned} imagePath={def.imagePath} />
                                   </div>
                                   <div className="min-w-0 flex-1">
