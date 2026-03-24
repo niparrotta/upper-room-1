@@ -1,0 +1,97 @@
+We need to upgrade the Global Community map on the Community page.
+
+GOAL
+
+Make the map feel elegant, interactive, and readable on mobile.
+
+CURRENT PROBLEMS
+
+1. Users cannot properly pan and zoom around the map
+2. Dense regions like Colombia look blurry and overcrowded
+3. The glowing markers are too large and soft, making the map feel messy instead of refined
+4. Geographic detail gets lost under the light bloom
+
+REQUIRED CHANGES
+
+INTERACTIVITY
+
+1. Enable touch interaction on mobile
+   Users should be able to:
+   pan the map
+   pinch to zoom
+   move around freely within the map area
+
+2. Keep the map responsive and smooth on mobile Safari
+
+3. Add a clean default zoom level and center point
+
+4. Optional but recommended:
+   add a subtle reset view control if the library supports it cleanly
+
+MARKER DESIGN
+
+1. Replace the current large blurry glowing lights with smaller and sharper markers
+
+2. Marker style should be:
+   small gold dot
+   very subtle outer glow
+   elegant and restrained
+   no oversized blur
+
+3. In dense regions, especially Colombia, markers should not melt into one bright blob
+
+CLUSTERING
+
+1. Add clustering for dense regions
+2. When zoomed out:
+   show grouped cluster markers
+3. When zoomed in:
+   reveal individual points
+
+4. Cluster markers should match the app style:
+   dark base
+   subtle gold border or glow
+   clean count label
+
+MAP VISUALS
+
+1. Slightly darken the map base so markers stand out cleanly
+2. Preserve country outlines and borders so geography remains readable
+3. Reduce visual bloom so the map feels premium and not noisy
+
+MOBILE UX
+
+1. Ensure zoom and pan do not feel blocked by the surrounding page scroll
+2. The map container should allow deliberate map interaction without fighting page scrolling
+3. If needed, slightly increase the map card height on mobile to improve usability
+
+IMPORTANT
+
+Do not change the underlying community data
+Do not change logic for countries or user counts
+This is a UI and interaction refinement task
+
+DESIGN GOAL
+
+The map should feel like:
+a refined global community surface
+
+Not:
+a decorative image with blurry lights
+
+TEST CASES
+
+1. User can pan across the map on mobile
+2. User can pinch to zoom in and out
+3. Colombia region no longer appears as one glowing blur
+4. Dense regions use clustering cleanly
+5. Zooming in reveals precise individual dots
+6. Country outlines remain readable
+7. The map feels elegant and premium in low light mode
+
+Please confirm:
+1. what map library or map layer is currently being used
+2. how pan and zoom were enabled
+3. how clustering was implemented
+4. how marker glow was reduced and refined
+5. whether map height or touch handling was adjusted for mobile

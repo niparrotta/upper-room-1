@@ -14,6 +14,8 @@ import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { StageAvatar } from "@/components/StageAvatar";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
+import "leaflet.markercluster";
+import "leaflet.markercluster/dist/MarkerCluster.css";
 
 type LeaderboardRange = 'today' | 'week' | 'month' | 'year';
 
@@ -49,6 +51,7 @@ function GlobalPresenceMap({
 }) {
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
+  const clusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
@@ -60,82 +63,143 @@ function GlobalPresenceMap({
     if (!mapRef.current || mapInstance.current) return;
     const map = L.map(mapRef.current, {
       center: [20, -20],
-      zoom: 1,
+      zoom: 2,
       minZoom: 1,
-      maxZoom: 2,
+      maxZoom: 8,
       scrollWheelZoom: false,
       zoomControl: false,
       attributionControl: false,
-      dragging: false,
-      doubleClickZoom: false,
+      dragging: true,
+      doubleClickZoom: true,
       boxZoom: false,
       keyboard: false,
-      touchZoom: false,
+      touchZoom: true,
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.42 }
+      { attribution: "", opacity: 0.55 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
       map.remove();
       mapInstance.current = null;
+      clusterGroupRef.current = null;
     };
   }, []);
 
   useEffect(() => {
-    if (!mapInstance.current) return;
     const map = mapInstance.current;
-    map.eachLayer((layer) => {
-      if ((layer as any)._icon !== undefined || (layer as any)._radius !== undefined) {
-        map.removeLayer(layer);
-      }
-    });
+    if (!map) return;
+
+    if (clusterGroupRef.current) {
+      map.removeLayer(clusterGroupRef.current);
+      clusterGroupRef.current = null;
+    }
+
     const valid = locations.filter((loc) => {
       const lat = parseFloat(loc.lat);
       const lng = parseFloat(loc.lng);
       return !isNaN(lat) && !isNaN(lng) && !(lat === 0 && lng === 0);
     });
+
+    if (valid.length === 0) return;
+
     const maxCount = Math.max(1, ...valid.map(l => l.count));
-    valid.forEach((loc, i) => {
+
+    const clusterGroup = L.markerClusterGroup({
+      maxClusterRadius: 50,
+      showCoverageOnHover: false,
+      zoomToBoundsOnClick: true,
+      animate: true,
+      animateAddingMarkers: false,
+      removeOutsideVisibleBounds: true,
+      iconCreateFunction: (cluster) => {
+        const count = cluster.getChildCount();
+        return L.divIcon({
+          html: `<div class="map-cluster-icon"><span>${count}</span></div>`,
+          className: "",
+          iconSize: [30, 30],
+          iconAnchor: [15, 15],
+        });
+      },
+    });
+
+    valid.forEach((loc) => {
       const density = Math.min(1, loc.count / maxCount);
-      // Small, sharp dots: 3px min, 6px max for the densest cluster
-      const baseSize = 3 + Math.round(density * 3);
-      // Subtle glow only — no heavy bloom
-      const glowAlpha = (0.18 + density * 0.18).toFixed(2);
-      const glowPx = 3 + Math.round(density * 4);
-      const shadow = `0 0 ${glowPx}px ${Math.round(glowPx * 0.4)}px rgba(218,175,90,${glowAlpha})`;
-      const delay = (i * 500) % 4000;
-      const duration = (2.8 + (1 - density) * 1.2).toFixed(1);
+      const baseSize = 5 + Math.round(density * 3);
+      const glowPx = 2 + Math.round(density * 3);
+      const glowAlpha = (0.12 + density * 0.14).toFixed(2);
+      const shadow = `0 0 ${glowPx}px ${glowPx}px rgba(218,175,90,${glowAlpha})`;
       const icon = L.divIcon({
-        className: "presence-marker-icon",
-        html: `<div class="presence-glow-dot" style="width:${baseSize}px;height:${baseSize}px;box-shadow:${shadow};animation-delay:${delay}ms;animation-duration:${duration}s;"></div>`,
+        className: "",
+        html: `<div style="
+          width:${baseSize}px;height:${baseSize}px;
+          border-radius:50%;
+          background:radial-gradient(circle at 38% 32%, rgba(255,252,220,1) 0%, rgba(218,175,90,1) 50%, rgba(155,108,30,0.9) 100%);
+          box-shadow:${shadow};
+        "></div>`,
         iconSize: [baseSize, baseSize],
         iconAnchor: [Math.round(baseSize / 2), Math.round(baseSize / 2)],
       });
-      L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon, interactive: false }).addTo(map);
+      clusterGroup.addLayer(
+        L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon })
+      );
     });
 
-    // Keep a fixed world view so every continent is always visible — no auto-zoom
-    map.setView([20, -20], 1, { animate: false });
+    map.addLayer(clusterGroup);
+    clusterGroupRef.current = clusterGroup;
   }, [locations]);
+
+  const resetView = () => {
+    mapInstance.current?.setView([20, -20], 2, { animate: true });
+  };
 
   return (
     <>
       <style>{`
-        .presence-marker-icon { background: transparent !important; border: none !important; }
-        .presence-glow-dot {
-          border-radius: 50%;
-          background: radial-gradient(circle at 40% 36%, rgba(255,252,230,1) 0%, rgba(218,175,90,0.95) 55%, rgba(175,128,48,0.70) 100%);
-          animation: presencePulse ease-in-out infinite;
-          will-change: opacity, transform;
-        }
-        @keyframes presencePulse {
-          0%, 100% { opacity: 0.65; transform: scale(1); }
-          50%       { opacity: 0.90; transform: scale(1.10); }
-        }
         .leaflet-container { background: transparent !important; }
-        .leaflet-tile-pane { filter: brightness(1.10) contrast(1.20) saturate(0.55); }
+        .leaflet-tile-pane { filter: brightness(0.92) contrast(1.18) saturate(0.42); }
+        .leaflet-marker-icon { background: transparent !important; border: none !important; }
+
+        .map-cluster-icon {
+          width: 30px; height: 30px;
+          background: hsl(220 30% 9% / 0.93);
+          border: 1.5px solid hsl(45 55% 52% / 0.55);
+          border-radius: 50%;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 0 6px 1px hsl(45 65% 42% / 0.22);
+        }
+        .map-cluster-icon span {
+          color: hsl(45 62% 70%);
+          font-size: 9px;
+          font-weight: 700;
+          letter-spacing: -0.02em;
+          line-height: 1;
+        }
+        .marker-cluster { background: transparent !important; }
+        .marker-cluster div { background: transparent !important; }
+
+        .map-reset-btn {
+          position: absolute;
+          bottom: 10px;
+          right: 10px;
+          z-index: 450;
+          background: hsl(220 28% 10% / 0.88);
+          border: 1px solid hsl(45 50% 48% / 0.4);
+          color: hsl(45 60% 66% / 0.85);
+          border-radius: 8px;
+          padding: 5px 9px;
+          font-size: 10px;
+          font-weight: 600;
+          letter-spacing: 0.04em;
+          cursor: pointer;
+          backdrop-filter: blur(6px);
+          transition: background 0.15s, border-color 0.15s;
+        }
+        .map-reset-btn:hover {
+          background: hsl(220 28% 13% / 0.92);
+          border-color: hsl(45 55% 55% / 0.6);
+        }
       `}</style>
 
       <div
@@ -181,19 +245,28 @@ function GlobalPresenceMap({
         </div>
 
         {/* Map */}
-        <div className="relative" style={{ height: "160px" }}>
+        <div className="relative" style={{ height: "clamp(180px, 38vw, 240px)" }}>
           <div
             ref={mapRef}
             className="w-full h-full"
             data-testid="map-listeners"
           />
-          {/* Edge gradient masks */}
+          {/* Edge gradient masks — pointer-events-none so touch passes through to map */}
           <div className="absolute inset-0 z-10 pointer-events-none" style={{
             background: `
-              linear-gradient(to bottom, hsl(220 28% 10% / 0.92) 0%, transparent 28%, transparent 68%, hsl(220 22% 8% / 0.96) 100%),
-              linear-gradient(to right,  hsl(220 28% 10% / 0.80) 0%, transparent 18%, transparent 82%, hsl(220 22% 8% / 0.80) 100%)
+              linear-gradient(to bottom, hsl(220 28% 10% / 0.85) 0%, transparent 22%, transparent 72%, hsl(220 22% 8% / 0.92) 100%),
+              linear-gradient(to right,  hsl(220 28% 10% / 0.70) 0%, transparent 14%, transparent 86%, hsl(220 22% 8% / 0.70) 100%)
             `,
           }} />
+          {/* Reset view button */}
+          <button
+            onClick={resetView}
+            className="map-reset-btn"
+            data-testid="button-map-reset"
+            aria-label="Reset map view"
+          >
+            World
+          </button>
         </div>
 
         {/* Walking today footer */}
