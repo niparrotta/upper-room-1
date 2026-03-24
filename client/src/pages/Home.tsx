@@ -321,6 +321,7 @@ export default function Home() {
   const hasShownModalRef = useRef(false);
   const isAutoAdvancingRef = useRef(false);
   const hasRestoredRef = useRef(false);
+  const hasRequestedReplayRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const todayCompletedRef = useRef(false);
@@ -330,7 +331,7 @@ export default function Home() {
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
 
-  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number }>({
+  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number }>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -679,6 +680,15 @@ export default function Home() {
   }, [displayDay]);
 
   useEffect(() => {
+    if (hasRequestedReplayRef.current) return;
+    if (!journeyData?.lastJourneyDayCompletedAt) return;
+    if (todayCompleted) return;
+    const completedDate = new Date(journeyData.lastJourneyDayCompletedAt).toISOString().split('T')[0];
+    const todayDate = new Date().toISOString().split('T')[0];
+    if (completedDate === todayDate) setTodayCompleted(true);
+  }, [journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
+
+  useEffect(() => {
     if (personalViewingBase === null) return;
     setCurrentChapterIndex(0);
     setCurrentTextContent('');
@@ -830,6 +840,7 @@ export default function Home() {
   }, [pendingNextViewingDay, displayDay]);
 
   const handleReplayToday = useCallback(() => {
+    hasRequestedReplayRef.current = true;
     setShowDayCompleteModal(false);
     setTodayCompleted(false);
     try { localStorage.removeItem(`completed_day_${displayDay}`); } catch {}
