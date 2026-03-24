@@ -22,9 +22,9 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "identity_steadfast", name: "Steadfast",               description: "Unwavering in your commitment",            category: "consistency", icon: "flame" },
   { id: "identity_rooted",    name: "Rooted",                  description: "Deeply rooted in the Word",                category: "consistency", icon: "flame" },
   // Time
-  { id: "hours_1",            name: "1 Hour",                  description: "1 hour in the Word",                       category: "time", icon: "clock" },
-  { id: "hours_3",            name: "3 Hours",                 description: "3 hours in the Word",                      category: "time", icon: "clock" },
-  { id: "hours_10",           name: "10 Hours",                description: "10 hours in the Word",                     category: "time", icon: "clock" },
+  { id: "hours_1",            name: "1 Hour",                  description: "1 hour in the Word",                       category: "time", icon: "clock", imagePath: "/badges/time/tier1.png" },
+  { id: "hours_3",            name: "3 Hours",                 description: "3 hours in the Word",                      category: "time", icon: "clock", imagePath: "/badges/time/tier1.png" },
+  { id: "hours_10",           name: "10 Hours",                description: "10 hours in the Word",                     category: "time", icon: "clock", imagePath: "/badges/time/tier1.png" },
   { id: "hours_33",           name: "33 Hours",                description: "33 hours in the Word",                     category: "time", icon: "clock" },
   { id: "hours_66",           name: "66 Hours",                description: "66 hours in the Word",                     category: "time", icon: "clock" },
   { id: "hours_100",          name: "100 Hours",               description: "100 hours in the Word",                    category: "time", icon: "clock" },
