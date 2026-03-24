@@ -10,10 +10,11 @@ import { StageAvatar } from "@/components/StageAvatar";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones, Crown } from "lucide-react";
+import { Loader2, ArrowLeft, Flame, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
+import { BadgePng } from "@/components/BadgePng";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
-import { getTopBadges, type BadgeDef } from "@/lib/badges";
+import { getTopBadges } from "@/lib/badges";
 import { EncourageSheet } from "@/components/EncourageSheet";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -79,28 +80,6 @@ function getStageConfig(stage: number) {
 }
 
 
-function BadgeIcon({ category, imagePath }: { category: BadgeDef["category"]; imagePath?: string }) {
-  const cls = "w-3 h-3 text-primary";
-  if (imagePath) return (
-    <img
-      src={imagePath}
-      alt=""
-      className="object-contain"
-      style={{
-        width: "0.84rem",
-        height: "0.84rem",
-        opacity: 1,
-        filter: "brightness(1.15) contrast(1.1)",
-        display: "block",
-      }}
-    />
-  );
-  if (category === "completion")  return <Crown className={cls} />;
-  if (category === "consistency") return <Flame className={cls} />;
-  if (category === "time")        return <Clock className={cls} />;
-  if (category === "action")      return <Heart className={cls} />;
-  return <Crown className={cls} />;
-}
 
 function StatBlock({
   icon,
@@ -392,17 +371,17 @@ export default function UserProfile() {
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               {t('userProfile.milestones')}
             </h2>
-            <div className="flex flex-wrap gap-3 justify-center">
+            <div className="flex flex-wrap gap-4 justify-center">
               {topBadges.map(({ def }) => (
                 <div
                   key={def.id}
-                  className="flex items-center gap-2 bg-primary/5 border border-primary/15 rounded-full px-3.5 py-2"
+                  className="flex flex-col items-center gap-1.5"
                   data-testid={`milestone-friend-${def.id}`}
                 >
-                  <div className="w-4 h-4 flex items-center justify-center flex-shrink-0">
-                    <BadgeIcon category={def.category} imagePath={def.imagePath} />
-                  </div>
-                  <span className="text-xs font-medium text-foreground/75 leading-none">{def.name}</span>
+                  {def.imagePath && (
+                    <BadgePng imagePath={def.imagePath} alt={def.name} size="medium" earned />
+                  )}
+                  <span className="text-[10px] font-medium text-foreground/70 text-center leading-tight" style={{ maxWidth: 52 }}>{def.name}</span>
                 </div>
               ))}
             </div>

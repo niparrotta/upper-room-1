@@ -1,5 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useMilestone, type MilestoneType } from "@/contexts/MilestoneContext";
+import { getMilestoneImagePath } from "@/components/BadgePng";
 
 function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
   if (m.kind === "bible_complete") {
@@ -112,7 +113,7 @@ export function MilestoneOverlay() {
               />
             </div>
 
-            <MilestoneIcon kind={currentMilestone.kind} />
+            <MilestoneIcon milestone={currentMilestone} />
 
             <MilestoneText milestone={currentMilestone} />
 
@@ -129,133 +130,30 @@ export function MilestoneOverlay() {
   );
 }
 
-function MilestoneIcon({ kind }: { kind: MilestoneType["kind"] }) {
-  if (kind === "bible_complete" || kind === "completions") {
-    return (
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        className="mb-8"
-      >
-        <svg width="36" height="44" viewBox="0 0 36 44" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M18 2 L18 42 M6 14 L30 14"
-            stroke="rgba(212,175,55,0.8)"
-            strokeWidth="2"
-            strokeLinecap="round"
-          />
-        </svg>
-      </motion.div>
-    );
-  }
-
-  if (kind === "books") {
-    return (
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        className="mb-8"
-      >
-        <svg width="38" height="32" viewBox="0 0 38 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M2 28 L2 4 Q2 2 4 2 L18 2 L18 28 L4 28 Q2 28 2 26 Z"
-            stroke="rgba(212,175,55,0.8)"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <path
-            d="M36 28 L36 4 Q36 2 34 2 L18 2 L18 28 L34 28 Q36 28 36 26 Z"
-            stroke="rgba(212,175,55,0.8)"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            fill="none"
-          />
-          <line x1="18" y1="2" x2="18" y2="28" stroke="rgba(212,175,55,0.5)" strokeWidth="1" />
-        </svg>
-      </motion.div>
-    );
-  }
-
-  if (kind === "days") {
-    return (
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        className="mb-8"
-      >
-        <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="18" cy="18" r="14" stroke="rgba(212,175,55,0.7)" strokeWidth="1.5" />
-          <circle cx="18" cy="18" r="3" fill="rgba(212,175,55,0.8)" />
-        </svg>
-      </motion.div>
-    );
-  }
-
-  if (kind === "encouragement") {
-    return (
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        className="mb-8"
-      >
-        <svg width="36" height="32" viewBox="0 0 36 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <path
-            d="M18 28 C18 28 3 19 3 11 C3 6.5 6.5 3 11 3 C14 3 16.5 4.5 18 7 C19.5 4.5 22 3 25 3 C29.5 3 33 6.5 33 11 C33 19 18 28 18 28 Z"
-            stroke="rgba(212,175,55,0.8)"
-            strokeWidth="1.5"
-            strokeLinejoin="round"
-            fill="none"
-          />
-        </svg>
-      </motion.div>
-    );
-  }
-
-  if (kind === "invite") {
-    return (
-      <motion.div
-        initial={{ scale: 0.85, opacity: 0 }}
-        animate={{ scale: 1, opacity: 1 }}
-        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-        className="mb-8"
-      >
-        <svg width="40" height="32" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg">
-          <circle cx="15" cy="11" r="6" stroke="rgba(212,175,55,0.8)" strokeWidth="1.5" fill="none" />
-          <path
-            d="M2 30 C2 22 8 18 15 18 C22 18 28 22 28 30"
-            stroke="rgba(212,175,55,0.8)"
-            strokeWidth="1.5"
-            strokeLinecap="round"
-            fill="none"
-          />
-          <line x1="32" y1="8" x2="32" y2="20" stroke="rgba(212,175,55,0.6)" strokeWidth="1.5" strokeLinecap="round" />
-          <line x1="26" y1="14" x2="38" y2="14" stroke="rgba(212,175,55,0.6)" strokeWidth="1.5" strokeLinecap="round" />
-        </svg>
-      </motion.div>
-    );
-  }
+function MilestoneIcon({ milestone }: { milestone: MilestoneType }) {
+  const count = 'count' in milestone ? milestone.count : undefined;
+  const days  = 'days'  in milestone ? milestone.days  : undefined;
+  const imgSrc = getMilestoneImagePath(milestone.kind, count, days);
 
   return (
     <motion.div
-      initial={{ scale: 0.85, opacity: 0 }}
+      initial={{ scale: 0.8, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
-      className="mb-8"
+      transition={{ duration: 0.9, delay: 0.35, ease: "easeOut" }}
+      className="mb-8 flex items-center justify-center"
     >
-      <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
-        <path
-          d="M18 4 L20.9 13.1 H30.5 L22.8 18.9 L25.7 28 L18 22.2 L10.3 28 L13.2 18.9 L5.5 13.1 H15.1 Z"
-          stroke="rgba(212,175,55,0.7)"
-          strokeWidth="1.5"
-          strokeLinejoin="round"
-          fill="none"
-        />
-      </svg>
+      <img
+        src={imgSrc}
+        alt=""
+        draggable={false}
+        style={{
+          width: 96,
+          height: 96,
+          objectFit: 'contain',
+          display: 'block',
+          opacity: 1,
+        }}
+      />
     </motion.div>
   );
 }

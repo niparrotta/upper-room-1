@@ -6,7 +6,8 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Flame, Clock, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Clock, Pencil, Camera, X, Check, Trash2, Headphones } from "lucide-react";
+import { BadgePng } from "@/components/BadgePng";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -418,53 +419,23 @@ export default function Profile() {
 
                         {/* Horizontal scroll tile row */}
                         <div
-                          className={`flex overflow-x-auto pb-1 ${section.key === 'consistency' ? 'gap-4' : 'gap-2.5'}`}
+                          className="flex overflow-x-auto pb-1 gap-3"
                           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
                         >
                           {allDefs.map(def => {
                             const isEarned = earnedSet.has(def.id);
-                            const isConsistency = section.key === 'consistency';
-                            const lockedOpacity = isConsistency ? 'opacity-25' : 'opacity-30';
-
-                            // Container classes: consistency floats bare; others keep box
-                            const containerCls = isConsistency
-                              ? 'w-12 h-12 rounded-2xl flex items-center justify-center'
-                              : `w-12 h-12 rounded-2xl flex items-center justify-center ${
-                                  def.imagePath ? '' : isEarned ? 'bg-primary/10 border border-primary/20' : 'bg-muted/20 border border-border/15'
-                                }`;
-
-                            const imgFilterEarned = 'brightness(1.1) contrast(1.05)';
-                            const imgFilterLocked = 'brightness(0.6) saturate(0.4)';
 
                             return (
                               <div
                                 key={def.id}
-                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : lockedOpacity}`}
+                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-30'}`}
                                 style={{ width: '68px' }}
                                 data-testid={`milestone-${def.id}`}
                               >
-                                {/* Badge visual */}
-                                <div className={containerCls}>
-                                  {def.imagePath ? (
-                                    <img
-                                      src={def.imagePath}
-                                      alt={def.name}
-                                      className="object-contain"
-                                      style={{
-                                        width: '94%',
-                                        height: '94%',
-                                        filter: isEarned ? imgFilterEarned : imgFilterLocked,
-                                      }}
-                                    />
-                                  ) : (
-                                    <span
-                                      className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}
-                                    >
-                                      {def.category === 'completion' && <Crown className="w-6 h-6" />}
-                                      {def.category === 'consistency' && <Flame className="w-6 h-6" />}
-                                      {def.category === 'time' && <Clock className="w-6 h-6" />}
-                                      {def.category === 'action' && <Heart className="w-6 h-6" />}
-                                    </span>
+                                {/* Badge image */}
+                                <div className="w-[60px] h-[60px] flex items-center justify-center">
+                                  {def.imagePath && (
+                                    <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
                                   )}
                                 </div>
 
