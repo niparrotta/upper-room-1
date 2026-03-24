@@ -1,0 +1,117 @@
+We are updating the Completion milestone system in The Upper Room app. Only adjust Completion milestone logic. Do not change any other milestone systems.
+
+IMPORTANT
+
+Do not modify:
+- Consistency milestones
+- Time milestones
+- Streak logic
+- Action milestones
+- Any unrelated UI or behavior
+
+Only update Completion milestone thresholds and trigger behavior as specified below.
+
+GOAL
+
+Refine the Completion milestone system by:
+1. Removing the “66 Books” milestone entirely
+2. Keeping all other milestones
+3. Controlling which milestones trigger a full-screen achievement moment
+
+COMPLETION MILESTONE STRUCTURE
+
+Book milestones:
+- First Book (1)
+- 10 Books
+- 33 Books
+
+Full Bible completion milestones:
+- First Completion (1 full Bible)
+- 3 Completions
+- 5 Completions
+- 10 Completions
+- 33 Completions
+
+REMOVE:
+- 66 Books milestone completely from logic and UI
+
+TRIGGER RULES
+
+Milestones that SHOULD trigger a full-screen achievement:
+
+Books:
+- First Book
+- 10 Books
+- 33 Books
+
+Full Completion:
+- First Completion
+- 3 Completions
+- 10 Completions
+- 33 Completions
+
+Milestones that should NOT trigger:
+- 5 Completions (still tracked but no popup)
+
+IMPORTANT BEHAVIOR
+
+1. When a user completes the Bible for the first time:
+   - Trigger ONLY “First Completion”
+   - Do NOT trigger any “66 Books” logic (it no longer exists)
+
+2. Use existing global milestone rules:
+   - Trigger immediately upon completion
+   - If multiple milestones are reached at once, show ONLY the highest
+   - Mark all lower milestones as seen to prevent future duplicate triggers
+
+3. Keep all existing completion tracking intact
+   - Do not break existing user data
+   - Do not reset any completion counts
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Locate where Completion milestones are defined and triggered in:
+   client/src/contexts/MilestoneContext.tsx
+
+2. Remove any logic referencing 66 Books
+
+3. Update milestone trigger filtering so:
+   - 5 Completions is excluded from triggering
+   - All other defined trigger milestones still fire correctly
+
+4. Ensure existing helper logic (getHighestReachedMilestone) is reused
+
+5. Add comments explaining:
+   - why 66 Books was removed
+   - why 5 Completions does not trigger
+   - how trigger filtering works within Completion
+
+EDGE CASES
+
+1. User completes Bible for first time:
+   - Only First Completion should trigger
+
+2. User jumps multiple completions at once:
+   - Only highest milestone should show
+
+3. Existing users who previously had 66 Books:
+   - Should not break UI
+   - Simply no longer used going forward
+
+TEST CASES
+
+- 1 book → First Book triggers
+- 10 books → 10 Books triggers
+- 33 books → 33 Books triggers
+
+- First full Bible → First Completion triggers
+- 3 completions → 3 triggers
+- 5 completions → no trigger
+- 10 completions → 10 triggers
+- 33 completions → 33 triggers
+
+Confirm in your response:
+1. where completion logic was updated
+2. how 66 Books was removed
+3. how trigger filtering was implemented
+4. that no other systems were affected

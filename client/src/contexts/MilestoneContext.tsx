@@ -16,7 +16,11 @@ interface MilestoneContextValue {
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
 const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
 
-const COMPLETION_THRESHOLDS = [3, 10, 33];
+// Completion milestones: 5 completions is tracked and marked seen but intentionally
+// excluded from triggering a popup (no screen). All others fire normally.
+// 66 Books milestone has been removed entirely from this system.
+const COMPLETION_THRESHOLDS = [3, 5, 10, 33];
+const COMPLETION_NO_TRIGGER = new Set([5]);
 
 // Time milestones: based on total lifetime scripture listening time in hours.
 // Only counts time when audio is actively playing and scripture is progressing.
@@ -155,8 +159,16 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
   // -------------------------------------------------------------------------
   // Bible completion milestones
-  // Each completion always shows a "bible_complete" screen.
-  // Multi-completion milestones (3, 10, 33 cycles) are one-time only.
+  //
+  // Every new Bible completion queues a "bible_complete" screen — count=1 is
+  // the "First Completion" moment. No 66-books logic exists here.
+  //
+  // Completion-count milestones (3, 5, 10, 33) are checked using the shared
+  // getHighestReachedMilestone helper so that:
+  //   - All newly crossed thresholds are marked seen in one pass.
+  //   - Only the single highest crossed threshold can show a popup.
+  //   - 5 completions is in COMPLETION_NO_TRIGGER: it is marked seen but
+  //     intentionally produces no popup screen.
   // -------------------------------------------------------------------------
   const notifyBibleCompleted = useCallback(
     (completionCount: number) => {
@@ -165,14 +177,22 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       const toQueue: MilestoneType[] = [];
 
+      // Queue a bible_complete screen for each newly finished cycle.
       for (let i = lastSeen + 1; i <= completionCount; i++) {
         toQueue.push({ kind: "bible_complete", count: i });
-        if (COMPLETION_THRESHOLDS.includes(i)) {
-          const key = `completions_${i}`;
-          if (unlockMilestone(key)) {
-            toQueue.push({ kind: "completions", count: i });
-          }
-        }
+      }
+
+      // Determine the highest newly crossed completion milestone.
+      // getHighestReachedMilestone marks all crossed thresholds as seen and
+      // returns only the highest one. If that highest is in COMPLETION_NO_TRIGGER
+      // (currently: 5), no popup is shown but it is still permanently marked seen.
+      const highestCompletion = getHighestReachedMilestone(
+        completionCount,
+        COMPLETION_THRESHOLDS,
+        "completions",
+      );
+      if (highestCompletion !== null && !COMPLETION_NO_TRIGGER.has(highestCompletion)) {
+        toQueue.push({ kind: "completions", count: highestCompletion });
       }
 
       lastBibleRef.current = completionCount;
