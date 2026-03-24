@@ -77,6 +77,10 @@ function SingleChapterPlayer({
   const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(undefined);
+  // Set to true when the user explicitly taps a chapter or book selector.
+  // The savedPlaybackState effect checks this flag and skips restoring a saved
+  // position when the selection is manual — manual plays always start at 0:00.
+  const manualSelectRef = useRef(false);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
   const chipScrollRef = useRef<HTMLDivElement>(null);
@@ -103,7 +107,25 @@ function SingleChapterPlayer({
     staleTime: 60000,
   });
 
+  // Wrapper called by every user-initiated chapter selection inside this
+  // component. Sets the manual flag so the savedPlaybackState effect below
+  // knows to skip restoring a saved position (manual plays start at 0:00).
+  const selectChapterManually = (ch: number) => {
+    manualSelectRef.current = true;
+    onSelectChapter(ch);
+  };
+  const selectBookManually = (book: string, ch: number) => {
+    manualSelectRef.current = true;
+    onSelectBook?.(book, ch);
+  };
+
   useEffect(() => {
+    // User explicitly tapped a chapter: ignore saved position, start fresh.
+    if (manualSelectRef.current) {
+      manualSelectRef.current = false;
+      pendingResumeTime.current = undefined;
+      return;
+    }
     if (savedPlaybackState?.bookName === bookName && savedPlaybackState?.chapter === chapter) {
       pendingResumeTime.current = savedPlaybackState.timeSeconds;
     } else {
@@ -497,7 +519,7 @@ function SingleChapterPlayer({
       {/* Prev / Next chapter navigation */}
       <div className="flex items-center justify-between gap-3 px-1">
         <button
-          onClick={() => chapter > 1 && onSelectChapter(chapter - 1)}
+          onClick={() => chapter > 1 && selectChapterManually(chapter - 1)}
           disabled={chapter <= 1}
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           data-testid="button-prev-chapter"
@@ -509,7 +531,7 @@ function SingleChapterPlayer({
           {chapter} / {totalChapters}
         </span>
         <button
-          onClick={() => chapter < totalChapters && onSelectChapter(chapter + 1)}
+          onClick={() => chapter < totalChapters && selectChapterManually(chapter + 1)}
           disabled={chapter >= totalChapters}
           className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
           data-testid="button-next-chapter"
@@ -537,7 +559,7 @@ function SingleChapterPlayer({
                 <button
                   key={ch}
                   data-chapter-active={isCurrent ? 'true' : 'false'}
-                  onClick={() => onSelectChapter(ch)}
+                  onClick={() => selectChapterManually(ch)}
                   className={`flex-shrink-0 px-3 py-1.5 rounded-full text-xs font-medium transition-colors whitespace-nowrap ${
                     isCurrent
                       ? 'bg-primary text-primary-foreground shadow-sm'
@@ -585,7 +607,7 @@ function SingleChapterPlayer({
                           key={book.name}
                           onClick={() => {
                             setShowChapterNav(false);
-                            onSelectBook?.(book.name, 1);
+                            selectBookManually(book.name, 1);
                           }}
                           className={`w-full text-left px-4 py-2.5 text-sm transition-colors ${
                             isCurrent
@@ -657,7 +679,7 @@ function SingleChapterPlayer({
                             return (
                               <button
                                 key={ch}
-                                onClick={() => { onSelectChapter(ch); setShowChapterNav(false); }}
+                                onClick={() => { selectChapterManually(ch); setShowChapterNav(false); }}
                                 className={`py-3 rounded-xl text-sm font-medium transition-all duration-150 ${
                                   isCurrent
                                     ? 'bg-primary text-primary-foreground shadow-lg shadow-primary/40 ring-2 ring-primary/30 scale-105'
