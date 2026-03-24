@@ -132,10 +132,27 @@ export default function Profile() {
   const titleStyle = getTitleStyle(achievements?.currentTitle || 'Seeker');
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 pb-6">
+    <div className="max-w-2xl mx-auto space-y-6 pb-6 relative">
+      <style>{`
+        @keyframes profileGlowDrift {
+          0%   { opacity: 0.55; transform: scale(1); }
+          100% { opacity: 1;    transform: scale(1.06); }
+        }
+        @keyframes milestoneGlowPulse {
+          0%   { opacity: 0.7; }
+          100% { opacity: 1; }
+        }
+      `}</style>
+      <div
+        className="pointer-events-none absolute inset-0 -z-10"
+        style={{
+          background: 'radial-gradient(ellipse at 20% 10%, rgba(212,175,55,0.05) 0%, transparent 55%), radial-gradient(ellipse at 80% 90%, rgba(100,140,255,0.03) 0%, transparent 55%)',
+          animation: 'profileGlowDrift 16s ease-in-out infinite alternate',
+        }}
+      />
 
       {/* 1. Profile Header */}
-      <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
+      <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05)` }}>
         <CardContent className="pt-4 pb-4 px-5">
           <div className="flex items-center gap-3">
             <StageAvatar src={avatarSrc} name={displayName} title={achievements?.currentTitle || 'Seeker'} size="xl" />
@@ -190,8 +207,9 @@ export default function Profile() {
           const meaningKey = stage >= 3 ? `titles.meaning${titleKey}Late` : `titles.meaning${titleKey}`;
           const meaningLine = t(meaningKey, '');
           return (
-            <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-              <CardContent className="pt-6 pb-6 px-5">
+            <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05)` }}>
+              <CardContent className="pt-6 pb-6 px-5 relative">
+                <div className="absolute inset-0 pointer-events-none rounded-[inherit]" style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.04) 0%, transparent 45%)' }} />
                 <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-4">
                   {t('titles.yourPath', 'Your Path')}
                 </p>
@@ -408,28 +426,59 @@ export default function Profile() {
           if (summaryBadges.length === 0) return null;
 
           return (
-            <Card ref={milestonesRef} className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
-              <CardContent className="py-6 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-6">
+            <Card
+              ref={milestonesRef}
+              className="bg-card/70 backdrop-blur-sm mt-8 overflow-hidden relative"
+              style={{
+                borderColor: titleStyle.borderColor,
+                boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.18)`,
+              }}
+              data-testid="card-milestones"
+            >
+              {/* Subtle inner top gradient */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.055) 0%, transparent 40%)' }}
+              />
+              <CardContent className="relative py-7 px-5">
+                <p
+                  className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-7"
+                  style={{ color: 'rgba(212,175,55,0.65)' }}
+                >
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="flex justify-around gap-2">
+
+                <div className="flex justify-around gap-3">
                   {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
                     <div
                       key={category}
-                      className="flex flex-col items-center gap-2"
+                      className="flex flex-col items-center gap-3 cursor-pointer select-none transition-transform duration-150 hover:scale-[1.05] active:scale-[1.05]"
                       data-testid={`milestone-best-${category}`}
                     >
-                      <div className="w-16 h-16 flex items-center justify-center">
+                      {/* Icon with soft radial glow behind it */}
+                      <div className="relative w-[72px] h-[72px] flex items-center justify-center">
+                        {/* Diffused glow layer */}
+                        <div
+                          className="absolute inset-0 rounded-full pointer-events-none"
+                          style={{
+                            background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 45%, transparent 70%)',
+                            transform: 'scale(1.6)',
+                            animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate',
+                          }}
+                        />
                         {def.imagePath && (
                           <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
                         )}
                       </div>
-                      <div className="text-center space-y-0.5">
-                        <p className="text-[10px] font-bold uppercase tracking-wider text-foreground/40">
+
+                      <div className="text-center space-y-1">
+                        <p
+                          className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none"
+                          style={{ color: 'rgba(212,175,55,0.72)' }}
+                        >
                           {catLabel}
                         </p>
-                        <p className="text-[10px] text-muted-foreground/55 leading-tight">
+                        <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium">
                           {def.name}
                         </p>
                         <p className="text-[9px] text-muted-foreground/30 tabular-nums">
