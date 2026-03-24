@@ -37,9 +37,9 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   // Completion — full Bible cycles
   { id: "completion_1",       name: "First Completion",        description: "Completed the full Bible once",            category: "completion", icon: "crown", imagePath: "/badges/completion/tier2.png" },
   { id: "completion_3",       name: "3 Completions",           description: "Completed the full Bible 3 times",         category: "completion", icon: "crown", imagePath: "/badges/completion/tier2.png" },
-  { id: "completion_5",       name: "5 Completions",           description: "Completed the full Bible 5 times",         category: "completion", icon: "crown" },
-  { id: "completion_10",      name: "10 Completions",          description: "Completed the full Bible 10 times",        category: "completion", icon: "crown" },
-  { id: "completion_33",      name: "33 Completions",          description: "Completed the full Bible 33 times",        category: "completion", icon: "crown" },
+  { id: "completion_5",       name: "5 Completions",           description: "Completed the full Bible 5 times",         category: "completion", icon: "crown", imagePath: "/badges/completion/tier3.png" },
+  { id: "completion_10",      name: "10 Completions",          description: "Completed the full Bible 10 times",        category: "completion", icon: "crown", imagePath: "/badges/completion/tier3.png" },
+  { id: "completion_33",      name: "33 Completions",          description: "Completed the full Bible 33 times",        category: "completion", icon: "crown", imagePath: "/badges/completion/tier3.png" },
   // Action
   { id: "encouraged_1",   name: "First Encouragement",   description: "Sent your first encouragement",    category: "action", icon: "heart" },
   { id: "encouraged_10",  name: "10 Encouragements",     description: "Encouraged 10 times",             category: "action", icon: "heart" },
