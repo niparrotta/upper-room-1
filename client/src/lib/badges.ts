@@ -41,8 +41,8 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "completion_10",      name: "10 Completions",          description: "Completed the full Bible 10 times",        category: "completion", icon: "crown", imagePath: "/badges/completion/tier3.png" },
   { id: "completion_33",      name: "33 Completions",          description: "Completed the full Bible 33 times",        category: "completion", icon: "crown", imagePath: "/badges/completion/tier3.png" },
   // Action
-  { id: "encouraged_1",   name: "First Encouragement",   description: "Sent your first encouragement",    category: "action", icon: "heart" },
-  { id: "encouraged_10",  name: "10 Encouragements",     description: "Encouraged 10 times",             category: "action", icon: "heart" },
+  { id: "encouraged_1",   name: "First Encouragement",   description: "Sent your first encouragement",    category: "action", icon: "heart", imagePath: "/badges/action/tier1.png" },
+  { id: "encouraged_10",  name: "10 Encouragements",     description: "Encouraged 10 times",             category: "action", icon: "heart", imagePath: "/badges/action/tier1.png" },
   { id: "encouraged_33",  name: "33 Encouragements",     description: "Encouraged 33 times",             category: "action", icon: "heart" },
   { id: "invite_1",       name: "First Friend",          description: "Connected with a friend",          category: "action", icon: "heart" },
   { id: "invite_3",       name: "Three Friends",         description: "Three accepted connections",       category: "action", icon: "heart" },
