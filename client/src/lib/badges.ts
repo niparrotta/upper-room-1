@@ -28,8 +28,8 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "hours_33",           name: "33 Hours",                description: "33 hours in the Word",                     category: "time", icon: "clock", imagePath: "/badges/time/tier2.png" },
   { id: "hours_66",           name: "66 Hours",                description: "66 hours in the Word",                     category: "time", icon: "clock", imagePath: "/badges/time/tier2.png" },
   { id: "hours_100",          name: "100 Hours",               description: "100 hours in the Word",                    category: "time", icon: "clock", imagePath: "/badges/time/tier2.png" },
-  { id: "hours_300",          name: "300 Hours",               description: "300 hours in the Word",                    category: "time", icon: "clock" },
-  { id: "hours_1000",         name: "1,000 Hours",             description: "1,000 hours in the Word",                  category: "time", icon: "clock" },
+  { id: "hours_300",          name: "300 Hours",               description: "300 hours in the Word",                    category: "time", icon: "clock", imagePath: "/badges/time/tier3.png" },
+  { id: "hours_1000",         name: "1,000 Hours",             description: "1,000 hours in the Word",                  category: "time", icon: "clock", imagePath: "/badges/time/tier3.png" },
   // Completion — books (per-cycle: 66 books is excluded; that moment belongs to full Bible completion)
   { id: "books_1",            name: "First Book",              description: "Completed 1 book of the Bible",            category: "completion", icon: "book" },
   { id: "books_10",           name: "10 Books",                description: "Completed 10 books of the Bible",          category: "completion", icon: "book" },
