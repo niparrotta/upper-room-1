@@ -111,7 +111,7 @@ export default function Profile() {
 
   const periodHours = Math.floor(periodSeconds / 3600);
   const periodMinutes = Math.floor((periodSeconds % 3600) / 60);
-  const periodTimeDisplay = periodHours > 0 ? `${periodHours}h ${periodMinutes}m` : `${periodMinutes}m`;
+  const periodTimeDisplay = periodHours > 0 ? `${periodHours}h ${periodMinutes}m` : `${Math.max(1, periodMinutes)}m`;
 
   const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
   const avatarSrc = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
@@ -317,10 +317,10 @@ export default function Profile() {
               />
 
               {/* Primary stats row */}
-              <div className="grid grid-cols-2 gap-3 text-center mb-3">
-                {/* Time in the Word — warm gold, primary emphasis */}
+              <div className="mb-3">
+                {/* Time in the Word — warm gold, full width */}
                 <div
-                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97] text-center"
                   style={{
                     background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.11) 0%, rgba(0,0,0,0) 68%)',
                     border: '1px solid rgba(212,175,55,0.24)',
@@ -336,23 +336,6 @@ export default function Profile() {
                     className="text-[10px] mt-1.5 leading-tight font-medium tracking-wide"
                     style={{ color: 'rgba(255,255,255,0.32)' }}
                   >{t('profile.timeInTheWord', 'Time in the Word')}</p>
-                </div>
-
-                {/* Chapters — neutral, secondary */}
-                <div
-                  className="py-6 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(255,255,255,0.045) 0%, transparent 68%)',
-                    border: '1px solid rgba(255,255,255,0.08)',
-                    boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.04)',
-                  }}
-                  data-testid="stat-period-chapters"
-                >
-                  <p className="text-3xl font-display font-bold leading-tight tabular-nums text-foreground/90">{periodChapters}</p>
-                  <p
-                    className="text-[10px] mt-1.5 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.30)' }}
-                  >{t('profile.chaptersListened', 'Chapters listened')}</p>
                 </div>
               </div>
 
