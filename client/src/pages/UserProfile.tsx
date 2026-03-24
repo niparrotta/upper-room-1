@@ -14,7 +14,7 @@ import { Loader2, ArrowLeft, Star, Calendar, Heart, UserPlus, UserMinus, Clock, 
 import { BadgePng } from "@/components/BadgePng";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
-import { getTopBadges } from "@/lib/badges";
+import { getHighestEarnedPerCategory } from "@/lib/badges";
 import { EncourageSheet } from "@/components/EncourageSheet";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -376,14 +376,20 @@ export default function UserProfile() {
       )}
 
       {profile.stats && profile.stats.badges.length > 0 && (() => {
-        const topBadges = getTopBadges(profile.stats!.badges, 3);
+        const topBadges = getHighestEarnedPerCategory(profile.stats!.badges);
         if (!topBadges.length) return null;
+        const categoryLabels: Record<string, string> = {
+          consistency: t('milestones.consistency', 'Consistency'),
+          time:        t('milestones.time', 'Time'),
+          completion:  t('milestones.completion', 'Completion'),
+          action:      t('milestones.action', 'Action'),
+        };
         return (
           <div data-testid="section-milestones-friend">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               {t('userProfile.milestones')}
             </h2>
-            <div className="flex flex-wrap gap-4 justify-center">
+            <div className="flex gap-5 justify-center">
               {topBadges.map(({ def }) => (
                 <div
                   key={def.id}
@@ -393,7 +399,12 @@ export default function UserProfile() {
                   {def.imagePath && (
                     <BadgePng imagePath={def.imagePath} alt={def.name} size="medium" earned />
                   )}
-                  <span className="text-[10px] font-medium text-foreground/70 text-center leading-tight" style={{ maxWidth: 52 }}>{def.name}</span>
+                  <span
+                    className="text-[10px] font-medium uppercase tracking-wide text-center leading-tight"
+                    style={{ color: 'rgba(212,175,55,0.65)', maxWidth: 56 }}
+                  >
+                    {categoryLabels[def.category] ?? def.category}
+                  </span>
                 </div>
               ))}
             </div>

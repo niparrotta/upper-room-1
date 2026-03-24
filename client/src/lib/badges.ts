@@ -225,3 +225,26 @@ export function getTopBadges(earned: StoredBadge[], limit: number): { def: Badge
 
   return resolved.slice(0, limit);
 }
+
+export function getHighestEarnedPerCategory(earned: StoredBadge[]): { def: BadgeDef; unlockedAt: string }[] {
+  const earnedIds = new Set(earned.map(b => b.id));
+  const earnedMap = new Map(earned.map(b => [b.id, b.unlockedAt]));
+
+  const result: { def: BadgeDef; unlockedAt: string }[] = [];
+
+  for (const section of MILESTONE_SECTIONS) {
+    const sectionBadges = section.badgeIds
+      .filter(id => earnedIds.has(id))
+      .map(id => {
+        const def = BADGE_DEFINITIONS.find(d => d.id === id);
+        return def ? { def, unlockedAt: earnedMap.get(id)! } : null;
+      })
+      .filter((b): b is { def: BadgeDef; unlockedAt: string } => b !== null && !!b.def.imagePath);
+
+    if (sectionBadges.length > 0) {
+      result.push(sectionBadges[sectionBadges.length - 1]);
+    }
+  }
+
+  return result;
+}
