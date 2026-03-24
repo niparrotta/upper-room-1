@@ -1506,15 +1506,7 @@ export default function Home() {
               {t('home.continueTomorrow', 'Continue Tomorrow')}
             </Button>
           </div>
-          <div className="flex items-center justify-center gap-6">
-            <button
-              className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
-              onClick={() => navigate('/leaderboard')}
-              data-testid="button-completed-community"
-            >
-              {t('home.goToCommunity', 'Go to Community')}
-            </button>
-            <span className="text-muted-foreground/25 text-xs">|</span>
+          <div className="flex items-center justify-center">
             <button
               className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
               onClick={handleReplayToday}
