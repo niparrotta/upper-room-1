@@ -335,57 +335,59 @@ export class DatabaseStorage implements IStorage {
     const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
     const startOfYear = new Date(startOfToday.getFullYear(), 0, 1);
 
-    const [scrTotal] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
+    const [scrTotalRow] = (await db.execute(sql`
+      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId}
+    `)).rows as { total: string }[];
 
-    const [scrToday] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfToday))
-    );
+    const [scrTodayRow] = (await db.execute(sql`
+      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfToday}
+    `)).rows as { total: string }[];
 
-    const [scrWeek] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
-    );
+    const [scrWeekRow] = (await db.execute(sql`
+      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfWeek}
+    `)).rows as { total: string }[];
 
-    const [scrMonth] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfMonth))
-    );
+    const [scrMonthRow] = (await db.execute(sql`
+      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfMonth}
+    `)).rows as { total: string }[];
 
-    const [scrYear] = await db.select({
-      total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
-    );
+    const [scrYearRow] = (await db.execute(sql`
+      SELECT COALESCE(SUM(duration_seconds), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfYear}
+    `)).rows as { total: string }[];
 
-    const todayBooks = await db.select({
-      count: sql<number>`COUNT(DISTINCT chapter)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfToday))
-    );
+    const [todayBooksRow] = (await db.execute(sql`
+      SELECT COUNT(DISTINCT chapter) AS count
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfToday}
+    `)).rows as { count: string }[];
 
-    const weeklyBooks = await db.select({
-      count: sql<number>`COUNT(DISTINCT chapter)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfWeek))
-    );
+    const [weeklyBooksRow] = (await db.execute(sql`
+      SELECT COUNT(DISTINCT chapter) AS count
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfWeek}
+    `)).rows as { count: string }[];
 
-    const monthlyBooks = await db.select({
-      count: sql<number>`COUNT(DISTINCT chapter)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfMonth))
-    );
+    const [monthlyBooksRow] = (await db.execute(sql`
+      SELECT COUNT(DISTINCT chapter) AS count
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfMonth}
+    `)).rows as { count: string }[];
 
-    const yearlyBooks = await db.select({
-      count: sql<number>`COUNT(DISTINCT chapter)`
-    }).from(scriptureProgress).where(
-      and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
-    );
+    const [yearlyBooksRow] = (await db.execute(sql`
+      SELECT COUNT(DISTINCT chapter) AS count
+      FROM scripture_progress
+      WHERE user_id = ${userId} AND completed_at >= ${startOfYear}
+    `)).rows as { count: string }[];
 
     const distinctDaysResult = timezone
       ? await db.execute(sql`
@@ -427,15 +429,15 @@ export class DatabaseStorage implements IStorage {
     }
 
     return {
-      totalScriptureTime: Number(scrTotal?.total) || 0,
-      todayScriptureTime: Number(scrToday?.total) || 0,
-      weeklyScriptureTime: Number(scrWeek?.total) || 0,
-      monthlyScriptureTime: Number(scrMonth?.total) || 0,
-      yearlyScriptureTime: Number(scrYear?.total) || 0,
-      todayBooksCount: Number(todayBooks[0]?.count) || 0,
-      weeklyBooksCount: Number(weeklyBooks[0]?.count) || 0,
-      monthlyBooksCount: Number(monthlyBooks[0]?.count) || 0,
-      yearlyBooksCount: Number(yearlyBooks[0]?.count) || 0,
+      totalScriptureTime: Number(scrTotalRow?.total) || 0,
+      todayScriptureTime: Number(scrTodayRow?.total) || 0,
+      weeklyScriptureTime: Number(scrWeekRow?.total) || 0,
+      monthlyScriptureTime: Number(scrMonthRow?.total) || 0,
+      yearlyScriptureTime: Number(scrYearRow?.total) || 0,
+      todayBooksCount: Number(todayBooksRow?.count) || 0,
+      weeklyBooksCount: Number(weeklyBooksRow?.count) || 0,
+      monthlyBooksCount: Number(monthlyBooksRow?.count) || 0,
+      yearlyBooksCount: Number(yearlyBooksRow?.count) || 0,
       streak,
       lastListenedDate,
     };
