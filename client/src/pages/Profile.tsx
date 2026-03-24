@@ -24,9 +24,18 @@ import { StageAvatar } from "@/components/StageAvatar";
 function BadgeIcon({ category, earned = true, imagePath }: { category: BadgeDef["category"]; earned?: boolean; imagePath?: string }) {
   const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
   if (imagePath) return (
-    <div className={`w-3.5 h-3.5 rounded-full flex items-center justify-center bg-white/[0.06] ${earned ? "opacity-100" : "opacity-60"}`}>
-      <img src={imagePath} alt="" className="w-full h-full object-contain" />
-    </div>
+    <img
+      src={imagePath}
+      alt=""
+      className="object-contain"
+      style={{
+        width: "0.98rem",
+        height: "0.98rem",
+        opacity: earned ? 1 : 0.7,
+        filter: "brightness(1.15) contrast(1.1)",
+        display: "block",
+      }}
+    />
   );
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;

@@ -82,9 +82,18 @@ function getStageConfig(stage: number) {
 function BadgeIcon({ category, imagePath }: { category: BadgeDef["category"]; imagePath?: string }) {
   const cls = "w-3 h-3 text-primary";
   if (imagePath) return (
-    <div className="w-3 h-3 rounded-full flex items-center justify-center bg-white/[0.06] opacity-100">
-      <img src={imagePath} alt="" className="w-full h-full object-contain" />
-    </div>
+    <img
+      src={imagePath}
+      alt=""
+      className="object-contain"
+      style={{
+        width: "0.84rem",
+        height: "0.84rem",
+        opacity: 1,
+        filter: "brightness(1.15) contrast(1.1)",
+        display: "block",
+      }}
+    />
   );
   if (category === "completion")  return <Crown className={cls} />;
   if (category === "consistency") return <Flame className={cls} />;
