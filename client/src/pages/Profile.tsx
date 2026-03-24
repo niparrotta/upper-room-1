@@ -387,73 +387,57 @@ export default function Profile() {
         {/* 3. Milestones */}
         {achievements && (() => {
           const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
+
+          const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
+          const summaryBadges = CATEGORY_ORDER.map(cat => {
+            const section = MILESTONE_SECTIONS.find(s => s.key === cat);
+            if (!section) return null;
+            const allInSection = section.badgeIds
+              .map(id => getBadgeDef(id))
+              .filter((d): d is BadgeDef => !!d && !!d.imagePath);
+            const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
+            if (earnedInSection.length === 0) return null;
+            const highest = earnedInSection[earnedInSection.length - 1];
+            const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
+              : cat === 'time' ? t('milestones.time', 'Time')
+              : cat === 'completion' ? t('milestones.completion', 'Completion')
+              : t('milestones.action', 'Action');
+            return { def: highest, category: cat, catLabel, earnedCount: earnedInSection.length, total: allInSection.length };
+          }).filter((b): b is NonNullable<typeof b> => b !== null);
+
+          if (summaryBadges.length === 0) return null;
+
           return (
             <Card ref={milestonesRef} className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
-              <CardContent className="py-5 px-5">
-                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
+              <CardContent className="py-6 px-5">
+                <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-6">
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="space-y-6">
-                  {MILESTONE_SECTIONS.map((section, sIdx) => {
-                    const allDefs = section.badgeIds
-                      .map(id => getBadgeDef(id))
-                      .filter((d): d is NonNullable<typeof d> => !!d);
-                    const earnedCount = allDefs.filter(d => earnedSet.has(d.id)).length;
-
-                    const sectionLabel = section.key === 'consistency' ? t('milestones.consistency', 'Consistency')
-                      : section.key === 'time' ? t('milestones.time', 'Time')
-                      : section.key === 'completion' ? t('milestones.completion', 'Completion')
-                      : t('milestones.action', 'Action');
-
-                    return (
-                      <div key={section.key} data-testid={`milestone-section-${section.key}`}>
-                        {/* Section header */}
-                        <div className="flex items-center justify-between mb-3">
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/50">
-                            {sectionLabel}
-                          </p>
-                          <p className="text-[10px] text-muted-foreground/35 tabular-nums">
-                            {earnedCount} / {allDefs.length}
-                          </p>
-                        </div>
-
-                        {/* Horizontal scroll tile row */}
-                        <div
-                          className="flex overflow-x-auto pb-1 gap-3"
-                          style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
-                        >
-                          {allDefs.map(def => {
-                            const isEarned = earnedSet.has(def.id);
-
-                            return (
-                              <div
-                                key={def.id}
-                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-30'}`}
-                                style={{ width: '68px' }}
-                                data-testid={`milestone-${def.id}`}
-                              >
-                                {/* Badge image */}
-                                <div className="w-[60px] h-[60px] flex items-center justify-center">
-                                  {def.imagePath && (
-                                    <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
-                                  )}
-                                </div>
-
-                                {/* Name */}
-                                <p className={`text-[10px] text-center leading-tight font-medium ${isEarned ? 'text-foreground/80' : 'text-muted-foreground/50'}`}>
-                                  {def.name}
-                                </p>
-                              </div>
-                            );
-                          })}
-                        </div>
-
-                        {sIdx < MILESTONE_SECTIONS.length - 1 && (
-                          <div className="mt-5 border-t border-border/10" />
+                <div className="flex justify-around gap-2">
+                  {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
+                    <div
+                      key={category}
+                      className="flex flex-col items-center gap-2"
+                      data-testid={`milestone-best-${category}`}
+                    >
+                      <div className="w-16 h-16 flex items-center justify-center">
+                        {def.imagePath && (
+                          <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
                         )}
                       </div>
-                    );
-                  })}
+                      <div className="text-center space-y-0.5">
+                        <p className="text-[10px] font-bold uppercase tracking-wider text-foreground/40">
+                          {catLabel}
+                        </p>
+                        <p className="text-[10px] text-muted-foreground/55 leading-tight">
+                          {def.name}
+                        </p>
+                        <p className="text-[9px] text-muted-foreground/30 tabular-nums">
+                          {earnedCount}/{total}
+                        </p>
+                      </div>
+                    </div>
+                  ))}
                 </div>
               </CardContent>
             </Card>

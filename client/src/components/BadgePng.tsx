@@ -1,7 +1,7 @@
 export type BadgeSize = 'large' | 'medium' | 'small';
 
 const SIZE_PX: Record<BadgeSize, number> = {
-  large:  60,
+  large:  64,
   medium: 45,
   small:  33,
 };
