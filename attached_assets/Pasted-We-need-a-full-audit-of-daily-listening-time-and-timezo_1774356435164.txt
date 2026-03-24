@@ -1,0 +1,117 @@
+We need a full audit of daily listening time and timezone handling across the app.
+
+PROBLEM
+
+Daily listening hours still appear incorrect. It is now unclear whether the remaining issue is:
+1. listening time still being counted incorrectly
+2. daily time being assigned to the wrong day because of timezone handling
+3. different app surfaces using different timezone assumptions
+
+GOAL
+
+Identify exactly how "today" is determined for every user and make sure daily listening time is assigned to the correct calendar day for that user's local timezone.
+
+IMPORTANT
+
+Do not do a surface patch.
+Audit the full chain:
+playback event timestamps
+database timestamps
+server aggregation
+API responses
+frontend display
+timezone conversion
+day boundary logic
+
+We need the real cause and a system wide fix for all users.
+
+WHAT TO AUDIT
+
+1. How listening events are timestamped
+Please confirm:
+are timestamps stored in UTC
+are they stored as local server time
+are they normalized consistently
+
+2. How "today" is determined on the backend
+Please inspect all endpoints and calculations that produce daily listening time.
+We need to know:
+is "today" based on UTC day
+server local day
+user local day
+browser provided timezone
+or something inconsistent
+
+3. How "today" is determined on the frontend
+Please inspect:
+Profile Today tab
+Community leaderboard Today view
+any daily cards or summaries
+
+Check whether frontend is:
+using backend grouped values directly
+re grouping timestamps locally
+using device local date boundaries
+or mixing both approaches
+
+4. Check for mismatch between user timezone and server timezone
+Example bug:
+user listens at 11:30 PM local time
+server stores event in UTC next day
+app counts it under tomorrow instead of today
+
+5. Confirm whether users have a timezone available
+If not, determine the cleanest solution:
+browser timezone
+device timezone
+stored user timezone preference
+or explicit timezone sent with requests
+
+6. Establish one rule for daily listening time
+The correct rule should be:
+daily listening time is grouped by the user's local calendar day
+
+Not:
+UTC day
+not server day
+not mixed logic
+
+7. Apply the fix everywhere
+Profile
+Community
+leaderboards
+daily summaries
+any daily aggregation logic
+
+8. Add clear logging or debug output temporarily if needed
+For one listening event, we should be able to see:
+raw timestamp
+stored timestamp
+interpreted user timezone
+day bucket assigned
+displayed result
+
+TEST CASES
+
+1. User listens at 10:00 AM local time
+Time appears under today everywhere
+
+2. User listens at 11:50 PM local time
+Time still appears under that same local day
+
+3. User listens across midnight
+Time before midnight is assigned to previous day
+time after midnight is assigned to new day
+
+4. Profile and Community show the same daily value
+
+5. Two users in different timezones each see their own local day grouped correctly
+
+PLEASE REPORT BACK WITH
+
+1. whether the remaining issue was tracking or timezone or both
+2. how timestamps are stored now
+3. what timezone is now used as the source of truth
+4. which files were changed
+5. how daily bucketing now works for all users
+6. confirmation that Profile and Community now match

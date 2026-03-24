@@ -18,6 +18,35 @@ import {
 import { eq, desc, sql, and, gte, asc, or, lt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
 
+function localMidnight(timezone?: string): Date {
+  const now = new Date();
+  if (!timezone) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const h = parseInt(parts.find(p => p.type === 'hour')!.value);
+    const m = parseInt(parts.find(p => p.type === 'minute')!.value);
+    const s = parseInt(parts.find(p => p.type === 'second')!.value);
+    return new Date(now.getTime() - (h * 3600 + m * 60 + s) * 1000);
+  } catch {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+}
+
+function localDateStr(timezone?: string): string {
+  if (!timezone) return new Date().toISOString().split('T')[0];
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(new Date());
+  } catch {
+    return new Date().toISOString().split('T')[0];
+  }
+}
+
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
@@ -39,7 +68,7 @@ export interface IStorage {
 
   // Progress Tracking
   logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress>;
-  getUserProgress(userId: string): Promise<UserProgress>;
+  getUserProgress(userId: string, timezone?: string): Promise<UserProgress>;
 
   // Users (Admin)
   getAllUsers(): Promise<User[]>;
@@ -298,13 +327,13 @@ export class DatabaseStorage implements IStorage {
       .where(eq(userJourney.userId, userId));
   }
 
-  async getUserProgress(userId: string): Promise<UserProgress> {
+  async getUserProgress(userId: string, timezone?: string): Promise<UserProgress> {
     const now = new Date();
-    const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    const startOfToday = localMidnight(timezone);
     const startOfWeek = new Date(startOfToday);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
-    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
-    const startOfYear = new Date(now.getFullYear(), 0, 1);
+    const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
+    const startOfYear = new Date(startOfToday.getFullYear(), 0, 1);
 
     const [scrTotal] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
@@ -358,19 +387,23 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
     );
 
+    const dateTrunc = timezone
+      ? sql<string>`DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})`
+      : sql<string>`DATE(completed_at)`;
+
     const distinctDays = await db.select({
-      day: sql<string>`DATE(completed_at)`.as('day'),
+      day: dateTrunc.as('day'),
     }).from(scriptureProgress)
       .where(eq(scriptureProgress.userId, userId))
-      .groupBy(sql`DATE(completed_at)`)
-      .orderBy(desc(sql`DATE(completed_at)`));
+      .groupBy(dateTrunc)
+      .orderBy(desc(dateTrunc));
 
     let streak = 0;
     let lastListenedDate: string | null = null;
     if (distinctDays.length > 0) {
       lastListenedDate = distinctDays[0].day;
-      const todayStr = now.toISOString().split('T')[0];
-      const yesterdayStr = new Date(now.getTime() - 86400000).toISOString().split('T')[0];
+      const todayStr = localDateStr(timezone);
+      const yesterdayStr = new Date(localMidnight(timezone).getTime() - 86400000).toISOString().split('T')[0];
       const firstDay = distinctDays[0].day;
       if (firstDay === todayStr || firstDay === yesterdayStr) {
         streak = 1;

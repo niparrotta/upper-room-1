@@ -3,10 +3,20 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import type { UserProgress, LogProgressRequest } from "@shared/schema";
 
+const userTimezone = (() => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+})();
+
 export function useProgress() {
   const { isAuthenticated } = useAuth();
+  const tzParam = userTimezone ? `?tz=${encodeURIComponent(userTimezone)}` : '';
   return useQuery<UserProgress>({
-    queryKey: ["/api/progress"],
+    queryKey: ["/api/progress", userTimezone ?? 'utc'],
+    queryFn: () => fetch(`/api/progress${tzParam}`, { credentials: 'include' }).then(r => r.json()),
     enabled: isAuthenticated,
   });
 }

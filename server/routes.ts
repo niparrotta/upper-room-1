@@ -24,6 +24,26 @@ import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS, TITLES } from "./achievements";
 
+function localMidnightFromTz(timezone?: string): Date {
+  const now = new Date();
+  if (!timezone) {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      hour: '2-digit', minute: '2-digit', second: '2-digit',
+      hour12: false,
+    }).formatToParts(now);
+    const h = parseInt(parts.find(p => p.type === 'hour')!.value);
+    const m = parseInt(parts.find(p => p.type === 'minute')!.value);
+    const s = parseInt(parts.find(p => p.type === 'second')!.value);
+    return new Date(now.getTime() - (h * 3600 + m * 60 + s) * 1000);
+  } catch {
+    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  }
+}
+
 const statsClients = new Set<import("express").Response>();
 
 function broadcastStats(stats: any) {
@@ -456,8 +476,9 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
+    const timezone = typeof req.query.tz === 'string' ? req.query.tz : undefined;
 
-    const progress = await storage.getUserProgress(userId);
+    const progress = await storage.getUserProgress(userId, timezone);
     res.json(progress);
   });
 
@@ -1114,12 +1135,10 @@ export async function registerRoutes(
     try {
       const range = typeof req.query.range === 'string' ? req.query.range : 'today';
 
-      // All range boundaries are computed server-side so every endpoint uses
-      // the same definition of "today", "this week", etc.
-      // This matches getUserProgress() which also uses server-local midnight,
-      // ensuring Profile and Leaderboard always agree on today's listening time.
-      const now = new Date();
-      const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+      // All range boundaries are computed server-side using the user's timezone
+      // so Profile and Leaderboard always agree on day boundaries.
+      const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+      const startOfToday = localMidnightFromTz(tz);
       let cutoff: Date;
       switch (range) {
         case 'week': {
@@ -1129,10 +1148,10 @@ export async function registerRoutes(
           break;
         }
         case 'month':
-          cutoff = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+          cutoff = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1, 0, 0, 0, 0);
           break;
         case 'year':
-          cutoff = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+          cutoff = new Date(startOfToday.getFullYear(), 0, 1, 0, 0, 0, 0);
           break;
         default:
           cutoff = startOfToday;

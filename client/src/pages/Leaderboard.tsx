@@ -475,8 +475,8 @@ export default function Leaderboard() {
   const [range, setRange] = useState<LeaderboardRange>('today');
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
-    queryKey: ["/api/leaderboard", range],
-    queryFn: () => fetch(`/api/leaderboard?range=${range}`).then(r => r.json()),
+    queryKey: ["/api/leaderboard", range, userTz],
+    queryFn: () => fetch(`/api/leaderboard?range=${range}&tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
     refetchInterval: 120000,
   });
 
