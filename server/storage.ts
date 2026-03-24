@@ -387,16 +387,22 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), gte(scriptureProgress.completedAt, startOfYear))
     );
 
-    const dateTrunc = timezone
-      ? sql<string>`DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})`
-      : sql<string>`DATE(completed_at)`;
-
-    const distinctDays = await db.select({
-      day: dateTrunc.as('day'),
-    }).from(scriptureProgress)
-      .where(eq(scriptureProgress.userId, userId))
-      .groupBy(dateTrunc)
-      .orderBy(desc(dateTrunc));
+    const distinctDaysResult = timezone
+      ? await db.execute(sql`
+          SELECT DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::text AS day
+          FROM scripture_progress
+          WHERE user_id = ${userId}
+          GROUP BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})
+          ORDER BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) DESC
+        `)
+      : await db.execute(sql`
+          SELECT DATE(completed_at)::text AS day
+          FROM scripture_progress
+          WHERE user_id = ${userId}
+          GROUP BY DATE(completed_at)
+          ORDER BY DATE(completed_at) DESC
+        `);
+    const distinctDays = (distinctDaysResult.rows as { day: string }[]);
 
     let streak = 0;
     let lastListenedDate: string | null = null;
