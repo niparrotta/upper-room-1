@@ -1,0 +1,154 @@
+We are updating the full Bible Completion milestone system in The Upper Room app.
+
+IMPORTANT
+
+Only modify full Bible completion milestone thresholds and trigger behavior.
+
+Do not modify:
+- Consistency milestone logic
+- Time milestone logic
+- Streak logic
+- Book milestone implementation (handled separately)
+- Any unrelated UI or milestone systems
+
+GOAL
+
+Expand and refine the full Bible completion milestone system to follow a structured, meaningful, and infinite progression.
+
+COMPLETION MILESTONE STRUCTURE
+
+Early:
+1 (First Completion)
+3
+5 (tracked but does NOT trigger)
+10
+33
+
+Mid:
+66
+100
+
+Long-term:
+150
+222
+333
+
+Deep long-term:
+500
+777
+1000
+
+Infinite scaling after 1000:
+After 1000, continue indefinitely using increments of +500
+
+That means:
+1500
+2000
+2500
+3000
+and so on
+
+IMPORTANT
+
+Use exactly these milestone values.
+Do not create additional thresholds.
+Do not use repeating +33 logic.
+
+TRIGGER RULES
+
+Milestones that SHOULD trigger:
+1 (First Completion)
+3
+10
+33
+66
+100
+150
+222
+333
+500
+777
+1000
+and all +500 increments after
+
+Milestones that should NOT trigger:
+5 (must still be tracked and marked as seen, but no popup)
+
+GLOBAL MILESTONE RULES
+
+Use the existing milestone system rules:
+
+1. Trigger immediately upon completion
+2. If multiple milestones are crossed at once, show ONLY the highest
+3. Mark all lower crossed milestones as seen so they do not appear later
+4. Do not reset or break existing user data
+5. Do not affect consistency, time, or streak systems
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Locate the current completion milestone logic in:
+client/src/contexts/MilestoneContext.tsx
+
+2. Update the completion threshold list to match the structure above
+
+3. Ensure the shared helper (getHighestReachedMilestone) is used
+
+4. Add trigger filtering so:
+   - 5 completions is excluded from popup triggering
+   - all other milestones trigger normally
+
+5. Implement infinite scaling:
+   - after 1000, generate milestones in increments of +500 up to the user’s current completion count
+
+6. Ensure existing users with higher completion counts map correctly
+
+7. Keep all existing behavior intact unless required to support this logic
+
+CODE COMMENTS
+
+Add comments explaining:
+- why 5 does not trigger
+- how milestone tiers are structured
+- how infinite scaling works after 1000
+- that this logic must not affect other milestone systems
+
+EDGE CASES
+
+1. User jumps from 2 to 40 completions:
+   - 3, 5, 10, 33 are marked seen
+   - 33 triggers
+
+2. User jumps from 30 to 80:
+   - 33 and 66 are marked seen
+   - 66 triggers
+
+3. User reaches 5 completions:
+   - 5 is marked seen
+   - no popup
+
+4. User above 1000:
+   - correct +500 milestone is selected as highest
+
+TEST CASES
+
+1 completion → First Completion triggers
+3 → triggers
+5 → no trigger
+10 → triggers
+33 → triggers
+66 → triggers
+100 → triggers
+222 → triggers
+333 → triggers
+777 → triggers
+1000 → triggers
+1450 → highest = 1000
+1500 → triggers 1500
+2780 → highest = 2500
+
+Please confirm:
+1. where completion logic was updated
+2. how thresholds were updated
+3. how +500 scaling after 1000 is implemented
+4. how 5 is excluded from triggering
+5. that no other milestone systems were changed
