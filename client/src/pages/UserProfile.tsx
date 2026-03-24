@@ -389,19 +389,22 @@ export default function UserProfile() {
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               {t('userProfile.milestones')}
             </h2>
-            <div className="flex gap-5 justify-center">
+            <div className="flex gap-6 justify-center">
               {topBadges.map(({ def }) => (
                 <div
                   key={def.id}
                   className="flex flex-col items-center gap-1.5"
+                  style={{ width: 56 }}
                   data-testid={`milestone-friend-${def.id}`}
                 >
-                  {def.imagePath && (
-                    <BadgePng imagePath={def.imagePath} alt={def.name} size="medium" earned />
-                  )}
+                  <div className="flex items-center justify-center" style={{ width: 48, height: 48 }}>
+                    {def.imagePath && (
+                      <BadgePng imagePath={def.imagePath} alt={def.name} size="medium" earned />
+                    )}
+                  </div>
                   <span
-                    className="text-[10px] font-medium uppercase tracking-wide text-center leading-tight"
-                    style={{ color: 'rgba(212,175,55,0.65)', maxWidth: 56 }}
+                    className="text-[10px] font-medium uppercase tracking-wide text-center leading-tight w-full"
+                    style={{ color: 'rgba(212,175,55,0.65)' }}
                   >
                     {categoryLabels[def.category] ?? def.category}
                   </span>
