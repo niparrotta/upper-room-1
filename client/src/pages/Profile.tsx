@@ -31,6 +31,10 @@ export default function Profile() {
   const { data: userData } = useCurrentUser();
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
+
+  useEffect(() => {
+    queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
+  }, []);
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const [statsPeriod, setStatsPeriod] = useState<'today' | 'week' | 'month' | 'year'>('today');
