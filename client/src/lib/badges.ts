@@ -59,8 +59,8 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "minutes_300",        name: "300 Minutes",             description: "Listened for 300 minutes",                 category: "time", icon: "clock" },
   { id: "minutes_1000",       name: "1,000 Minutes",           description: "Listened for 1,000 minutes",               category: "time", icon: "clock" },
   { id: "minutes_10000",      name: "10,000 Minutes",          description: "Listened for 10,000 minutes",              category: "time", icon: "clock" },
-  { id: "chapters_33",        name: "33 Chapters",             description: "33 chapters heard",                        category: "completion", icon: "book" },
-  { id: "chapters_333",       name: "333 Chapters",            description: "333 chapters heard",                       category: "completion", icon: "book" },
+  { id: "chapters_33",        name: "33 Chapters",             description: "33 chapters heard",                        category: "completion", icon: "book", imagePath: "/badges/completion/tier2.png" },
+  { id: "chapters_333",       name: "333 Chapters",            description: "333 chapters heard",                       category: "completion", icon: "book", imagePath: "/badges/completion/tier2.png" },
 ];
 
 export function getBadgeDef(id: string): BadgeDef | undefined {
