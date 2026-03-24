@@ -13,6 +13,8 @@ const bookTotalChaptersMap = new Map<string, number>(
   allBooksFlat.map(b => [b.name, b.totalChapters])
 );
 
+export const sessionCompletedChapters = new Set<string>();
+
 function getCompletionThreshold(bookName: string, chapter: number): number {
   const totalChapters = bookTotalChaptersMap.get(bookName);
   if (totalChapters && chapter >= totalChapters) {
@@ -56,11 +58,13 @@ export function useChapterTracking() {
     const key = `${bookName}-${chapter}`;
     if (completedChaptersRef.current.has(key)) return;
     completedChaptersRef.current.add(key);
+    sessionCompletedChapters.add(key);
     try {
       const response = await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+      window.dispatchEvent(new CustomEvent('chapter-completed', { detail: { bookName, chapter } }));
 
       try {
         const data = await response.json() as { success: boolean; bibleCompleted?: boolean; bibleCompletions?: number };
@@ -82,6 +86,7 @@ export function useChapterTracking() {
     const key = `${bookName}-${chapter}`;
     if (completedChaptersRef.current.has(key)) return;
     completedChaptersRef.current.add(key);
+    sessionCompletedChapters.add(key);
     const body = JSON.stringify({ bookName, chapter });
     navigator.sendBeacon('/api/progress/chapter-complete', new Blob([body], { type: 'application/json' }));
     const totalChapters = bookTotalChaptersMap.get(bookName);

@@ -31,6 +31,7 @@ import { DayCompleteModal } from "@/components/DayCompleteModal";
 
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
+import { sessionCompletedChapters } from "@/hooks/use-chapter-tracking";
 
 function getDateFnsLocale(lang: string) {
   if (lang.startsWith('es')) return es;
@@ -322,6 +323,11 @@ export default function Home() {
   const hasRestoredRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
+  const todayCompletedRef = useRef(false);
+  const isViewingTodayRef = useRef(false);
+  const isAuthenticatedRef = useRef(false);
+  const displayDayRef = useRef(0);
+  const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
 
   const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number }>({
@@ -976,6 +982,55 @@ export default function Home() {
   const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
 
   const isViewingCurrentContent = effectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
+
+  todayCompletedRef.current = todayCompleted;
+  isViewingTodayRef.current = isViewingCurrentContent;
+  isAuthenticatedRef.current = isAuthenticated;
+  displayDayRef.current = displayDay;
+  activeAllChaptersRef.current = activeAllChapters;
+
+  const stopAudio = globalAudio.stop;
+  const clearQueue = globalAudio.clearChapterQueue;
+
+  const triggerTodayComplete = useCallback(() => {
+    if (todayCompletedRef.current) return;
+    if (!isViewingTodayRef.current || !isAuthenticatedRef.current) return;
+    const chapters = activeAllChaptersRef.current;
+    if (!chapters.length) return;
+    const allDone = chapters.every(ch => sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`));
+    console.log(`[TodayComplete] Check: ${chapters.filter(ch => sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`)).length}/${chapters.length} done`);
+    if (!allDone) return;
+    console.log('[TodayComplete] All chapters done, triggering modal');
+    const day = displayDayRef.current;
+    setTodayCompleted(true);
+    try { localStorage.setItem(`completed_day_${day}`, 'true'); } catch {}
+    if (hasShownModalRef.current) return;
+    hasShownModalRef.current = true;
+    stopAudio();
+    clearQueue();
+    setIsAutoPlaying(false);
+    if (day <= READING_PLAN.length) {
+      setPendingNextViewingDay(day + 1);
+      setShowDayCompleteModal(true);
+      apiRequest('POST', '/api/progress/journey/complete-day', {})
+        .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
+        .catch(() => {});
+    } else {
+      setShowDayCompleteModal(true);
+    }
+  }, [stopAudio, clearQueue]);
+
+  useEffect(() => {
+    const handler = () => triggerTodayComplete();
+    window.addEventListener('chapter-completed', handler);
+    return () => window.removeEventListener('chapter-completed', handler);
+  }, [triggerTodayComplete]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isViewingCurrentContent || todayCompleted) return;
+    if (!activeAllChapters.length) return;
+    triggerTodayComplete();
+  }, [isAuthenticated, isViewingCurrentContent, activeAllChapters, todayCompleted, triggerTodayComplete]);
 
   const personalDayDiff = personalPlanDayNum - todayDayNum;
   const personalViewingDateStr = format(addDays(new Date(), personalDayDiff), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });

@@ -1,0 +1,115 @@
+Fix the “Today Complete” logic so it reliably triggers for all users.
+
+ISSUE:
+Users are completing chapters, but the “Today Complete” modal is not appearing consistently.
+
+GOAL:
+Ensure the modal appears EVERY time a user completes their daily reading.
+
+---
+
+1. COMPLETION LOGIC (CORE FIX)
+
+Define “Today Complete” as:
+
+- User has completed ALL chapters in their current daily plan (Today’s Reading)
+
+Do NOT rely on:
+- time listened alone
+- partial completion
+
+Use:
+- chapter completion status (>= 90% listened per chapter OR marked complete)
+
+---
+
+2. TRIGGER CONDITION
+
+When the LAST chapter of Today’s Reading is completed:
+
+- Immediately trigger “Today Complete” modal
+- Only trigger once per day
+
+---
+
+3. DATA VALIDATION (IMPORTANT)
+
+Audit and fix:
+
+- Ensure each chapter correctly updates completion status
+- Ensure Today’s Reading list is accurate for:
+  - community plan
+  - personal plan
+
+- Verify:
+  completedChaptersToday === totalChaptersToday
+
+---
+
+4. BUG FIX (LIKELY ISSUE)
+
+Check for:
+
+- state not updating after final chapter
+- async delay or missed event after last chapter finishes
+- mini player vs full player inconsistency
+
+Fix so:
+- completion fires regardless of where playback happens
+
+---
+
+5. MODAL BEHAVIOR
+
+When triggered:
+
+- Show “Today Complete” modal immediately
+- Do NOT require refresh
+- Do NOT require navigation
+
+---
+
+6. ONE TIME PER DAY
+
+- Store completion with date
+- Prevent duplicate triggers same day
+
+---
+
+7. EDGE CASES
+
+Handle:
+
+- User skips chapters → should NOT trigger
+- User finishes out of order → should still trigger if all completed
+- User switches plans → reset logic properly
+- User completes via mini player → must trigger
+- User completes via Audio Bible page → must trigger
+
+---
+
+8. BACKFILL / AUDIT (CRITICAL)
+
+Run a check for all users:
+
+- If user has already completed all chapters today
+- AND modal was never shown
+
+→ Trigger modal on next app open
+
+---
+
+9. LOGGING (TEMPORARY)
+
+Add console logs:
+
+- chapters completed count
+- total chapters
+- trigger fired (true/false)
+
+So we can confirm it's working
+
+---
+
+GOAL:
+“Today Complete” must trigger 100% reliably across all users, all plans, all playback flows.
