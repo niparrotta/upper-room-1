@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Flame, Clock, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones, ChevronDown, ChevronUp } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Share2, Flame, Clock, Pencil, Camera, X, Check, Trash2, Crown, Heart, Headphones } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -21,28 +21,6 @@ import { useToast } from "@/hooks/use-toast";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
 
-function BadgeIcon({ category, earned = true, imagePath }: { category: BadgeDef["category"]; earned?: boolean; imagePath?: string }) {
-  const cls = earned ? "w-3.5 h-3.5 text-primary" : "w-3.5 h-3.5 text-muted-foreground/50";
-  if (imagePath) return (
-    <img
-      src={imagePath}
-      alt=""
-      className="object-contain"
-      style={{
-        width: "78%",
-        height: "78%",
-        opacity: earned ? 1 : 0.7,
-        filter: "brightness(1.15) contrast(1.1)",
-        display: "block",
-      }}
-    />
-  );
-  if (category === "completion")  return <Crown className={cls} />;
-  if (category === "consistency") return <Flame className={cls} />;
-  if (category === "time")        return <Clock className={cls} />;
-  if (category === "action")      return <Heart className={cls} />;
-  return <Crown className={cls} />;
-}
 
 
 export default function Profile() {
@@ -53,29 +31,10 @@ export default function Profile() {
   const { data: progress, isLoading: progressLoading } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
-  const [expandedSection, setExpandedSection] = useState<string>('');
   const [bioExpanded, setBioExpanded] = useState(false);
   const [statsPeriod, setStatsPeriod] = useState<'today' | 'week' | 'month' | 'year'>('today');
   const milestonesRef = useRef<HTMLDivElement>(null);
 
-  const toggleSection = (key: string) => {
-    setExpandedSection(prev => prev === key ? '' : key);
-  };
-
-  useEffect(() => {
-    if (!expandedSection) return;
-    const handleClickOutside = (e: MouseEvent) => {
-      if (milestonesRef.current && !milestonesRef.current.contains(e.target as Node)) {
-        setExpandedSection('');
-      }
-    };
-    document.addEventListener('mousedown', handleClickOutside);
-    document.addEventListener('touchstart', handleClickOutside as EventListener);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-      document.removeEventListener('touchstart', handleClickOutside as EventListener);
-    };
-  }, [expandedSection]);
 
   const { data: journey } = useQuery<UserJourney>({
     queryKey: ['/api/progress/journey'],
@@ -427,23 +386,18 @@ export default function Profile() {
         {/* 3. Milestones */}
         {achievements && (() => {
           const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
-          const STRIP_MAX = 4;
           return (
             <Card ref={milestonesRef} className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }} data-testid="card-milestones">
               <CardContent className="py-5 px-5">
                 <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest mb-5">
                   {t('profile.milestones', 'Milestones')}
                 </p>
-                <div className="space-y-5">
+                <div className="space-y-6">
                   {MILESTONE_SECTIONS.map((section, sIdx) => {
-                    const isExpanded = expandedSection === section.key;
                     const allDefs = section.badgeIds
                       .map(id => getBadgeDef(id))
                       .filter((d): d is NonNullable<typeof d> => !!d);
-                    const earnedDefs = allDefs.filter(d => earnedSet.has(d.id));
-                    const earnedCount = earnedDefs.length;
-                    const stripDefs = earnedDefs.slice(0, STRIP_MAX);
-                    const overflow = earnedCount - STRIP_MAX;
+                    const earnedCount = allDefs.filter(d => earnedSet.has(d.id)).length;
 
                     const sectionLabel = section.key === 'consistency' ? t('milestones.consistency', 'Consistency')
                       : section.key === 'time' ? t('milestones.time', 'Time')
@@ -452,89 +406,68 @@ export default function Profile() {
 
                     return (
                       <div key={section.key} data-testid={`milestone-section-${section.key}`}>
-                        {/* Tappable header row — always visible, toggles open/close */}
-                        <button
-                          onClick={() => toggleSection(section.key)}
-                          className="w-full flex items-center justify-between mb-2.5 active:opacity-70 transition-opacity"
-                          data-testid={`button-toggle-section-${section.key}`}
-                        >
-                          <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/60">
+                        {/* Section header */}
+                        <div className="flex items-center justify-between mb-3">
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-foreground/50">
                             {sectionLabel}
                           </p>
-                          <div className="flex items-center gap-2">
-                            <p className="text-[11px] font-medium text-muted-foreground/50 tabular-nums">
-                              {earnedCount} {t('milestones.of', 'of')} {allDefs.length}
-                            </p>
-                            {isExpanded
-                              ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/50 transition-transform duration-200" />
-                              : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40 transition-transform duration-200" />
-                            }
-                          </div>
-                        </button>
+                          <p className="text-[10px] text-muted-foreground/35 tabular-nums">
+                            {earnedCount} / {allDefs.length}
+                          </p>
+                        </div>
 
-                        {/* Badge strip (always shown when collapsed) */}
-                        {!isExpanded && (
-                          <div className="flex items-center gap-1.5">
-                            {stripDefs.length > 0 ? (
-                              <>
-                                {stripDefs.map(def => (
-                                  <div
-                                    key={def.id}
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center ${def.imagePath ? '' : 'bg-primary/15 border border-primary/30'}`}
-                                    style={(def.imagePath && def.category === 'consistency') ? { width: '1.925rem', height: '1.925rem' } : {}}
-                                    title={def.name}
-                                    data-testid={`badge-strip-${def.id}`}
-                                  >
-                                    <BadgeIcon category={def.category} earned={true} imagePath={def.imagePath} />
-                                  </div>
-                                ))}
-                                {overflow > 0 && (
-                                  <span className="text-[11px] text-muted-foreground/50 ml-0.5">+{overflow}</span>
-                                )}
-                              </>
-                            ) : (
-                              <span className="text-[11px] text-muted-foreground/30 italic">None yet</span>
-                            )}
-                          </div>
-                        )}
-
-                        {/* Expanded: animated full list */}
+                        {/* Horizontal scroll tile row */}
                         <div
-                          className="overflow-hidden transition-all duration-200 ease-out"
-                          style={{ maxHeight: isExpanded ? '600px' : '0px' }}
+                          className="flex gap-2.5 overflow-x-auto pb-1"
+                          style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
                         >
-                          <div className="space-y-1.5 pt-0.5">
-                            {allDefs.map(def => {
-                              const isEarned = earnedSet.has(def.id);
-                              return (
-                                <div
-                                  key={def.id}
-                                  className={`flex items-center gap-3 rounded-lg px-2 py-2 ${isEarned ? '' : 'opacity-35'}`}
-                                  data-testid={`milestone-${def.id}`}
-                                >
-                                  <div
-                                    className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                      def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
-                                    }`}
-                                    style={(def.imagePath && def.category === 'consistency') ? { width: '1.925rem', height: '1.925rem' } : {}}
-                                  >
-                                    <BadgeIcon category={def.category} earned={isEarned} imagePath={def.imagePath} />
-                                  </div>
-                                  <div className="min-w-0 flex-1">
-                                    <p className={`text-xs font-medium leading-snug ${isEarned ? 'text-foreground/85' : 'text-muted-foreground/60'}`}>
-                                      {def.name}
-                                    </p>
-                                    <p className="text-[11px] text-muted-foreground/40 leading-snug mt-0.5">{def.description}</p>
-                                  </div>
-                                  {isEarned && <Check className="w-3 h-3 text-primary/70 shrink-0" />}
+                          {allDefs.map(def => {
+                            const isEarned = earnedSet.has(def.id);
+                            return (
+                              <div
+                                key={def.id}
+                                className={`flex-shrink-0 flex flex-col items-center gap-2 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-40'}`}
+                                style={{ width: '68px' }}
+                                data-testid={`milestone-${def.id}`}
+                              >
+                                {/* Badge visual */}
+                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
+                                  def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/30 border border-border/20'
+                                }`}>
+                                  {def.imagePath ? (
+                                    <img
+                                      src={def.imagePath}
+                                      alt={def.name}
+                                      className="object-contain"
+                                      style={{
+                                        width: '84%',
+                                        height: '84%',
+                                        filter: isEarned
+                                          ? 'brightness(1.15) contrast(1.1)'
+                                          : 'brightness(0.7) saturate(0.5)',
+                                      }}
+                                    />
+                                  ) : (
+                                    <span className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}>
+                                      {def.category === 'completion' && <Crown className="w-5 h-5" />}
+                                      {def.category === 'consistency' && <Flame className="w-5 h-5" />}
+                                      {def.category === 'time' && <Clock className="w-5 h-5" />}
+                                      {def.category === 'action' && <Heart className="w-5 h-5" />}
+                                    </span>
+                                  )}
                                 </div>
-                              );
-                            })}
-                          </div>
+
+                                {/* Name */}
+                                <p className={`text-[10px] text-center leading-tight font-medium ${isEarned ? 'text-foreground/80' : 'text-muted-foreground/50'}`}>
+                                  {def.name}
+                                </p>
+                              </div>
+                            );
+                          })}
                         </div>
 
                         {sIdx < MILESTONE_SECTIONS.length - 1 && (
-                          <div className="mt-4 border-t border-border/10" />
+                          <div className="mt-5 border-t border-border/10" />
                         )}
                       </div>
                     );
