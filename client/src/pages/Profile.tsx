@@ -480,7 +480,7 @@ export default function Profile() {
                                 {stripDefs.map(def => (
                                   <div
                                     key={def.id}
-                                    className="w-7 h-7 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center"
+                                    className={`w-7 h-7 rounded-full flex items-center justify-center ${def.imagePath ? '' : 'bg-primary/15 border border-primary/30'}`}
                                     title={def.name}
                                     data-testid={`badge-strip-${def.id}`}
                                   >
@@ -512,7 +512,7 @@ export default function Profile() {
                                   data-testid={`milestone-${def.id}`}
                                 >
                                   <div className={`w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 ${
-                                    isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
+                                    def.imagePath ? '' : isEarned ? 'bg-primary/15 border border-primary/30' : 'bg-muted/40 border border-border/30'
                                   }`}>
                                     <BadgeIcon category={def.category} earned={isEarned} imagePath={def.imagePath} />
                                   </div>
