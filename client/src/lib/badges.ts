@@ -43,9 +43,9 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   // Action
   { id: "encouraged_1",   name: "First Encouragement",   description: "Sent your first encouragement",    category: "action", icon: "heart", imagePath: "/badges/action/tier1.png" },
   { id: "encouraged_10",  name: "10 Encouragements",     description: "Encouraged 10 times",             category: "action", icon: "heart", imagePath: "/badges/action/tier1.png" },
-  { id: "encouraged_33",  name: "33 Encouragements",     description: "Encouraged 33 times",             category: "action", icon: "heart" },
-  { id: "invite_1",       name: "First Friend",          description: "Connected with a friend",          category: "action", icon: "heart" },
-  { id: "invite_3",       name: "Three Friends",         description: "Three accepted connections",       category: "action", icon: "heart" },
+  { id: "encouraged_33",  name: "33 Encouragements",     description: "Encouraged 33 times",             category: "action", icon: "heart", imagePath: "/badges/action/tier2.png" },
+  { id: "invite_1",       name: "First Friend",          description: "Connected with a friend",          category: "action", icon: "heart", imagePath: "/badges/action/tier2.png" },
+  { id: "invite_3",       name: "Three Friends",         description: "Three accepted connections",       category: "action", icon: "heart", imagePath: "/badges/action/tier2.png" },
   { id: "invite_10",      name: "Ten Friends",           description: "Ten accepted connections",         category: "action", icon: "heart" },
   { id: "invite_33",      name: "Thirty-Three Friends",  description: "Thirty-three accepted connections", category: "action", icon: "heart" },
   { id: "invite_66",      name: "Sixty-Six Friends",     description: "Sixty-six accepted connections",   category: "action", icon: "heart" },
