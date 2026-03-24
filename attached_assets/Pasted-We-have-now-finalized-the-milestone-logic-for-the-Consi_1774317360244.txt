@@ -1,0 +1,151 @@
+We have now finalized the milestone logic for the Consistency milestone system in The Upper Room app. I want you to implement this carefully without inventing extra features, changing the structure, or making assumptions outside of what is written here.
+
+IMPORTANT
+Use exactly the milestone logic below.
+Do not redesign the system.
+Do not create new milestone types.
+Do not add extra trigger numbers.
+Do not add fallback logic unless necessary for stability.
+If anything in the current code conflicts with this logic, update the code so it matches this spec.
+
+GOAL
+
+Implement the final Consistency milestone logic and also preserve the shared milestone rules below so we can reuse the same structure for the other milestone systems later.
+
+SHARED GLOBAL MILESTONE RULES
+
+These rules should be treated as foundational milestone logic across the app:
+
+1. A milestone only counts when the relevant action is fully completed.
+
+2. Milestones trigger immediately upon completion.
+
+3. If multiple milestones are reached at the same time, only show the highest milestone reached.
+
+4. Milestone systems should have no final cap. They must continue indefinitely.
+
+5. Early milestones should be more frequent.
+Later milestones should be more spaced out and meaningful.
+
+Please structure the code in a way that these shared rules can later be reused for the other milestone systems.
+
+CONSISTENCY MILESTONE DEFINITION
+
+Consistency means daily completion.
+A day only counts if all chapters required for that day are fully completed.
+Partial listening or partial completion does not count as a completed day.
+
+CONSISTENCY MILESTONE TRIGGER BEHAVIOR
+
+The milestone should trigger immediately after the user completes the final required chapter for that day, assuming that completion causes them to cross a consistency milestone threshold.
+
+If the user somehow crosses more than one milestone threshold at once, only show the highest one.
+
+CONSISTENCY MILESTONE NUMBERS
+
+Implement the following milestone structure exactly:
+
+Early identity and habit building milestones:
+3
+7
+14
+21
+33
+66
+100
+
+Mid layer milestones:
+150
+222
+300
+365
+
+Long term milestones:
+500
+777
+1000
+1500
+2000
+
+Infinite scaling after 2000:
+After 2000, continue indefinitely using milestone intervals of plus 500
+
+That means the next milestones after 2000 should be:
+2500
+3000
+3500
+4000
+and so on indefinitely
+
+IMPORTANT
+Do not use plus 1000
+Use plus 500 after 2000
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Review the current consistency milestone logic in the codebase and identify where milestone thresholds are currently defined and triggered.
+
+2. Update the threshold logic so it matches the exact milestone structure above.
+
+3. Make sure a consistency day is only awarded when the full daily chapter requirement is completed.
+
+4. Make sure the milestone popup or achievement display still appears immediately upon crossing a milestone, since this behavior is already implemented and should remain.
+
+5. If the user crosses multiple consistency milestones at once, only surface the highest one.
+
+6. Refactor the milestone logic cleanly so the shared milestone rules can later be reused for Time, Completion, and Action milestones.
+
+7. Keep the current user experience intact unless a change is required to make the logic correct.
+
+8. Do not create new UI designs right now unless the existing milestone UI breaks because of the new logic.
+
+9. Add comments in the code explaining:
+   a. what counts as a completed consistency day
+   b. how milestone thresholds are resolved
+   c. how infinite scaling works after 2000
+   d. why only the highest milestone is shown if multiple are reached
+
+SUGGESTED LOGIC STRUCTURE
+
+If helpful, create a reusable helper function for milestone calculation, something conceptually like:
+
+getHighestReachedMilestone(currentValue, milestoneType)
+
+For consistency, it should:
+1. Check the fixed milestones first
+2. If currentValue is above 2000, calculate the highest milestone using 500 point intervals above 2000
+3. Return only the single highest milestone reached
+
+Also ensure the system can determine whether the user has newly crossed a milestone versus already having reached it before, so the popup does not incorrectly repeat.
+
+EDGE CASES TO HANDLE
+
+1. Partial daily completion should not count as a consistency day
+2. Full completion should count exactly once
+3. If data sync or delayed completion causes a user to jump across multiple thresholds, only show the highest reached milestone
+4. Milestones above 2000 should continue infinitely in increments of 500
+5. Existing users with high streaks should still map correctly into the new milestone system
+
+TESTING
+
+After implementing, verify with test cases such as:
+1 day completed = no milestone
+3 days = trigger 3
+7 days = trigger 7
+33 days = trigger 33
+100 days = trigger 100
+365 days = trigger 365
+777 days = trigger 777
+2000 days = trigger 2000
+2450 days = highest milestone should remain 2000
+2500 days = trigger 2500
+3100 days = highest milestone should be 3000
+3688 days = highest milestone should be 3500
+
+Please also confirm in your response:
+1. where the consistency logic was updated
+2. how the highest milestone logic is being determined
+3. how the infinite plus 500 scaling is implemented after 2000
+4. whether any existing code paths may affect the other milestone systems later
+
+As Proverbs 16:3 says, “Commit thy works unto the Lord, and thy thoughts shall be established.” Build this carefully and precisely.

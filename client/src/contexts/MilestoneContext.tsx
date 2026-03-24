@@ -19,6 +19,18 @@ const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
 const COMPLETION_THRESHOLDS = [3, 10, 33];
 const TIME_THRESHOLDS_HOURS = [1, 5, 10, 25, 50, 100];
 
+// Consistency milestones: fixed early/mid/long-term set, then +500 indefinitely after 2000.
+// A "consistency day" only counts when all required chapters for that day are fully completed.
+const CONSISTENCY_FIXED_THRESHOLDS = [
+  3, 7, 14, 21, 33, 66, 100,
+  150, 222, 300, 365,
+  500, 777, 1000, 1500, 2000,
+];
+
+// ---------------------------------------------------------------------------
+// Shared milestone helpers (reusable for Time, Completion, Action milestones)
+// ---------------------------------------------------------------------------
+
 function getUnlockedSet(): Set<string> {
   try {
     const stored = localStorage.getItem(MILESTONE_UNLOCKED_KEY);
@@ -27,98 +39,169 @@ function getUnlockedSet(): Set<string> {
   return new Set();
 }
 
-function unlockMilestone(key: string): boolean {
+function markUnlocked(key: string): void {
   const set = getUnlockedSet();
-  if (set.has(key)) return false;
   set.add(key);
   localStorage.setItem(MILESTONE_UNLOCKED_KEY, JSON.stringify([...set]));
+}
+
+function isUnlocked(key: string): boolean {
+  return getUnlockedSet().has(key);
+}
+
+function unlockMilestone(key: string): boolean {
+  if (isUnlocked(key)) return false;
+  markUnlocked(key);
   return true;
 }
 
+/**
+ * Returns all consistency milestone thresholds up to and including `upTo`.
+ * Fixed thresholds cover early/mid/long-term stages.
+ * After 2000 the system scales indefinitely in +500 increments.
+ */
 function getConsistencyThresholds(upTo: number): number[] {
-  const fixed = [7, 14, 21, 33, 66, 100];
-  const result = [...fixed];
-  let next = 133;
-  while (next <= upTo + 32) {
+  const result = [...CONSISTENCY_FIXED_THRESHOLDS];
+  // Infinite scaling: +500 after 2000
+  let next = 2500;
+  while (next <= upTo) {
     result.push(next);
-    next += 33;
+    next += 500;
   }
   return result;
 }
+
+/**
+ * Core reusable helper: given a current value and a sorted list of thresholds,
+ * returns the single highest threshold the user has newly crossed.
+ *
+ * Rule: if the user crosses multiple thresholds at once (e.g. from a data sync
+ * or a jump in value), only the highest is surfaced. All crossed thresholds are
+ * still marked as seen so they do not repeat later.
+ *
+ * @param currentValue  The user's current count/days/hours.
+ * @param thresholds    Ordered list of milestone values to check.
+ * @param keyPrefix     Namespace prefix for localStorage deduplication keys.
+ * @returns The highest newly-crossed threshold, or null if none.
+ */
+function getHighestReachedMilestone(
+  currentValue: number,
+  thresholds: number[],
+  keyPrefix: string,
+): number | null {
+  const newlyReached: number[] = thresholds.filter(
+    (t) => currentValue >= t && !isUnlocked(`${keyPrefix}_${t}`),
+  );
+
+  if (newlyReached.length === 0) return null;
+
+  // Mark every newly crossed threshold as seen so they never repeat.
+  for (const t of newlyReached) {
+    markUnlocked(`${keyPrefix}_${t}`);
+  }
+
+  // Surface only the highest one.
+  return Math.max(...newlyReached);
+}
+
+// ---------------------------------------------------------------------------
+// Context
+// ---------------------------------------------------------------------------
 
 const MilestoneContext = createContext<MilestoneContextValue | null>(null);
 
 export function MilestoneProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<MilestoneType[]>([]);
   const lastBibleRef = useRef<number>(
-    parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || "0", 10)
+    parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || "0", 10),
   );
   const journeyCheckedRef = useRef<{ days: number; seconds: number }>({ days: -1, seconds: -1 });
 
   const enqueue = useCallback((items: MilestoneType[]) => {
     if (items.length === 0) return;
-    setQueue(q => [...q, ...items]);
+    setQueue((q) => [...q, ...items]);
   }, []);
 
   const dismissCurrent = useCallback(() => {
-    setQueue(q => q.slice(1));
+    setQueue((q) => q.slice(1));
   }, []);
 
-  const notifyBibleCompleted = useCallback((completionCount: number) => {
-    const lastSeen = lastBibleRef.current;
-    if (completionCount <= lastSeen) return;
+  // -------------------------------------------------------------------------
+  // Bible completion milestones
+  // Each completion always shows a "bible_complete" screen.
+  // Multi-completion milestones (3, 10, 33 cycles) are one-time only.
+  // -------------------------------------------------------------------------
+  const notifyBibleCompleted = useCallback(
+    (completionCount: number) => {
+      const lastSeen = lastBibleRef.current;
+      if (completionCount <= lastSeen) return;
 
-    const toQueue: MilestoneType[] = [];
+      const toQueue: MilestoneType[] = [];
 
-    for (let i = lastSeen + 1; i <= completionCount; i++) {
-      toQueue.push({ kind: "bible_complete", count: i });
-      if (COMPLETION_THRESHOLDS.includes(i)) {
-        const key = `completions_${i}`;
-        if (unlockMilestone(key)) {
-          toQueue.push({ kind: "completions", count: i });
+      for (let i = lastSeen + 1; i <= completionCount; i++) {
+        toQueue.push({ kind: "bible_complete", count: i });
+        if (COMPLETION_THRESHOLDS.includes(i)) {
+          const key = `completions_${i}`;
+          if (unlockMilestone(key)) {
+            toQueue.push({ kind: "completions", count: i });
+          }
         }
       }
-    }
 
-    lastBibleRef.current = completionCount;
-    localStorage.setItem(MILESTONE_LAST_BIBLE_KEY, String(completionCount));
-    enqueue(toQueue);
-  }, [enqueue]);
+      lastBibleRef.current = completionCount;
+      localStorage.setItem(MILESTONE_LAST_BIBLE_KEY, String(completionCount));
+      enqueue(toQueue);
+    },
+    [enqueue],
+  );
 
-  const checkJourneyMilestones = useCallback((journeyDaysCompleted: number, totalSeconds: number) => {
-    const prev = journeyCheckedRef.current;
-    if (prev.days === journeyDaysCompleted && prev.seconds === totalSeconds) return;
-    journeyCheckedRef.current = { days: journeyDaysCompleted, seconds: totalSeconds };
+  // -------------------------------------------------------------------------
+  // Journey milestones: Consistency days + Time
+  //
+  // Consistency: only the highest newly crossed threshold is shown. If the
+  // user jumps across multiple thresholds (e.g. from a sync), all are marked
+  // seen but only the highest surfaces.
+  //
+  // Time: same one-time unlock approach via unlockMilestone.
+  // -------------------------------------------------------------------------
+  const checkJourneyMilestones = useCallback(
+    (journeyDaysCompleted: number, totalSeconds: number) => {
+      const prev = journeyCheckedRef.current;
+      if (prev.days === journeyDaysCompleted && prev.seconds === totalSeconds) return;
+      journeyCheckedRef.current = { days: journeyDaysCompleted, seconds: totalSeconds };
 
-    const toQueue: MilestoneType[] = [];
-    const totalHours = totalSeconds / 3600;
+      const toQueue: MilestoneType[] = [];
+      const totalHours = totalSeconds / 3600;
 
-    const dayThresholds = getConsistencyThresholds(journeyDaysCompleted);
-    for (const threshold of dayThresholds) {
-      if (journeyDaysCompleted >= threshold) {
-        const key = `days_${threshold}`;
-        if (unlockMilestone(key)) {
-          toQueue.push({ kind: "days", days: threshold });
+      // Consistency milestone: compute the full threshold list for this value,
+      // then surface only the single highest newly crossed threshold.
+      const dayThresholds = getConsistencyThresholds(journeyDaysCompleted);
+      const highestDay = getHighestReachedMilestone(journeyDaysCompleted, dayThresholds, "days");
+      if (highestDay !== null) {
+        toQueue.push({ kind: "days", days: highestDay });
+      }
+
+      // Time milestones: each threshold is one-time only.
+      for (const hours of TIME_THRESHOLDS_HOURS) {
+        if (totalHours >= hours) {
+          const key = `time_${hours}h`;
+          if (unlockMilestone(key)) {
+            toQueue.push({ kind: "time", hours });
+          }
         }
       }
-    }
 
-    for (const hours of TIME_THRESHOLDS_HOURS) {
-      if (totalHours >= hours) {
-        const key = `time_${hours}h`;
-        if (unlockMilestone(key)) {
-          toQueue.push({ kind: "time", hours });
-        }
-      }
-    }
-
-    enqueue(toQueue);
-  }, [enqueue]);
+      enqueue(toQueue);
+    },
+    [enqueue],
+  );
 
   const currentMilestone = queue[0] ?? null;
 
   return (
-    <MilestoneContext.Provider value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones }}>
+    <MilestoneContext.Provider
+      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones }}
+    >
       {children}
     </MilestoneContext.Provider>
   );
