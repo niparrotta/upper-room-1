@@ -17,7 +17,17 @@ const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
 const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
 
 const COMPLETION_THRESHOLDS = [3, 10, 33];
-const TIME_THRESHOLDS_HOURS = [1, 5, 10, 25, 50, 100];
+
+// Time milestones: based on total lifetime scripture listening time in hours.
+// Only counts time when audio is actively playing and scripture is progressing.
+// Paused audio, idle states, and forward scrubbing do not count.
+// After 2000 hours the system scales indefinitely in +500 increments.
+const TIME_FIXED_THRESHOLDS_HOURS = [
+  1, 3, 10, 24,
+  33, 72, 100,
+  222, 300, 365,
+  500, 777, 1000, 1500, 2000,
+];
 
 // Consistency milestones: fixed early/mid/long-term set, then +500 indefinitely after 2000.
 // A "consistency day" only counts when all required chapters for that day are fully completed.
@@ -53,6 +63,23 @@ function unlockMilestone(key: string): boolean {
   if (isUnlocked(key)) return false;
   markUnlocked(key);
   return true;
+}
+
+/**
+ * Returns all time milestone thresholds (in hours) up to and including `upTo`.
+ * Fixed thresholds cover early/mid/deep/long-term listening stages.
+ * After 2000 hours the system scales indefinitely in +500 increments.
+ * Does not affect streak, consistency, or completion milestone systems.
+ */
+function getTimeThresholds(upTo: number): number[] {
+  const result = [...TIME_FIXED_THRESHOLDS_HOURS];
+  // Infinite scaling: +500 after 2000 hours
+  let next = 2500;
+  while (next <= upTo) {
+    result.push(next);
+    next += 500;
+  }
+  return result;
 }
 
 /**
@@ -181,14 +208,15 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
         toQueue.push({ kind: "days", days: highestDay });
       }
 
-      // Time milestones: each threshold is one-time only.
-      for (const hours of TIME_THRESHOLDS_HOURS) {
-        if (totalHours >= hours) {
-          const key = `time_${hours}h`;
-          if (unlockMilestone(key)) {
-            toQueue.push({ kind: "time", hours });
-          }
-        }
+      // Time milestones: based on total lifetime scripture listening hours.
+      // If multiple thresholds are newly crossed at once (e.g. from a sync),
+      // only the highest is shown — lower ones are still marked seen so they
+      // never surface out of order. Uses the same reusable helper as consistency.
+      // This block does not affect streaks or any other milestone system.
+      const timeThresholds = getTimeThresholds(totalHours);
+      const highestTime = getHighestReachedMilestone(totalHours, timeThresholds, "time");
+      if (highestTime !== null) {
+        toQueue.push({ kind: "time", hours: highestTime });
       }
 
       enqueue(toQueue);

@@ -1,0 +1,169 @@
+We have now finalized the milestone logic for the Time milestone system in The Upper Room app. I want you to implement this carefully and only change what is necessary for Time milestones.
+
+IMPORTANT
+
+Do not redesign the system.
+Do not create new milestone types.
+Do not change streak logic.
+Do not change consistency logic.
+Do not change completion logic.
+Do not change action logic.
+Do not change any user streak values.
+Do not change any existing milestone systems other than Time.
+Do not add extra thresholds beyond what is written here.
+Do not invent fallback behavior unless needed for stability.
+
+If anything in the current code conflicts with this Time milestone spec, update only the Time milestone logic so it matches this exactly.
+
+GOAL
+
+Implement the final Time milestone logic and make sure it follows the same shared milestone behavior already established in the app, without affecting any other milestone system.
+
+TIME MILESTONE DEFINITION
+
+Time means total lifetime listening time in scripture audio.
+
+Time should only accumulate when:
+1. Audio is actively playing
+2. Scripture is actually progressing
+
+Time should not accumulate when:
+1. Audio is paused
+2. The app is idle
+3. A user scrubs forward without actually listening
+
+Use the current underlying tracked time unit already in the app if one exists, such as seconds or minutes.
+However, milestone thresholds should be based on HOURS.
+
+TIME MILESTONE BEHAVIOR
+
+1. Time milestones are based on total lifetime listening time
+2. Milestones should trigger immediately when a user crosses a Time threshold
+3. If multiple Time milestones are crossed at once, only show the highest one
+4. Any lower newly crossed Time milestones should still be marked as seen so they do not appear later out of order
+5. Time milestones must continue indefinitely with no cap
+
+TIME MILESTONE THRESHOLDS
+
+Implement the following Time milestone structure exactly:
+
+Early:
+1 hour
+3 hours
+10 hours
+24 hours
+
+Mid:
+33 hours
+72 hours
+100 hours
+
+Deep:
+222 hours
+300 hours
+365 hours
+
+Long term:
+500 hours
+777 hours
+1000 hours
+1500 hours
+2000 hours
+
+Infinite scaling after 2000:
+After 2000, continue indefinitely using milestone intervals of plus 500 hours
+
+That means the next milestones after 2000 should be:
+2500
+3000
+3500
+4000
+and so on indefinitely
+
+IMPORTANT
+
+Use 33 intentionally as a signature milestone in this system.
+Do not add 333 or 3333 here.
+Do not create a repeating 33 pattern.
+Only use the exact thresholds listed above.
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Review the current Time milestone logic in the codebase and identify where Time thresholds are currently defined and triggered
+
+2. Update the Time threshold logic so it matches the exact milestone structure above
+
+3. Preserve all existing behavior for other milestone systems
+
+4. Do not touch streak calculations, consistency day counting, or any consistency milestone thresholds
+
+5. Do not touch Bible completion logic, repeat Bible completion logic, or action milestone logic
+
+6. Reuse the existing reusable milestone helper structure if appropriate, such as the same pattern used for Consistency milestones
+
+7. Make sure the Time milestone popup or achievement display still appears immediately upon crossing a threshold
+
+8. If the user crosses multiple Time milestones at once, only surface the highest one while marking the lower crossed ones as seen
+
+9. Keep the current user experience intact unless a change is required to make the Time logic correct
+
+10. Add clear comments in the code explaining:
+   a. what counts as Time listening
+   b. how Time thresholds are resolved
+   c. how infinite scaling works after 2000
+   d. why only the highest milestone is shown if multiple are reached
+   e. that this implementation should not affect streaks or other milestone systems
+
+SUGGESTED LOGIC STRUCTURE
+
+If helpful, reuse or extend a helper function like:
+
+getHighestReachedMilestone(currentValue, milestoneType)
+
+For Time, it should:
+1. Convert the user’s accumulated listening time into hours if needed for threshold comparison
+2. Check the fixed Time milestones first
+3. If currentValue is above 2000, calculate the highest milestone using 500 point intervals above 2000
+4. Return only the single highest newly reached milestone
+
+Also ensure the system can determine whether the user has newly crossed a Time milestone versus already having reached it before, so the popup does not repeat incorrectly.
+
+EDGE CASES TO HANDLE
+
+1. Paused audio should not count toward Time
+2. Idle app state should not count toward Time
+3. Scrubbing forward without actual listening should not count toward Time
+4. If delayed sync or batched updates cause a user to cross multiple Time thresholds at once, only show the highest
+5. Lower crossed thresholds should still be marked seen
+6. Time milestones above 2000 should continue infinitely in increments of 500
+7. Existing users with high accumulated listening time should still map correctly into the new Time milestone system
+8. No change should occur to any streak values or consistency milestone behavior
+
+TESTING
+
+After implementing, verify with test cases such as:
+
+0.5 hours listened = no milestone
+1 hour = trigger 1
+3 hours = trigger 3
+10 hours = trigger 10
+24 hours = trigger 24
+33 hours = trigger 33
+72 hours = trigger 72
+100 hours = trigger 100
+222 hours = trigger 222
+365 hours = trigger 365
+777 hours = trigger 777
+2000 hours = trigger 2000
+2450 hours = highest milestone should remain 2000
+2500 hours = trigger 2500
+3100 hours = highest milestone should be 3000
+3688 hours = highest milestone should be 3500
+
+Please confirm in your response:
+1. where the Time milestone logic was updated
+2. how the highest Time milestone is determined
+3. how the infinite plus 500 scaling is implemented after 2000
+4. how you ensured no streaks or other milestone systems were changed
+
+Build this carefully and only adjust the Time milestone system.
