@@ -524,6 +524,38 @@ export default function Home() {
 
   const isListeningMode = hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
 
+  const isLoading = legacyLoading || planLoading;
+  const staticReading = READING_PLAN.find(r => r.day === displayDay) || null;
+  const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
+  const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
+  const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
+  const canGoPrevious = displayDay > 1;
+  const canGoNext = displayDay < READING_PLAN.length;
+  const isViewingToday = displayDay === currentDay;
+  const inlineChapters: ChapterInfo[] = staticReading
+    ? staticReading.readings.flatMap(r => {
+        const result: ChapterInfo[] = [];
+        for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
+          result.push({ bookName: r.book, chapter: ch, title: `${r.book} ${ch}` });
+        }
+        return result;
+      })
+    : [];
+  const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
+  const activeInlineChapter = viewMode === 'personal' ? currentPersonalInlineChapter : currentInlineChapter;
+  const audioBibleLanguage = i18n.language || 'en';
+  const { data: activeChapterQueryData } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', activeInlineChapter?.bookName, activeInlineChapter?.chapter, audioBibleLanguage],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(activeInlineChapter!.bookName)}/${activeInlineChapter!.chapter}?language=${audioBibleLanguage}`);
+      if (!res.ok) throw new Error('Failed to fetch chapter');
+      return res.json();
+    },
+    enabled: !!activeInlineChapter && hasStartedPlaying,
+    staleTime: 1000 * 60 * 60,
+  });
+  const textForReadAlong = activeChapterQueryData?.textContent || currentTextContent || '';
+
   useEffect(() => {
     if (globalAudio.isPlaying && !isAuthenticated) {
       listenIntervalRef.current = setInterval(() => {
@@ -617,45 +649,6 @@ export default function Home() {
       }
     }
   }, [isAuthenticated, user]);
-
-  const isLoading = legacyLoading || planLoading;
-
-  const staticReading = READING_PLAN.find(r => r.day === displayDay) || null;
-  const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
-  const staticReadingTitle = staticReading ? formatReadingReference(staticReading, translateBook) : '';
-  const staticChapterCount = staticReading ? getTotalChaptersForDay(staticReading) : 0;
-  
-  const canGoPrevious = displayDay > 1;
-  const canGoNext = displayDay < READING_PLAN.length;
-  const isViewingToday = displayDay === currentDay;
-
-  const inlineChapters: ChapterInfo[] = staticReading
-    ? staticReading.readings.flatMap(r => {
-        const result: ChapterInfo[] = [];
-        for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
-          result.push({ bookName: r.book, chapter: ch, title: `${r.book} ${ch}` });
-        }
-        return result;
-      })
-    : [];
-  const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
-  const activeInlineChapter = viewMode === 'personal' ? currentPersonalInlineChapter : currentInlineChapter;
-
-  // Read chapter text directly from the TanStack Query cache (same key as HomeAudioBiblePlayer).
-  // This avoids the race condition where the parent's setCurrentTextContent('') effect fires
-  // after the child's onTextLoaded effect, leaving currentTextContent empty for cached chapters.
-  const audioBibleLanguage = i18n.language || 'en';
-  const { data: activeChapterQueryData } = useQuery<ChapterData>({
-    queryKey: ['/api/bible/chapter', activeInlineChapter?.bookName, activeInlineChapter?.chapter, audioBibleLanguage],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(activeInlineChapter!.bookName)}/${activeInlineChapter!.chapter}?language=${audioBibleLanguage}`);
-      if (!res.ok) throw new Error('Failed to fetch chapter');
-      return res.json();
-    },
-    enabled: !!activeInlineChapter && hasStartedPlaying,
-    staleTime: 1000 * 60 * 60,
-  });
-  const textForReadAlong = activeChapterQueryData?.textContent || currentTextContent || '';
 
   useEffect(() => {
     setCurrentChapterIndex(0);
