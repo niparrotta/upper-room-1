@@ -418,22 +418,36 @@ export default function Profile() {
 
                         {/* Horizontal scroll tile row */}
                         <div
-                          className="flex gap-2.5 overflow-x-auto pb-1"
+                          className={`flex overflow-x-auto pb-1 ${section.key === 'consistency' ? 'gap-4' : 'gap-2.5'}`}
                           style={{ scrollbarWidth: 'none', WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
                         >
                           {allDefs.map(def => {
                             const isEarned = earnedSet.has(def.id);
+                            const isConsistency = section.key === 'consistency';
+                            const lockedOpacity = isConsistency ? 'opacity-25' : 'opacity-30';
+
+                            // Container classes: consistency floats bare; others keep box
+                            const containerCls = isConsistency
+                              ? 'w-12 h-12 rounded-2xl flex items-center justify-center'
+                              : `w-12 h-12 rounded-2xl flex items-center justify-center ${
+                                  def.imagePath ? '' : isEarned ? 'bg-primary/10 border border-primary/20' : 'bg-muted/20 border border-border/15'
+                                }`;
+
+                            // Image filter: consistency earned gets glow
+                            const imgFilterEarned = isConsistency
+                              ? 'brightness(1.25) contrast(1.1) drop-shadow(0 0 8px rgba(255,168,80,0.45))'
+                              : 'brightness(1.15) contrast(1.05)';
+                            const imgFilterLocked = 'brightness(0.6) saturate(0.4)';
+
                             return (
                               <div
                                 key={def.id}
-                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : 'opacity-30'}`}
+                                className={`flex-shrink-0 flex flex-col items-center gap-1.5 transition-opacity duration-200 ${isEarned ? 'opacity-100' : lockedOpacity}`}
                                 style={{ width: '68px' }}
                                 data-testid={`milestone-${def.id}`}
                               >
                                 {/* Badge visual */}
-                                <div className={`w-12 h-12 rounded-2xl flex items-center justify-center ${
-                                  def.imagePath ? '' : isEarned ? 'bg-primary/10 border border-primary/20' : 'bg-muted/20 border border-border/15'
-                                }`}>
+                                <div className={containerCls}>
                                   {def.imagePath ? (
                                     <img
                                       src={def.imagePath}
@@ -442,13 +456,14 @@ export default function Profile() {
                                       style={{
                                         width: '94%',
                                         height: '94%',
-                                        filter: isEarned
-                                          ? 'brightness(1.15) contrast(1.05)'
-                                          : 'brightness(0.6) saturate(0.4)',
+                                        filter: isEarned ? imgFilterEarned : imgFilterLocked,
                                       }}
                                     />
                                   ) : (
-                                    <span className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}>
+                                    <span
+                                      className={isEarned ? 'text-primary' : 'text-muted-foreground/50'}
+                                      style={isConsistency && isEarned ? { filter: 'drop-shadow(0 0 6px rgba(255,168,80,0.5))' } : {}}
+                                    >
                                       {def.category === 'completion' && <Crown className="w-6 h-6" />}
                                       {def.category === 'consistency' && <Flame className="w-6 h-6" />}
                                       {def.category === 'time' && <Clock className="w-6 h-6" />}
