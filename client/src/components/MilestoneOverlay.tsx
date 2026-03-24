@@ -133,25 +133,42 @@ export function MilestoneOverlay() {
 function MilestoneIcon({ milestone }: { milestone: MilestoneType }) {
   const count = 'count' in milestone ? milestone.count : undefined;
   const days  = 'days'  in milestone ? milestone.days  : undefined;
-  const imgSrc = getMilestoneImagePath(milestone.kind, count, days);
+  const hours = 'hours' in milestone ? milestone.hours : undefined;
+  const imgSrc = getMilestoneImagePath(milestone.kind, count, days, hours);
 
   return (
     <motion.div
-      initial={{ scale: 0.8, opacity: 0 }}
+      initial={{ scale: 0.95, opacity: 0 }}
       animate={{ scale: 1, opacity: 1 }}
-      transition={{ duration: 0.9, delay: 0.35, ease: "easeOut" }}
-      className="mb-8 flex items-center justify-center"
+      transition={{ duration: 0.7, delay: 0.35, ease: "easeOut" }}
+      className="mb-8 flex items-center justify-center relative"
+      style={{ width: 120, height: 120 }}
     >
+      {/* Soft diffused radial glow */}
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 1.2, delay: 0.5, ease: "easeOut" }}
+        style={{
+          position: 'absolute',
+          inset: 0,
+          borderRadius: '50%',
+          background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.32) 0%, rgba(212,175,55,0.08) 45%, transparent 72%)',
+          transform: 'scale(1.7)',
+          pointerEvents: 'none',
+        }}
+      />
       <img
         src={imgSrc}
         alt=""
         draggable={false}
         style={{
-          width: 96,
-          height: 96,
+          width: 112,
+          height: 112,
           objectFit: 'contain',
           display: 'block',
           opacity: 1,
+          position: 'relative',
         }}
       />
     </motion.div>
