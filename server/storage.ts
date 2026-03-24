@@ -238,10 +238,14 @@ export class DatabaseStorage implements IStorage {
   }
 
   async logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress> {
-    // Ignore sessions shorter than 60 seconds to prevent noise from taps or accidental opens
-    if (durationSeconds < 60) {
+    // Ignore sessions shorter than 10 seconds to filter out accidental taps
+    if (durationSeconds < 10) {
       const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
       return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
+    }
+    // Cap at 1 hour per single call to guard against runaway timers
+    if (durationSeconds > 3600) {
+      durationSeconds = 3600;
     }
 
     const [progress] = await db.insert(scriptureProgress).values({
@@ -1481,6 +1485,12 @@ export class DatabaseStorage implements IStorage {
     }).from(scriptureProgress).where(eq(scriptureProgress.userId, userId));
     const secondsBefore = Number(before?.total) || 0;
 
+    // Remove historical noise rows under 10 seconds (written before server-side threshold was enforced)
+    await db.delete(scriptureProgress).where(
+      and(eq(scriptureProgress.userId, userId), sql`${scriptureProgress.durationSeconds} < 10`)
+    );
+
+    // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)
     await db.execute(sql`
       DELETE FROM scripture_progress
       WHERE id IN (

@@ -37,6 +37,7 @@ Preferred communication style: Simple, everyday language.
 - **API**: RESTful API design with modular integration system.
 - **Real-time Updates**: Server-Sent Events (SSE) for streaming AI responses and live global listener statistics.
 - **Progress Recalculation**: Idempotent backfill and recalculation endpoints for journey progress and overall listening statistics. Chapter completions are automatically backfilled from scripture_progress history on startup.
+- **Listening Time Tracking (single path)**: All listening time flows exclusively through `GlobalAudioContext` — 60-second heartbeats while playing, plus a flush on pause/stop for the remaining chunk (minimum 5s sent from client). Server-side threshold is 10 seconds minimum and 3600 seconds maximum per call. Home.tsx text-reading tracker was removed to eliminate double-counting. Startup `deduplicateProgressAllUsers` purges historical sub-10s noise rows and same-minute large-chunk duplicates from the old double-tracking bug.
 - **Dynamic Daily Goal**: `autoIncrementJourneyIfReady` uses per-user `dailyGoalChapters` from settings (default 5). Journey day increments when user hits their custom goal.
 - **Streak Auto-reset**: `getOrCreateJourney` automatically resets the current streak to 0 if last activity was more than 1 day ago (no manual intervention needed).
 - **Leaderboard with Journey Score**: `getLeaderboard` returns both `chaptersCompleted` and `journeyScore` per user. Level badges on leaderboard use Journey Score.

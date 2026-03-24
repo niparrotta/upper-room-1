@@ -1,0 +1,141 @@
+We need a full audit and fix for daily listening time across the entire app.
+
+PROBLEM
+
+Daily listening time is being calculated incorrectly. The reported "today" hours are inflated and do not match real listening behavior.
+
+This is not a one user issue. Audit and fix it for all users.
+
+GOAL
+
+Identify the true source of error in daily listening time calculation and make sure all places in the app use one correct system wide source of truth for daily listening time.
+
+IMPORTANT
+
+This is not just a UI fix.
+Do not patch display values only.
+Audit the full chain:
+audio progress tracking
+session persistence
+database writes
+daily aggregation
+API responses
+frontend display
+
+We need the real cause and a real fix.
+
+REQUIREMENTS
+
+1. Audit how daily listening time is currently calculated for all users
+
+Trace the full flow from:
+audio playback progress
+saved playback events
+server storage
+daily totals
+API endpoints
+frontend components
+
+2. Identify all places where daily time may be getting overcounted
+
+Possible causes to investigate:
+same seconds being counted multiple times
+session resume being added again
+chapter restarts duplicating time
+time being counted both locally and server side
+progress saved too often without deduplication
+completed chapter duration being added on top of incremental listening time
+autoplay transitions double counting
+background playback events duplicating writes
+manual chapter selection restoring old time incorrectly
+frontend adding live session time on top of backend totals
+
+3. Establish one backend source of truth for daily listening time
+
+Create or confirm a single canonical value such as:
+todayListeningSeconds
+
+That value must be computed correctly on the backend and used everywhere.
+
+4. Update all frontend surfaces to use that one value only
+
+This includes at minimum:
+Profile page Today tab
+Community leaderboard Today values
+Any daily summary cards
+Any milestone logic that depends on daily listening time
+
+5. Prevent double counting going forward
+
+Implement proper safeguards so the same listened segment cannot be counted twice.
+
+Examples:
+dedupe repeated progress saves
+only count net new listened time
+do not add full chapter duration unless truly completed and not already counted
+protect against repeated resume events
+protect against autoplay boundary duplication
+
+6. Audit existing stored data
+
+Check whether existing daily totals for users are already inflated in storage.
+If so, explain:
+where the inflation lives
+whether historical correction is possible
+whether only future calculation should be fixed
+whether a repair script is needed
+
+7. Fix it for all users
+
+This should not be a one account patch.
+Apply the correction system wide.
+
+8. Add logging or debug instrumentation temporarily if needed
+
+We need to be able to verify:
+when listening time is added
+how much is added
+why it is added
+which session or event caused it
+
+9. Preserve total lifetime listening time if possible
+
+If daily tracking is wrong but lifetime totals are already trusted, avoid breaking those unless the same bug affects them too.
+If both are affected, explain clearly.
+
+EXPECTED OUTCOME
+
+After the fix:
+if a user listens for 20 real minutes today, the app should show about 20 minutes today
+not 40
+not 2 hours
+not 3 hours
+
+TEST CASES
+
+1. User listens 5 minutes then leaves
+Daily time should increase by about 5 minutes once
+
+2. User resumes same chapter and listens 5 more minutes
+Daily time should become about 10 minutes total, not 15 or 20
+
+3. User restarts a chapter manually
+Previously heard time should not be counted again unless truly listened again and the product intentionally counts repeat listening
+If repeat listening is intended, define that clearly and apply it consistently
+
+4. User lets chapter auto advance
+Transition should not duplicate time at the boundary
+
+5. User refreshes app
+Daily time should remain stable and not jump upward
+
+6. Profile and Community should show the same today value
+
+PLEASE REPORT BACK WITH
+
+1. The exact root cause or causes of inflated daily time
+2. Which files were changed
+3. What is now the single source of truth for daily listening time
+4. How duplicate counting was prevented
+5. Whether historical data was corrected or only future tracking
+6. Confirmation that the fix applies to all users, not just one account

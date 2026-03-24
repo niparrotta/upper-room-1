@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
-import { useProgress, useLogProgress } from "@/hooks/use-progress";
+import { useProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
@@ -505,9 +505,6 @@ export default function Home() {
     const daysSince = (Date.now() - lastShown.getTime()) / (1000 * 60 * 60 * 24);
     return daysSince >= 7;
   })();
-  const logProgress = useLogProgress();
-  const startTimeRef = useRef<number>(Date.now());
-  const chapterStartedWithAudioRef = useRef(false);
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
   const [showSignupPill, setShowSignupPill] = useState(false);
   const [signupPillDismissed, setSignupPillDismissed] = useState(() => {
@@ -755,22 +752,6 @@ export default function Home() {
     if (idx < 0 || idx === currentChapterIndex) return;
     setCurrentChapterIndex(idx);
   }, [globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex, isViewingToday]);
-
-  useEffect(() => {
-    startTimeRef.current = Date.now();
-    chapterStartedWithAudioRef.current = globalAudio.isPlaying;
-    return () => {
-      if (chapterStartedWithAudioRef.current) return;
-      const elapsed = Math.floor((Date.now() - startTimeRef.current) / 1000);
-      if (elapsed > 5 && activeInlineChapter) {
-        logProgress.mutate({
-          type: "scripture",
-          durationSeconds: elapsed,
-          chapter: activeInlineChapter.title,
-        });
-      }
-    };
-  }, [currentChapterIndex, activeInlineChapter?.title]);
 
   const goToNextChapter = useCallback(() => {
     const completedChapter = inlineChapters[currentChapterIndex];
