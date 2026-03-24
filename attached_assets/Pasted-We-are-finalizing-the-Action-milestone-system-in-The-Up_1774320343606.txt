@@ -1,0 +1,175 @@
+We are finalizing the Action milestone system in The Upper Room app.
+
+IMPORTANT
+
+Only modify Action milestone logic and related UI.
+Do not modify:
+- Consistency milestones
+- Time milestones
+- Completion milestones
+- Streak logic
+- Any unrelated systems
+
+GOAL
+
+Implement a clean, scalable Action system with two distinct milestone tracks:
+1. Encouragements (core behavior)
+2. Friend Invites (growth behavior)
+
+REMOVE COMPLETELY
+
+The following must be removed from all logic and UI:
+- Walked With a Friend
+- Encouraged Consistently
+
+They must not exist in:
+- milestone logic
+- popup logic
+- profile milestone display
+- badge definitions
+- any legacy UI
+
+ACTION SYSTEM STRUCTURE
+
+Action now consists of:
+
+1. Encouragement milestones (count-based)
+2. Invite milestones (count-based)
+
+ENCOURAGEMENT MILESTONES
+
+Thresholds:
+
+1
+10
+33
+66
+100
+150
+222
+333
+500
+777
+1000
+
+Infinite scaling after 1000:
++500 increments
+
+Example:
+1500
+2000
+2500
+3000
+...
+
+INVITE MILESTONES
+
+Thresholds:
+
+1
+3
+10
+33
+66
+100
+
+Infinite scaling after 100:
++100 increments
+
+Example:
+200
+300
+400
+500
+...
+
+IMPORTANT
+
+Encouragements and Invites must be tracked separately.
+
+Do not combine them into one metric.
+
+GLOBAL MILESTONE RULES
+
+Use the same system already implemented:
+
+1. Trigger immediately upon completion
+2. If multiple milestones are crossed at once, show ONLY the highest
+3. Mark all lower crossed milestones as seen
+4. Do not break existing data
+5. Do not affect other milestone systems
+
+IMPLEMENTATION REQUIREMENTS
+
+1. Locate Action milestone logic in:
+client/src/contexts/MilestoneContext.tsx
+
+2. Implement two separate threshold systems:
+- encouragement thresholds
+- invite thresholds
+
+3. Ensure both use the shared helper:
+getHighestReachedMilestone
+
+4. Implement infinite scaling:
+- encouragements: +500 after 1000
+- invites: +100 after 100
+
+5. Ensure both trigger popups correctly
+
+6. Remove Walked With a Friend and Encouraged Consistently from:
+- milestone logic
+- badge definitions
+- profile UI
+- any display components
+
+7. Ensure Invited a Friend now becomes a count-based system instead of one-time
+
+CODE COMMENTS
+
+Add comments explaining:
+- why Action is split into two tracks
+- why encouragements and invites are separate
+- how infinite scaling works for each
+- that this must not affect other milestone systems
+
+EDGE CASES
+
+Encouragements:
+User jumps from 0 to 40 → 1, 10, 33 marked seen → 33 triggers
+User above 1000 → correct +500 milestone triggers
+
+Invites:
+User jumps from 0 to 12 → 1, 3, 10 marked seen → 10 triggers
+User above 100 → correct +100 milestone triggers
+
+TEST CASES
+
+Encouragements:
+1 → trigger
+10 → trigger
+33 → trigger
+100 → trigger
+333 → trigger
+777 → trigger
+1000 → trigger
+1450 → highest = 1000
+1500 → trigger
+
+Invites:
+1 → trigger
+3 → trigger
+10 → trigger
+33 → trigger
+66 → trigger
+100 → trigger
+145 → highest = 100
+200 → trigger
+350 → highest = 300
+
+Confirm:
+1. where Action logic was updated
+2. how both threshold systems were implemented
+3. how +500 and +100 scaling works
+4. how removed actions were eliminated
+5. that no other milestone systems were changed

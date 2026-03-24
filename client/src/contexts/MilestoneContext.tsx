@@ -5,7 +5,9 @@ export type MilestoneType =
   | { kind: "completions"; count: number }
   | { kind: "books"; count: number }
   | { kind: "days"; days: number }
-  | { kind: "time"; hours: number };
+  | { kind: "time"; hours: number }
+  | { kind: "encouragement"; count: number }
+  | { kind: "invite"; count: number };
 
 interface MilestoneContextValue {
   currentMilestone: MilestoneType | null;
@@ -13,6 +15,7 @@ interface MilestoneContextValue {
   notifyBibleCompleted: (completionCount: number) => void;
   checkJourneyMilestones: (journeyDaysCompleted: number, totalSeconds: number) => void;
   checkBookMilestones: (booksInCurrentCycle: number, cycleNumber: number) => void;
+  checkActionMilestones: (encouragementsSent: number, acceptedFriendsCount: number) => void;
 }
 
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
@@ -81,6 +84,14 @@ const CONSISTENCY_FIXED_THRESHOLDS = [
   500, 777, 1000, 1500, 2000,
 ];
 
+// Encouragement milestones: based on total encouragements sent to friends.
+// Celebrates outward generosity. After 1000 scales in +500 increments.
+const ENCOURAGEMENT_FIXED_THRESHOLDS = [1, 10, 33, 66, 100, 150, 222, 333, 500, 777, 1000];
+
+// Invite milestones: based on total accepted friend connections.
+// Celebrates community growth. After 100 scales in +100 increments.
+const INVITE_FIXED_THRESHOLDS = [1, 3, 10, 33, 66, 100];
+
 // ---------------------------------------------------------------------------
 // Shared milestone helpers (reusable for Time, Completion, Action milestones)
 // ---------------------------------------------------------------------------
@@ -143,6 +154,36 @@ function getConsistencyThresholds(upTo: number): number[] {
 }
 
 /**
+ * Returns all encouragement milestone thresholds up to and including `upTo`.
+ * Fixed thresholds cover the main encouragement milestones.
+ * After 1000 the system scales indefinitely in +500 increments.
+ */
+function getEncouragementThresholds(upTo: number): number[] {
+  const result = [...ENCOURAGEMENT_FIXED_THRESHOLDS];
+  let next = 1500;
+  while (next <= upTo) {
+    result.push(next);
+    next += 500;
+  }
+  return result;
+}
+
+/**
+ * Returns all invite milestone thresholds up to and including `upTo`.
+ * Fixed thresholds cover the main friend-connection milestones.
+ * After 100 the system scales indefinitely in +100 increments.
+ */
+function getInviteThresholds(upTo: number): number[] {
+  const result = [...INVITE_FIXED_THRESHOLDS];
+  let next = 200;
+  while (next <= upTo) {
+    result.push(next);
+    next += 100;
+  }
+  return result;
+}
+
+/**
  * Core reusable helper: given a current value and a sorted list of thresholds,
  * returns the single highest threshold the user has newly crossed.
  *
@@ -187,6 +228,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
     parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || "0", 10),
   );
   const journeyCheckedRef = useRef<{ days: number; seconds: number }>({ days: -1, seconds: -1 });
+  const actionCheckedRef = useRef<{ encouragements: number; invites: number }>({ encouragements: -1, invites: -1 });
 
   const enqueue = useCallback((items: MilestoneType[]) => {
     if (items.length === 0) return;
@@ -308,11 +350,55 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
     [enqueue],
   );
 
+  // -------------------------------------------------------------------------
+  // Action milestones: Encouragements sent + Accepted friend connections.
+  //
+  // Encouragements: uses ENCOURAGEMENT_FIXED_THRESHOLDS (1, 10, 33, ..., 1000)
+  // with +500 infinite scaling. Celebrates outward generosity.
+  //
+  // Invites: uses INVITE_FIXED_THRESHOLDS (1, 3, 10, ..., 100) with +100
+  // infinite scaling. Celebrates community growth via accepted connections.
+  //
+  // Both use getHighestReachedMilestone so only the highest newly crossed
+  // threshold surfaces — all crossed thresholds are still marked seen.
+  // This function does not affect consistency, time, or book milestone systems.
+  // -------------------------------------------------------------------------
+  const checkActionMilestones = useCallback(
+    (encouragementsSent: number, acceptedFriendsCount: number) => {
+      const prev = actionCheckedRef.current;
+      if (prev.encouragements === encouragementsSent && prev.invites === acceptedFriendsCount) return;
+      actionCheckedRef.current = { encouragements: encouragementsSent, invites: acceptedFriendsCount };
+
+      const toQueue: MilestoneType[] = [];
+
+      const highestEncouragement = getHighestReachedMilestone(
+        encouragementsSent,
+        getEncouragementThresholds(encouragementsSent),
+        "encouragement",
+      );
+      if (highestEncouragement !== null) {
+        toQueue.push({ kind: "encouragement", count: highestEncouragement });
+      }
+
+      const highestInvite = getHighestReachedMilestone(
+        acceptedFriendsCount,
+        getInviteThresholds(acceptedFriendsCount),
+        "invite",
+      );
+      if (highestInvite !== null) {
+        toQueue.push({ kind: "invite", count: highestInvite });
+      }
+
+      enqueue(toQueue);
+    },
+    [enqueue],
+  );
+
   const currentMilestone = queue[0] ?? null;
 
   return (
     <MilestoneContext.Provider
-      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones, checkBookMilestones }}
+      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones, checkBookMilestones, checkActionMilestones }}
     >
       {children}
     </MilestoneContext.Provider>

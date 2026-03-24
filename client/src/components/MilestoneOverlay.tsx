@@ -52,6 +52,29 @@ function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
     return map[m.hours] ?? { title: `${m.hours} hours`, sub: "Deep time in the Word." };
   }
 
+  if (m.kind === "encouragement") {
+    const map: Record<number, { title: string; sub: string }> = {
+      1:   { title: "First encouragement sent",       sub: "You reached out." },
+      10:  { title: "Ten encouragements sent",        sub: "A generous spirit." },
+      33:  { title: "Thirty-three encouragements",    sub: "You lift others." },
+      66:  { title: "Sixty-six encouragements",       sub: "Faithfulness in giving." },
+      100: { title: "One hundred encouragements",     sub: "A servant heart." },
+    };
+    return map[m.count] ?? { title: `${m.count} encouragements sent`, sub: "Generosity compounding." };
+  }
+
+  if (m.kind === "invite") {
+    const map: Record<number, { title: string; sub: string }> = {
+      1:   { title: "First friend connected",  sub: "The journey is better together." },
+      3:   { title: "Three friends",           sub: "A small circle of faithfulness." },
+      10:  { title: "Ten friends",             sub: "A growing community." },
+      33:  { title: "Thirty-three friends",    sub: "You are building something." },
+      66:  { title: "Sixty-six friends",       sub: "A people gathered." },
+      100: { title: "One hundred friends",     sub: "Community takes root." },
+    };
+    return map[m.count] ?? { title: `${m.count} friends connected`, sub: "Community deepening." };
+  }
+
   return { title: "", sub: "" };
 }
 
@@ -167,6 +190,51 @@ function MilestoneIcon({ kind }: { kind: MilestoneType["kind"] }) {
         <svg width="36" height="36" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
           <circle cx="18" cy="18" r="14" stroke="rgba(212,175,55,0.7)" strokeWidth="1.5" />
           <circle cx="18" cy="18" r="3" fill="rgba(212,175,55,0.8)" />
+        </svg>
+      </motion.div>
+    );
+  }
+
+  if (kind === "encouragement") {
+    return (
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
+        className="mb-8"
+      >
+        <svg width="36" height="32" viewBox="0 0 36 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <path
+            d="M18 28 C18 28 3 19 3 11 C3 6.5 6.5 3 11 3 C14 3 16.5 4.5 18 7 C19.5 4.5 22 3 25 3 C29.5 3 33 6.5 33 11 C33 19 18 28 18 28 Z"
+            stroke="rgba(212,175,55,0.8)"
+            strokeWidth="1.5"
+            strokeLinejoin="round"
+            fill="none"
+          />
+        </svg>
+      </motion.div>
+    );
+  }
+
+  if (kind === "invite") {
+    return (
+      <motion.div
+        initial={{ scale: 0.85, opacity: 0 }}
+        animate={{ scale: 1, opacity: 1 }}
+        transition={{ duration: 1, delay: 0.4, ease: "easeOut" }}
+        className="mb-8"
+      >
+        <svg width="40" height="32" viewBox="0 0 40 32" fill="none" xmlns="http://www.w3.org/2000/svg">
+          <circle cx="15" cy="11" r="6" stroke="rgba(212,175,55,0.8)" strokeWidth="1.5" fill="none" />
+          <path
+            d="M2 30 C2 22 8 18 15 18 C22 18 28 22 28 30"
+            stroke="rgba(212,175,55,0.8)"
+            strokeWidth="1.5"
+            strokeLinecap="round"
+            fill="none"
+          />
+          <line x1="32" y1="8" x2="32" y2="20" stroke="rgba(212,175,55,0.6)" strokeWidth="1.5" strokeLinecap="round" />
+          <line x1="26" y1="14" x2="38" y2="14" stroke="rgba(212,175,55,0.6)" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       </motion.div>
     );

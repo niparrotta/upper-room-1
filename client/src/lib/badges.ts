@@ -39,12 +39,15 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "completion_10",      name: "10 Completions",          description: "Completed the full Bible 10 times",        category: "completion", icon: "crown" },
   { id: "completion_33",      name: "33 Completions",          description: "Completed the full Bible 33 times",        category: "completion", icon: "crown" },
   // Action
-  { id: "encouraged_1",       name: "First Encouragement",     description: "Encouraged someone",                       category: "action", icon: "heart" },
-  { id: "encouraged_10",      name: "10 Encouragements",       description: "Encouraged 10 people",                     category: "action", icon: "heart" },
-  { id: "encouraged_33",      name: "33 Encouragements",       description: "Encouraged 33 people",                     category: "action", icon: "heart" },
-  { id: "action_invited",     name: "Invited a Friend",        description: "Connected with a friend",                  category: "action", icon: "heart" },
-  { id: "action_walked",      name: "Walked With a Friend",    description: "Journeyed alongside a friend",             category: "action", icon: "heart" },
-  { id: "action_consistent",  name: "Encouraged Consistently", description: "Sent encouragement regularly",             category: "action", icon: "heart" },
+  { id: "encouraged_1",   name: "First Encouragement",   description: "Sent your first encouragement",    category: "action", icon: "heart" },
+  { id: "encouraged_10",  name: "10 Encouragements",     description: "Encouraged 10 times",             category: "action", icon: "heart" },
+  { id: "encouraged_33",  name: "33 Encouragements",     description: "Encouraged 33 times",             category: "action", icon: "heart" },
+  { id: "invite_1",       name: "First Friend",          description: "Connected with a friend",          category: "action", icon: "heart" },
+  { id: "invite_3",       name: "Three Friends",         description: "Three accepted connections",       category: "action", icon: "heart" },
+  { id: "invite_10",      name: "Ten Friends",           description: "Ten accepted connections",         category: "action", icon: "heart" },
+  { id: "invite_33",      name: "Thirty-Three Friends",  description: "Thirty-three accepted connections", category: "action", icon: "heart" },
+  { id: "invite_66",      name: "Sixty-Six Friends",     description: "Sixty-six accepted connections",   category: "action", icon: "heart" },
+  { id: "invite_100",     name: "One Hundred Friends",   description: "One hundred accepted connections", category: "action", icon: "heart" },
   // Legacy — backward compat only, not shown in sections
   { id: "streak_30",          name: "30 Days",                 description: "Active 30 days in a row",                  category: "consistency", icon: "flame" },
   { id: "streak_60",          name: "60 Days",                 description: "Active 60 days in a row",                  category: "consistency", icon: "flame" },
@@ -180,7 +183,7 @@ export const MILESTONE_SECTIONS: MilestoneSection[] = [
     label: "Action",
     badgeIds: [
       "encouraged_1", "encouraged_10", "encouraged_33",
-      "action_invited", "action_walked", "action_consistent",
+      "invite_1", "invite_3", "invite_10", "invite_33", "invite_66", "invite_100",
     ],
   },
 ];

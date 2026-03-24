@@ -120,6 +120,7 @@ export interface IStorage {
   syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
   startNewCycle(userId: string): Promise<void>;
   getBooksCompletedCurrentCycle(userId: string): Promise<number>;
+  getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number }>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -1376,6 +1377,26 @@ export class DatabaseStorage implements IStorage {
       if (total > 0 && Number(row.c) >= total) completed++;
     }
     return completed;
+  }
+
+  // Returns lifetime encouragements sent and total accepted friend connections.
+  // Used by the live milestone system to check Action milestone thresholds.
+  // Does not affect consistency, time, book, or Bible-completion milestone systems.
+  async getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number }> {
+    const [encRow] = await db
+      .select({ c: sql<number>`COUNT(*)` })
+      .from(encouragements)
+      .where(eq(encouragements.fromUserId, userId));
+
+    const [friendRow] = await db
+      .select({ c: sql<number>`COUNT(*)` })
+      .from(friends)
+      .where(and(eq(friends.userId, userId), eq(friends.status, 'accepted')));
+
+    return {
+      encouragementsSent: Number(encRow?.c ?? 0),
+      acceptedFriendsCount: Number(friendRow?.c ?? 0),
+    };
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {

@@ -526,8 +526,11 @@ export async function registerRoutes(
     const user = req.user as any;
     const userId = user.claims.sub;
     const journey = await storage.getOrCreateJourney(userId);
-    const booksCompletedCurrentCycle = await storage.getBooksCompletedCurrentCycle(userId);
-    res.json({ ...journey, booksCompletedCurrentCycle });
+    const [booksCompletedCurrentCycle, actionCounts] = await Promise.all([
+      storage.getBooksCompletedCurrentCycle(userId),
+      storage.getActionCounts(userId),
+    ]);
+    res.json({ ...journey, booksCompletedCurrentCycle, ...actionCounts });
   });
 
   app.post('/api/progress/journey/complete-day', async (req, res) => {

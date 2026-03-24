@@ -257,9 +257,12 @@ export const BADGE_DEFINITIONS: BadgeDef[] = [
   { id: "encouraged_1",        name: "First Encouragement",    description: "Encouraged someone",                       category: "action", icon: "heart" },
   { id: "encouraged_10",       name: "10 Encouragements",      description: "Encouraged 10 people",                     category: "action", icon: "heart" },
   { id: "encouraged_33",       name: "33 Encouragements",      description: "Encouraged 33 people",                     category: "action", icon: "heart" },
-  { id: "action_invited",      name: "Invited a Friend",       description: "Connected with a friend",                  category: "action", icon: "heart" },
-  { id: "action_walked",       name: "Walked With a Friend",   description: "Journeyed alongside a friend",             category: "action", icon: "heart" },
-  { id: "action_consistent",   name: "Encouraged Consistently",description: "Sent encouragement regularly",             category: "action", icon: "heart" },
+  { id: "invite_1",            name: "First Friend",           description: "Connected with a friend",                  category: "action", icon: "heart" },
+  { id: "invite_3",            name: "Three Friends",          description: "Three accepted connections",               category: "action", icon: "heart" },
+  { id: "invite_10",           name: "Ten Friends",            description: "Ten accepted connections",                 category: "action", icon: "heart" },
+  { id: "invite_33",           name: "Thirty-Three Friends",   description: "Thirty-three accepted connections",        category: "action", icon: "heart" },
+  { id: "invite_66",           name: "Sixty-Six Friends",      description: "Sixty-six accepted connections",           category: "action", icon: "heart" },
+  { id: "invite_100",          name: "One Hundred Friends",    description: "One hundred accepted connections",         category: "action", icon: "heart" },
   // Legacy badges — kept for backward compatibility, not shown in milestone sections
   { id: "streak_30",           name: "30 Days",                description: "Active 30 days in a row",                  category: "consistency", icon: "flame" },
   { id: "streak_60",           name: "60 Days",                description: "Active 60 days in a row",                  category: "consistency", icon: "flame" },
@@ -286,8 +289,7 @@ export interface AchievementStats {
   totalBooksLifetime: number;
   bibleCompletions: number;
   encouragementsSent: number;
-  actionInvited: boolean;
-  actionWalked: boolean;
+  acceptedFriendsCount: number;
 }
 
 export function getNewBadges(stats: AchievementStats, existing: string[]): string[] {
@@ -301,7 +303,7 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
   const {
     longestStreak, totalHoursListened, totalBooksLifetime,
     totalChaptersLifetime, bibleCompletions, encouragementsSent,
-    actionInvited, actionWalked,
+    acceptedFriendsCount,
   } = stats;
 
   // Consistency
@@ -354,13 +356,18 @@ export function getNewBadges(stats: AchievementStats, existing: string[]): strin
   check("completion_10",       bibleCompletions >= 10);
   check("completion_33",       bibleCompletions >= 33);
 
-  // Action
+  // Action - encouragements sent
   check("encouraged_1",        encouragementsSent >= 1);
   check("encouraged_10",       encouragementsSent >= 10);
   check("encouraged_33",       encouragementsSent >= 33);
-  check("action_invited",      actionInvited);
-  check("action_walked",       actionWalked);
-  check("action_consistent",   encouragementsSent >= 10 && actionWalked);
+
+  // Action - accepted friend connections (invite count)
+  check("invite_1",            acceptedFriendsCount >= 1);
+  check("invite_3",            acceptedFriendsCount >= 3);
+  check("invite_10",           acceptedFriendsCount >= 10);
+  check("invite_33",           acceptedFriendsCount >= 33);
+  check("invite_66",           acceptedFriendsCount >= 66);
+  check("invite_100",          acceptedFriendsCount >= 100);
 
   return toUnlock;
 }
@@ -442,15 +449,12 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       .where(eq(encouragements.fromUserId, userId));
     const encouragementsSent = Number(encRow?.c ?? 0);
 
-    // 5. action_invited: accepted friend connection
+    // 5. accepted friend connections count
     const [friendRow] = await db
       .select({ c: count() })
       .from(friends)
       .where(and(eq(friends.userId, userId), eq(friends.status, "accepted")));
-    const actionInvited = Number(friendRow?.c ?? 0) > 0;
-
-    // 7. action_walked: mutual encouragement (they also encouraged back)
-    const actionWalked = actionInvited && encouragementsSent >= 3;
+    const acceptedFriendsCount = Number(friendRow?.c ?? 0);
 
     // 8. Compute title + stage
     const { title: newTitle, stage: newStage } = computeTitleAndStage({
@@ -470,8 +474,7 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       totalBooksLifetime,
       bibleCompletions:    j.bibleCompletions,
       encouragementsSent,
-      actionInvited,
-      actionWalked,
+      acceptedFriendsCount,
     };
     const newIds = getNewBadges(stats, existingIds);
     const now = new Date().toISOString();

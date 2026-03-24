@@ -8,6 +8,8 @@ interface JourneyData {
   bibleCompletions: number;
   booksCompletedCurrentCycle: number;
   currentRunNumber: number;
+  encouragementsSent: number;
+  acceptedFriendsCount: number;
 }
 
 interface ProgressData {
@@ -16,7 +18,7 @@ interface ProgressData {
 
 export function MilestoneDetector() {
   const { isAuthenticated } = useAuth();
-  const { checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones } = useMilestone();
+  const { checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones } = useMilestone();
 
   const { data: journey } = useQuery<JourneyData>({
     queryKey: ['/api/progress/journey'],
@@ -48,7 +50,11 @@ export function MilestoneDetector() {
     if (typeof journey.booksCompletedCurrentCycle === 'number' && typeof journey.currentRunNumber === 'number') {
       checkBookMilestones(journey.booksCompletedCurrentCycle, journey.currentRunNumber);
     }
-  }, [journey, progress, checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones]);
+
+    if (typeof journey.encouragementsSent === 'number' && typeof journey.acceptedFriendsCount === 'number') {
+      checkActionMilestones(journey.encouragementsSent, journey.acceptedFriendsCount);
+    }
+  }, [journey, progress, checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones]);
 
   return null;
 }
