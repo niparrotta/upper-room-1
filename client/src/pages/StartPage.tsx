@@ -53,10 +53,18 @@ export default function StartPage() {
 
         {/* Subtitle */}
         <p
-          className="text-sm text-muted-foreground/60 mb-14 tracking-wide text-center"
+          className="text-sm text-muted-foreground/60 mb-1.5 tracking-widest text-center"
           data-testid="text-start-subtitle"
         >
-          {t('start.tagline', 'Walk in the Word daily')}
+          {t('start.tagline', 'Be still. Enter.')}
+        </p>
+
+        {/* Whisper line */}
+        <p
+          className="text-xs text-muted-foreground/35 mb-14 tracking-wide text-center"
+          data-testid="text-start-whisper"
+        >
+          {t('start.whisper', 'Come as you are')}
         </p>
 
         {/* Buttons */}
@@ -72,7 +80,7 @@ export default function StartPage() {
 
           <Button
             variant="outline"
-            className="w-full py-6 text-base font-medium rounded-2xl border-border/40 text-muted-foreground hover:text-foreground"
+            className="w-full py-6 text-base font-medium rounded-2xl border-foreground/20 text-foreground/65 hover:text-foreground/85 hover:bg-primary/5 hover:border-primary/30 transition-colors"
             size="lg"
             onClick={handleContinue}
             data-testid="button-start-continue"
