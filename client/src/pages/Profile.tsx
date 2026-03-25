@@ -282,26 +282,27 @@ export default function Profile() {
                 style={{ background: 'radial-gradient(ellipse at 50% 30%, rgba(212,175,55,0.05) 0%, transparent 65%)' }}
               />
 
-              {/* Secondary stats row */}
+              {/* 2x2 stats grid */}
               <div className="grid grid-cols-2 gap-3 text-center">
-                {/* Active days — cool blue */}
+
+                {/* Time in the Word — gold */}
                 <div
                   className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
                   style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
-                    border: '1px solid rgba(100,160,255,0.16)',
-                    boxShadow: '0 0 10px rgba(100,160,255,0.05)',
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)',
+                    border: '1px solid rgba(212,175,55,0.18)',
+                    boxShadow: '0 0 10px rgba(212,175,55,0.06)',
                   }}
-                  data-testid="stat-active-days"
+                  data-testid="stat-time-in-word"
                 >
                   <p
                     className="text-2xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(140,180,255,0.88)' }}
-                  >{activeDays}</p>
+                    style={{ color: 'rgba(212,175,55,0.92)' }}
+                  >{totalHours > 0 ? `${totalHours}h` : '0h'}</p>
                   <p
                     className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
                     style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.activeDays', 'Active days')}</p>
+                  >{t('profile.timeWithGod', 'Time in the Word')}</p>
                 </div>
 
                 {/* Current Path — warm orange */}
@@ -323,6 +324,47 @@ export default function Profile() {
                     style={{ color: 'rgba(255,255,255,0.28)' }}
                   >{t('profile.currentStreak', 'Current Path')}</p>
                 </div>
+
+                {/* Active Days — cool blue */}
+                <div
+                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
+                    border: '1px solid rgba(100,160,255,0.16)',
+                    boxShadow: '0 0 10px rgba(100,160,255,0.05)',
+                  }}
+                  data-testid="stat-active-days"
+                >
+                  <p
+                    className="text-2xl font-display font-bold leading-tight tabular-nums"
+                    style={{ color: 'rgba(140,180,255,0.88)' }}
+                  >{activeDays}</p>
+                  <p
+                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.28)' }}
+                  >{t('profile.activeDays', 'Active Days')}</p>
+                </div>
+
+                {/* Journey Score — soft green */}
+                <div
+                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
+                  style={{
+                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)',
+                    border: '1px solid rgba(100,210,140,0.15)',
+                    boxShadow: '0 0 10px rgba(100,210,140,0.05)',
+                  }}
+                  data-testid="stat-journey-score"
+                >
+                  <p
+                    className="text-2xl font-display font-bold leading-tight tabular-nums"
+                    style={{ color: 'rgba(120,220,160,0.88)' }}
+                  >{journeyScore.toLocaleString()}</p>
+                  <p
+                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
+                    style={{ color: 'rgba(255,255,255,0.28)' }}
+                  >{t('profile.journeyScore', 'Journey Score')}</p>
+                </div>
+
               </div>
             </div>
           </CardContent>
