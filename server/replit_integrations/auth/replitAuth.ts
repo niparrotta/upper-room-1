@@ -295,8 +295,8 @@ export async function setupAuth(app: Express) {
           }
           const code = generateMobileCode();
           mobileAuthCodes.set(code, { user: userObj, expiresAt: Date.now() + 5 * 60 * 1000 });
-          console.log("[AUTH] Mobile PKCE: redirecting to upperroom:// for user", claims["sub"]);
-          req.session.save(() => res.redirect(`upperroom://auth-callback?code=${encodeURIComponent(code)}`));
+          console.log("[AUTH] Mobile PKCE: redirecting to app for user", claims["sub"]);
+          req.session.save(() => res.redirect(`https://${req.hostname}/?mobile_auth_code=${encodeURIComponent(code)}`));
         });
       } catch (err) {
         console.error("[AUTH] Mobile PKCE callback failed:", err);

@@ -31,11 +31,7 @@ async function initNativePlugins() {
     const { App: CapApp } = await import('@capacitor/app');
     const { queryClient } = await import('./lib/queryClient');
 
-    const exchangeAuthCode = async (url: string) => {
-      if (!url || !url.includes('auth-callback')) return;
-      const match = url.match(/[?&]code=([^&]+)/);
-      const code = match ? decodeURIComponent(match[1]) : null;
-      if (!code) return;
+    const exchangeCode = async (code: string) => {
       try {
         const exchangeRes = await fetch(`/api/auth/mobile-exchange?code=${encodeURIComponent(code)}`, {
           credentials: 'include',
@@ -48,6 +44,26 @@ async function initNativePlugins() {
       } catch (e) {
         console.error('[auth] exchange error:', e);
       }
+    };
+
+    // Primary path: code returned via URL query param (WkWebView navigates back
+    // to our domain after OAuth; no deep link or appUrlOpen listener needed).
+    const urlParams = new URLSearchParams(window.location.search);
+    const mobileAuthCode = urlParams.get('mobile_auth_code');
+    if (mobileAuthCode) {
+      // Clean the URL immediately so a page reload doesn't re-submit the code.
+      const cleanUrl = window.location.pathname;
+      window.history.replaceState({}, '', cleanUrl);
+      await exchangeCode(mobileAuthCode);
+    }
+
+    // Fallback path: deep link via custom URL scheme (for future native configs).
+    const exchangeAuthCode = async (url: string) => {
+      if (!url || !url.includes('auth-callback')) return;
+      const match = url.match(/[?&]code=([^&]+)/);
+      const code = match ? decodeURIComponent(match[1]) : null;
+      if (!code) return;
+      await exchangeCode(code);
     };
 
     CapApp.addListener('appUrlOpen', async (event) => {
