@@ -153,6 +153,9 @@ export async function setupAuth(app: Express) {
     if (returnTo && returnTo.startsWith("/")) {
       (req.session as any).returnTo = returnTo;
     }
+    if (req.query.mobile === "1") {
+      (req.session as any).mobileCallback = true;
+    }
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
@@ -162,10 +165,25 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     ensureStrategy(req.hostname);
-    passport.authenticate(`replitauth:${req.hostname}`, {
-      successReturnToOrRedirect: "/",
-      failureRedirect: "/api/login",
-    })(req, res, next);
+    passport.authenticate(
+      `replitauth:${req.hostname}`,
+      { failureRedirect: "/api/login" },
+      (err: any, user: any) => {
+        if (err || !user) return res.redirect("/api/login");
+        req.logIn(user, (loginErr) => {
+          if (loginErr) return res.redirect("/api/login");
+          const isMobile = (req.session as any).mobileCallback;
+          delete (req.session as any).mobileCallback;
+          if (isMobile) {
+            return req.session.save(() => res.redirect("upperroom://auth-callback"));
+          }
+          const returnTo = (req.session as any).returnTo as string | undefined;
+          delete (req.session as any).returnTo;
+          const safePath = returnTo?.startsWith("/") ? returnTo : "/";
+          req.session.save(() => res.redirect(safePath));
+        });
+      }
+    )(req, res, next);
   });
 
   app.get("/api/logout", (req, res) => {

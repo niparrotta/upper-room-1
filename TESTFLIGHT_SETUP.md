@@ -60,6 +60,30 @@ This creates an `ios/` directory containing the full Xcode project. You only nee
 
 ---
 
+## Step 3b: Register the Deep Link URL Scheme
+
+Sign-in uses a custom URL scheme (`upperroom://`) to return users to the app after logging in. You need to register this scheme in iOS once, right after `cap add ios`.
+
+Open `ios/App/App/Info.plist` in a text editor (not Xcode). Find the closing `</dict>` tag near the very end of the file and add these lines immediately before it:
+
+```xml
+<key>CFBundleURLTypes</key>
+<array>
+  <dict>
+    <key>CFBundleURLName</key>
+    <string>com.theupperroom.app</string>
+    <key>CFBundleURLSchemes</key>
+    <array>
+      <string>upperroom</string>
+    </array>
+  </dict>
+</array>
+```
+
+Save the file. This tells iOS to open The Upper Room app whenever a link starting with `upperroom://` is tapped.
+
+---
+
 ## Step 4: Copy Icons into Xcode
 
 Copy all pre-generated icons into the Xcode asset catalog:

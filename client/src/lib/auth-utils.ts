@@ -2,20 +2,6 @@ export function isUnauthorizedError(error: Error): boolean {
   return /^401: .*Unauthorized/.test(error.message);
 }
 
-// Redirect to login with a toast notification
-export function redirectToLogin(toast?: (options: { title: string; description: string; variant: string }) => void) {
-  if (toast) {
-    toast({
-      title: "Unauthorized",
-      description: "You are logged out. Logging in again...",
-      variant: "destructive",
-    });
-  }
-  setTimeout(() => {
-    window.location.href = getLoginUrl();
-  }, 500);
-}
-
 export function savePlayerStateBeforeAuth() {
   try {
     const audioEl = document.querySelector('audio');
@@ -54,4 +40,36 @@ export function getLoginUrl() {
   savePlayerStateBeforeAuth();
   const returnTo = encodeURIComponent(window.location.pathname);
   return `/api/login?returnTo=${returnTo}`;
+}
+
+export async function triggerLogin(returnPath?: string) {
+  savePlayerStateBeforeAuth();
+  const returnTo = encodeURIComponent(returnPath ?? window.location.pathname);
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (Capacitor.isNativePlatform()) {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({
+        url: `https://upperroomlearning.com/api/login?returnTo=${returnTo}&mobile=1`,
+        presentationStyle: 'popover',
+      });
+      return;
+    }
+  } catch {}
+  window.location.href = `/api/login?returnTo=${returnTo}`;
+}
+
+export function redirectToLogin(toast?: (options: { title: string; description: string; variant: string }) => void) {
+  if (toast) {
+    toast({
+      title: "Unauthorized",
+      description: "You are logged out. Logging in again...",
+      variant: "destructive",
+    });
+  }
+  setTimeout(() => {
+    triggerLogin().catch(() => {
+      window.location.href = getLoginUrl();
+    });
+  }, 500);
 }

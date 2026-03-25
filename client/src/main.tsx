@@ -23,6 +23,32 @@ async function initNativePlugins() {
 
     const { SplashScreen } = await import('@capacitor/splash-screen');
     await SplashScreen.hide({ fadeOutDuration: 300 });
+
+    const { App: CapApp } = await import('@capacitor/app');
+    const { Browser } = await import('@capacitor/browser');
+    const { queryClient } = await import('./lib/queryClient');
+
+    CapApp.addListener('appUrlOpen', async (event) => {
+      if (event.url && event.url.includes('auth-callback')) {
+        try { await Browser.close(); } catch {}
+        await queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+      }
+    });
+
+    document.addEventListener('click', async (e) => {
+      const link = (e.target as Element).closest('a');
+      if (!link) return;
+      const href = link.getAttribute('href') || '';
+      if (!href.includes('/api/login')) return;
+      e.preventDefault();
+      const origin = 'https://upperroomlearning.com';
+      const fullUrl = href.startsWith('http') ? href : `${origin}${href}`;
+      const mobileUrl = fullUrl.includes('mobile=') ? fullUrl : `${fullUrl}&mobile=1`;
+      try {
+        await Browser.open({ url: mobileUrl, presentationStyle: 'popover' });
+      } catch {}
+    }, true);
+
   } catch {}
 }
 

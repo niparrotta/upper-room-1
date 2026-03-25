@@ -3,17 +3,16 @@ import { useLocation } from "wouter";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
-import { savePlayerStateBeforeAuth } from "@/lib/auth-utils";
+import { triggerLogin } from "@/lib/auth-utils";
 import { useTranslation } from "react-i18next";
 
 export default function StartPage() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
 
-  const handleSignIn = () => {
+  const handleSignIn = async () => {
     trackEvent('start_signin');
-    savePlayerStateBeforeAuth();
-    window.location.href = `/api/login?returnTo=${encodeURIComponent('/')}`;
+    await triggerLogin('/');
   };
 
   const handleContinue = () => {
