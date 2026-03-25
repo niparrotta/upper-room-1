@@ -656,13 +656,11 @@ export default function Home() {
     apiRequest('POST', '/api/progress/new-cycle', { expectedRunNumber })
       .then(r => r.json())
       .then((body: { ok: boolean; skipped?: boolean }) => {
-        if (body.skipped) {
-          newCycleFiredRef.current = -1;
-          return;
-        }
         try { localStorage.setItem(storageKey, '1'); } catch {}
-        queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
-        queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+        if (!body.skipped) {
+          queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+          queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+        }
       })
       .catch(() => {
         newCycleFiredRef.current = -1;
