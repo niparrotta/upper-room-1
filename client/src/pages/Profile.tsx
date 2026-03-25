@@ -29,18 +29,14 @@ export default function Profile() {
   const { toast } = useToast();
   const { user, logout, isAuthenticated } = useAuth();
   const { data: userData } = useCurrentUser();
-  const { data: progress, isLoading: progressLoading } = useProgress();
+  const { data: progress } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
-
-  useEffect(() => {
-    queryClient.invalidateQueries({ queryKey: ["/api/progress"] });
-  }, []);
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
   const milestonesRef = useRef<HTMLDivElement>(null);
 
 
-  const { data: journey } = useQuery<UserJourney>({
+  const { data: journey, isLoading: journeyLoading } = useQuery<UserJourney>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -50,7 +46,7 @@ export default function Profile() {
     enabled: isAuthenticated,
   });
 
-  const { data: achievements } = useQuery<AchievementsResponse>({
+  const { data: achievements, isLoading: achievementsLoading } = useQuery<AchievementsResponse>({
     queryKey: ['/api/achievements'],
     enabled: isAuthenticated,
   });
@@ -179,15 +175,16 @@ export default function Profile() {
         </CardContent>
       </Card>
 
-      {progressLoading ? (
-        <div className="flex justify-center py-12">
-          <Loader2 className="w-6 h-6 animate-spin text-primary" />
-        </div>
-      ) : (
-        <>
-
-        {/* 1. Your Path */}
-        {achievements && (() => {
+      {/* 1. Your Path — skeleton until achievements load */}
+      {achievementsLoading ? (
+        <Card className="bg-card/70 backdrop-blur-sm overflow-hidden animate-pulse">
+          <CardContent className="pt-6 pb-6 px-5">
+            <div className="h-3 w-20 rounded bg-muted/30 mb-4" />
+            <div className="h-12 w-36 rounded bg-muted/30 mb-3" />
+            <div className="h-3 w-24 rounded bg-muted/25" />
+          </CardContent>
+        </Card>
+      ) : achievements ? (() => {
           const titleInfo = getTitleInfo(achievements.currentTitle);
           const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
           const stage = achievements.currentStage ?? 1;
@@ -267,9 +264,21 @@ export default function Profile() {
               </CardContent>
             </Card>
           );
-        })()}
+        })() : null}
 
-        {/* 2. My Progress with Period Toggle */}
+      {/* 2. My Progress — skeleton until journey loads */}
+      {journeyLoading ? (
+        <Card className="bg-card/70 backdrop-blur-sm mt-8 animate-pulse">
+          <CardContent className="py-5 px-5 space-y-4">
+            <div className="h-3 w-20 rounded bg-muted/30" />
+            <div className="grid grid-cols-2 gap-3">
+              {[0,1,2,3].map(i => (
+                <div key={i} className="h-[72px] rounded-xl bg-muted/20" />
+              ))}
+            </div>
+          </CardContent>
+        </Card>
+      ) : (
         <Card className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
           <CardContent className="py-5 px-5 space-y-4">
             <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
@@ -370,103 +379,98 @@ export default function Profile() {
             </div>
           </CardContent>
         </Card>
-
-        {/* 3. Milestones */}
-        {achievements && (() => {
-          const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
-
-          const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
-          const summaryBadges = CATEGORY_ORDER.map(cat => {
-            const section = MILESTONE_SECTIONS.find(s => s.key === cat);
-            if (!section) return null;
-            const allInSection = section.badgeIds
-              .map(id => getBadgeDef(id))
-              .filter((d): d is BadgeDef => !!d && !!d.imagePath);
-            const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
-            if (earnedInSection.length === 0) return null;
-            const highest = earnedInSection[earnedInSection.length - 1];
-            const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
-              : cat === 'time' ? t('milestones.time', 'Time')
-              : cat === 'completion' ? t('milestones.completion', 'Completion')
-              : t('milestones.action', 'Action');
-            return { def: highest, category: cat, catLabel, earnedCount: earnedInSection.length, total: allInSection.length };
-          }).filter((b): b is NonNullable<typeof b> => b !== null);
-
-          if (summaryBadges.length === 0) return null;
-
-          return (
-            <Card
-              ref={milestonesRef}
-              className="bg-card/70 backdrop-blur-sm mt-8 overflow-hidden relative"
-              style={{
-                borderColor: titleStyle.borderColor,
-                boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.18)`,
-              }}
-              data-testid="card-milestones"
-            >
-              {/* Subtle inner top gradient */}
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.055) 0%, transparent 40%)' }}
-              />
-              <CardContent className="relative py-7 px-5">
-                <p
-                  className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-7"
-                  style={{ color: 'rgba(212,175,55,0.65)' }}
-                >
-                  {t('profile.milestones', 'Milestones')}
-                </p>
-
-                <div className="flex justify-center gap-4">
-                  {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
-                    <div
-                      key={category}
-                      className="flex flex-col items-center gap-3 cursor-pointer select-none transition-transform duration-150 hover:scale-[1.05] active:scale-[1.05]"
-                      style={{ width: 80 }}
-                      data-testid={`milestone-best-${category}`}
-                    >
-                      {/* Icon with soft radial glow behind it */}
-                      <div className="relative w-[64px] h-[64px] flex items-center justify-center">
-                        {/* Diffused glow layer */}
-                        <div
-                          className="absolute inset-0 rounded-full pointer-events-none"
-                          style={{
-                            background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 45%, transparent 70%)',
-                            transform: 'scale(1.6)',
-                            animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate',
-                          }}
-                        />
-                        {def.imagePath && (
-                          <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
-                        )}
-                      </div>
-
-                      <div className="text-center space-y-1 w-full">
-                        <p
-                          className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none w-full"
-                          style={{ color: 'rgba(212,175,55,0.72)' }}
-                        >
-                          {catLabel}
-                        </p>
-                        <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium w-full">
-                          {category === 'consistency'
-                            ? (bestStreak === 1 ? 'Longest Path: 1 day' : `Longest Path: ${bestStreak} days`)
-                            : def.name}
-                        </p>
-                        <p className="text-[9px] text-muted-foreground/30 tabular-nums w-full">
-                          {earnedCount}/{total}
-                        </p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })()}
-
-        </>
       )}
+
+      {/* 3. Milestones — renders independently once achievements load */}
+      {!achievementsLoading && achievements && (() => {
+        const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
+
+        const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
+        const summaryBadges = CATEGORY_ORDER.map(cat => {
+          const section = MILESTONE_SECTIONS.find(s => s.key === cat);
+          if (!section) return null;
+          const allInSection = section.badgeIds
+            .map(id => getBadgeDef(id))
+            .filter((d): d is BadgeDef => !!d && !!d.imagePath);
+          const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
+          if (earnedInSection.length === 0) return null;
+          const highest = earnedInSection[earnedInSection.length - 1];
+          const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
+            : cat === 'time' ? t('milestones.time', 'Time')
+            : cat === 'completion' ? t('milestones.completion', 'Completion')
+            : t('milestones.action', 'Action');
+          return { def: highest, category: cat, catLabel, earnedCount: earnedInSection.length, total: allInSection.length };
+        }).filter((b): b is NonNullable<typeof b> => b !== null);
+
+        if (summaryBadges.length === 0) return null;
+
+        return (
+          <Card
+            ref={milestonesRef}
+            className="bg-card/70 backdrop-blur-sm mt-8 overflow-hidden relative"
+            style={{
+              borderColor: titleStyle.borderColor,
+              boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.18)`,
+            }}
+            data-testid="card-milestones"
+          >
+            <div
+              className="absolute inset-0 pointer-events-none"
+              style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.055) 0%, transparent 40%)' }}
+            />
+            <CardContent className="relative py-7 px-5">
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-7"
+                style={{ color: 'rgba(212,175,55,0.65)' }}
+              >
+                {t('profile.milestones', 'Milestones')}
+              </p>
+
+              <div className="flex justify-center gap-4">
+                {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
+                  <div
+                    key={category}
+                    className="flex flex-col items-center gap-3 cursor-pointer select-none transition-transform duration-150 hover:scale-[1.05] active:scale-[1.05]"
+                    style={{ width: 80 }}
+                    data-testid={`milestone-best-${category}`}
+                  >
+                    <div className="relative w-[64px] h-[64px] flex items-center justify-center">
+                      <div
+                        className="absolute inset-0 rounded-full pointer-events-none"
+                        style={{
+                          background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 45%, transparent 70%)',
+                          transform: 'scale(1.6)',
+                          animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate',
+                        }}
+                      />
+                      {def.imagePath && (
+                        <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
+                      )}
+                    </div>
+
+                    <div className="text-center space-y-1 w-full">
+                      <p
+                        className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none w-full"
+                        style={{ color: 'rgba(212,175,55,0.72)' }}
+                      >
+                        {catLabel}
+                      </p>
+                      <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium w-full">
+                        {category === 'consistency'
+                          ? (bestStreak === 1 ? 'Longest Path: 1 day' : `Longest Path: ${bestStreak} days`)
+                          : def.name}
+                      </p>
+                      <p className="text-[9px] text-muted-foreground/30 tabular-nums w-full">
+                        {earnedCount}/{total}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        );
+      })()}
 
       {/* 5. Bottom Actions */}
       <div className="mt-1 pt-3 border-t border-border/15 space-y-0.5">
@@ -497,7 +501,7 @@ export default function Profile() {
       <ShareCard
         open={shareOpen}
         onOpenChange={setShareOpen}
-        totalTime={progress?.totalScriptureTime || 0}
+        totalTime={totalSeconds}
       />
 
       <EditProfileSheet

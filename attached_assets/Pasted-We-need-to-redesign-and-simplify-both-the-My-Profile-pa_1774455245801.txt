@@ -1,0 +1,115 @@
+We need to redesign and simplify both the My Profile page and Friend Profile page in The Upper Room app so the information is emotionally clear, behaviorally motivating, and instantly understandable. The current issue is that the profile experience feels confusing because similar stats appear in multiple places, milestone data is mixed with live progress data, and users cannot quickly tell what matters most.
+This app is designed to build a daily Scripture habit, so the profile should reinforce identity, consistency, progress, and social encouragement. Please reorganize the profile architecture using the following rules.
+For My Profile:
+The page should have 5 clear sections.
+Section 1: Identity
+Show profile image, name, current title, and bio if available.
+Section 2: Core Progress
+Show exactly 4 cards only:
+Current Path
+Time in the Word
+Journey Score
+Days Active
+Add microcopy under ambiguous labels where needed.
+For example:
+Current Path = Consecutive days in the Word
+Days Active = Total days used
+Section 3: Milestones
+Milestones should not simply repeat the same raw stats from the progress cards.
+Instead, each milestone should show category, best achievement, and level progression.
+Use these 4 milestone categories only:
+Consistency
+Time
+Completion
+Action
+Examples:
+Consistency: Longest Path 35 days, Level 4 of 12
+Time: 66 Hours, Level 5 of 8
+Completion: 10 Books, Level 2 of 8
+Action: 3 Friends Encouraged, Level 4 of 9
+Section 4: Social
+Show friend related engagement stats only if available, such as friends count, encouragements sent, encouragements received, or rank among friends.
+Do not overload this area.
+Section 5: Settings
+Keep settings at the bottom.
+For Friend Profile:
+This page should be simpler than My Profile and focused on identity, visible consistency, and social interaction.
+Use this structure:
+Section 1: Identity
+Show profile image, name, title, bio, and current listening status if available.
+Example: Listening to Isaiah 23
+Section 2: Key Stats
+Show exactly 4 cards:
+Current Path
+Time in the Word
+Journey Score
+Days Active
+Section 3: Best Milestones
+Show only the strongest achievement from each category:
+Consistency
+Time
+Completion
+Action
+Do not clutter this section or repeat too many similar numbers.
+Section 4: Social Actions
+Show Encourage button as the primary CTA
+Show Add Friend or Remove Friend as secondary CTA
+Behavior and UX rules:
+Separate live stats from milestone achievements.
+Never present duplicate concepts with equal visual weight.
+Make the page understandable in under 2 seconds.
+Prioritize current momentum over historical detail.
+Use consistent card sizing, spacing, typography, and icon treatment.
+Make helper text subtle but visible enough to reduce confusion.
+Ensure both pages feel spiritually grounded, elegant, and not overly gamey.
+Preserve the premium visual design language already established in the app.
+Data rules:
+Current Path = current consecutive streak
+Days Active = lifetime active days
+Time in the Word = lifetime listening time
+Longest Path belongs inside Milestones, not in the core cards
+Friend profiles should never show more information than the user’s own profile
+Milestones should reflect interpreted achievement, not duplicate raw stats
+If a value is missing or unresolved, do not show 0 unless it is truly 0. Use loading state, fallback state, or hidden state until data resolves.
+Please refactor the profile UI and data mapping so the stats are semantically correct, visually grouped by meaning, and behaviorally motivating.
+Second prompt for data logic cleanup
+We need to audit and refactor the profile stats data layer for both My Profile and Friend Profile in The Upper Room app. The current problem is that some profile stats appear inconsistent, duplicated, or semantically unclear. We need one source of truth for each stat and consistent definitions across the app.
+Please define and enforce the following stat rules across all profile views:
+Current Path:
+The user’s current consecutive day streak.
+This should reset only when the user breaks the daily habit.
+Days Active:
+The lifetime count of distinct days the user engaged with the app in a meaningful way.
+Time in the Word:
+The lifetime accumulated listening time or completed listening time based on the app’s official tracking rules.
+Journey Score:
+The unified gamified score derived from listening, completion, consistency, and actions.
+Longest Path:
+This should only appear inside Milestones under Consistency, not as a top level progress card.
+Completion:
+This milestone should be based on meaningful completion units such as books completed or Bible completions, depending on current product logic.
+Action:
+This milestone should be based on social behaviors such as friends added, friends encouraged, or similar relational engagement actions.
+Implementation requirements:
+Create a single centralized stats mapping layer for all profile screens.
+Do not calculate the same stat differently in My Profile versus Friend Profile.
+If friend data is partially unavailable, show only what is reliable.
+Never default unresolved values to 0 unless the database confirms true zero.
+Add loading and fallback states for stats that are still resolving.
+Ensure milestones consume the correct source data and do not duplicate core progress cards.
+Add internal comments in code documenting exactly how each stat is derived.
+Please audit the full profile stat pipeline from database to UI and fix all inconsistencies.
+Third prompt for copy clarity
+We need to improve profile label clarity in The Upper Room app without losing brand tone. Some labels are poetic but not immediately obvious, which creates unnecessary cognitive load. Please keep the spiritual and elegant brand voice, but add subtle clarity.
+Please update profile labels and helper text as follows:
+Current Path
+Helper text: Consecutive days in the Word
+Days Active
+Helper text: Total days walked
+Time in the Word
+No change unless a shorter mobile version is needed
+Journey Score
+No change
+Milestones
+Short subtext: Growth across consistency, time, completion, and action
+The goal is for users to understand each metric instantly while still feeling that the app is sacred, refined, and not overly gamified.

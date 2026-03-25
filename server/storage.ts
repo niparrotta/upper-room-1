@@ -329,82 +329,47 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserProgress(userId: string, timezone?: string): Promise<UserProgress> {
-    const now = new Date();
     const startOfToday = localMidnight(timezone);
     const startOfWeek = new Date(startOfToday);
     startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
     const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
     const startOfYear = new Date(startOfToday.getFullYear(), 0, 1);
 
-    const [scrTotalRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
-      FROM scripture_progress
-      WHERE user_id = ${userId}
-    `)).rows as { total: string }[];
+    const [
+      scrTotalResult,
+      scrTodayResult,
+      scrWeekResult,
+      scrMonthResult,
+      scrYearResult,
+      todayBooksResult,
+      weeklyBooksResult,
+      monthlyBooksResult,
+      yearlyBooksResult,
+      distinctDaysResult,
+    ] = await Promise.all([
+      db.execute(sql`SELECT COALESCE(SUM(LEAST(duration_seconds,3600)),0) AS total FROM scripture_progress WHERE user_id=${userId}`),
+      db.execute(sql`SELECT COALESCE(SUM(LEAST(duration_seconds,3600)),0) AS total FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfToday}`),
+      db.execute(sql`SELECT COALESCE(SUM(LEAST(duration_seconds,3600)),0) AS total FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfWeek}`),
+      db.execute(sql`SELECT COALESCE(SUM(LEAST(duration_seconds,3600)),0) AS total FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfMonth}`),
+      db.execute(sql`SELECT COALESCE(SUM(LEAST(duration_seconds,3600)),0) AS total FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfYear}`),
+      db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfToday}`),
+      db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfWeek}`),
+      db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfMonth}`),
+      db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfYear}`),
+      timezone
+        ? db.execute(sql`SELECT DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) ORDER BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) DESC`)
+        : db.execute(sql`SELECT DATE(completed_at)::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY DATE(completed_at) ORDER BY DATE(completed_at) DESC`),
+    ]);
 
-    const [scrTodayRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfToday}
-    `)).rows as { total: string }[];
-
-    const [scrWeekRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfWeek}
-    `)).rows as { total: string }[];
-
-    const [scrMonthRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfMonth}
-    `)).rows as { total: string }[];
-
-    const [scrYearRow] = (await db.execute(sql`
-      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfYear}
-    `)).rows as { total: string }[];
-
-    const [todayBooksRow] = (await db.execute(sql`
-      SELECT COUNT(DISTINCT chapter) AS count
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfToday}
-    `)).rows as { count: string }[];
-
-    const [weeklyBooksRow] = (await db.execute(sql`
-      SELECT COUNT(DISTINCT chapter) AS count
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfWeek}
-    `)).rows as { count: string }[];
-
-    const [monthlyBooksRow] = (await db.execute(sql`
-      SELECT COUNT(DISTINCT chapter) AS count
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfMonth}
-    `)).rows as { count: string }[];
-
-    const [yearlyBooksRow] = (await db.execute(sql`
-      SELECT COUNT(DISTINCT chapter) AS count
-      FROM scripture_progress
-      WHERE user_id = ${userId} AND completed_at >= ${startOfYear}
-    `)).rows as { count: string }[];
-
-    const distinctDaysResult = timezone
-      ? await db.execute(sql`
-          SELECT DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::text AS day
-          FROM scripture_progress
-          WHERE user_id = ${userId}
-          GROUP BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})
-          ORDER BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) DESC
-        `)
-      : await db.execute(sql`
-          SELECT DATE(completed_at)::text AS day
-          FROM scripture_progress
-          WHERE user_id = ${userId}
-          GROUP BY DATE(completed_at)
-          ORDER BY DATE(completed_at) DESC
-        `);
+    const [scrTotalRow] = scrTotalResult.rows as { total: string }[];
+    const [scrTodayRow] = scrTodayResult.rows as { total: string }[];
+    const [scrWeekRow] = scrWeekResult.rows as { total: string }[];
+    const [scrMonthRow] = scrMonthResult.rows as { total: string }[];
+    const [scrYearRow] = scrYearResult.rows as { total: string }[];
+    const [todayBooksRow] = todayBooksResult.rows as { count: string }[];
+    const [weeklyBooksRow] = weeklyBooksResult.rows as { count: string }[];
+    const [monthlyBooksRow] = monthlyBooksResult.rows as { count: string }[];
+    const [yearlyBooksRow] = yearlyBooksResult.rows as { count: string }[];
     const distinctDays = (distinctDaysResult.rows as { day: string }[]);
 
     let streak = 0;
