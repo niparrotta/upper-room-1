@@ -631,10 +631,11 @@ export default function Home() {
   }, [isAuthenticated, userSettings]);
 
   // Auto-fire /api/progress/new-cycle exactly once per cycle crossing for non-Genesis plans.
-  // Client-side idempotency uses both an in-memory ref (fast) and localStorage (survives reloads).
-  // The backend also guards via expectedRunNumber so duplicate calls are silently ignored.
+  // Idempotency layers: in-memory ref + localStorage (client-side), plus expectedRunNumber
+  // guard on the backend. journeyData must be loaded (currentRunNumber known) before firing.
   useEffect(() => {
     if (!cycleJustCompleted || !isAuthenticated || personalPlanTotalDays <= 0) return;
+    if (journeyData === undefined) return;
     const userId = user?.id ?? '';
     const startDate = userSettings?.personalPlanStartDate ?? '';
     if (!userId || !startDate) return;
@@ -651,20 +652,34 @@ export default function Home() {
     } catch {}
 
     newCycleFiredRef.current = cycleNum;
-    const expectedRunNumber = journeyData?.currentRunNumber ?? 0;
-    apiRequest('POST', '/api/progress/new-cycle', { expectedRunNumber }).then(() => {
-      try { localStorage.setItem(storageKey, '1'); } catch {}
-      queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
-    }).catch(() => {
-      newCycleFiredRef.current = -1;
-    });
-  }, [cycleJustCompleted, isAuthenticated, personalPlanTotalDays, personalElapsed, user?.id, userSettings?.personalPlanStartDate, journeyData?.currentRunNumber]);
+    const expectedRunNumber = journeyData.currentRunNumber ?? 0;
+    apiRequest('POST', '/api/progress/new-cycle', { expectedRunNumber })
+      .then(r => r.json())
+      .then((body: { ok: boolean; skipped?: boolean }) => {
+        if (body.skipped) {
+          newCycleFiredRef.current = -1;
+          return;
+        }
+        try { localStorage.setItem(storageKey, '1'); } catch {}
+        queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
+        queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
+      })
+      .catch(() => {
+        newCycleFiredRef.current = -1;
+      });
+  }, [cycleJustCompleted, isAuthenticated, personalPlanTotalDays, personalElapsed, user?.id, userSettings?.personalPlanStartDate, journeyData]);
 
   // Reset celebration dismissed flag when a new cycle crossing event occurs.
   useEffect(() => {
     if (!cycleJustCompleted) setCycleCelebrationDismissed(false);
   }, [cycleJustCompleted]);
+
+  // Auto-dismiss the cycle celebration card after 5 seconds so the plan continues.
+  useEffect(() => {
+    if (!cycleJustCompleted || cycleCelebrationDismissed) return;
+    const timer = setTimeout(() => setCycleCelebrationDismissed(true), 5000);
+    return () => clearTimeout(timer);
+  }, [cycleJustCompleted, cycleCelebrationDismissed]);
 
   useEffect(() => {
     if (!isAuthenticated && globalAudio.isPlaying && hasStartedPlaying) {
