@@ -300,6 +300,7 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/auth/mobile-exchange", (req, res) => {
     const code = req.query.code as string;
+    console.log("[AUTH] Mobile exchange called, code present:", !!code, "map size:", mobileAuthCodes.size);
     if (!code) {
       console.warn("[AUTH] Mobile exchange: missing code");
       return res.status(400).json({ error: "Missing code" });

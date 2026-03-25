@@ -31,20 +31,33 @@ async function initNativePlugins() {
     const { App: CapApp } = await import('@capacitor/app');
     const { queryClient } = await import('./lib/queryClient');
 
-    CapApp.addListener('appUrlOpen', async (event) => {
-      if (!event.url || !event.url.includes('auth-callback')) return;
+    const exchangeAuthCode = async (url: string) => {
+      if (!url || !url.includes('auth-callback')) return;
+      const match = url.match(/[?&]code=([^&]+)/);
+      const code = match ? decodeURIComponent(match[1]) : null;
+      if (!code) return;
       try {
-        const url = new URL(event.url);
-        const code = url.searchParams.get('code');
-        if (!code) return;
-        const res = await fetch(`/api/auth/mobile-exchange?code=${encodeURIComponent(code)}`, {
+        const exchangeRes = await fetch(`/api/auth/mobile-exchange?code=${encodeURIComponent(code)}`, {
           credentials: 'include',
         });
-        if (res.ok) {
+        if (exchangeRes.ok) {
           await queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+        } else {
+          console.error('[auth] exchange failed:', exchangeRes.status);
         }
-      } catch {}
+      } catch (e) {
+        console.error('[auth] exchange error:', e);
+      }
+    };
+
+    CapApp.addListener('appUrlOpen', async (event) => {
+      if (event.url) await exchangeAuthCode(event.url);
     });
+
+    const launchData = await CapApp.getLaunchUrl();
+    if (launchData?.url) {
+      await exchangeAuthCode(launchData.url);
+    }
 
   } catch {}
 }
