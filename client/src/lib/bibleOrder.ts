@@ -399,10 +399,22 @@ function getPhase2Plan(startBook: string, startChapter: number, pace: number): C
 
   const startIdx = getChapterIndex(startBook, startChapter);
   const fullFromGenesis = generatePersonalPlan('Genesis', 1, pace);
-  const phase2 = fullFromGenesis.filter(day => {
-    const last = day[day.length - 1];
-    return getChapterIndex(last.bookName, last.chapter) < startIdx;
-  });
+  const phase2: ChapterRef[][] = [];
+
+  for (const day of fullFromGenesis) {
+    const firstIdx = getChapterIndex(day[0].bookName, day[0].chapter);
+    const lastIdx  = getChapterIndex(day[day.length - 1].bookName, day[day.length - 1].chapter);
+
+    if (lastIdx < startIdx) {
+      phase2.push(day);
+    } else if (firstIdx < startIdx) {
+      const truncated = day.filter(c => getChapterIndex(c.bookName, c.chapter) < startIdx);
+      if (truncated.length > 0) phase2.push(truncated);
+      break;
+    } else {
+      break;
+    }
+  }
 
   _cyclePhase2Cache.set(key, phase2);
   return phase2;
