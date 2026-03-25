@@ -229,19 +229,19 @@ export async function setupAuth(app: Express) {
         }
 
         if (fromWebView) {
-          // The WkWebView navigated here directly. Instead of redirecting the
-          // WkWebView to Replit (which would destroy our JS context), serve a
-          // tiny HTML page. Capacitor injects its native bridge into every page
-          // the WkWebView loads, so window.open(url,'_system') works here and
-          // opens Safari. We then navigate the WkWebView back to our app so our
-          // appUrlOpen listener is alive when the deep link returns.
+          // replit.com is NOT in allowNavigation, so Capacitor intercepts any
+          // navigation to that domain, opens it in Safari, and cancels the
+          // WkWebView navigation. We use window.location.href (not window.open)
+          // so the navigation goes through Capacitor's policy handler.
+          // history.back() then returns the WkWebView to our app so our
+          // appUrlOpen listener is alive when the deep link fires.
           const safeUrl = authUrl.href.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
           const html = [
             '<!DOCTYPE html><html><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
             '</head><body><script>',
-            'try{window.open(\'' + safeUrl + '\',\'_system\');}catch(e){}',
-            'setTimeout(function(){window.location.replace(\'https://upperroomlearning.com/\');},300);',
+            'window.location.href=\'' + safeUrl + '\';',
+            'setTimeout(function(){history.back();},500);',
             '</script></body></html>'
           ].join('');
           return res.send(html);
