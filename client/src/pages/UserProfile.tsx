@@ -404,10 +404,6 @@ export default function UserProfile() {
           action:      t('milestones.action', 'Action'),
         };
 
-        const totalHours       = Math.floor((profile.stats!.totalScriptureTime ?? 0) / 3600);
-        const bibleCompletions = profile.stats!.bibleCompletions ?? 0;
-        const longestPath      = profile.stats!.longestStreak ?? 0;
-
         const summaryBadges = CATEGORY_ORDER.map(cat => {
           const section = MILESTONE_SECTIONS.find(s => s.key === cat);
           if (!section) return null;
@@ -418,22 +414,9 @@ export default function UserProfile() {
           if (earned.length === 0) return null;
           const highest = earned[earned.length - 1];
 
-          // Achievement value — meaningful, not duplicating a core stat card
-          let achievementValue = '';
-          if (cat === 'consistency') {
-            // Longest Path ever (different from current streak in stat cards)
-            achievementValue = longestPath === 1 ? '1 day' : `${longestPath} days`;
-          } else if (cat === 'time') {
-            // Live canonical hours — reconciled with badge data on every check.
-            achievementValue = totalHours > 0 ? `${totalHours}h` : '';
-          } else if (cat === 'completion') {
-            if (bibleCompletions > 0) {
-              achievementValue = bibleCompletions === 1 ? '1 Completion' : `${bibleCompletions} Completions`;
-            }
-          } else if (cat === 'action') {
-            // Do not expose specific action counts for friend profiles (privacy)
-            // Level progression alone is sufficient context
-          }
+          // Milestone value = the badge's own threshold label (what was earned).
+          // Milestones must represent earned thresholds, not mirror live stats.
+          const achievementValue = highest.name;
 
           return {
             def: highest,

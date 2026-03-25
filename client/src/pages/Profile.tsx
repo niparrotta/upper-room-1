@@ -365,31 +365,10 @@ export default function Profile() {
             : cat === 'completion' ? t('milestones.completion', 'Completion')
             : t('milestones.action', 'Action');
 
-          // Achievement value: meaningful, not a duplicate of a core progress card
-          let achievementValue = '';
-          if (cat === 'consistency') {
-            // Longest path ever (bestStreak) — different from current streak shown in progress cards
-            achievementValue = bestStreak === 1 ? '1 day' : `${bestStreak} days`;
-          } else if (cat === 'time') {
-            // Live canonical hours — same source as the "Time in the Word" stat card.
-            // Time badges are reconciled on every achievements check so this value
-            // and the highest earned badge threshold always agree.
-            achievementValue = totalHours > 0 ? `${totalHours}h` : '';
-          } else if (cat === 'completion') {
-            // Bible completions trump books (full cycle > partial cycle)
-            if (bibleCompletions > 0) {
-              achievementValue = bibleCompletions === 1 ? '1 Completion' : `${bibleCompletions} Completions`;
-            } else if (booksCompletedCycle > 0) {
-              achievementValue = booksCompletedCycle === 1 ? '1 Book' : `${booksCompletedCycle} Books`;
-            }
-          } else if (cat === 'action') {
-            // Social engagement: prefer encouragements sent, fall back to friends
-            if (encouragementsSent > 0) {
-              achievementValue = encouragementsSent === 1 ? '1 Encouraged' : `${encouragementsSent} Encouraged`;
-            } else if (acceptedFriendsCount > 0) {
-              achievementValue = acceptedFriendsCount === 1 ? '1 Friend' : `${acceptedFriendsCount} Friends`;
-            }
-          }
+          // Milestone value = the badge's own threshold label (what was earned).
+          // Milestones must represent earned thresholds, not mirror live stats.
+          // Live stats (current streak, total hours, etc.) are in the stat cards above.
+          const achievementValue = highest.name;
 
           return {
             def: highest,
