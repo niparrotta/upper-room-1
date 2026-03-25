@@ -232,9 +232,13 @@ export default function Profile() {
                   {t('profile.yourJourney', 'Your Journey')}
                 </p>
 
-                {/* Scroll viewport */}
+                {/* Scroll viewport
+                    paddingTop gives the node glow room above the inner content so it
+                    isn't clipped by overflow-x:auto (which coerces overflow-y to auto).
+                    The matching negative marginTop keeps the track at its original
+                    visual position — the extra padding is invisible transparent space. */}
                 <div
-                  style={{ overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}
+                  style={{ overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none', paddingTop: '24px', marginTop: '-24px' } as React.CSSProperties}
                   data-testid="your-path-row"
                 >
                   {/* Inner wrapper — position context for the absolute line */}
@@ -259,7 +263,7 @@ export default function Profile() {
                         left: `${lineLeft}px`,
                         width: `${curCenterX - lineLeft}px`,
                         height: '9px',
-                        background: 'linear-gradient(to right, transparent 0%, hsl(var(--primary) / 0.14) 50%, hsl(var(--primary) / 0.08) 100%)',
+                        background: 'linear-gradient(to right, transparent 0%, hsl(var(--primary) / 0.12) 50%, hsl(var(--primary) / 0.07) 100%)',
                         filter: 'blur(3px)',
                         pointerEvents: 'none',
                         borderRadius: '4px',
@@ -280,19 +284,20 @@ export default function Profile() {
                           <div style={{ height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
                             {isCurrent ? (
                               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                {/* Outer soft ambient ring — larger radius, lower opacity, softer blur */}
                                 <div style={{
                                   position: 'absolute',
-                                  width: '24px', height: '24px',
+                                  width: '28px', height: '28px',
                                   borderRadius: '50%',
-                                  background: 'hsl(var(--primary) / 0.22)',
-                                  filter: 'blur(6px)',
+                                  background: 'hsl(var(--primary) / 0.16)',
+                                  filter: 'blur(5px)',
                                 }} />
                                 <div style={{
                                   position: 'relative',
                                   width: '9px', height: '9px',
                                   borderRadius: '50%',
                                   background: 'hsl(var(--primary))',
-                                  boxShadow: '0 0 7px hsl(var(--primary) / 0.60)',
+                                  boxShadow: '0 0 6px 1px hsl(var(--primary) / 0.45)',
                                 }} />
                               </div>
                             ) : isPast ? (
