@@ -207,13 +207,23 @@ Then repeat Steps 10-12 to submit a new build.
 
 ## Regenerating Icons
 
-If the app icon is ever changed, regenerate `ios-icons/` and `resources/`:
+If the app icon is ever changed, regenerate `ios-icons/` and `resources/`. The script uses Sharp for high-quality resizing:
 
 ```bash
+# Install Sharp locally first (only needed once)
+npm install sharp
+
+# Regenerate all sizes
 node scripts/generate-icons.js
-# Then either copy manually:
+```
+
+Then copy into Xcode or let `@capacitor/assets` handle placement:
+
+```bash
+# Option A: copy manually
 cp ios-icons/*.png ios/App/App/Assets.xcassets/AppIcon.appiconset/
-# Or let @capacitor/assets handle it:
+
+# Option B: use @capacitor/assets (reads resources/icon.png)
 npx @capacitor/assets generate --ios
 ```
 

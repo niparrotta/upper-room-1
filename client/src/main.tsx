@@ -18,7 +18,7 @@ async function initNativePlugins() {
     if (!Capacitor.isNativePlatform()) return;
 
     const { StatusBar, Style } = await import('@capacitor/status-bar');
-    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setStyle({ style: Style.Light });
     await StatusBar.setBackgroundColor({ color: '#0f172a' });
 
     const { SplashScreen } = await import('@capacitor/splash-screen');
