@@ -1104,12 +1104,13 @@ export default function Home() {
   const personalViewingDateStr = format(addDays(new Date(), personalDayDiff), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
   const isViewingTodayContent = effectiveViewMode === 'community' ? isViewingToday : personalDayDiff === 0;
 
-  // Browse navigation wraps modularly so prev from day 1 goes to the last cycle day
-  // and next from the last day goes back to day 1.
-  const prevBrowseDayNum = personalPlanTotalDays > 0
+  // Non-Genesis plans wrap modularly at cycle boundaries (prev from day 1 goes to last
+  // cycle day; next from last day goes to day 1). Genesis-start plans keep the original
+  // non-wrapping behavior so the hard-end exhausted-state UX is unchanged.
+  const prevBrowseDayNum = !isGenesisStart && personalPlanTotalDays > 0
     ? ((personalPlanDayNum - 2 + personalPlanTotalDays) % personalPlanTotalDays) + 1
-    : Math.max(1, personalPlanDayNum - 1);
-  const nextBrowseDayNum = personalPlanTotalDays > 0
+    : personalPlanDayNum - 1;
+  const nextBrowseDayNum = !isGenesisStart && personalPlanTotalDays > 0
     ? (personalPlanDayNum % personalPlanTotalDays) + 1
     : personalPlanDayNum + 1;
 
