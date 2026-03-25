@@ -1,0 +1,87 @@
+Audit and optimize the performance of the Profile page.
+
+Problem:
+The Profile page loads noticeably slower than the rest of the app.
+Other pages feel fast, but Profile feels delayed and heavy.
+Also, one symptom may be related to incorrect stat loading such as Time in the Word showing 0h.
+
+Goal:
+Find out why the Profile page is slower than the rest of the app and make it load as fast and smoothly as other main app screens.
+
+What to do:
+
+1. Audit all data requests used by the Profile page
+Identify every query, API call, hook, computed value, and async function used to render Profile
+
+This includes:
+profile info
+path data
+my progress stats
+time in the Word
+current path
+active days
+journey score
+milestones
+badges
+achievements
+friend related profile data if applicable
+
+2. Identify bottlenecks
+Find which request or computation is slowing the page down
+Check for:
+duplicate queries
+sequential requests that should run together
+slow aggregations
+unnecessary refetching
+render blocking requests
+expensive calculations happening on the client
+
+3. Compare Profile to faster pages
+Look at pages like Today’s Reading, Community, and Friends
+Compare how they load data versus Profile
+Find why Profile is heavier or less optimized
+
+4. Prioritize above the fold content
+Make sure the top of the Profile page can render quickly even if lower sections are still loading
+The page should not wait for milestones, badges, or other lower sections before showing the main profile card and main progress area
+
+5. Load critical and non critical sections separately
+Critical:
+profile header
+path card
+my progress
+Non critical:
+milestones
+badges
+achievement counts
+secondary sections lower on the page
+
+6. Check Time in the Word specifically
+Verify whether the incorrect 0h issue is caused by:
+wrong data source
+slow unresolved query
+race condition
+fallback value rendering too early
+Make sure false zero values are not shown before real data arrives
+
+7. Improve loading behavior
+Use proper loading states or skeletons where needed
+Do not block the full page because one stat is late
+Do not render false 0 values while waiting for data
+
+8. Reduce unnecessary rerenders
+Check whether Profile is rerendering too often due to state changes, effect loops, or repeated fetches
+
+9. Logging and debugging
+Add temporary logs to identify:
+which request finishes last
+which request is failing or returning empty
+which value is causing the page to stall
+how long each section takes to load
+
+10. Success condition
+Profile should feel as fast and responsive as the rest of the app
+Top section should appear quickly
+Stats should populate correctly
+Time in the Word should no longer show false 0h because of slow or incorrect loading
+Lower sections can load progressively after the main profile content appears

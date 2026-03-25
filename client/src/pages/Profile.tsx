@@ -87,9 +87,10 @@ export default function Profile() {
     ? Math.max(1, Math.floor((Date.now() - new Date(journey.createdAt).getTime()) / 86400000))
     : 0;
 
-  const totalSeconds = progress?.totalScriptureTime || 0;
+  const totalSeconds = (journey as any)?.totalScriptureTime ?? progress?.totalScriptureTime ?? 0;
   const totalHours = Math.floor(totalSeconds / 3600);
   const timeDisplay = `${totalHours}h`;
+  console.log(`[Profile] totalScriptureTime from journey=${(journey as any)?.totalScriptureTime} progress=${progress?.totalScriptureTime} resolved=${totalSeconds}`);
 
   const faithfulCtx: FaithfulServantContext = {
     bibleCompletions,

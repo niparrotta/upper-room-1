@@ -150,6 +150,7 @@ export interface IStorage {
   startNewCycle(userId: string): Promise<void>;
   getBooksCompletedCurrentCycle(userId: string): Promise<number>;
   getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number }>;
+  getTotalScriptureTime(userId: string): Promise<number>;
 
   // Playback State
   savePlaybackState(userId: string, bookName: string, chapter: number, timeSeconds: number): Promise<PlaybackState>;
@@ -1442,6 +1443,17 @@ export class DatabaseStorage implements IStorage {
       encouragementsSent: Number(encRow?.c ?? 0),
       acceptedFriendsCount: Number(friendRow?.c ?? 0),
     };
+  }
+
+  async getTotalScriptureTime(userId: string): Promise<number> {
+    const [row] = (await db.execute(sql`
+      SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
+      FROM scripture_progress
+      WHERE user_id = ${userId}
+    `)).rows as { total: string }[];
+    const value = Number(row?.total ?? 0);
+    console.log(`[getTotalScriptureTime] userId=${userId} raw=${row?.total} parsed=${value}`);
+    return value;
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {

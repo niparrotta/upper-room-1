@@ -1,0 +1,46 @@
+Fix the My Profile → Time in the Word card so it stops showing 0h incorrectly.
+
+Problem:
+The leaderboard and other areas of the app show the correct listening time, but My Profile → My Progress → Time in the Word is showing 0h.
+This means the profile card is likely pulling from the wrong source, wrong field, wrong aggregation, or a stale empty value.
+
+Goal:
+Make Time in the Word on My Profile use the correct cumulative listening total and match the trusted data shown elsewhere in the app.
+
+What to do:
+
+1. Audit the data source for Time in the Word on My Profile
+- Find exactly which query, field, computed value, or hook is currently being used
+- Identify why it resolves to 0h
+
+2. Audit the data source used by the leaderboard or any other surface that already shows the correct total listening time
+- Find the exact source of truth
+- Identify the aggregation logic being used there
+
+3. Update My Profile → My Progress → Time in the Word
+- Use the same trusted cumulative listening source as the leaderboard, or reuse the same aggregation logic if needed
+- Do not use a placeholder, default 0, or incomplete field unless the real value is truly unavailable
+
+4. Add debugging and verification
+- Log the raw value returned for the user’s total listening time
+- Log the mapped value used by the My Profile card
+- Confirm the value is being converted to hours correctly
+
+5. Fallback rules
+- Do not silently show 0h if data is missing or unresolved
+- If the real value is not ready yet, show a loading state or temporary placeholder instead of false zero data
+- Only show 0h if the user truly has no listening time
+
+6. Formatting
+- Display as hours when appropriate, for example:
+  47h
+  53h
+- If needed, support smaller values gracefully, but keep formatting consistent with the rest of the app
+
+7. Important
+- Do not change the rest of My Progress
+- Do not rename any labels in this task
+- Focus only on fixing the Time in the Word data issue
+
+Success condition:
+The Time in the Word card on My Profile matches the correct cumulative listening time already reflected elsewhere in the app and no longer shows a false 0h.

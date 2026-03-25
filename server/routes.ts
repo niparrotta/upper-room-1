@@ -546,12 +546,13 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
-    const journey = await storage.getOrCreateJourney(userId);
-    const [booksCompletedCurrentCycle, actionCounts] = await Promise.all([
+    const [journey, booksCompletedCurrentCycle, actionCounts, totalScriptureTime] = await Promise.all([
+      storage.getOrCreateJourney(userId),
       storage.getBooksCompletedCurrentCycle(userId),
       storage.getActionCounts(userId),
+      storage.getTotalScriptureTime(userId),
     ]);
-    res.json({ ...journey, booksCompletedCurrentCycle, ...actionCounts });
+    res.json({ ...journey, booksCompletedCurrentCycle, ...actionCounts, totalScriptureTime });
   });
 
   app.post('/api/progress/journey/complete-day', async (req, res) => {
