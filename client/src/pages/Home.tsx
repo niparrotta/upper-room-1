@@ -498,9 +498,15 @@ export default function Home() {
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (personalViewingBase !== null) {
-        // Browse mode: advance to next plan day using the pre-computed plan
+        // Browse mode: advance to next plan day using the pre-computed plan.
+        // For non-Genesis plans, wrap modularly so finishing the last browse day
+        // advances to day 1 (consistent with arrow wrap behavior).
         const browsingDayNum = findPersonalPlanCycleDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace);
-        const next = getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, browsingDayNum + 1);
+        const cycleDays = personalPlanTotalDays;
+        const nextBrowsingDayNum = !isGenesisStart && cycleDays > 0
+          ? (browsingDayNum % cycleDays) + 1
+          : browsingDayNum + 1;
+        const next = getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, nextBrowsingDayNum);
         if (next) setPersonalViewingBase(next);
         hasShownModalRef.current = false;
       } else if (isAuthenticated) {
@@ -1132,7 +1138,16 @@ export default function Home() {
 
   const isViewingCurrentContent = effectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
 
-  const personalDayDiff = personalPlanDayNum - todayDayNum;
+  // For non-Genesis plans, browse can wrap so day 233 (last) is just "yesterday"
+  // relative to day 1. Use shortest-path diff around the cycle to get correct labels.
+  const personalDayDiff = (() => {
+    const raw = personalPlanDayNum - todayDayNum;
+    if (!isGenesisStart && personalPlanTotalDays > 0) {
+      if (raw > personalPlanTotalDays / 2) return raw - personalPlanTotalDays;
+      if (raw < -personalPlanTotalDays / 2) return raw + personalPlanTotalDays;
+    }
+    return raw;
+  })();
   const personalViewingDateStr = format(addDays(new Date(), personalDayDiff), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
   const isViewingTodayContent = effectiveViewMode === 'community' ? isViewingToday : personalDayDiff === 0;
 
