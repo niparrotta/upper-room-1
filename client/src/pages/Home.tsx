@@ -29,6 +29,8 @@ import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
 
+import { motion } from "framer-motion";
+import sunriseImg from "@assets/bible-sunrise.jpg";
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { sessionCompletedChapters } from "@/hooks/use-chapter-tracking";
@@ -1488,32 +1490,44 @@ export default function Home() {
       )}
 
       {todayCompleted && isViewingCurrentContent && (
-        <div className="bg-card/40 backdrop-blur-sm border border-primary/20 rounded-2xl px-7 py-9 text-center animate-in fade-in duration-700 animate-completion-glow" data-testid="card-completed-today">
-          <div className="mb-8 space-y-2">
-            <p className="text-sm text-foreground/70 leading-relaxed" data-testid="text-completed-today">
-              {t('home.completionLine1', "You\u2019ve completed your time in the Word today.")}
-            </p>
-            <p className="text-sm text-muted-foreground/55 leading-relaxed">
-              {t('home.completionLine2', "Well done. Stay in the peace you\u2019ve built.")}
+        <div className="rounded-2xl overflow-hidden border border-primary/20 bg-card animate-in fade-in duration-700" data-testid="card-completed-today">
+          {/* Full image with checkmark — no text overlay */}
+          <div className="relative">
+            <img src={sunriseImg} alt="" className="w-full h-52 object-cover" />
+            <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/50 pointer-events-none" />
+            <div className="absolute inset-0 flex items-center justify-center">
+              <motion.div
+                initial={{ opacity: 0, scale: 0.7 }}
+                animate={{ opacity: 1, scale: 1 }}
+                transition={{ duration: 0.55, ease: "easeOut", delay: 0.15 }}
+                className="relative"
+              >
+                <div className="absolute inset-0 rounded-full bg-primary/60 blur-2xl scale-[2.5] animate-pulse" />
+                <CheckCircle className="relative w-14 h-14 text-primary" strokeWidth={1.5} />
+              </motion.div>
+            </div>
+          </div>
+
+          {/* Minimal text */}
+          <div className="px-8 pt-6 pb-2 text-center space-y-1">
+            <h2 className="text-xl font-display font-bold text-foreground" data-testid="text-completed-today">
+              {t('dayComplete.title', 'Today Complete')}
+            </h2>
+            <p className="text-sm text-muted-foreground">
+              {t('dayComplete.youShowedUp', 'You showed up')}
             </p>
           </div>
-          <div className="mb-6">
+
+          {/* Single calm CTA */}
+          <div className="px-8 pb-8 pt-4">
             <Button
-              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 rounded-xl shadow-lg shadow-primary/20"
-              onClick={handleDayCompleteContinue}
-              data-testid="button-completed-tomorrow"
-            >
-              {t('home.continueTomorrow', 'Continue Tomorrow')}
-            </Button>
-          </div>
-          <div className="flex items-center justify-center">
-            <button
-              className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
+              variant="outline"
+              className="w-full border-primary/30 text-foreground/60 hover:bg-primary/5 hover:text-foreground/80 hover:border-primary/50 font-normal py-4 text-sm rounded-xl transition-colors"
               onClick={handleReplayToday}
               data-testid="button-completed-replay"
             >
-              {t('home.replayToday', 'Replay Today')}
-            </button>
+              {t('dayComplete.replayToday', 'Replay Today')}
+            </Button>
           </div>
         </div>
       )}
