@@ -270,9 +270,8 @@ export async function setupAuth(app: Express) {
           }
           const code = generateMobileCode();
           mobileAuthCodes.set(code, { user: userObj, expiresAt: Date.now() + 5 * 60 * 1000 });
-          console.log("[AUTH] Mobile PKCE: bridge page served for user", claims["sub"]);
-          const deepLink = `upperroom://auth-callback?code=${encodeURIComponent(code)}`;
-          req.session.save(() => res.send(mobileBridgePage(deepLink)));
+          console.log("[AUTH] Mobile PKCE: redirecting to upperroom:// for user", claims["sub"]);
+          req.session.save(() => res.redirect(`upperroom://auth-callback?code=${encodeURIComponent(code)}`));
         });
       } catch (err) {
         console.error("[AUTH] Mobile PKCE callback failed:", err);
