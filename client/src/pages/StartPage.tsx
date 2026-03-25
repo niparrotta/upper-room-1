@@ -1,5 +1,5 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useLocation } from "wouter";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { trackEvent } from "@/lib/track";
 import { savePlayerStateBeforeAuth } from "@/lib/auth-utils";
@@ -7,12 +7,7 @@ import { useTranslation } from "react-i18next";
 
 export default function StartPage() {
   const { t } = useTranslation();
-  const [step, setStep] = useState<'entry' | 'auth'>('entry');
-
-  const handleContinue = () => {
-    trackEvent('start_continue');
-    setStep('auth');
-  };
+  const [, navigate] = useLocation();
 
   const handleSignIn = () => {
     trackEvent('start_signin');
@@ -20,8 +15,13 @@ export default function StartPage() {
     window.location.href = `/api/login?returnTo=${encodeURIComponent('/')}`;
   };
 
+  const handleContinue = () => {
+    trackEvent('start_continue_guest');
+    navigate('/');
+  };
+
   return (
-    <div className="min-h-screen bg-background text-foreground flex items-center justify-center overflow-hidden">
+    <div className="min-h-screen bg-background text-foreground flex flex-col items-center justify-center overflow-hidden px-6">
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -30,8 +30,10 @@ export default function StartPage() {
         }}
       />
 
-      <div className="w-full max-w-sm mx-auto px-6 py-16 text-center relative z-10">
-        <div className="relative inline-block mb-10">
+      <div className="w-full max-w-sm flex flex-col items-center relative z-10">
+
+        {/* App icon */}
+        <div className="relative inline-block mb-8">
           <div className="absolute -inset-4 bg-primary/8 rounded-3xl blur-2xl" />
           <img
             src={logoImage}
@@ -41,56 +43,52 @@ export default function StartPage() {
           />
         </div>
 
-        {step === 'entry' && (
-          <div data-testid="section-entry">
-            <h1
-              className="text-3xl font-display font-bold text-primary mb-3"
-              data-testid="text-start-title"
-            >
-              {t('common.appName')}
-            </h1>
-            <p className="text-sm text-muted-foreground/60 mb-14 tracking-wide">
-              {t('start.tagline', 'Walk in the Word daily')}
-            </p>
-            <Button
-              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
-              size="lg"
-              onClick={handleContinue}
-              data-testid="button-start-continue"
-            >
-              {t('onboarding.continue', 'Continue')}
-            </Button>
-          </div>
-        )}
+        {/* Title */}
+        <h1
+          className="text-3xl font-display font-bold text-primary mb-2 tracking-wide text-center"
+          data-testid="text-start-title"
+        >
+          {t('common.appName', 'THE UPPER ROOM')}
+        </h1>
 
-        {step === 'auth' && (
-          <div data-testid="section-auth">
-            <h2
-              className="text-xl font-semibold text-foreground mb-2"
-              data-testid="text-auth-title"
-            >
-              {t('start.signInTitle', 'Sign in to continue')}
-            </h2>
-            <p className="text-sm text-muted-foreground/60 mb-12">
-              {t('start.signInSubtitle', 'Your progress is saved to your account')}
-            </p>
-            <Button
-              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
-              size="lg"
-              onClick={handleSignIn}
-              data-testid="button-start-signin"
-            >
-              {t('nav.signIn', 'Sign In')}
-            </Button>
-            <button
-              className="mt-6 text-xs text-muted-foreground/40 hover:text-muted-foreground transition-colors"
-              onClick={() => setStep('entry')}
-              data-testid="button-back-entry"
-            >
-              {t('start.back', 'Back')}
-            </button>
-          </div>
-        )}
+        {/* Subtitle */}
+        <p
+          className="text-sm text-muted-foreground/60 mb-14 tracking-wide text-center"
+          data-testid="text-start-subtitle"
+        >
+          {t('start.tagline', 'Walk in the Word daily')}
+        </p>
+
+        {/* Buttons */}
+        <div className="w-full space-y-3">
+          <Button
+            className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/20"
+            size="lg"
+            onClick={handleSignIn}
+            data-testid="button-start-signin"
+          >
+            {t('nav.signIn', 'Sign In')}
+          </Button>
+
+          <Button
+            variant="outline"
+            className="w-full py-6 text-base font-medium rounded-2xl border-border/40 text-muted-foreground hover:text-foreground"
+            size="lg"
+            onClick={handleContinue}
+            data-testid="button-start-continue"
+          >
+            {t('start.continueReading', "Continue to Today's Reading")}
+          </Button>
+        </div>
+
+        {/* Hint text */}
+        <p
+          className="mt-5 text-xs text-muted-foreground/35 text-center"
+          data-testid="text-start-hint"
+        >
+          {t('start.progressHint', 'Your progress saves when you sign in')}
+        </p>
+
       </div>
     </div>
   );
