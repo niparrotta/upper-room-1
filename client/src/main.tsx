@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-const CACHE_BUST_VERSION = 'v7';
+const CACHE_BUST_VERSION = 'v8';
 
 function safeLocalStorage(action: 'get' | 'set', key: string, value?: string): string | null {
   try {
@@ -16,6 +16,10 @@ async function initNativePlugins() {
   try {
     const { Capacitor } = await import('@capacitor/core');
     if (!Capacitor.isNativePlatform()) return;
+
+    try {
+      document.cookie = 'cap_native=1; path=/; max-age=31536000; SameSite=Lax';
+    } catch {}
 
     const { StatusBar, Style } = await import('@capacitor/status-bar');
     await StatusBar.setStyle({ style: Style.Light });

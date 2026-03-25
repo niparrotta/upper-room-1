@@ -25,6 +25,37 @@ function generateMobileCode(): string {
   return result;
 }
 
+function hasMobileMarker(req: any): boolean {
+  const cookieHeader: string = req.headers?.cookie || '';
+  return cookieHeader.split(';').some((c: string) => c.trim() === 'cap_native=1');
+}
+
+function mobileBridgePage(deepLink: string): string {
+  return `<!DOCTYPE html>
+<html><head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Signing in...</title>
+  <style>
+    body{margin:0;display:flex;align-items:center;justify-content:center;min-height:100vh;
+    background:#0f172a;color:#e2e8f0;font-family:-apple-system,sans-serif;text-align:center}
+    p{margin:8px 0;opacity:.6;font-size:14px}
+    a{color:#d4af37;text-decoration:none}
+  </style>
+</head>
+<body>
+  <div>
+    <p>Signing you in...</p>
+    <p>If the app does not open, <a href="/">tap here</a>.</p>
+  </div>
+  <script>
+    window.location.href = ${JSON.stringify(deepLink)};
+    setTimeout(function(){ window.location.href = '/'; }, 3000);
+  </script>
+</body>
+</html>`;
+}
+
 const getOidcConfig = memoize(
   async () => {
     return await client.discovery(
@@ -164,8 +195,9 @@ export async function setupAuth(app: Express) {
     if (returnTo && returnTo.startsWith("/")) {
       (req.session as any).returnTo = returnTo;
     }
-    if (req.query.mobile === "1") {
+    if (req.query.mobile === "1" || hasMobileMarker(req)) {
       (req.session as any).mobileCallback = true;
+      console.log("[AUTH] Mobile login initiated");
     }
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
@@ -176,26 +208,35 @@ export async function setupAuth(app: Express) {
 
   app.get("/api/callback", (req, res, next) => {
     ensureStrategy(req.hostname);
+    const isMobileDevice = hasMobileMarker(req);
+    const failureUrl = isMobileDevice ? "/api/login?mobile=1" : "/api/login";
+
     passport.authenticate(
       `replitauth:${req.hostname}`,
-      { failureRedirect: "/api/login" },
+      { failureRedirect: failureUrl },
       (err: any, user: any) => {
-        if (err || !user) return res.redirect("/api/login");
-
-        const isMobile = (req.session as any).mobileCallback;
-        delete (req.session as any).mobileCallback;
-
-        if (isMobile) {
-          const code = generateMobileCode();
-          mobileAuthCodes.set(code, { user, expiresAt: Date.now() + 5 * 60 * 1000 });
-          console.log(`[AUTH] Mobile auth code generated for deep link callback`);
-          return req.session.save(() =>
-            res.redirect(`upperroom://auth-callback?code=${code}`)
-          );
+        if (err || !user) {
+          console.warn("[AUTH] Callback auth failed, redirecting to", failureUrl);
+          return res.redirect(failureUrl);
         }
 
         req.logIn(user, (loginErr) => {
-          if (loginErr) return res.redirect("/api/login");
+          if (loginErr) {
+            console.error("[AUTH] logIn failed:", loginErr);
+            return res.redirect(failureUrl);
+          }
+
+          const isMobile = !!(req.session as any).mobileCallback || isMobileDevice;
+          delete (req.session as any).mobileCallback;
+
+          if (isMobile) {
+            const code = generateMobileCode();
+            mobileAuthCodes.set(code, { user, expiresAt: Date.now() + 5 * 60 * 1000 });
+            console.log("[AUTH] Mobile auth code generated, serving bridge page");
+            const deepLink = `upperroom://auth-callback?code=${encodeURIComponent(code)}`;
+            return req.session.save(() => res.send(mobileBridgePage(deepLink)));
+          }
+
           const returnTo = (req.session as any).returnTo as string | undefined;
           delete (req.session as any).returnTo;
           const safePath = returnTo?.startsWith("/") ? returnTo : "/";

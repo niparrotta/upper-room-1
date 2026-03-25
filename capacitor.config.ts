@@ -8,6 +8,7 @@ const config: CapacitorConfig = {
     url: 'https://upperroomlearning.com',
     cleartext: false,
     androidScheme: 'https',
+    allowNavigation: ['*.replit.com', 'replit.com'],
   },
   plugins: {
     StatusBar: {
