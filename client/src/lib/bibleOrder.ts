@@ -384,6 +384,84 @@ export function getPersonalPlanDayChapters(
   return plan[dayNum - 1] ?? [];
 }
 
+// ─── CYCLE-AWARE HELPERS (wrap-around support) ────────────────────────────────
+// For non-Genesis starts the full Bible cycle has two phases:
+//   Phase 1: startBook/startChapter → Revelation 22
+//   Phase 2: Genesis 1 → chapter just before startBook/startChapter
+// Genesis-start plans are unchanged (phase 2 is empty, total = phase 1 only).
+
+const _cyclePhase2Cache = new Map<string, ChapterRef[][]>();
+
+function getPhase2Plan(startBook: string, startChapter: number, pace: number): ChapterRef[][] {
+  if (startBook === 'Genesis' && startChapter === 1) return [];
+  const key = `${startBook}-${startChapter}-${pace}`;
+  if (_cyclePhase2Cache.has(key)) return _cyclePhase2Cache.get(key)!;
+
+  const startIdx = getChapterIndex(startBook, startChapter);
+  const fullFromGenesis = generatePersonalPlan('Genesis', 1, pace);
+  const phase2 = fullFromGenesis.filter(day => {
+    const last = day[day.length - 1];
+    return getChapterIndex(last.bookName, last.chapter) < startIdx;
+  });
+
+  _cyclePhase2Cache.set(key, phase2);
+  return phase2;
+}
+
+export function getPersonalPlanCycleTotalDays(
+  startBook: string,
+  startChapter: number,
+  pace: number
+): number {
+  return generatePersonalPlan(startBook, startChapter, pace).length
+    + getPhase2Plan(startBook, startChapter, pace).length;
+}
+
+export function getPersonalPlanCycleDayChapters(
+  startBook: string,
+  startChapter: number,
+  pace: number,
+  dayNum: number
+): ChapterRef[] {
+  const phase1 = generatePersonalPlan(startBook, startChapter, pace);
+  if (dayNum >= 1 && dayNum <= phase1.length) return phase1[dayNum - 1] ?? [];
+  const phase2 = getPhase2Plan(startBook, startChapter, pace);
+  return phase2[dayNum - phase1.length - 1] ?? [];
+}
+
+export function getPersonalPlanCycleDayStart(
+  startBook: string,
+  startChapter: number,
+  pace: number,
+  dayNum: number
+): ChapterRef | null {
+  if (dayNum < 1) return null;
+  if (dayNum > getPersonalPlanCycleTotalDays(startBook, startChapter, pace)) return null;
+  return getPersonalPlanCycleDayChapters(startBook, startChapter, pace, dayNum)[0] ?? null;
+}
+
+export function findPersonalPlanCycleDayNumber(
+  startBook: string,
+  startChapter: number,
+  currentBook: string,
+  currentChapter: number,
+  pace: number
+): number {
+  const phase1 = generatePersonalPlan(startBook, startChapter, pace);
+  for (let i = 0; i < phase1.length; i++) {
+    const day = phase1[i];
+    if (day[0]?.bookName === currentBook && day[0]?.chapter === currentChapter) return i + 1;
+    if (day.some(c => c.bookName === currentBook && c.chapter === currentChapter)) return i + 1;
+  }
+  const phase2 = getPhase2Plan(startBook, startChapter, pace);
+  for (let i = 0; i < phase2.length; i++) {
+    const day = phase2[i];
+    if (day[0]?.bookName === currentBook && day[0]?.chapter === currentChapter) return phase1.length + i + 1;
+    if (day.some(c => c.bookName === currentBook && c.chapter === currentChapter)) return phase1.length + i + 1;
+  }
+  return 1;
+}
+
 /**
  * Builds one day's reading for a personal plan starting at (startBook, startChapter).
  * Used for browse mode (previous/next day navigation) where the cursor position

@@ -22,7 +22,7 @@ import type { GlobalListenerStats } from "@shared/schema";
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, findPersonalPlanDayNumber, getPersonalPlanTotalDays, getPersonalPlanDayChapters, getPersonalPlanDayStart } from "@/lib/bibleOrder";
+import { formatChapterRange, ChapterRef, getPersonalPlanCycleTotalDays, getPersonalPlanCycleDayChapters, getPersonalPlanCycleDayStart, findPersonalPlanCycleDayNumber } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
@@ -385,7 +385,7 @@ export default function Home() {
 
   const personalPlanTotalDays = useMemo(() => {
     if (planType !== 'personal') return 0;
-    return getPersonalPlanTotalDays(personalPlanStartBook, personalPlanStartChapter, pace);
+    return getPersonalPlanCycleTotalDays(personalPlanStartBook, personalPlanStartChapter, pace);
   }, [planType, pace, personalPlanStartBook, personalPlanStartChapter]);
 
   // Calendar-based day number: days elapsed since the plan start date + 1.
@@ -402,7 +402,7 @@ export default function Home() {
       const dayNum = Math.max(1, elapsed + 1);
       return personalPlanTotalDays > 0 ? Math.min(dayNum, personalPlanTotalDays) : dayNum;
     }
-    return findPersonalPlanDayNumber(
+    return findPersonalPlanCycleDayNumber(
       personalPlanStartBook, personalPlanStartChapter,
       personalPlanBaseBook, personalPlanBaseChapter,
       pace
@@ -426,7 +426,7 @@ export default function Home() {
   const personalPlanDayNum = useMemo(() => {
     if (planType !== 'personal') return 1;
     if (personalViewingBase !== null) {
-      return findPersonalPlanDayNumber(
+      return findPersonalPlanCycleDayNumber(
         personalPlanStartBook, personalPlanStartChapter,
         personalViewingBase.bookName, personalViewingBase.chapter,
         pace
@@ -440,9 +440,9 @@ export default function Home() {
   const personalChapters: ChapterRef[] = useMemo(() => {
     if (planType !== 'personal') return [];
     const dayNum = personalViewingBase !== null
-      ? findPersonalPlanDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace)
+      ? findPersonalPlanCycleDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace)
       : todayDayNum;
-    return getPersonalPlanDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, dayNum);
+    return getPersonalPlanCycleDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, dayNum);
   }, [planType, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, todayDayNum]);
 
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
@@ -476,8 +476,8 @@ export default function Home() {
       hasShownModalRef.current = true;
       if (personalViewingBase !== null) {
         // Browse mode: advance to next plan day using the pre-computed plan
-        const browsingDayNum = findPersonalPlanDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace);
-        const next = getPersonalPlanDayStart(personalPlanStartBook, personalPlanStartChapter, pace, browsingDayNum + 1);
+        const browsingDayNum = findPersonalPlanCycleDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace);
+        const next = getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, browsingDayNum + 1);
         if (next) setPersonalViewingBase(next);
         hasShownModalRef.current = false;
       } else if (isAuthenticated) {
@@ -1066,10 +1066,10 @@ export default function Home() {
 
   // Use the pre-computed plan for both directions so navigation is perfectly symmetrical.
   const prevPersonalBase = effectiveViewMode === 'personal'
-    ? getPersonalPlanDayStart(personalPlanStartBook, personalPlanStartChapter, pace, personalPlanDayNum - 1)
+    ? getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, personalPlanDayNum - 1)
     : null;
   const nextPersonalBase = effectiveViewMode === 'personal'
-    ? getPersonalPlanDayStart(personalPlanStartBook, personalPlanStartChapter, pace, personalPlanDayNum + 1)
+    ? getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, personalPlanDayNum + 1)
     : null;
 
   const canNavigatePrev = effectiveViewMode === 'community' ? displayDay > 1 : prevPersonalBase !== null;
