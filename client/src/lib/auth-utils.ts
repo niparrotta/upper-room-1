@@ -51,24 +51,13 @@ export function getLoginUrl(returnPath?: string) {
   return `/api/login?returnTo=${returnTo}${mobile}`;
 }
 
-async function triggerLoginNative(returnPath?: string): Promise<void> {
-  savePlayerStateBeforeAuth();
-  try {
-    const res = await fetch('/api/login?mobile=1&format=json', { credentials: 'include' });
-    if (res.ok) {
-      const data = await res.json();
-      if (data.authUrl) {
-        window.open(data.authUrl, '_system');
-        return;
-      }
-    }
-  } catch {}
-  window.location.href = getLoginUrl(returnPath);
-}
-
 export function triggerLogin(returnPath?: string) {
+  savePlayerStateBeforeAuth();
   if (isNativePlatform()) {
-    triggerLoginNative(returnPath);
+    // Open Safari synchronously so iOS does not drop the user-gesture context.
+    // Safari follows the server 302 redirect to Replit's OAuth page.
+    // The WkWebView stays on upperroomlearning.com with our JS intact the whole time.
+    window.open('https://upperroomlearning.com/api/login?mobile=1', '_system');
     return;
   }
   window.location.href = getLoginUrl(returnPath);

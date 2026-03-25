@@ -221,7 +221,8 @@ export async function setupAuth(app: Express) {
           prompt: 'login consent',
         } as any);
 
-        console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...");
+        const fromSafari = !hasMobileMarker(req);
+        console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...", fromSafari ? "(from Safari/system browser)" : "(from WkWebView)");
         if (req.query.format === 'json') {
           return res.json({ authUrl: authUrl.href });
         }
