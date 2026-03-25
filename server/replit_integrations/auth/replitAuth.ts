@@ -221,11 +221,32 @@ export async function setupAuth(app: Express) {
           prompt: 'login consent',
         } as any);
 
-        const fromSafari = !hasMobileMarker(req);
-        console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...", fromSafari ? "(from Safari/system browser)" : "(from WkWebView)");
+        const fromWebView = hasMobileMarker(req);
+        console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...", fromWebView ? "(from WkWebView - serving bridge page)" : "(from Safari - redirecting)");
+
         if (req.query.format === 'json') {
           return res.json({ authUrl: authUrl.href });
         }
+
+        if (fromWebView) {
+          // The WkWebView navigated here directly. Instead of redirecting the
+          // WkWebView to Replit (which would destroy our JS context), serve a
+          // tiny HTML page. Capacitor injects its native bridge into every page
+          // the WkWebView loads, so window.open(url,'_system') works here and
+          // opens Safari. We then navigate the WkWebView back to our app so our
+          // appUrlOpen listener is alive when the deep link returns.
+          const safeUrl = authUrl.href.replace(/\\/g, '\\\\').replace(/'/g, "\\'");
+          const html = [
+            '<!DOCTYPE html><html><head><meta charset="utf-8">',
+            '<meta name="viewport" content="width=device-width,initial-scale=1">',
+            '</head><body><script>',
+            'try{window.open(\'' + safeUrl + '\',\'_system\');}catch(e){}',
+            'setTimeout(function(){window.location.replace(\'https://upperroomlearning.com/\');},300);',
+            '</script></body></html>'
+          ].join('');
+          return res.send(html);
+        }
+
         return res.redirect(authUrl.href);
       } catch (err) {
         console.error("[AUTH] Mobile PKCE init failed:", err);
