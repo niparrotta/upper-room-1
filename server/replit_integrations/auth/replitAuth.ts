@@ -6,6 +6,7 @@ import session from "express-session";
 import type { Express, RequestHandler } from "express";
 import memoize from "memoizee";
 import connectPg from "connect-pg-simple";
+import { createHash, randomBytes } from "crypto";
 import { authStorage } from "./storage";
 import { storage } from "../../storage";
 
@@ -15,14 +16,18 @@ export function setOnUserRegistered(callback: () => void) {
 }
 
 const mobileAuthCodes = new Map<string, { user: any; expiresAt: number }>();
+const mobilePkceStates = new Map<string, { codeVerifier: string; expiresAt: number }>();
 
 function generateMobileCode(): string {
-  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
-  let result = '';
-  for (let i = 0; i < 48; i++) {
-    result += chars.charAt(Math.floor(Math.random() * chars.length));
-  }
-  return result;
+  return randomBytes(36).toString('base64url');
+}
+
+function generateCodeVerifier(): string {
+  return randomBytes(32).toString('base64url');
+}
+
+function generateCodeChallenge(verifier: string): string {
+  return createHash('sha256').update(verifier).digest('base64url');
 }
 
 function hasMobileMarker(req: any): boolean {
@@ -190,15 +195,40 @@ export async function setupAuth(app: Express) {
   passport.serializeUser((user: Express.User, cb) => cb(null, user));
   passport.deserializeUser((user: Express.User, cb) => cb(null, user));
 
-  app.get("/api/login", (req, res, next) => {
+  app.get("/api/login", async (req, res, next) => {
     const returnTo = req.query.returnTo as string;
     if (returnTo && returnTo.startsWith("/")) {
       (req.session as any).returnTo = returnTo;
     }
-    if (req.query.mobile === "1" || hasMobileMarker(req)) {
-      (req.session as any).mobileCallback = true;
-      console.log("[AUTH] Mobile login initiated");
+
+    const isMobile = req.query.mobile === "1" || hasMobileMarker(req);
+
+    if (isMobile) {
+      try {
+        const oidcConfig = await getOidcConfig();
+        const state = 'm_' + generateMobileCode();
+        const codeVerifier = generateCodeVerifier();
+        const codeChallenge = generateCodeChallenge(codeVerifier);
+
+        mobilePkceStates.set(state, { codeVerifier, expiresAt: Date.now() + 10 * 60 * 1000 });
+
+        const authUrl = client.buildAuthorizationUrl(oidcConfig, {
+          redirect_uri: `https://${req.hostname}/api/callback`,
+          scope: 'openid email profile offline_access',
+          state,
+          code_challenge: codeChallenge,
+          code_challenge_method: 'S256',
+          prompt: 'login consent',
+        } as any);
+
+        console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...");
+        return res.redirect(authUrl.href);
+      } catch (err) {
+        console.error("[AUTH] Mobile PKCE init failed:", err);
+        return next(err);
+      }
     }
+
     ensureStrategy(req.hostname);
     passport.authenticate(`replitauth:${req.hostname}`, {
       prompt: "login consent",
@@ -206,37 +236,60 @@ export async function setupAuth(app: Express) {
     })(req, res, next);
   });
 
-  app.get("/api/callback", (req, res, next) => {
-    ensureStrategy(req.hostname);
-    const isMobileDevice = hasMobileMarker(req);
-    const failureUrl = isMobileDevice ? "/api/login?mobile=1" : "/api/login";
+  app.get("/api/callback", async (req, res, next) => {
+    const state = req.query.state as string;
 
+    if (state?.startsWith('m_') && mobilePkceStates.has(state)) {
+      const entry = mobilePkceStates.get(state)!;
+      mobilePkceStates.delete(state);
+
+      if (entry.expiresAt < Date.now()) {
+        console.warn("[AUTH] Mobile PKCE state expired");
+        return res.redirect('/api/login?mobile=1');
+      }
+
+      try {
+        const oidcConfig = await getOidcConfig();
+        const callbackUrl = new URL(`https://${req.hostname}${req.originalUrl}`);
+
+        const tokens = await (client as any).authorizationCodeGrant(oidcConfig, callbackUrl, {
+          pkceCodeVerifier: entry.codeVerifier,
+          expectedState: state,
+        });
+
+        const userObj: any = {};
+        updateUserSession(userObj, tokens);
+        const claims = tokens.claims();
+        console.log("[AUTH] Mobile PKCE: user authenticated:", claims["sub"]);
+        await upsertUser(claims);
+
+        req.logIn(userObj, (loginErr) => {
+          if (loginErr) {
+            console.error("[AUTH] Mobile PKCE logIn failed:", loginErr);
+            return res.redirect('/api/login?mobile=1');
+          }
+          const code = generateMobileCode();
+          mobileAuthCodes.set(code, { user: userObj, expiresAt: Date.now() + 5 * 60 * 1000 });
+          console.log("[AUTH] Mobile PKCE: bridge page served for user", claims["sub"]);
+          const deepLink = `upperroom://auth-callback?code=${encodeURIComponent(code)}`;
+          req.session.save(() => res.send(mobileBridgePage(deepLink)));
+        });
+      } catch (err) {
+        console.error("[AUTH] Mobile PKCE callback failed:", err);
+        return res.redirect('/api/login?mobile=1');
+      }
+      return;
+    }
+
+    ensureStrategy(req.hostname);
     passport.authenticate(
       `replitauth:${req.hostname}`,
-      { failureRedirect: failureUrl },
+      { failureRedirect: "/api/login" },
       (err: any, user: any) => {
-        if (err || !user) {
-          console.warn("[AUTH] Callback auth failed, redirecting to", failureUrl);
-          return res.redirect(failureUrl);
-        }
+        if (err || !user) return res.redirect("/api/login");
 
         req.logIn(user, (loginErr) => {
-          if (loginErr) {
-            console.error("[AUTH] logIn failed:", loginErr);
-            return res.redirect(failureUrl);
-          }
-
-          const isMobile = !!(req.session as any).mobileCallback || isMobileDevice;
-          delete (req.session as any).mobileCallback;
-
-          if (isMobile) {
-            const code = generateMobileCode();
-            mobileAuthCodes.set(code, { user, expiresAt: Date.now() + 5 * 60 * 1000 });
-            console.log("[AUTH] Mobile auth code generated, serving bridge page");
-            const deepLink = `upperroom://auth-callback?code=${encodeURIComponent(code)}`;
-            return req.session.save(() => res.send(mobileBridgePage(deepLink)));
-          }
-
+          if (loginErr) return res.redirect("/api/login");
           const returnTo = (req.session as any).returnTo as string | undefined;
           delete (req.session as any).returnTo;
           const safePath = returnTo?.startsWith("/") ? returnTo : "/";
