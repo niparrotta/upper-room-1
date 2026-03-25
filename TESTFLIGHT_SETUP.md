@@ -1,72 +1,80 @@
 # TestFlight Setup Guide
 
-This guide walks you through building The Upper Room as a native iOS app and distributing it via TestFlight. Complete these steps on a Mac with Xcode installed.
+Complete these steps on a Mac with Xcode installed. The app uses Capacitor to wrap the live deployed web app in a native iOS shell.
+
+---
+
+## What is Already Done for You
+
+- Capacitor packages installed
+- `capacitor.config.ts` configured with Bundle ID `com.theupperroom.app` and the production URL
+- `resources/icon.png` (1024x1024) and `resources/splash.png` (2732x2732) ready for asset generation
+- `ios-icons/` directory contains pre-generated PNGs at every required iOS size (20, 29, 40, 58, 60, 76, 80, 87, 120, 152, 167, 180, 1024 px)
+- Status bar and splash screen configured for dark navy theme
 
 ---
 
 ## Prerequisites
 
 - Mac running macOS 13 or later
-- Xcode 15 or later (free from the Mac App Store)
-- Apple Developer account ($99/year, already approved)
-- Node.js 20+ installed on your Mac (`node --version` to check)
-- This project cloned or downloaded to your Mac
+- Xcode 15 or later (download free from the Mac App Store)
+- Apple Developer account ($99/year enrollment)
+- Node.js 20+ on your Mac (`node --version` to verify)
+- Project cloned to your Mac
 
 ---
 
-## Step 1: Find Your Deployed URL
+## Step 1: Verify the Production URL
 
-Your app is already deployed on Replit. Find the URL:
+Open `capacitor.config.ts`. Confirm the `server.url` line matches your live deployment:
 
-1. Open your Replit project
-2. Click the "Deploy" or "Deployments" tab in the sidebar
-3. Copy the live URL (format: `https://your-app-name.replit.app` or similar)
+```ts
+server: {
+  url: 'https://workspace.niparrotta.replit.app',
+```
 
-Then open `capacitor.config.ts` in the project root and replace:
-```
-url: 'YOUR_DEPLOYED_URL',
-```
-with your actual URL, for example:
-```
-url: 'https://the-upper-room.replit.app',
-```
+To confirm the deployed URL: in your Replit dashboard open the Deployments tab and copy the live `.replit.app` link. Update `capacitor.config.ts` if it differs.
 
 ---
 
 ## Step 2: Install Dependencies and Build
 
-Open Terminal, navigate to the project folder, then run:
+In Terminal, navigate to the project folder:
 
 ```bash
 npm install
 npm run build
 ```
 
-This installs all packages and builds the frontend into `dist/public/`.
+`npm run build` compiles the frontend into `dist/public/`. This is what Capacitor will bundle.
 
 ---
 
-## Step 3: Add iOS Platform
+## Step 3: Add the iOS Platform
 
 ```bash
 npx cap add ios
 ```
 
-This creates the `ios/` directory with a full Xcode project. It only needs to be run once.
+This creates an `ios/` directory containing the full Xcode project. You only need to run this once. If you see a warning about Xcode command-line tools, run `xcode-select --install` first.
 
 ---
 
-## Step 4: Generate App Icons and Splash Screen
+## Step 4: Copy Icons into Xcode
 
-The `resources/` folder already contains:
-- `resources/icon.png` — 1024x1024 app icon
-- `resources/splash.png` — 2732x2732 dark splash screen
+Copy all pre-generated icons into the Xcode asset catalog:
 
-Run this command to automatically generate all required iOS icon sizes and splash variants:
+```bash
+cp ios-icons/*.png ios/App/App/Assets.xcassets/AppIcon.appiconset/
+```
+
+Then open `ios/App/App/Assets.xcassets/AppIcon.appiconset/Contents.json` in a text editor and verify each entry points to the right file (Xcode may have created placeholder entries). Alternatively, use `@capacitor/assets` to handle this automatically:
 
 ```bash
 npx @capacitor/assets generate --ios
 ```
+
+That command reads `resources/icon.png` and `resources/splash.png` and writes all sizes into the correct Xcode locations.
 
 ---
 
@@ -76,7 +84,7 @@ npx @capacitor/assets generate --ios
 npx cap sync ios
 ```
 
-Run this every time you want to update the app with a new web build.
+This copies `dist/public/` into the iOS project and installs any Capacitor plugin native code. Run this again any time you do `npm run build`.
 
 ---
 
@@ -86,104 +94,144 @@ Run this every time you want to update the app with a new web build.
 npx cap open ios
 ```
 
-This opens the Xcode project. Wait for Xcode to finish indexing before proceeding.
+Xcode opens. Wait 1-2 minutes for the indexing spinner (bottom toolbar) to finish before making any changes.
 
 ---
 
 ## Step 7: Configure Signing in Xcode
 
-1. In the Project Navigator (left sidebar), click **App** at the top
-2. Click the **App** target (under Targets)
-3. Go to the **Signing & Capabilities** tab
-4. Check **Automatically manage signing**
-5. Under **Team**, select your Apple Developer account
-6. Set **Bundle Identifier** to `com.theupperroom.app`
-   - If that ID is taken on your account, use something like `com.yourname.theupperroom`
+**What you will see:** On the left, the Project Navigator shows a blue folder icon labeled **App** at the top.
+
+1. Click the blue **App** icon in the Project Navigator (top of the file tree on the left).
+2. In the center panel, you will see two columns: **PROJECT** and **TARGETS**. Under **TARGETS**, click **App**.
+3. Click the **Signing & Capabilities** tab (fourth tab, between "Resource Tags" and "Info").
+4. Check the box labeled **Automatically manage signing**.
+5. A popup may appear asking to enable automatic signing — click **Enable Automatic**.
+6. Under **Team**, click the dropdown and select your Apple Developer account. If none appears, go to Xcode > Settings > Accounts and sign in with your Apple ID.
+7. Set **Bundle Identifier** to `com.theupperroom.app`. If Xcode reports this ID is already registered to a different account, change it to `com.yourname.theupperroom`.
+8. The **Signing Certificate** and **Provisioning Profile** rows should populate automatically within a few seconds.
 
 ---
 
-## Step 8: Create the App in App Store Connect
+## Step 8: Register the App ID in Apple Developer Portal (if needed)
 
-1. Go to [appstoreconnect.apple.com](https://appstoreconnect.apple.com)
-2. Click **Apps** then the **+** button
-3. Choose **New App**
-4. Fill in:
+If Xcode shows a red error "Failed to register bundle ID," complete this step:
+
+1. In Safari, go to [developer.apple.com](https://developer.apple.com) and sign in.
+2. Click **Account** > **Certificates, IDs & Profiles** > **Identifiers**.
+3. Click the **+** button (top right).
+4. Select **App IDs**, then **App**, then **Continue**.
+5. Fill in:
+   - Description: `The Upper Room`
+   - Bundle ID: choose **Explicit** and type `com.theupperroom.app`
+6. Click **Continue**, then **Register**.
+7. Return to Xcode — the error should clear automatically.
+
+---
+
+## Step 9: Create the App in App Store Connect
+
+1. Open [appstoreconnect.apple.com](https://appstoreconnect.apple.com) and sign in.
+2. Click **Apps** in the top navigation bar.
+3. Click the blue **+** button (top left of the app list), then **New App**.
+4. Fill in the form:
    - **Platform**: iOS
    - **Name**: The Upper Room
-   - **Primary Language**: English
-   - **Bundle ID**: Select the one you registered (com.theupperroom.app)
-   - **SKU**: upperroom-ios-1 (any unique string)
-5. Click **Create**
+   - **Primary Language**: English (U.S.)
+   - **Bundle ID**: Select `com.theupperroom.app` from the dropdown (it appears after Step 8)
+   - **SKU**: `upperroom-ios-1` (any unique string, never shown to users)
+5. Click **Create**.
 
 ---
 
-## Step 9: Register the App ID (if needed)
+## Step 10: Select the Build Target and Archive
 
-If you see an error about the bundle ID not existing:
+**What you will see:** At the top left of Xcode, there is a scheme selector showing the current device target (e.g., "App > iPhone 15 Pro" or "App > My Mac").
 
-1. Go to [developer.apple.com](https://developer.apple.com) > Certificates, IDs & Profiles
-2. Click **Identifiers** then **+**
-3. Select **App IDs**, then **App**
-4. Description: The Upper Room
-5. Bundle ID (Explicit): `com.theupperroom.app`
-6. Click **Continue** then **Register**
-
-Then return to Xcode and re-select the bundle identifier.
+1. Click that target selector and change the destination to **Any iOS Device (arm64)**. This must NOT be a simulator — look for the device entries above the separator line, not below it.
+2. From the menu bar, choose **Product > Archive**.
+3. Xcode will build and then display the **Organizer** window automatically (may take 2-5 minutes).
+4. If the Organizer does not open, go to **Window > Organizer** to open it manually.
 
 ---
 
-## Step 10: Build and Archive
+## Step 11: Upload to App Store Connect via Organizer
 
-1. In Xcode, select **Any iOS Device (arm64)** as the build target (top left dropdown — not a simulator)
-2. Go to **Product** menu > **Archive**
-3. Wait for the build to complete (a few minutes)
-4. The Organizer window opens automatically when done
+**What you will see:** The Organizer shows a list of archives on the left, with your new build selected.
 
----
-
-## Step 11: Upload to App Store Connect
-
-1. In the Organizer, select your archive
-2. Click **Distribute App**
-3. Select **TestFlight & App Store**
-4. Click **Next** through the defaults (Automatic signing is fine)
-5. Click **Upload**
-6. Wait for the upload to complete (1-5 minutes)
+1. With your archive selected, click **Distribute App** on the right side.
+2. A dialog appears — select **TestFlight & App Store**, then click **Next**.
+3. On the "Distribution" screen, leave all defaults and click **Next**.
+4. On the "Review" screen, verify the bundle ID and version, then click **Upload**.
+5. A progress bar appears. Upload takes 1-5 minutes depending on your connection.
+6. When complete, a confirmation dialog appears: "Your app has been successfully uploaded."
 
 ---
 
-## Step 12: Invite Testers in TestFlight
+## Step 12: Process and Test in TestFlight
 
-1. Back in App Store Connect, go to your app
-2. Click the **TestFlight** tab
-3. Your build will appear under **iOS Builds** — it takes 5-15 minutes to process
-4. Once processed, click **+** next to **Internal Testers** to add yourself
-5. For friends: click **External Groups**, create a group, add their Apple IDs
-6. Apple will send them an email invitation
-7. Testers install the **TestFlight** app from the App Store, then accept the invite
+After uploading:
+
+1. Return to [appstoreconnect.apple.com](https://appstoreconnect.apple.com) > Your App > **TestFlight** tab.
+2. Under **iOS Builds**, your build will initially show **Processing** with a yellow dot. This takes 5-20 minutes.
+3. Once it shows a green checkmark (status: **Ready to Submit**), click the build row.
+4. You may be prompted to answer a Compliance question about encryption — select **No** (the app uses standard HTTPS only).
+
+**To add yourself as an internal tester:**
+1. Click **Internal Testing** in the left sidebar.
+2. Click **+** and add your Apple ID.
+3. You receive an email invitation. Open the **TestFlight app** on your iPhone and accept it.
+
+**To invite external testers (friends/members):**
+1. Click **External Groups** > **+** to create a group (e.g., "Beta Testers").
+2. Click **+** inside the group to add testers by Apple ID or email.
+3. Select the build to test, then submit the group for Apple's Beta App Review (typically approved within 24 hours).
+4. Testers receive an email with a link to install TestFlight and join the beta.
 
 ---
 
 ## Updating the App
 
-When you deploy a new version to Replit, testers get the latest automatically since the iOS app loads from your live URL. No new TestFlight build needed for content changes.
+Since the iOS shell loads from your live Replit URL, any content or feature update you deploy to Replit is immediately available to all testers without a new build. No Xcode steps required.
 
-If you change native configuration (Capacitor plugins, app icons, permissions), rebuild:
+If you change Capacitor configuration, app icons, permissions, or add native plugins:
 
 ```bash
 npm run build
 npx cap sync ios
 ```
-Then re-archive and upload in Xcode.
+
+Then repeat Steps 10-12 to submit a new build.
+
+---
+
+## Regenerating Icons
+
+If the app icon is ever changed, regenerate `ios-icons/` and `resources/`:
+
+```bash
+node scripts/generate-icons.js
+# Then either copy manually:
+cp ios-icons/*.png ios/App/App/Assets.xcassets/AppIcon.appiconset/
+# Or let @capacitor/assets handle it:
+npx @capacitor/assets generate --ios
+```
 
 ---
 
 ## Troubleshooting
 
-**"No provisioning profiles found"** — Make sure you are signed into Xcode with your Apple Developer account (Xcode > Settings > Accounts).
+**"No provisioning profiles found"**
+Go to Xcode > Settings > Accounts. Make sure your Apple Developer account is listed with a green status. If missing, click **+** and sign in.
 
-**Build fails with signing errors** — In Signing & Capabilities, try toggling off and back on "Automatically manage signing."
+**Signing error after toggling automatic signing**
+Toggle **Automatically manage signing** off, wait 2 seconds, toggle it back on. Xcode re-fetches the provisioning profile.
 
-**App shows blank screen** — Verify the `server.url` in `capacitor.config.ts` is your actual deployed URL and the deployment is live.
+**App shows a blank white screen after install**
+The `server.url` in `capacitor.config.ts` is wrong or the deployment is offline. Verify by opening the URL in Safari on your iPhone. If the site loads there, run `npx cap sync ios` and rebuild.
 
-**Auth sign-in not working** — The sign-in redirects to Replit's auth page in the in-app browser. This works as long as your deployed URL is correct.
+**Sign-in button does nothing or loops**
+Replit Auth opens in the system browser (Safari) and redirects back. This works correctly as long as the deployment URL in `capacitor.config.ts` is live and the bundle ID matches what is registered.
+
+**"App is not authorized to use this service"**
+This can appear if the bundle ID in Xcode does not exactly match the registered App ID. Double-check Xcode Signing & Capabilities > Bundle Identifier.
