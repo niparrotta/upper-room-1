@@ -1,0 +1,133 @@
+Update the app language and UI system for streak related stats across Community, Friend Profiles, and My Profile.
+
+Goal:
+Replace vague or overly gamified streak language with a cleaner Upper Room system.
+
+Use this wording everywhere:
+
+Current Path = current consecutive days in the Word
+Longest Path = highest consecutive days ever reached
+
+Important:
+Do not use the word “streak” in the UI.
+Do not use “Daily Consistency” anymore.
+Keep the experience motivating, but not gamey.
+
+PART 1: COMMUNITY PAGE
+
+On the Community leaderboard cards:
+1. Keep the small fire icon and number on the right side of each user row.
+2. That number should represent Current Path only.
+3. Do not add extra wording inside the leaderboard row unless needed for responsive fallback.
+4. If a tooltip, aria label, modal, or accessible label is used, label it as:
+   “Current Path”
+5. Do not show Longest Path on the Community list.
+
+Purpose:
+Community should show who is currently walking in the Word right now, not their all time record.
+
+PART 2: FRIEND PROFILE PAGE
+
+In the Journey Progress section:
+1. Replace the card currently labeled “Daily Consistency” with:
+   Title: “Current Path”
+2. Display the value as the user’s current consecutive days.
+3. Format examples:
+   2 days
+   12 days
+   35 days
+4. If needed, allow singular for 1 day.
+
+In the Milestones section:
+1. Keep the category label “CONSISTENCY”
+2. Under the Consistency milestone, show the user’s highest achieved consecutive run as:
+   “Longest Path: X days”
+3. This should appear as the achievement text under the milestone icon.
+4. Also normalize all milestone icon sizes so Consistency, Time, Completion, and any other milestone icons have equal visual weight, equal container sizing, and aligned vertical positioning.
+5. The Consistency icon is currently too large. Reduce and normalize it to match the others.
+
+Milestones structure should become:
+
+[icon]
+CONSISTENCY
+Longest Path: 35 days
+
+[icon]
+TIME
+25h
+
+[icon]
+COMPLETION
+2x
+
+Or whatever the proper value is for that milestone type.
+
+Important:
+The milestone section should show the highest achievement for each category, not vague labels only.
+
+PART 3: MY PROFILE PAGE
+
+In the My Progress section:
+1. Replace “Daily Consistency” with:
+   “Current Path”
+2. Show current consecutive days as the main value.
+
+In the Milestones section:
+1. Keep the category label “CONSISTENCY”
+2. Show the best all time consecutive run as:
+   “Longest Path: X days”
+3. Preserve the milestone progress system if it already exists.
+4. If there is a smaller progress line such as 4/12 or similar, keep it if it is part of milestone progression logic.
+5. But the main readable achievement under Consistency should clearly show Longest Path.
+
+Example structure:
+
+CONSISTENCY
+Longest Path: 33 days
+4/12
+
+PART 4: CONSISTENCY AND NAMING RULES
+
+Apply these naming rules across the app:
+
+1. “Current Path” always means:
+   current consecutive days in the Word
+
+2. “Longest Path” always means:
+   highest consecutive days ever achieved
+
+3. Remove or replace all UI labels that currently say:
+   “Daily Consistency”
+   “Streak”
+   “Highest Streak”
+   or any inconsistent variation
+
+4. Keep backend logic unchanged unless needed for mapping values correctly.
+5. Only update display language and where the values appear, unless the data source is missing.
+
+PART 5: VISUAL HIERARCHY
+
+1. Current Path should appear in progress/stat cards as a present tense live metric.
+2. Longest Path should appear in milestone sections as a legacy achievement.
+3. Community shows Current Path only.
+4. Friend Profile shows both:
+   Current Path in Journey Progress
+   Longest Path in Milestones
+5. My Profile shows both:
+   Current Path in My Progress
+   Longest Path in Milestones
+
+PART 6: DESIGN CLEANUP
+
+1. Make milestone icons visually balanced.
+2. Make sure the Consistency icon is no larger than Time or Completion.
+3. Keep spacing tight and elegant.
+4. Ensure the new text does not wrap awkwardly on mobile.
+5. Preserve the app’s current visual language, colors, typography, and atmosphere.
+
+Goal:
+Create a unified system where users can instantly understand:
+where someone is now = Current Path
+what they’ve proven over time = Longest Path
+
+This should feel spiritual, intentional, and consistent with The Upper Room, not like a gamified language learning app.

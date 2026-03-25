@@ -106,7 +106,7 @@ export default function Profile() {
   const bio = profile?.bio || null;
 
   const handleShare = async () => {
-    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${timeDisplay} in the Word, ${currentStreak}-day streak. Join me: ${window.location.origin}`;
+    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${timeDisplay} in the Word. Join me: ${window.location.origin}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
@@ -304,7 +304,7 @@ export default function Profile() {
                   >{t('profile.activeDays', 'Active days')}</p>
                 </div>
 
-                {/* Daily streak — warm orange */}
+                {/* Current Path — warm orange */}
                 <div
                   className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
                   style={{
@@ -321,7 +321,7 @@ export default function Profile() {
                   <p
                     className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
                     style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.currentStreak', 'Daily streak')}</p>
+                  >{t('profile.currentStreak', 'Current Path')}</p>
                 </div>
               </div>
             </div>
@@ -383,7 +383,7 @@ export default function Profile() {
                       data-testid={`milestone-best-${category}`}
                     >
                       {/* Icon with soft radial glow behind it */}
-                      <div className="relative w-[72px] h-[72px] flex items-center justify-center">
+                      <div className="relative w-[64px] h-[64px] flex items-center justify-center">
                         {/* Diffused glow layer */}
                         <div
                           className="absolute inset-0 rounded-full pointer-events-none"
@@ -406,7 +406,9 @@ export default function Profile() {
                           {catLabel}
                         </p>
                         <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium w-full">
-                          {def.name}
+                          {category === 'consistency'
+                            ? (bestStreak === 1 ? 'Longest Path: 1 day' : `Longest Path: ${bestStreak} days`)
+                            : def.name}
                         </p>
                         <p className="text-[9px] text-muted-foreground/30 tabular-nums w-full">
                           {earnedCount}/{total}

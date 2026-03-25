@@ -397,7 +397,7 @@ function LeaderRow({
             {formatTime(entry.totalScriptureTime, range)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
+            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" title="Current Path" aria-label="Current Path" data-testid={`text-leaderboard-streak-${index}`}>
               <Flame className="w-2.5 h-2.5" />
               {entry.currentStreak}
             </span>
@@ -452,7 +452,7 @@ function LeaderRow({
             {formatTime(entry.totalScriptureTime, range)}
           </p>
           {(entry.currentStreak ?? 0) > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" data-testid={`text-leaderboard-streak-${index}`}>
+            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" title="Current Path" aria-label="Current Path" data-testid={`text-leaderboard-streak-${index}`}>
               <Flame className="w-2.5 h-2.5" />
               {entry.currentStreak}
             </span>

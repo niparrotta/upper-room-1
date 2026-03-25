@@ -340,8 +340,8 @@ export default function UserProfile() {
             })()}
             <StatBlock
               icon={<BadgePng imagePath={getStreakTierImage(profile.stats.currentStreak)} alt="Consistency badge" size="medium" earned />}
-              label={t('profile.currentStreak', 'Consistency')}
-              value={profile.stats.currentStreak}
+              label={t('profile.currentStreak', 'Current Path')}
+              value={profile.stats.currentStreak === 1 ? '1 day' : `${profile.stats.currentStreak} days`}
               color="text-orange-500"
             />
             <StatBlock
@@ -387,6 +387,8 @@ export default function UserProfile() {
         const totalHours = Math.floor((profile.stats!.totalScriptureTime ?? 0) / 3600);
         const bibleCompletions = profile.stats!.bibleCompletions ?? 0;
 
+        const longestPath = profile.stats!.longestStreak ?? 0;
+
         function getMilestoneValue(category: string, imagePath: string | undefined): string {
           if (category === 'time') {
             return totalHours > 0 ? `${totalHours}h` : '1h';
@@ -395,9 +397,7 @@ export default function UserProfile() {
             return bibleCompletions > 0 ? `${bibleCompletions}x` : '1x';
           }
           if (category === 'consistency') {
-            const tierMatch = (imagePath ?? '').match(/tier(\d+)/);
-            const stage = tierMatch ? parseInt(tierMatch[1], 10) : 1;
-            return `Stage ${stage}`;
+            return longestPath === 1 ? 'Longest Path: 1 day' : `Longest Path: ${longestPath} days`;
           }
           if (category === 'action') {
             const tierMatch = (imagePath ?? '').match(/tier(\d+)/);
