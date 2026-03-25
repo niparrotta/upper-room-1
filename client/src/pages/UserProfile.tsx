@@ -384,32 +384,70 @@ export default function UserProfile() {
           completion:  t('milestones.completion', 'Completion'),
           action:      t('milestones.action', 'Action'),
         };
+        const totalHours = Math.floor((profile.stats!.totalScriptureTime ?? 0) / 3600);
+        const bibleCompletions = profile.stats!.bibleCompletions ?? 0;
+
+        function getMilestoneValue(category: string, imagePath: string | undefined): string {
+          if (category === 'time') {
+            return totalHours > 0 ? `${totalHours}h` : '1h';
+          }
+          if (category === 'completion') {
+            return bibleCompletions > 0 ? `${bibleCompletions}x` : '1x';
+          }
+          if (category === 'consistency') {
+            const tierMatch = (imagePath ?? '').match(/tier(\d+)/);
+            const stage = tierMatch ? parseInt(tierMatch[1], 10) : 1;
+            return `Stage ${stage}`;
+          }
+          if (category === 'action') {
+            const tierMatch = (imagePath ?? '').match(/tier(\d+)/);
+            const stage = tierMatch ? parseInt(tierMatch[1], 10) : 1;
+            return `Stage ${stage}`;
+          }
+          return '';
+        }
+
         return (
           <div data-testid="section-milestones-friend">
             <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
               {t('userProfile.milestones')}
             </h2>
             <div className="flex gap-4 justify-center">
-              {topBadges.map(({ def }) => (
-                <div
-                  key={def.id}
-                  className="flex flex-col items-center gap-3"
-                  style={{ width: 80 }}
-                  data-testid={`milestone-friend-${def.id}`}
-                >
-                  <div className="relative flex items-center justify-center" style={{ width: 72, height: 72 }}>
-                    {def.imagePath && (
-                      <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
+              {topBadges.map(({ def }) => {
+                const value = getMilestoneValue(def.category, def.imagePath);
+                return (
+                  <div
+                    key={def.id}
+                    className="flex flex-col items-center"
+                    style={{ width: 80, gap: 6 }}
+                    data-testid={`milestone-friend-${def.id}`}
+                  >
+                    <div
+                      className="flex items-center justify-center flex-shrink-0"
+                      style={{ width: 64, height: 64 }}
+                    >
+                      {def.imagePath && (
+                        <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
+                      )}
+                    </div>
+                    <span
+                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-center leading-tight w-full"
+                      style={{ color: 'rgba(212,175,55,0.72)' }}
+                    >
+                      {categoryLabels[def.category] ?? def.category}
+                    </span>
+                    {value && (
+                      <span
+                        className="text-sm font-bold text-center leading-tight w-full tabular-nums"
+                        style={{ color: 'hsl(var(--primary))' }}
+                        data-testid={`milestone-friend-value-${def.category}`}
+                      >
+                        {value}
+                      </span>
                     )}
                   </div>
-                  <span
-                    className="text-[10px] font-bold uppercase tracking-[0.16em] text-center leading-tight w-full"
-                    style={{ color: 'rgba(212,175,55,0.72)' }}
-                  >
-                    {categoryLabels[def.category] ?? def.category}
-                  </span>
-                </div>
-              ))}
+                );
+              })}
             </div>
           </div>
         );
