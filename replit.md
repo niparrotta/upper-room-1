@@ -49,7 +49,7 @@ Preferred communication style: Simple, everyday language.
 - **Friend Profile Page**: Dedicated public profile at `/user/:userId`. Shows large avatar, display name, @username, level badge, bio, and 6-stat grid (streak, score, bible cycles, active days, best streak, level). Context-aware action buttons: Encourage (if friends), Add Friend (if none), Request Sent (if pending), Respond in Friends (if pending received). Remove friend flow with confirmation. Respects privacy settings. Friend cards in Friends list are now tappable (avatar, name, and chevron all navigate to profile).
 
 ### iOS / Native App
-- **Capacitor**: Native iOS wrapper (`@capacitor/core`, `@capacitor/ios`, `@capacitor/status-bar`, `@capacitor/splash-screen`). Bundle ID: `com.theupperroom.app`. Loads the deployed Replit URL via WKWebView. `webDir: dist/public`. Status bar set to dark style with navy background. `TESTFLIGHT_SETUP.md` documents the full step-by-step build and TestFlight distribution flow.
+- **Capacitor**: Native iOS wrapper (`@capacitor/core`, `@capacitor/ios`, `@capacitor/status-bar`, `@capacitor/splash-screen`). Bundle ID: `com.theupperroom.app`. Loads `https://upperroomlearning.com` via WKWebView. `webDir: dist/public`. Status bar set to light icons on dark navy background. `TESTFLIGHT_SETUP.md` documents the full step-by-step build and TestFlight distribution flow.
 - **Resources**: `resources/icon.png` (1024x1024) and `resources/splash.png` (2732x2732 navy with centered icon) for `npx @capacitor/assets generate --ios`.
 
 ## External Dependencies

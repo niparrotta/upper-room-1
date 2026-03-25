@@ -5,7 +5,7 @@ const config: CapacitorConfig = {
   appName: 'The Upper Room',
   webDir: 'dist/public',
   server: {
-    url: 'https://workspace.niparrotta.replit.app',
+    url: 'https://upperroomlearning.com',
     cleartext: false,
     androidScheme: 'https',
   },

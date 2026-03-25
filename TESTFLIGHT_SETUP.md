@@ -24,16 +24,16 @@ Complete these steps on a Mac with Xcode installed. The app uses Capacitor to wr
 
 ---
 
-## Step 1: Verify the Production URL
+## Step 1: Production URL
 
-Open `capacitor.config.ts`. Confirm the `server.url` line matches your live deployment:
+The production URL is already set in `capacitor.config.ts`:
 
 ```ts
 server: {
-  url: 'https://workspace.niparrotta.replit.app',
+  url: 'https://upperroomlearning.com',
 ```
 
-To confirm the deployed URL: in your Replit dashboard open the Deployments tab and copy the live `.replit.app` link. Update `capacitor.config.ts` if it differs.
+No change needed. The iOS app will load from your live domain.
 
 ---
 
