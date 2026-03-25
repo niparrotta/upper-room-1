@@ -14,6 +14,17 @@ export function setOnUserRegistered(callback: () => void) {
   onUserRegistered = callback;
 }
 
+const mobileAuthCodes = new Map<string, { user: any; expiresAt: number }>();
+
+function generateMobileCode(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789';
+  let result = '';
+  for (let i = 0; i < 48; i++) {
+    result += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return result;
+}
+
 const getOidcConfig = memoize(
   async () => {
     return await client.discovery(
@@ -170,13 +181,21 @@ export async function setupAuth(app: Express) {
       { failureRedirect: "/api/login" },
       (err: any, user: any) => {
         if (err || !user) return res.redirect("/api/login");
+
+        const isMobile = (req.session as any).mobileCallback;
+        delete (req.session as any).mobileCallback;
+
+        if (isMobile) {
+          const code = generateMobileCode();
+          mobileAuthCodes.set(code, { user, expiresAt: Date.now() + 5 * 60 * 1000 });
+          console.log(`[AUTH] Mobile auth code generated for deep link callback`);
+          return req.session.save(() =>
+            res.redirect(`upperroom://auth-callback?code=${code}`)
+          );
+        }
+
         req.logIn(user, (loginErr) => {
           if (loginErr) return res.redirect("/api/login");
-          const isMobile = (req.session as any).mobileCallback;
-          delete (req.session as any).mobileCallback;
-          if (isMobile) {
-            return req.session.save(() => res.redirect("upperroom://auth-callback"));
-          }
           const returnTo = (req.session as any).returnTo as string | undefined;
           delete (req.session as any).returnTo;
           const safePath = returnTo?.startsWith("/") ? returnTo : "/";
@@ -184,6 +203,31 @@ export async function setupAuth(app: Express) {
         });
       }
     )(req, res, next);
+  });
+
+  app.get("/api/auth/mobile-exchange", (req, res) => {
+    const code = req.query.code as string;
+    if (!code) {
+      console.warn("[AUTH] Mobile exchange: missing code");
+      return res.status(400).json({ error: "Missing code" });
+    }
+    const entry = mobileAuthCodes.get(code);
+    if (!entry || entry.expiresAt < Date.now()) {
+      mobileAuthCodes.delete(code);
+      console.warn("[AUTH] Mobile exchange: invalid or expired code");
+      return res.status(400).json({ error: "Invalid or expired code" });
+    }
+    mobileAuthCodes.delete(code);
+    req.logIn(entry.user, (err) => {
+      if (err) {
+        console.error("[AUTH] Mobile exchange: logIn failed", err);
+        return res.status(500).json({ error: "Login failed" });
+      }
+      req.session.save(() => {
+        console.log("[AUTH] Mobile exchange: session established for user", entry.user?.claims?.sub);
+        res.json({ ok: true });
+      });
+    });
   });
 
   app.get("/api/logout", (req, res) => {

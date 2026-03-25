@@ -36,27 +36,23 @@ export function clearPreAuthPlayerState() {
   sessionStorage.removeItem('__pre_auth_player');
 }
 
-export function getLoginUrl() {
-  savePlayerStateBeforeAuth();
-  const returnTo = encodeURIComponent(window.location.pathname);
-  return `/api/login?returnTo=${returnTo}`;
+function isNativePlatform(): boolean {
+  try {
+    return (window as any).Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
 }
 
-export async function triggerLogin(returnPath?: string) {
+export function getLoginUrl(returnPath?: string) {
   savePlayerStateBeforeAuth();
   const returnTo = encodeURIComponent(returnPath ?? window.location.pathname);
-  try {
-    const { Capacitor } = await import('@capacitor/core');
-    if (Capacitor.isNativePlatform()) {
-      const { Browser } = await import('@capacitor/browser');
-      await Browser.open({
-        url: `https://upperroomlearning.com/api/login?returnTo=${returnTo}&mobile=1`,
-        presentationStyle: 'popover',
-      });
-      return;
-    }
-  } catch {}
-  window.location.href = `/api/login?returnTo=${returnTo}`;
+  const mobile = isNativePlatform() ? '&mobile=1' : '';
+  return `/api/login?returnTo=${returnTo}${mobile}`;
+}
+
+export function triggerLogin(returnPath?: string) {
+  window.location.href = getLoginUrl(returnPath);
 }
 
 export function redirectToLogin(toast?: (options: { title: string; description: string; variant: string }) => void) {
@@ -68,8 +64,6 @@ export function redirectToLogin(toast?: (options: { title: string; description: 
     });
   }
   setTimeout(() => {
-    triggerLogin().catch(() => {
-      window.location.href = getLoginUrl();
-    });
+    triggerLogin();
   }, 500);
 }

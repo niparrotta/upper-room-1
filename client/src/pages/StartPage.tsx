@@ -10,9 +10,9 @@ export default function StartPage() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
 
-  const handleSignIn = async () => {
+  const handleSignIn = () => {
     trackEvent('start_signin');
-    await triggerLogin('/');
+    triggerLogin('/');
   };
 
   const handleContinue = () => {
