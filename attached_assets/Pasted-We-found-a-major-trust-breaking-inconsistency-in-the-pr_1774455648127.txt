@@ -1,0 +1,39 @@
+We found a major trust breaking inconsistency in the profile and milestone system.
+On the same user, the profile page shows 53 hours for Time in the Word, but the milestone section shows the 66 hour achievement unlocked. This means the app is almost certainly using different data sources or different calculation rules for total listening time versus milestone progress.
+Please audit and fix this immediately.
+Goal:
+There must be one canonical source of truth for lifetime listening time across the entire app.
+Problems to investigate:
+My Profile Time in the Word card
+Time milestone achievement and tier unlock logic
+Friend Profile Time in the Word display
+Leaderboard listening time display
+Any cached or legacy listening totals still being used anywhere
+Required fix:
+Create one canonical lifetime listening metric for each user, such as:
+lifetime_time_in_word_minutes
+Then ensure all of the following derive from that exact same source:
+My Profile Time in the Word
+Friend Profile Time in the Word
+Time milestone unlocks and milestone tier progress
+Leaderboard total listening time
+Any completion or celebration modals referencing time
+Audit checklist:
+Identify every query, aggregation, cache, derived field, and utility function currently used to calculate listening time
+Check whether some areas count partial listens while others count only completed listens
+Check whether background playback, duplicate sessions, abandoned sessions, or old migrated records are being included in one place but excluded in another
+Check whether some values are stored in minutes and others are converted to hours inconsistently
+Check whether milestone unlocks are permanent and no longer synced to recalculated totals
+Check whether old achievement records remain unlocked even after underlying totals changed
+Behavior rules:
+The visible total time and the time milestone must always agree logically
+If a user has unlocked a 66 hour milestone, their visible total should not show 53 hours unless there is a clearly defined reason
+Never show contradictory progress numbers on the same screen
+If stats are still loading or reconciling, show a loading or syncing state rather than an incorrect number
+Implementation requirements:
+Centralize listening time calculation into one shared stats service or mapping layer
+Refactor all profile, milestone, and leaderboard views to use that one shared source
+Add code comments clearly defining what counts toward lifetime listening time
+Add defensive tests to verify the same user gets the same lifetime time total everywhere in the app
+Add a reconciliation script if needed to repair old user stats and milestone records
+Please also tell us whether the correct number for this user is actually 53 hours or 66 hours and why the discrepancy happened.

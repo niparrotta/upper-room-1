@@ -149,7 +149,7 @@ export interface IStorage {
   syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
   startNewCycle(userId: string): Promise<void>;
   getBooksCompletedCurrentCycle(userId: string): Promise<number>;
-  getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number }>;
+  getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number; encouragementsReceived: number }>;
   getTotalScriptureTime(userId: string): Promise<number>;
 
   // Playback State
@@ -1390,23 +1390,20 @@ export class DatabaseStorage implements IStorage {
     return completed;
   }
 
-  // Returns lifetime encouragements sent and total accepted friend connections.
-  // Used by the live milestone system to check Action milestone thresholds.
-  // Does not affect consistency, time, book, or Bible-completion milestone systems.
-  async getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number }> {
-    const [encRow] = await db
-      .select({ c: sql<number>`COUNT(*)` })
-      .from(encouragements)
-      .where(eq(encouragements.fromUserId, userId));
-
-    const [friendRow] = await db
-      .select({ c: sql<number>`COUNT(*)` })
-      .from(friends)
-      .where(and(eq(friends.userId, userId), eq(friends.status, 'accepted')));
+  // Returns lifetime encouragements sent, total accepted friend connections,
+  // and total encouragements received. Used by the profile Social section
+  // and the live milestone system for Action milestone thresholds.
+  async getActionCounts(userId: string): Promise<{ encouragementsSent: number; acceptedFriendsCount: number; encouragementsReceived: number }> {
+    const [encSentRow, encReceivedRow, friendRow] = await Promise.all([
+      db.select({ c: sql<number>`COUNT(*)` }).from(encouragements).where(eq(encouragements.fromUserId, userId)),
+      db.select({ c: sql<number>`COUNT(*)` }).from(encouragements).where(eq(encouragements.toUserId, userId)),
+      db.select({ c: sql<number>`COUNT(*)` }).from(friends).where(and(eq(friends.userId, userId), eq(friends.status, 'accepted'))),
+    ]);
 
     return {
-      encouragementsSent: Number(encRow?.c ?? 0),
-      acceptedFriendsCount: Number(friendRow?.c ?? 0),
+      encouragementsSent: Number(encSentRow[0]?.c ?? 0),
+      acceptedFriendsCount: Number(friendRow[0]?.c ?? 0),
+      encouragementsReceived: Number(encReceivedRow[0]?.c ?? 0),
     };
   }
 

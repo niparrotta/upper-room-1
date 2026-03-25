@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Share2, Clock, Pencil, Camera, X, Check, Trash2, Headphones } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, Heart } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
@@ -19,22 +19,18 @@ import type { UserJourney, Profile, AchievementsResponse } from "@shared/schema"
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
-import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
 
 
 
 export default function Profile() {
   const { t } = useTranslation();
-  const { toast } = useToast();
   const { user, logout, isAuthenticated } = useAuth();
   const { data: userData } = useCurrentUser();
   const { data: progress } = useProgress();
   const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
-  const milestonesRef = useRef<HTMLDivElement>(null);
-
 
   const { data: journey, isLoading: journeyLoading } = useQuery<UserJourney>({
     queryKey: ['/api/progress/journey'],
@@ -51,13 +47,6 @@ export default function Profile() {
     enabled: isAuthenticated,
   });
 
-  useEffect(() => {
-    if (user && achievements) {
-      const titleIndex = ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(achievements.currentTitle);
-      console.log(`[Profile] userId=${(user as any).id ?? 'unknown'} currentTitle=${achievements.currentTitle} titleIndex=${titleIndex}`);
-    }
-  }, [user, achievements]);
-
   if (!isAuthenticated) {
     return (
       <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">
@@ -73,20 +62,27 @@ export default function Profile() {
     );
   }
 
+  // ─── Stat definitions (single source of truth) ──────────────────────────────
+  // Current Path   = consecutive days in the Word (resets on missed day)
+  // Days Active    = lifetime distinct days the user engaged meaningfully
+  // Time in Word   = lifetime accumulated listening time (via scripture_progress)
+  // Journey Score  = unified gamified score from time, completion, consistency, actions
+  // Best Path      = longest ever consecutive streak (Milestones only, not a top card)
   const bibleCompletions = journey?.bibleCompletions || 0;
-  const journeyScore = journey?.journeyScore || 0;
-  const activeDays = journey?.journeyDaysCompleted || 0;
-  const currentStreak = journey?.currentStreak || 0;
-  const bestStreak = journey?.longestStreak || 0;
+  const journeyScore     = journey?.journeyScore || 0;
+  const activeDays       = journey?.journeyDaysCompleted || 0;
+  const currentStreak    = journey?.currentStreak || 0;
+  const bestStreak       = journey?.longestStreak || 0;
 
-  const daysOnJourney = journey?.createdAt
-    ? Math.max(1, Math.floor((Date.now() - new Date(journey.createdAt).getTime()) / 86400000))
-    : 0;
-
+  // Time in Word: prefer journey endpoint (injected field), fall back to progress hook
   const totalSeconds = (journey as any)?.totalScriptureTime ?? progress?.totalScriptureTime ?? 0;
-  const totalHours = Math.floor(totalSeconds / 3600);
-  const timeDisplay = `${totalHours}h`;
-  console.log(`[Profile] totalScriptureTime from journey=${(journey as any)?.totalScriptureTime} progress=${progress?.totalScriptureTime} resolved=${totalSeconds}`);
+  const totalHours   = Math.floor(totalSeconds / 3600);
+
+  // Action counts injected by /api/progress/journey alongside journey fields
+  const encouragementsSent     = (journey as any)?.encouragementsSent     ?? 0;
+  const encouragementsReceived = (journey as any)?.encouragementsReceived  ?? 0;
+  const acceptedFriendsCount   = (journey as any)?.acceptedFriendsCount    ?? 0;
+  const booksCompletedCycle    = (journey as any)?.booksCompletedCurrentCycle ?? 0;
 
   const faithfulCtx: FaithfulServantContext = {
     bibleCompletions,
@@ -96,14 +92,13 @@ export default function Profile() {
   };
   const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
 
-
   const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
-  const avatarSrc = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
-  const username = profile?.username || null;
-  const bio = profile?.bio || null;
+  const avatarSrc   = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
+  const username    = profile?.username || null;
+  const bio         = profile?.bio || null;
 
   const handleShare = async () => {
-    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${timeDisplay} in the Word. Join me: ${window.location.origin}`;
+    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${totalHours}h in the Word. Join me: ${window.location.origin}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
@@ -135,16 +130,41 @@ export default function Profile() {
         }}
       />
 
-      {/* 1. Profile Header */}
+      {/* ── Section 1: Identity ─────────────────────────────────────────────── */}
+      {/* Shows avatar, name, current title, username, bio, title progression   */}
       <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05)` }}>
-        <CardContent className="pt-4 pb-4 px-5">
-          <div className="flex items-center gap-3">
+        <CardContent className="pt-5 pb-5 px-5">
+
+          {/* Avatar + name row */}
+          <div className="flex items-start gap-3">
             <StageAvatar src={avatarSrc} name={displayName} title={achievements?.currentTitle || 'Seeker'} size="xl" />
-            <div className="flex-1 min-w-0">
-              <p className="text-2xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">{displayName}</p>
+            <div className="flex-1 min-w-0 pt-0.5">
+              <p className="text-xl font-display font-bold text-foreground leading-tight" data-testid="text-display-name">
+                {displayName}
+              </p>
+
+              {/* Current title — skeleton until achievements load */}
+              {achievementsLoading ? (
+                <div className="h-4 w-20 rounded bg-muted/25 mt-1.5 animate-pulse" />
+              ) : achievements ? (
+                <p
+                  className="text-sm font-semibold mt-1 leading-tight"
+                  style={{ color: 'hsl(var(--primary) / 0.78)' }}
+                  data-testid="text-user-title"
+                >
+                  {t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle)}
+                  {bibleCompletions > 0 && (
+                    <span className="ml-2 text-[10px] font-normal text-primary/50">
+                      {bibleCompletions}x
+                    </span>
+                  )}
+                </p>
+              ) : null}
+
               {username && (
-                <p className="text-xs text-muted-foreground/55 mt-0.5" data-testid="text-username">@{username}</p>
+                <p className="text-xs text-muted-foreground/45 mt-0.5" data-testid="text-username">@{username}</p>
               )}
+
               {bio && (
                 <div className="mt-2" data-testid="text-bio">
                   <p className={`text-xs text-foreground/50 leading-relaxed${bio.length > 80 && !bioExpanded ? ' line-clamp-2' : ''}`}>
@@ -172,220 +192,164 @@ export default function Profile() {
               <Pencil className="w-3.5 h-3.5" />
             </Button>
           </div>
+
+          {/* Title progression track — subtle scrollable strip */}
+          {!achievementsLoading && achievements && (() => {
+            const titleInfo = getTitleInfo(achievements.currentTitle);
+            return (
+              <div
+                className="flex items-center gap-0 mt-5 pt-4 border-t overflow-x-auto pb-0.5"
+                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', borderColor: 'rgba(255,255,255,0.06)' }}
+                data-testid="your-path-row"
+              >
+                {TITLE_ORDER.map((tKey, idx) => {
+                  const isCurrent = idx === titleInfo.index;
+                  const isPast    = idx < titleInfo.index;
+                  return (
+                    <div key={tKey} className="flex items-center flex-shrink-0">
+                      {idx > 0 && (
+                        <div
+                          className="w-3 h-px mx-0.5 flex-shrink-0"
+                          style={{ background: isPast ? 'hsl(var(--primary) / 0.28)' : 'hsl(var(--muted-foreground) / 0.12)' }}
+                        />
+                      )}
+                      {isCurrent ? (
+                        <span
+                          className="px-2 py-0.5 rounded-full text-[10px] font-bold text-primary flex-shrink-0"
+                          style={{ background: 'hsl(var(--primary) / 0.12)', border: '1px solid hsl(var(--primary) / 0.30)' }}
+                        >
+                          {t(getTitleI18nKey(tKey), tKey)}
+                        </span>
+                      ) : (
+                        <span className={`text-[10px] font-medium flex-shrink-0 ${isPast ? 'text-primary/38' : 'text-muted-foreground/18'}`}>
+                          {t(getTitleI18nKey(tKey), tKey)}
+                        </span>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()}
         </CardContent>
       </Card>
 
-      {/* 1. Your Path — skeleton until achievements load */}
-      {achievementsLoading ? (
-        <Card className="bg-card/70 backdrop-blur-sm overflow-hidden animate-pulse">
-          <CardContent className="pt-6 pb-6 px-5">
-            <div className="h-3 w-20 rounded bg-muted/30 mb-4" />
-            <div className="h-12 w-36 rounded bg-muted/30 mb-3" />
-            <div className="h-3 w-24 rounded bg-muted/25" />
-          </CardContent>
-        </Card>
-      ) : achievements ? (() => {
-          const titleInfo = getTitleInfo(achievements.currentTitle);
-          const tName = t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle);
-          const stage = achievements.currentStage ?? 1;
-          const titleKey = achievements.currentTitle.charAt(0).toUpperCase() + achievements.currentTitle.slice(1).toLowerCase();
-          const meaningKey = stage >= 3 ? `titles.meaning${titleKey}Late` : `titles.meaning${titleKey}`;
-          const meaningLine = t(meaningKey, '');
-          return (
-            <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05)` }}>
-              <CardContent className="pt-6 pb-6 px-5 relative">
-                <div className="absolute inset-0 pointer-events-none rounded-[inherit]" style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.04) 0%, transparent 45%)' }} />
-                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-4">
-                  {t('titles.yourPath', 'Your Path')}
-                </p>
-
-                {/* Identity — primary focal point */}
-                <p
-                  className="text-5xl font-display font-bold text-primary leading-none"
-                  style={{ letterSpacing: '-0.01em' }}
-                  data-testid="text-user-title"
-                >
-                  {tName}
-                </p>
-                <p className="text-sm text-muted-foreground/50 mt-2.5">
-                  {t('titles.stage', 'Stage')} {stage} {t('titles.of', 'of')} 5
-                </p>
-                {meaningLine ? (
-                  <p className="text-xs text-muted-foreground/55 mt-2 italic leading-relaxed">
-                    {meaningLine}
-                  </p>
-                ) : null}
-                {bibleCompletions > 0 && (
-                  <p className="text-xs font-semibold text-primary/70 mt-2" data-testid="text-bible-completions">
-                    {bibleCompletions} {bibleCompletions === 1 ? t('profile.completion', 'Completion') : t('profile.completions', 'Completions')}
-                  </p>
-                )}
-
-                {/* Progression track */}
-                <div
-                  className="flex items-center gap-0 mt-6 overflow-x-auto pb-0.5"
-                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-                  data-testid="your-path-row"
-                >
-                  {TITLE_ORDER.map((tKey, idx) => {
-                    const isCurrent = idx === titleInfo.index;
-                    const isPast = idx < titleInfo.index;
-                    return (
-                      <div key={tKey} className="flex items-center flex-shrink-0">
-                        {idx > 0 && (
-                          <div
-                            className="w-3 h-px mx-0.5 flex-shrink-0"
-                            style={{ background: isPast ? 'hsl(var(--primary) / 0.3)' : 'hsl(var(--muted-foreground) / 0.15)' }}
-                          />
-                        )}
-                        {isCurrent ? (
-                          <span
-                            className="px-2.5 py-1 rounded-full text-[11px] font-bold text-primary flex-shrink-0"
-                            style={{
-                              background: 'hsl(var(--primary) / 0.14)',
-                              border: '1px solid hsl(var(--primary) / 0.35)',
-                            }}
-                          >
-                            {t(getTitleI18nKey(tKey), tKey)}
-                          </span>
-                        ) : (
-                          <span
-                            className={`text-[11px] font-medium flex-shrink-0 ${
-                              isPast ? 'text-primary/45' : 'text-muted-foreground/22'
-                            }`}
-                          >
-                            {t(getTitleI18nKey(tKey), tKey)}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                </div>
-              </CardContent>
-            </Card>
-          );
-        })() : null}
-
-      {/* 2. My Progress — skeleton until journey loads */}
+      {/* ── Section 2: Core Progress ────────────────────────────────────────── */}
+      {/* 4 cards only: Current Path, Time in the Word, Journey Score, Days Active */}
       {journeyLoading ? (
-        <Card className="bg-card/70 backdrop-blur-sm mt-8 animate-pulse">
+        <Card className="bg-card/70 backdrop-blur-sm animate-pulse">
           <CardContent className="py-5 px-5 space-y-4">
             <div className="h-3 w-20 rounded bg-muted/30" />
             <div className="grid grid-cols-2 gap-3">
               {[0,1,2,3].map(i => (
-                <div key={i} className="h-[72px] rounded-xl bg-muted/20" />
+                <div key={i} className="h-[88px] rounded-xl bg-muted/20" />
               ))}
             </div>
           </CardContent>
         </Card>
       ) : (
-        <Card className="bg-card/70 backdrop-blur-sm mt-8" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
+        <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
           <CardContent className="py-5 px-5 space-y-4">
-            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest" data-testid="text-my-progress-label">
+            <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest" data-testid="text-my-progress-label">
               {t('profile.myProgress', 'My Progress')}
             </p>
 
-            {/* Radial glow behind grid */}
-            <div className="relative">
+            <div className="grid grid-cols-2 gap-3 text-center">
+
+              {/* Current Path — consecutive days in the Word */}
               <div
-                className="absolute inset-0 rounded-2xl pointer-events-none"
-                style={{ background: 'radial-gradient(ellipse at 50% 30%, rgba(212,175,55,0.05) 0%, transparent 65%)' }}
-              />
-
-              {/* 2x2 stats grid */}
-              <div className="grid grid-cols-2 gap-3 text-center">
-
-                {/* Time in the Word — gold */}
-                <div
-                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)',
-                    border: '1px solid rgba(212,175,55,0.18)',
-                    boxShadow: '0 0 10px rgba(212,175,55,0.06)',
-                  }}
-                  data-testid="stat-time-in-word"
-                >
-                  <p
-                    className="text-2xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(212,175,55,0.92)' }}
-                  >{totalHours > 0 ? `${totalHours}h` : '0h'}</p>
-                  <p
-                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.timeWithGod', 'Time in the Word')}</p>
-                </div>
-
-                {/* Current Path — warm orange */}
-                <div
-                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)',
-                    border: '1px solid rgba(255,140,60,0.18)',
-                    boxShadow: '0 0 10px rgba(255,140,60,0.06)',
-                  }}
-                  data-testid="stat-current-streak"
-                >
-                  <p
-                    className="text-2xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(255,168,80,0.92)' }}
-                  >{currentStreak}</p>
-                  <p
-                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.currentStreak', 'Current Path')}</p>
-                </div>
-
-                {/* Active Days — cool blue */}
-                <div
-                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
-                    border: '1px solid rgba(100,160,255,0.16)',
-                    boxShadow: '0 0 10px rgba(100,160,255,0.05)',
-                  }}
-                  data-testid="stat-active-days"
-                >
-                  <p
-                    className="text-2xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(140,180,255,0.88)' }}
-                  >{activeDays}</p>
-                  <p
-                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.activeDays', 'Active Days')}</p>
-                </div>
-
-                {/* Journey Score — soft green */}
-                <div
-                  className="py-4 rounded-xl cursor-pointer select-none transition-all duration-150 active:scale-[0.97]"
-                  style={{
-                    background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)',
-                    border: '1px solid rgba(100,210,140,0.15)',
-                    boxShadow: '0 0 10px rgba(100,210,140,0.05)',
-                  }}
-                  data-testid="stat-journey-score"
-                >
-                  <p
-                    className="text-2xl font-display font-bold leading-tight tabular-nums"
-                    style={{ color: 'rgba(120,220,160,0.88)' }}
-                  >{journeyScore.toLocaleString()}</p>
-                  <p
-                    className="text-[10px] mt-1 leading-tight font-medium tracking-wide"
-                    style={{ color: 'rgba(255,255,255,0.28)' }}
-                  >{t('profile.journeyScore', 'Journey Score')}</p>
-                </div>
-
+                className="py-4 px-2 rounded-xl"
+                style={{
+                  background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)',
+                  border: '1px solid rgba(255,140,60,0.18)',
+                }}
+                data-testid="stat-current-streak"
+              >
+                <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,0.92)' }}>
+                  {currentStreak}
+                </p>
+                <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  {t('profile.currentStreak', 'Current Path')}
+                </p>
+                <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                  {t('profile.currentPathHelper', 'Consecutive days in the Word')}
+                </p>
               </div>
+
+              {/* Time in the Word — lifetime listening */}
+              <div
+                className="py-4 px-2 rounded-xl"
+                style={{
+                  background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)',
+                  border: '1px solid rgba(212,175,55,0.18)',
+                }}
+                data-testid="stat-time-in-word"
+              >
+                <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,0.92)' }}>
+                  {totalHours > 0 ? `${totalHours}h` : '0h'}
+                </p>
+                <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  {t('profile.timeWithGod', 'Time in the Word')}
+                </p>
+                <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                  {t('profile.timeHelper', 'Lifetime listening')}
+                </p>
+              </div>
+
+              {/* Journey Score — unified gamified progress score */}
+              <div
+                className="py-4 px-2 rounded-xl"
+                style={{
+                  background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)',
+                  border: '1px solid rgba(100,210,140,0.15)',
+                }}
+                data-testid="stat-journey-score"
+              >
+                <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,0.88)' }}>
+                  {journeyScore.toLocaleString()}
+                </p>
+                <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  {t('profile.journeyScore', 'Journey Score')}
+                </p>
+                <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                  &nbsp;
+                </p>
+              </div>
+
+              {/* Days Active — lifetime distinct days of engagement */}
+              <div
+                className="py-4 px-2 rounded-xl"
+                style={{
+                  background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
+                  border: '1px solid rgba(100,160,255,0.16)',
+                }}
+                data-testid="stat-active-days"
+              >
+                <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,0.88)' }}>
+                  {activeDays}
+                </p>
+                <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  {t('profile.activeDays', 'Days Active')}
+                </p>
+                <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                  {t('profile.activeDaysHelper', 'Total days walked')}
+                </p>
+              </div>
+
             </div>
           </CardContent>
         </Card>
       )}
 
-      {/* 3. Milestones — renders independently once achievements load */}
+      {/* ── Section 3: Milestones ───────────────────────────────────────────── */}
+      {/* Best achievement per category with level progression                  */}
+      {/* Values: Consistency = Longest Path, Time = total hours,               */}
+      {/*         Completion = Bible completions or books, Action = social acts  */}
       {!achievementsLoading && achievements && (() => {
         const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
 
         const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
+
         const summaryBadges = CATEGORY_ORDER.map(cat => {
           const section = MILESTONE_SECTIONS.find(s => s.key === cat);
           if (!section) return null;
@@ -395,19 +359,51 @@ export default function Profile() {
           const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
           if (earnedInSection.length === 0) return null;
           const highest = earnedInSection[earnedInSection.length - 1];
+
           const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
-            : cat === 'time' ? t('milestones.time', 'Time')
+            : cat === 'time'       ? t('milestones.time', 'Time')
             : cat === 'completion' ? t('milestones.completion', 'Completion')
             : t('milestones.action', 'Action');
-          return { def: highest, category: cat, catLabel, earnedCount: earnedInSection.length, total: allInSection.length };
+
+          // Achievement value: meaningful, not a duplicate of a core progress card
+          let achievementValue = '';
+          if (cat === 'consistency') {
+            // Longest path ever (bestStreak) — different from current streak shown in progress cards
+            achievementValue = bestStreak === 1 ? '1 day' : `${bestStreak} days`;
+          } else if (cat === 'time') {
+            // Total hours — same number as Time card, but here shown as a milestone achievement
+            achievementValue = `${totalHours}h`;
+          } else if (cat === 'completion') {
+            // Bible completions trump books (full cycle > partial cycle)
+            if (bibleCompletions > 0) {
+              achievementValue = bibleCompletions === 1 ? '1 Completion' : `${bibleCompletions} Completions`;
+            } else if (booksCompletedCycle > 0) {
+              achievementValue = booksCompletedCycle === 1 ? '1 Book' : `${booksCompletedCycle} Books`;
+            }
+          } else if (cat === 'action') {
+            // Social engagement: prefer encouragements sent, fall back to friends
+            if (encouragementsSent > 0) {
+              achievementValue = encouragementsSent === 1 ? '1 Encouraged' : `${encouragementsSent} Encouraged`;
+            } else if (acceptedFriendsCount > 0) {
+              achievementValue = acceptedFriendsCount === 1 ? '1 Friend' : `${acceptedFriendsCount} Friends`;
+            }
+          }
+
+          return {
+            def: highest,
+            category: cat,
+            catLabel,
+            earnedCount: earnedInSection.length,
+            total: allInSection.length,
+            achievementValue,
+          };
         }).filter((b): b is NonNullable<typeof b> => b !== null);
 
         if (summaryBadges.length === 0) return null;
 
         return (
           <Card
-            ref={milestonesRef}
-            className="bg-card/70 backdrop-blur-sm mt-8 overflow-hidden relative"
+            className="bg-card/70 backdrop-blur-sm overflow-hidden relative"
             style={{
               borderColor: titleStyle.borderColor,
               boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.18)`,
@@ -416,30 +412,33 @@ export default function Profile() {
           >
             <div
               className="absolute inset-0 pointer-events-none"
-              style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.055) 0%, transparent 40%)' }}
+              style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.05) 0%, transparent 40%)' }}
             />
             <CardContent className="relative py-7 px-5">
               <p
-                className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-7"
+                className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-1"
                 style={{ color: 'rgba(212,175,55,0.65)' }}
               >
                 {t('profile.milestones', 'Milestones')}
               </p>
+              <p className="text-[10px] text-muted-foreground/30 mb-6">
+                {t('profile.milestonesHelper', 'Growth across consistency, time, completion, and action')}
+              </p>
 
-              <div className="flex justify-center gap-4">
-                {summaryBadges.map(({ def, category, catLabel, earnedCount, total }) => (
+              <div className="flex justify-center gap-3">
+                {summaryBadges.map(({ def, category, catLabel, earnedCount, total, achievementValue }) => (
                   <div
                     key={category}
-                    className="flex flex-col items-center gap-3 cursor-pointer select-none transition-transform duration-150 hover:scale-[1.05] active:scale-[1.05]"
-                    style={{ width: 80 }}
+                    className="flex flex-col items-center gap-2"
+                    style={{ width: 74 }}
                     data-testid={`milestone-best-${category}`}
                   >
-                    <div className="relative w-[64px] h-[64px] flex items-center justify-center">
+                    <div className="relative w-[64px] h-[64px] flex items-center justify-center flex-shrink-0">
                       <div
                         className="absolute inset-0 rounded-full pointer-events-none"
                         style={{
-                          background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.28) 0%, rgba(212,175,55,0.06) 45%, transparent 70%)',
-                          transform: 'scale(1.6)',
+                          background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.26) 0%, rgba(212,175,55,0.05) 45%, transparent 70%)',
+                          transform: 'scale(1.55)',
                           animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate',
                         }}
                       />
@@ -448,20 +447,20 @@ export default function Profile() {
                       )}
                     </div>
 
-                    <div className="text-center space-y-1 w-full">
+                    <div className="text-center space-y-0.5 w-full">
                       <p
-                        className="text-[10px] font-bold uppercase tracking-[0.16em] leading-none w-full"
+                        className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none"
                         style={{ color: 'rgba(212,175,55,0.72)' }}
                       >
                         {catLabel}
                       </p>
-                      <p className="text-[10px] text-muted-foreground/65 leading-tight font-medium w-full">
-                        {category === 'consistency'
-                          ? (bestStreak === 1 ? 'Longest Path: 1 day' : `Longest Path: ${bestStreak} days`)
-                          : def.name}
-                      </p>
-                      <p className="text-[9px] text-muted-foreground/30 tabular-nums w-full">
-                        {earnedCount}/{total}
+                      {achievementValue ? (
+                        <p className="text-[11px] font-semibold text-foreground/80 leading-tight tabular-nums">
+                          {achievementValue}
+                        </p>
+                      ) : null}
+                      <p className="text-[9px] text-muted-foreground/28 tabular-nums leading-tight">
+                        {t('milestones.levelOf', 'Level')} {earnedCount} {t('milestones.of', 'of')} {total}
                       </p>
                     </div>
                   </div>
@@ -472,7 +471,57 @@ export default function Profile() {
         );
       })()}
 
-      {/* 5. Bottom Actions */}
+      {/* ── Section 4: Social ───────────────────────────────────────────────── */}
+      {/* Friends count, encouragements given, encouragements received           */}
+      {/* Only shown when the user has any social activity                       */}
+      {!journeyLoading && (acceptedFriendsCount > 0 || encouragementsSent > 0 || encouragementsReceived > 0) && (
+        <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: 'hsl(var(--primary) / 0.10)' }}>
+          <CardContent className="py-5 px-5">
+            <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest mb-4">
+              {t('profile.social', 'Community')}
+            </p>
+            <div className="flex gap-3">
+              {acceptedFriendsCount > 0 && (
+                <Link href="/friends" className="flex-1">
+                  <div
+                    className="flex flex-col items-center py-3 rounded-xl transition-colors hover:bg-muted/20 cursor-pointer"
+                    style={{ border: '1px solid rgba(255,255,255,0.07)' }}
+                    data-testid="stat-social-friends"
+                  >
+                    <Users className="w-4 h-4 text-primary/55 mb-1.5" />
+                    <p className="text-lg font-bold text-foreground/90 tabular-nums leading-tight">{acceptedFriendsCount}</p>
+                    <p className="text-[10px] text-muted-foreground/45 mt-0.5">{t('profile.friends', 'Friends')}</p>
+                  </div>
+                </Link>
+              )}
+              {encouragementsSent > 0 && (
+                <div
+                  className="flex-1 flex flex-col items-center py-3 rounded-xl"
+                  style={{ border: '1px solid rgba(255,255,255,0.07)' }}
+                  data-testid="stat-social-encouraged"
+                >
+                  <Heart className="w-4 h-4 text-primary/55 mb-1.5" />
+                  <p className="text-lg font-bold text-foreground/90 tabular-nums leading-tight">{encouragementsSent}</p>
+                  <p className="text-[10px] text-muted-foreground/45 mt-0.5">{t('profile.encouraged', 'Encouraged')}</p>
+                </div>
+              )}
+              {encouragementsReceived > 0 && (
+                <div
+                  className="flex-1 flex flex-col items-center py-3 rounded-xl"
+                  style={{ border: '1px solid rgba(255,255,255,0.07)' }}
+                  data-testid="stat-social-received"
+                >
+                  <Heart className="w-4 h-4 text-muted-foreground/35 mb-1.5" />
+                  <p className="text-lg font-bold text-foreground/90 tabular-nums leading-tight">{encouragementsReceived}</p>
+                  <p className="text-[10px] text-muted-foreground/45 mt-0.5">{t('profile.received', 'Received')}</p>
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── Section 5: Settings ─────────────────────────────────────────────── */}
       <div className="mt-1 pt-3 border-t border-border/15 space-y-0.5">
         <Link href="/settings" className="block">
           <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/30 transition-colors" data-testid="link-profile-settings">

@@ -4,17 +4,16 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
+import { getTitleI18nKey, getTitleStyle, BADGE_DEFINITIONS, MILESTONE_SECTIONS } from "@/lib/badges";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { Loader2, ArrowLeft, Star, Calendar, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
+import { Loader2, ArrowLeft, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
-import { getHighestEarnedPerCategory } from "@/lib/badges";
 import { EncourageSheet } from "@/components/EncourageSheet";
 
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
@@ -81,37 +80,6 @@ function getStageConfig(stage: number) {
 
 
 
-function getTimeTierImage(totalHours: number): string {
-  if (totalHours >= 100) return "/badges/time/tier3.png";
-  if (totalHours >= 10) return "/badges/time/tier2.png";
-  return "/badges/time/tier1.png";
-}
-
-function getStreakTierImage(currentStreak: number): string {
-  if (currentStreak >= 100) return "/badges/consistency/tier3.png";
-  if (currentStreak >= 21) return "/badges/consistency/tier2.png";
-  return "/badges/consistency/tier1.png";
-}
-
-function StatBlock({
-  icon,
-  label,
-  value,
-  color = "text-primary",
-}: {
-  icon: React.ReactNode;
-  label: string;
-  value: string | number;
-  color?: string;
-}) {
-  return (
-    <div className="flex flex-col items-center gap-1 bg-muted/30 rounded-2xl py-4 px-2">
-      <div className={`${color} mb-0.5`}>{icon}</div>
-      <span className="text-lg font-bold text-foreground/95 leading-tight tabular-nums">{value}</span>
-      <span className="text-[11px] text-muted-foreground/70 text-center leading-tight">{label}</span>
-    </div>
-  );
-}
 
 export default function UserProfile() {
   const { userId } = useParams<{ userId: string }>();
@@ -200,8 +168,6 @@ export default function UserProfile() {
     return null;
   }
 
-  console.log(`[UserProfile] userId=${userId} currentTitle=${profile.stats?.currentTitle ?? 'n/a'} titleIndex=${profile.stats?.currentTitle ? ['Seeker','Listener','Disciple','Builder','Shepherd','Overcomer'].indexOf(profile.stats.currentTitle) : -1}`);
-
   return (
     <div className="max-w-lg mx-auto px-4 pb-12 space-y-5 animate-fade-in">
       <div className="pt-4 flex items-center gap-2">
@@ -217,6 +183,8 @@ export default function UserProfile() {
         </Button>
       </div>
 
+      {/* ── Section 1: Identity ─────────────────────────────────────────────── */}
+      {/* Avatar, name, current title, bio, and current listening status         */}
       {(() => {
         const stage = profile.stats?.currentStage ?? 1;
         const titleName = profile.stats?.currentTitle || 'Seeker';
@@ -228,6 +196,19 @@ export default function UserProfile() {
         const hasBio = rawBio.length > 0;
         const bioLong = rawBio.length > 80;
         const showFallback = !hasBio && !hasHandle;
+
+        const lastListened = profile.lastListened;
+        const active = lastListened ? isCurrentlyListening(lastListened.updatedAt) : false;
+        const msAgo = lastListened ? Date.now() - new Date(lastListened.updatedAt).getTime() : 0;
+        const daysAgo = Math.floor(msAgo / (1000 * 60 * 60 * 24));
+        const activityLabel = lastListened && !active
+          ? daysAgo === 0
+            ? t('userProfile.activeToday')
+            : daysAgo === 1
+              ? t('userProfile.lastActiveYesterday')
+              : rawT('userProfile.lastActiveDays', { days: daysAgo })
+          : null;
+
         return (
           <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
             <div className={`h-16 bg-gradient-to-br ${stageCfg.headerGradient}`} />
@@ -248,7 +229,7 @@ export default function UserProfile() {
                   className={`text-xs font-semibold px-3 py-1 rounded-full border text-primary ${stageCfg.badgeBg}`}
                   data-testid="text-profile-title"
                 >
-                  {tTitle} · {t('titles.stage', 'Stage')} {stage}
+                  {tTitle}
                 </span>
                 {hasBio && (
                   <div className="mt-1.5 max-w-[260px] text-center" data-testid="text-profile-bio">
@@ -266,10 +247,39 @@ export default function UserProfile() {
                     )}
                   </div>
                 )}
-                {showFallback && (
+                {showFallback && !lastListened && (
                   <p className="text-[11px] text-muted-foreground/35 tracking-wide mt-0.5">
                     {t('userProfile.showingUpInWord')}
                   </p>
+                )}
+
+                {/* Listening status — integrated into identity */}
+                {lastListened && (
+                  <div
+                    className="mt-3 w-full flex items-center gap-2.5 px-3 py-2 rounded-xl"
+                    style={{ background: active ? 'hsl(var(--primary) / 0.08)' : 'hsl(var(--muted) / 0.3)', border: active ? '1px solid hsl(var(--primary) / 0.20)' : '1px solid rgba(255,255,255,0.06)' }}
+                    data-testid="card-currently-listening"
+                  >
+                    <Headphones className={`w-3.5 h-3.5 flex-shrink-0 ${active ? 'text-primary' : 'text-muted-foreground/50'}`} />
+                    <div className="flex-1 text-left min-w-0">
+                      <p className="text-[10px] text-muted-foreground/55 leading-tight">
+                        {active ? t('userProfile.currentlyListening') : t('userProfile.lastInWord')}
+                      </p>
+                      <p className="text-xs font-semibold text-foreground/85 leading-tight truncate" data-testid="text-currently-listening">
+                        {lastListened.bookName} {lastListened.chapter}
+                      </p>
+                      {activityLabel && (
+                        <p className="text-[10px] text-muted-foreground/40">{activityLabel}</p>
+                      )}
+                    </div>
+                    {active && (
+                      <div className="flex gap-0.5 items-end h-4 flex-shrink-0">
+                        <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '40%', animationDelay: '0ms' }} />
+                        <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '70%', animationDelay: '150ms' }} />
+                        <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '55%', animationDelay: '300ms' }} />
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
             </CardContent>
@@ -277,95 +287,98 @@ export default function UserProfile() {
         );
       })()}
 
-      {profile.lastListened && (
-        (() => {
-          const active = isCurrentlyListening(profile.lastListened.updatedAt);
-          const msAgo = Date.now() - new Date(profile.lastListened.updatedAt).getTime();
-          const daysAgo = Math.floor(msAgo / (1000 * 60 * 60 * 24));
-          const activityLabel = active
-            ? null
-            : daysAgo === 0
-              ? t('userProfile.activeToday')
-              : daysAgo === 1
-                ? t('userProfile.lastActiveYesterday')
-                : rawT('userProfile.lastActiveDays', { days: daysAgo });
-          return (
-            <Card className="bg-card/50 border-primary/15" data-testid="card-currently-listening">
-              <CardContent className="py-3 px-4 flex items-center gap-3">
-                <div className={`w-8 h-8 rounded-full flex items-center justify-center flex-shrink-0 ${active ? 'bg-primary/15' : 'bg-muted/50'}`}>
-                  <Headphones className={`w-4 h-4 ${active ? 'text-primary' : 'text-muted-foreground'}`} />
-                </div>
-                <div>
-                  <p className="text-xs text-muted-foreground">
-                    {active ? t('userProfile.currentlyListening') : t('userProfile.lastInWord')}
-                  </p>
-                  <p className="text-sm font-semibold text-foreground leading-tight" data-testid="text-currently-listening">
-                    {profile.lastListened.bookName} {profile.lastListened.chapter}
-                  </p>
-                  {activityLabel && (
-                    <p className="text-[11px] text-muted-foreground/50 mt-0.5">{activityLabel}</p>
-                  )}
-                </div>
-                {active && (
-                  <div className="ml-auto flex gap-0.5 items-end h-4">
-                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '40%', animationDelay: '0ms' }} />
-                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '70%', animationDelay: '150ms' }} />
-                    <span className="w-1 bg-primary rounded-full animate-bounce" style={{ height: '55%', animationDelay: '300ms' }} />
-                  </div>
-                )}
-              </CardContent>
-            </Card>
-          );
-        })()
-      )}
-
+      {/* ── Section 2: Key Stats ─────────────────────────────────────────────── */}
+      {/* Current Path, Time in the Word, Journey Score, Days Active              */}
+      {/* Same stat definitions as My Profile — single source of truth            */}
       {profile.stats ? (
         <div>
-          <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
+          <h2 className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-wider mb-3 px-1">
             {t('userProfile.journeyProgress')}
           </h2>
-          <div className="grid grid-cols-2 gap-3">
+          <div className="grid grid-cols-2 gap-3 text-center">
             {(() => {
-              const totalSecs = profile.stats!.totalScriptureTime ?? 0;
+              // Time in Word = lifetime listening time (totalScriptureTime from public profile stats)
+              const totalSecs  = profile.stats!.totalScriptureTime ?? 0;
               const totalHours = Math.floor(totalSecs / 3600);
-              const timeDisplay = `${totalHours}h`;
+              // Current Path = current consecutive streak (resets on missed day)
+              const streak     = profile.stats!.currentStreak;
+              // Days Active  = lifetime distinct days of engagement (daysOnJourney from public stats)
+              const daysActive = profile.stats!.daysOnJourney;
+              // Journey Score = unified gamified progress score
+              const score      = profile.stats!.journeyScore;
               return (
-                <StatBlock
-                  icon={<BadgePng imagePath={getTimeTierImage(totalHours)} alt="Time badge" size="medium" earned />}
-                  label={t('profile.timeWithGod', 'Time in the Word')}
-                  value={timeDisplay}
-                  color="text-primary"
-                />
+                <>
+                  {/* Current Path */}
+                  <div
+                    className="py-4 px-2 rounded-xl"
+                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)', border: '1px solid rgba(255,140,60,0.18)' }}
+                    data-testid="stat-friend-current-path"
+                  >
+                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,0.92)' }}>
+                      {streak}
+                    </p>
+                    <p className="text-[10px] mt-1 font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('profile.currentStreak', 'Current Path')}
+                    </p>
+                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                      {t('profile.currentPathHelper', 'Consecutive days in the Word')}
+                    </p>
+                  </div>
+
+                  {/* Time in the Word */}
+                  <div
+                    className="py-4 px-2 rounded-xl"
+                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)', border: '1px solid rgba(212,175,55,0.18)' }}
+                    data-testid="stat-friend-time"
+                  >
+                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,0.92)' }}>
+                      {totalHours > 0 ? `${totalHours}h` : '0h'}
+                    </p>
+                    <p className="text-[10px] mt-1 font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('profile.timeWithGod', 'Time in the Word')}
+                    </p>
+                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                      {t('profile.timeHelper', 'Lifetime listening')}
+                    </p>
+                  </div>
+
+                  {/* Journey Score */}
+                  <div
+                    className="py-4 px-2 rounded-xl"
+                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)', border: '1px solid rgba(100,210,140,0.15)' }}
+                    data-testid="stat-friend-score"
+                  >
+                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,0.88)' }}>
+                      {score.toLocaleString()}
+                    </p>
+                    <p className="text-[10px] mt-1 font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('userProfile.journeyScore')}
+                    </p>
+                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                      &nbsp;
+                    </p>
+                  </div>
+
+                  {/* Days Active */}
+                  <div
+                    className="py-4 px-2 rounded-xl"
+                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)', border: '1px solid rgba(100,160,255,0.16)' }}
+                    data-testid="stat-friend-days-active"
+                  >
+                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,0.88)' }}>
+                      {daysActive}
+                    </p>
+                    <p className="text-[10px] mt-1 font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('userProfile.daysActive')}
+                    </p>
+                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                      {t('profile.activeDaysHelper', 'Total days walked')}
+                    </p>
+                  </div>
+                </>
               );
             })()}
-            <StatBlock
-              icon={<BadgePng imagePath={getStreakTierImage(profile.stats.currentStreak)} alt="Consistency badge" size="medium" earned />}
-              label={t('profile.currentStreak', 'Current Path')}
-              value={profile.stats.currentStreak === 1 ? '1 day' : `${profile.stats.currentStreak} days`}
-              color="text-orange-500"
-            />
-            <StatBlock
-              icon={<Star className="w-5 h-5" />}
-              label={t('userProfile.journeyScore')}
-              value={profile.stats.journeyScore.toLocaleString()}
-              color="text-primary"
-            />
-            <StatBlock
-              icon={<Calendar className="w-5 h-5" />}
-              label={t('userProfile.daysActive')}
-              value={profile.stats.daysOnJourney}
-              color="text-green-500"
-            />
           </div>
-          {profile.stats.journeyScore === 0 ? (
-            <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
-              {t('userProfile.notActiveYet')}
-            </p>
-          ) : profile.stats.journeyScore < 50 && profile.stats.daysOnJourney <= 3 ? (
-            <p className="text-center text-xs text-muted-foreground/45 mt-3 italic">
-              {t('userProfile.beginningJourney')}
-            </p>
-          ) : null}
         </div>
       ) : (
         <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
@@ -375,79 +388,103 @@ export default function UserProfile() {
         </Card>
       )}
 
+      {/* ── Section 3: Best Milestones ──────────────────────────────────────── */}
+      {/* Strongest achievement per category with level progression               */}
+      {/* Consistency = Longest Path, Time = hours, Completion = Bible/books      */}
+      {/* Action = level only (counts not exposed for friend privacy)             */}
       {profile.stats && profile.stats.badges.length > 0 && (() => {
-        const topBadges = getHighestEarnedPerCategory(profile.stats!.badges);
-        if (!topBadges.length) return null;
+        const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
+        const earnedIds  = new Set(profile.stats!.badges.map(b => b.id));
+        const earnedMap  = new Map(profile.stats!.badges.map(b => [b.id, b.unlockedAt]));
+
         const categoryLabels: Record<string, string> = {
           consistency: t('milestones.consistency', 'Consistency'),
           time:        t('milestones.time', 'Time'),
           completion:  t('milestones.completion', 'Completion'),
           action:      t('milestones.action', 'Action'),
         };
-        const totalHours = Math.floor((profile.stats!.totalScriptureTime ?? 0) / 3600);
+
+        const totalHours       = Math.floor((profile.stats!.totalScriptureTime ?? 0) / 3600);
         const bibleCompletions = profile.stats!.bibleCompletions ?? 0;
+        const longestPath      = profile.stats!.longestStreak ?? 0;
 
-        const longestPath = profile.stats!.longestStreak ?? 0;
+        const summaryBadges = CATEGORY_ORDER.map(cat => {
+          const section = MILESTONE_SECTIONS.find(s => s.key === cat);
+          if (!section) return null;
+          const allInSection = section.badgeIds
+            .map(id => BADGE_DEFINITIONS.find(d => d.id === id))
+            .filter((d): d is typeof BADGE_DEFINITIONS[0] => !!d && !!d.imagePath);
+          const earned = allInSection.filter(d => earnedIds.has(d.id));
+          if (earned.length === 0) return null;
+          const highest = earned[earned.length - 1];
 
-        function getMilestoneValue(category: string, imagePath: string | undefined): string {
-          if (category === 'time') {
-            return totalHours > 0 ? `${totalHours}h` : '1h';
+          // Achievement value — meaningful, not duplicating a core stat card
+          let achievementValue = '';
+          if (cat === 'consistency') {
+            // Longest Path ever (different from current streak in stat cards)
+            achievementValue = longestPath === 1 ? '1 day' : `${longestPath} days`;
+          } else if (cat === 'time') {
+            achievementValue = `${totalHours}h`;
+          } else if (cat === 'completion') {
+            if (bibleCompletions > 0) {
+              achievementValue = bibleCompletions === 1 ? '1 Completion' : `${bibleCompletions} Completions`;
+            }
+          } else if (cat === 'action') {
+            // Do not expose specific action counts for friend profiles (privacy)
+            // Level progression alone is sufficient context
           }
-          if (category === 'completion') {
-            return bibleCompletions > 0 ? `${bibleCompletions}x` : '1x';
-          }
-          if (category === 'consistency') {
-            return longestPath === 1 ? 'Longest Path: 1 day' : `Longest Path: ${longestPath} days`;
-          }
-          if (category === 'action') {
-            const tierMatch = (imagePath ?? '').match(/tier(\d+)/);
-            const stage = tierMatch ? parseInt(tierMatch[1], 10) : 1;
-            return `Stage ${stage}`;
-          }
-          return '';
-        }
+
+          return {
+            def: highest,
+            category: cat,
+            catLabel: categoryLabels[cat] ?? cat,
+            earnedCount: earned.length,
+            total: allInSection.length,
+            achievementValue,
+          };
+        }).filter((b): b is NonNullable<typeof b> => b !== null);
+
+        if (!summaryBadges.length) return null;
 
         return (
           <div data-testid="section-milestones-friend">
-            <h2 className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-3 px-1">
+            <h2 className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-wider mb-3 px-1">
               {t('userProfile.milestones')}
             </h2>
-            <div className="flex gap-4 justify-center">
-              {topBadges.map(({ def }) => {
-                const value = getMilestoneValue(def.category, def.imagePath);
-                return (
-                  <div
-                    key={def.id}
-                    className="flex flex-col items-center"
-                    style={{ width: 80, gap: 6 }}
-                    data-testid={`milestone-friend-${def.id}`}
-                  >
-                    <div
-                      className="flex items-center justify-center flex-shrink-0"
-                      style={{ width: 64, height: 64 }}
-                    >
-                      {def.imagePath && (
-                        <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
-                      )}
-                    </div>
-                    <span
-                      className="text-[10px] font-bold uppercase tracking-[0.16em] text-center leading-tight w-full"
-                      style={{ color: 'rgba(212,175,55,0.72)' }}
-                    >
-                      {categoryLabels[def.category] ?? def.category}
-                    </span>
-                    {value && (
-                      <span
-                        className="text-sm font-bold text-center leading-tight w-full tabular-nums"
-                        style={{ color: 'hsl(var(--primary))' }}
-                        data-testid={`milestone-friend-value-${def.category}`}
-                      >
-                        {value}
-                      </span>
+            <div className="flex gap-3 justify-center">
+              {summaryBadges.map(({ def, category, catLabel, earnedCount, total, achievementValue }) => (
+                <div
+                  key={category}
+                  className="flex flex-col items-center gap-2"
+                  style={{ width: 74 }}
+                  data-testid={`milestone-friend-${category}`}
+                >
+                  <div className="w-[64px] h-[64px] flex items-center justify-center flex-shrink-0">
+                    {def.imagePath && (
+                      <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
                     )}
                   </div>
-                );
-              })}
+                  <div className="text-center space-y-0.5 w-full">
+                    <p
+                      className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none"
+                      style={{ color: 'rgba(212,175,55,0.72)' }}
+                    >
+                      {catLabel}
+                    </p>
+                    {achievementValue ? (
+                      <p
+                        className="text-[11px] font-semibold text-foreground/80 leading-tight tabular-nums"
+                        data-testid={`milestone-friend-value-${category}`}
+                      >
+                        {achievementValue}
+                      </p>
+                    ) : null}
+                    <p className="text-[9px] text-muted-foreground/28 tabular-nums leading-tight">
+                      {t('milestones.levelOf', 'Level')} {earnedCount} {t('milestones.of', 'of')} {total}
+                    </p>
+                  </div>
+                </div>
+              ))}
             </div>
           </div>
         );
