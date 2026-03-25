@@ -1,0 +1,38 @@
+We want to audit the reading plan breakdowns one plan at a time, starting with the current 3 chapter plan.
+Please generate a complete day by day list for the current 3 chapter plan exactly as it exists right now in production logic.
+For each day, show:
+Day number
+Book name
+Chapter numbers assigned for that day
+If a day crosses into a new book, show both books clearly
+Total number of chapters for that day
+Example format:
+Day 1
+Genesis 1 to 3
+Total: 3 chapters
+Day 2
+Genesis 4 to 6
+Total: 3 chapters
+If a day includes two books, format it clearly like this:
+Day 40
+Malachi 4
+Matthew 1 to 2
+Total: 3 chapters
+Requirements:
+Do not redesign the plan yet
+First expose the full current 3 chapter plan exactly as the app is currently generating it
+Return the full list in a clean readable format inside the admin or dev output so we can review it together
+Make sure the output reflects the actual live sequencing logic, not an assumed or manually recreated list
+Call out any awkward transitions, split points, or strange day compositions that may need adjustment
+After we review the 3 chapter plan, we will make adjustments only to that plan first before moving on to the others.
+Important:
+We want to review and refine one plan at a time.
+Do not touch the 1, 5, 10, 15, 20, or 25 chapter plans yet.
+Start only with the 3 chapter plan and show us the exact current day by day breakdown.
+If helpful, also give us:
+Total number of days in the 3 chapter plan
+Any days that may feel imbalanced because of very short books or abrupt transitions
+Any places where the reading experience could be smoothed out while preserving the chapter count
+Goal:
+We need visibility into the exact chapter assignment for each day of the 3 chapter plan so we can review it carefully and make adjustments in a controlled way, one plan at a time.
+If you want, next I can help you make a review framework for the 3 chapter plan so when Replit sends it back, we can quickly judge whether each day feels smooth, balanced, and spiritually coherent.

@@ -196,6 +196,23 @@ export default function Profile() {
           {/* Title progression track — journey nodes with connecting line */}
           {!achievementsLoading && achievements && (() => {
             const titleInfo = getTitleInfo(achievements.currentTitle);
+            const NODE_W   = 34;
+            const GAP      = 10;
+            const UNIT     = NODE_W + GAP; // 44 per slot
+            const N        = TITLE_ORDER.length;
+            const lineLeft = NODE_W / 2;                          // 17
+            const lineRight = NODE_W / 2 + (N - 1) * UNIT;       // 325
+            const lineWidth = lineRight - lineLeft;                // 308
+            const curCenterX = NODE_W / 2 + titleInfo.index * UNIT;
+            const brightPct  = lineWidth > 0
+              ? +((curCenterX - lineLeft) / lineWidth * 100).toFixed(2)
+              : 0;
+            const gradientLine = brightPct <= 0
+              ? 'hsl(var(--muted-foreground) / 0.10)'
+              : brightPct >= 100
+              ? 'hsl(var(--primary) / 0.38)'
+              : `linear-gradient(to right, hsl(var(--primary) / 0.38) 0%, hsl(var(--primary) / 0.38) ${brightPct}%, hsl(var(--muted-foreground) / 0.10) ${brightPct}%, hsl(var(--muted-foreground) / 0.10) 100%)`;
+
             return (
               <div
                 className="mt-5 pt-4 border-t"
@@ -215,54 +232,85 @@ export default function Profile() {
                   {t('profile.yourJourney', 'Your Journey')}
                 </p>
 
-                {/* Scrollable node row */}
+                {/* Scroll viewport */}
                 <div
-                  className="flex items-start overflow-x-auto"
-                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  style={{ overflowX: 'auto', scrollbarWidth: 'none', msOverflowStyle: 'none' } as React.CSSProperties}
                   data-testid="your-path-row"
                 >
-                  {TITLE_ORDER.map((tKey, idx) => {
-                    const isCurrent = idx === titleInfo.index;
-                    const isPast    = idx < titleInfo.index;
-                    const isLast    = idx === TITLE_ORDER.length - 1;
-                    return (
-                      <div key={tKey} className="flex items-start flex-shrink-0">
-                        {/* Node: fixed-height dot container + label */}
-                        <div className="flex flex-col items-center" style={{ minWidth: '34px' }}>
-                          {/* 20px tall container keeps all connecting lines horizontally aligned */}
+                  {/* Inner wrapper — position context for the absolute line */}
+                  <div style={{ position: 'relative', display: 'inline-flex', gap: `${GAP}px`, alignItems: 'flex-start' }}>
+
+                    {/* Continuous path line */}
+                    <div style={{
+                      position: 'absolute',
+                      top: '9px',
+                      left: `${lineLeft}px`,
+                      width: `${lineWidth}px`,
+                      height: '1px',
+                      background: gradientLine,
+                      pointerEvents: 'none',
+                    }} />
+
+                    {/* Soft glow under the walked segment */}
+                    {brightPct > 2 && (
+                      <div style={{
+                        position: 'absolute',
+                        top: '5px',
+                        left: `${lineLeft}px`,
+                        width: `${curCenterX - lineLeft}px`,
+                        height: '9px',
+                        background: 'linear-gradient(to right, transparent 0%, hsl(var(--primary) / 0.14) 50%, hsl(var(--primary) / 0.08) 100%)',
+                        filter: 'blur(3px)',
+                        pointerEvents: 'none',
+                        borderRadius: '4px',
+                      }} />
+                    )}
+
+                    {/* Nodes */}
+                    {TITLE_ORDER.map((tKey, idx) => {
+                      const isCurrent = idx === titleInfo.index;
+                      const isPast    = idx < titleInfo.index;
+                      return (
+                        <div
+                          key={tKey}
+                          className="flex flex-col items-center flex-shrink-0"
+                          style={{ width: `${NODE_W}px` }}
+                        >
+                          {/* Fixed-height dot container — keeps path line aligned */}
                           <div style={{ height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
                             {isCurrent ? (
                               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
                                 <div style={{
                                   position: 'absolute',
-                                  width: '22px', height: '22px',
+                                  width: '24px', height: '24px',
                                   borderRadius: '50%',
-                                  background: 'hsl(var(--primary) / 0.28)',
-                                  filter: 'blur(5px)',
+                                  background: 'hsl(var(--primary) / 0.22)',
+                                  filter: 'blur(6px)',
                                 }} />
                                 <div style={{
                                   position: 'relative',
-                                  width: '10px', height: '10px',
+                                  width: '9px', height: '9px',
                                   borderRadius: '50%',
                                   background: 'hsl(var(--primary))',
-                                  boxShadow: '0 0 8px hsl(var(--primary) / 0.65)',
+                                  boxShadow: '0 0 7px hsl(var(--primary) / 0.60)',
                                 }} />
                               </div>
                             ) : isPast ? (
                               <div style={{
-                                width: '6px', height: '6px',
+                                width: '5px', height: '5px',
                                 borderRadius: '50%',
-                                background: 'hsl(var(--primary) / 0.42)',
+                                background: 'hsl(var(--primary) / 0.50)',
                               }} />
                             ) : (
                               <div style={{
-                                width: '5px', height: '5px',
+                                width: '4px', height: '4px',
                                 borderRadius: '50%',
-                                background: 'hsl(var(--muted-foreground) / 0.15)',
+                                background: 'hsl(var(--muted-foreground) / 0.22)',
                               }} />
                             )}
                           </div>
-                          {/* Level label */}
+
+                          {/* Label */}
                           <span style={{
                             display: 'block',
                             fontSize: '8px',
@@ -271,30 +319,17 @@ export default function Profile() {
                             lineHeight: 1.2,
                             fontWeight: isCurrent ? 700 : 400,
                             color: isCurrent
-                              ? 'hsl(var(--primary) / 0.82)'
+                              ? 'hsl(var(--primary) / 0.85)'
                               : isPast
-                              ? 'hsl(var(--primary) / 0.28)'
-                              : 'hsl(var(--muted-foreground) / 0.14)',
+                              ? 'hsl(var(--primary) / 0.38)'
+                              : 'hsl(var(--muted-foreground) / 0.28)',
                           }}>
                             {t(getTitleI18nKey(tKey), tKey)}
                           </span>
                         </div>
-
-                        {/* Connector line between nodes — marginTop centers on the 20px dot row */}
-                        {!isLast && (
-                          <div style={{
-                            height: '1px',
-                            width: '10px',
-                            marginTop: '9px',
-                            flexShrink: 0,
-                            background: isPast
-                              ? 'hsl(var(--primary) / 0.30)'
-                              : 'hsl(var(--muted-foreground) / 0.10)',
-                          }} />
-                        )}
-                      </div>
-                    );
-                  })}
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {/* Supporting identity text */}
