@@ -371,8 +371,12 @@ export default function Profile() {
             // Longest path ever (bestStreak) — different from current streak shown in progress cards
             achievementValue = bestStreak === 1 ? '1 day' : `${bestStreak} days`;
           } else if (cat === 'time') {
-            // Total hours — same number as Time card, but here shown as a milestone achievement
-            achievementValue = `${totalHours}h`;
+            // Show the badge threshold (what was earned), not the live count.
+            // The live hours are already displayed in the "Time in the Word" stat card.
+            // Extracting from the badge id (e.g. "hours_66" → "66h") keeps this
+            // milestone card self-consistent with its own badge image and title.
+            const timeMatch = highest.id.match(/^hours_(\d+)$/);
+            achievementValue = timeMatch ? `${timeMatch[1]}h` : (totalHours > 0 ? `${totalHours}h` : '');
           } else if (cat === 'completion') {
             // Bible completions trump books (full cycle > partial cycle)
             if (bibleCompletions > 0) {

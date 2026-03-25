@@ -424,7 +424,10 @@ export default function UserProfile() {
             // Longest Path ever (different from current streak in stat cards)
             achievementValue = longestPath === 1 ? '1 day' : `${longestPath} days`;
           } else if (cat === 'time') {
-            achievementValue = `${totalHours}h`;
+            // Show badge threshold (what was earned), not live count.
+            // Live hours appear in the stat card; milestone card stays self-consistent.
+            const timeMatch = highest.id.match(/^hours_(\d+)$/);
+            achievementValue = timeMatch ? `${timeMatch[1]}h` : (totalHours > 0 ? `${totalHours}h` : '');
           } else if (cat === 'completion') {
             if (bibleCompletions > 0) {
               achievementValue = bibleCompletions === 1 ? '1 Completion' : `${bibleCompletions} Completions`;

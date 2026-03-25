@@ -1408,14 +1408,15 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getTotalScriptureTime(userId: string): Promise<number> {
+    // CANONICAL lifetime time calculation: each row capped at 3600s before summing.
+    // This matches the same LEAST(duration_seconds, 3600) used across all profile,
+    // leaderboard, and achievement queries so the app always shows one consistent total.
     const [row] = (await db.execute(sql`
       SELECT COALESCE(SUM(LEAST(duration_seconds, 3600)), 0) AS total
       FROM scripture_progress
       WHERE user_id = ${userId}
     `)).rows as { total: string }[];
-    const value = Number(row?.total ?? 0);
-    console.log(`[getTotalScriptureTime] userId=${userId} raw=${row?.total} parsed=${value}`);
-    return value;
+    return Number(row?.total ?? 0);
   }
 
   async countTodayChapterCompletions(userId: string): Promise<number> {

@@ -248,15 +248,15 @@ export async function registerRoutes(
     if (count > 0) console.log(`[startup] Purged ${count} self-notification(s) from the database`);
   }).catch(err => console.error("[startup] Self-notification purge error:", err));
 
-  // Deduplicate inflated progress records caused by double-tracking bug (Home.tsx + GlobalAudioContext both logging)
+  // Deduplication runs FIRST, then the full backfill chain runs after it completes.
+  // This guarantees achievements see the canonical (deduplicated) time totals.
   storage.deduplicateProgressAllUsers().then(result => {
     if (result.totalSecondsRemoved > 0) {
       console.log(`[startup] Progress dedup: ${result.usersProcessed} users scanned, removed ${Math.round(result.totalSecondsRemoved / 60)}min of duplicate time`);
     }
-  }).catch(err => console.error("[startup] Progress dedup error:", err));
-
-  // Backfill chapter completions from scripture_progress history
-  storage.backfillChapterCompletionsFromProgress().then(result => {
+    // Backfill chapter completions after deduplication so time totals are clean
+    return storage.backfillChapterCompletionsFromProgress();
+  }).then(result => {
     console.log(`[startup] Chapter completions backfill: ${result.usersProcessed} users scanned, ${result.completionsCreated} new completions created`);
     return storage.backfillAllUserJourneys();
   }).then(result => {

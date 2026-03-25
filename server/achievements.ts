@@ -435,8 +435,11 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
     const totalChaptersLifetime = Number(lifeRow?.c ?? 0);
 
     // 3. Total time listened (seconds → hours)
+    // CANONICAL: each row capped at 3600s (1 hour) before summing, identical to
+    // getTotalScriptureTime() in storage.ts and all leaderboard/profile queries.
+    // This prevents legacy large-chunk rows from inflating badge thresholds.
     const [secRow] = await db
-      .select({ s: sql<number>`COALESCE(SUM(${scriptureProgress.durationSeconds}), 0)` })
+      .select({ s: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)` })
       .from(scriptureProgress)
       .where(eq(scriptureProgress.userId, userId));
     const totalSeconds = Number(secRow?.s ?? 0);
