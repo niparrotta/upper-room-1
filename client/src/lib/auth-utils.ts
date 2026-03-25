@@ -51,7 +51,26 @@ export function getLoginUrl(returnPath?: string) {
   return `/api/login?returnTo=${returnTo}${mobile}`;
 }
 
+async function triggerLoginNative(returnPath?: string): Promise<void> {
+  savePlayerStateBeforeAuth();
+  try {
+    const res = await fetch('/api/login?mobile=1&format=json', { credentials: 'include' });
+    if (res.ok) {
+      const data = await res.json();
+      if (data.authUrl) {
+        window.open(data.authUrl, '_system');
+        return;
+      }
+    }
+  } catch {}
+  window.location.href = getLoginUrl(returnPath);
+}
+
 export function triggerLogin(returnPath?: string) {
+  if (isNativePlatform()) {
+    triggerLoginNative(returnPath);
+    return;
+  }
   window.location.href = getLoginUrl(returnPath);
 }
 

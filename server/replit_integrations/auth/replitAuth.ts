@@ -222,6 +222,9 @@ export async function setupAuth(app: Express) {
         } as any);
 
         console.log("[AUTH] Mobile PKCE login initiated, state:", state.slice(0, 10) + "...");
+        if (req.query.format === 'json') {
+          return res.json({ authUrl: authUrl.href });
+        }
         return res.redirect(authUrl.href);
       } catch (err) {
         console.error("[AUTH] Mobile PKCE init failed:", err);
