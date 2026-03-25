@@ -331,7 +331,7 @@ export default function Home() {
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
 
-  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number }>({
+  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number; currentRunNumber?: number }>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -631,16 +631,35 @@ export default function Home() {
   }, [isAuthenticated, userSettings]);
 
   // Auto-fire /api/progress/new-cycle exactly once per cycle crossing for non-Genesis plans.
+  // Client-side idempotency uses both an in-memory ref (fast) and localStorage (survives reloads).
+  // The backend also guards via expectedRunNumber so duplicate calls are silently ignored.
   useEffect(() => {
     if (!cycleJustCompleted || !isAuthenticated || personalPlanTotalDays <= 0) return;
+    const userId = user?.id ?? '';
+    const startDate = userSettings?.personalPlanStartDate ?? '';
+    if (!userId || !startDate) return;
     const cycleNum = Math.floor(personalElapsed / personalPlanTotalDays);
+    const storageKey = `new-cycle:${userId}:${startDate}:${cycleNum}`;
+
     if (newCycleFiredRef.current === cycleNum) return;
+
+    try {
+      if (localStorage.getItem(storageKey)) {
+        newCycleFiredRef.current = cycleNum;
+        return;
+      }
+    } catch {}
+
     newCycleFiredRef.current = cycleNum;
-    apiRequest('POST', '/api/progress/new-cycle', {}).then(() => {
+    const expectedRunNumber = journeyData?.currentRunNumber ?? 0;
+    apiRequest('POST', '/api/progress/new-cycle', { expectedRunNumber }).then(() => {
+      try { localStorage.setItem(storageKey, '1'); } catch {}
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
-    }).catch(() => {});
-  }, [cycleJustCompleted, isAuthenticated, personalPlanTotalDays, personalElapsed]);
+    }).catch(() => {
+      newCycleFiredRef.current = -1;
+    });
+  }, [cycleJustCompleted, isAuthenticated, personalPlanTotalDays, personalElapsed, user?.id, userSettings?.personalPlanStartDate, journeyData?.currentRunNumber]);
 
   // Reset celebration dismissed flag when a new cycle crossing event occurs.
   useEffect(() => {

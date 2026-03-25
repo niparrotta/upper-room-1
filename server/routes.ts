@@ -575,6 +575,13 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const userId = (req.user as any).claims.sub;
     try {
+      const { expectedRunNumber } = req.body ?? {};
+      if (typeof expectedRunNumber === 'number') {
+        const journey = await storage.getOrCreateJourney(userId);
+        if (journey.currentRunNumber !== expectedRunNumber) {
+          return res.json({ ok: true, skipped: true });
+        }
+      }
       await storage.startNewCycle(userId);
       res.json({ ok: true });
     } catch (err) {
