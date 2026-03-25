@@ -193,41 +193,122 @@ export default function Profile() {
             </Button>
           </div>
 
-          {/* Title progression track — subtle scrollable strip */}
+          {/* Title progression track — journey nodes with connecting line */}
           {!achievementsLoading && achievements && (() => {
             const titleInfo = getTitleInfo(achievements.currentTitle);
             return (
               <div
-                className="flex items-center gap-0 mt-5 pt-4 border-t overflow-x-auto pb-0.5"
-                style={{ scrollbarWidth: 'none', msOverflowStyle: 'none', borderColor: 'rgba(255,255,255,0.06)' }}
-                data-testid="your-path-row"
+                className="mt-5 pt-4 border-t"
+                style={{ borderColor: 'rgba(255,255,255,0.06)' }}
               >
-                {TITLE_ORDER.map((tKey, idx) => {
-                  const isCurrent = idx === titleInfo.index;
-                  const isPast    = idx < titleInfo.index;
-                  return (
-                    <div key={tKey} className="flex items-center flex-shrink-0">
-                      {idx > 0 && (
-                        <div
-                          className="w-3 h-px mx-0.5 flex-shrink-0"
-                          style={{ background: isPast ? 'hsl(var(--primary) / 0.28)' : 'hsl(var(--muted-foreground) / 0.12)' }}
-                        />
-                      )}
-                      {isCurrent ? (
-                        <span
-                          className="px-2 py-0.5 rounded-full text-[10px] font-bold text-primary flex-shrink-0"
-                          style={{ background: 'hsl(var(--primary) / 0.12)', border: '1px solid hsl(var(--primary) / 0.30)' }}
-                        >
-                          {t(getTitleI18nKey(tKey), tKey)}
-                        </span>
-                      ) : (
-                        <span className={`text-[10px] font-medium flex-shrink-0 ${isPast ? 'text-primary/38' : 'text-muted-foreground/18'}`}>
-                          {t(getTitleI18nKey(tKey), tKey)}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
+                {/* Section label */}
+                <p
+                  className="text-center mb-3"
+                  style={{
+                    fontSize: '9px',
+                    fontWeight: 600,
+                    letterSpacing: '0.20em',
+                    textTransform: 'uppercase',
+                    color: 'hsl(var(--muted-foreground) / 0.30)',
+                  }}
+                >
+                  {t('profile.yourJourney', 'Your Journey')}
+                </p>
+
+                {/* Scrollable node row */}
+                <div
+                  className="flex items-start overflow-x-auto"
+                  style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
+                  data-testid="your-path-row"
+                >
+                  {TITLE_ORDER.map((tKey, idx) => {
+                    const isCurrent = idx === titleInfo.index;
+                    const isPast    = idx < titleInfo.index;
+                    const isLast    = idx === TITLE_ORDER.length - 1;
+                    return (
+                      <div key={tKey} className="flex items-start flex-shrink-0">
+                        {/* Node: fixed-height dot container + label */}
+                        <div className="flex flex-col items-center" style={{ minWidth: '34px' }}>
+                          {/* 20px tall container keeps all connecting lines horizontally aligned */}
+                          <div style={{ height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
+                            {isCurrent ? (
+                              <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
+                                <div style={{
+                                  position: 'absolute',
+                                  width: '22px', height: '22px',
+                                  borderRadius: '50%',
+                                  background: 'hsl(var(--primary) / 0.28)',
+                                  filter: 'blur(5px)',
+                                }} />
+                                <div style={{
+                                  position: 'relative',
+                                  width: '10px', height: '10px',
+                                  borderRadius: '50%',
+                                  background: 'hsl(var(--primary))',
+                                  boxShadow: '0 0 8px hsl(var(--primary) / 0.65)',
+                                }} />
+                              </div>
+                            ) : isPast ? (
+                              <div style={{
+                                width: '6px', height: '6px',
+                                borderRadius: '50%',
+                                background: 'hsl(var(--primary) / 0.42)',
+                              }} />
+                            ) : (
+                              <div style={{
+                                width: '5px', height: '5px',
+                                borderRadius: '50%',
+                                background: 'hsl(var(--muted-foreground) / 0.15)',
+                              }} />
+                            )}
+                          </div>
+                          {/* Level label */}
+                          <span style={{
+                            display: 'block',
+                            fontSize: '8px',
+                            textAlign: 'center',
+                            marginTop: '3px',
+                            lineHeight: 1.2,
+                            fontWeight: isCurrent ? 700 : 400,
+                            color: isCurrent
+                              ? 'hsl(var(--primary) / 0.82)'
+                              : isPast
+                              ? 'hsl(var(--primary) / 0.28)'
+                              : 'hsl(var(--muted-foreground) / 0.14)',
+                          }}>
+                            {t(getTitleI18nKey(tKey), tKey)}
+                          </span>
+                        </div>
+
+                        {/* Connector line between nodes — marginTop centers on the 20px dot row */}
+                        {!isLast && (
+                          <div style={{
+                            height: '1px',
+                            width: '10px',
+                            marginTop: '9px',
+                            flexShrink: 0,
+                            background: isPast
+                              ? 'hsl(var(--primary) / 0.30)'
+                              : 'hsl(var(--muted-foreground) / 0.10)',
+                          }} />
+                        )}
+                      </div>
+                    );
+                  })}
+                </div>
+
+                {/* Supporting identity text */}
+                <p style={{
+                  textAlign: 'center',
+                  marginTop: '10px',
+                  fontFamily: 'var(--font-serif)',
+                  fontStyle: 'italic',
+                  fontSize: '11.5px',
+                  color: 'hsl(var(--primary) / 0.52)',
+                  letterSpacing: '0.01em',
+                }}>
+                  {t('profile.walkingAs', 'You are walking as a')} {t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle)}
+                </p>
               </div>
             );
           })()}
