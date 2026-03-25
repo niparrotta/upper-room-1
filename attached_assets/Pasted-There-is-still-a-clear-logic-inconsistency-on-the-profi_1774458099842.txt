@@ -1,0 +1,36 @@
+There is still a clear logic inconsistency on the profile page.
+On the same screen, “Time in the Word” shows 53h, but the Time milestone shows 66h at Level 5 of 8.
+This means the milestone system and the visible total listening time are still not using the same source of truth.
+The UI layout changes are better, but the underlying stats logic is still broken. We need a real data fix, not a visual fix.
+Please investigate and resolve this fully.
+Required outcome:
+The following must all derive from the exact same canonical lifetime listening total for each user:
+Time in the Word on My Profile
+Time in the Word on Friend Profiles
+Time milestone unlocked tier
+Time milestone displayed hour threshold
+Leaderboard listening totals
+Any celebration or completion modal referencing total listening time
+Please audit the entire data pipeline and identify exactly why a user can show 53h in one place and 66h in another on the same screen.
+Things to check:
+Is the profile card using a different query or aggregation than the milestone system
+Is the milestone reading from legacy cached achievement data
+Is the profile total using filtered listening records while milestones use raw historical records
+Are partial listens, background sessions, duplicate sessions, or migrated records counted in one place but not the other
+Are hours being rounded or converted differently between systems
+Is the milestone unlock permanent even if the visible total later drops
+Implementation fix:
+Create one canonical field or shared stats resolver for lifetime listening time
+Refactor all profile, milestone, friend profile, and leaderboard time displays to use that same resolver
+Do not hardcode milestone hour values separately from actual user totals
+If the user’s true lifetime time is 53h, then the milestone should not show 66h unlocked
+If the user’s true lifetime time is 66h, then the profile card should show 66h
+If old milestone data is stale, run a reconciliation to repair it
+Important UX rule:
+Never show contradictory progress numbers on the same screen. If data is still reconciling, show a loading or syncing state instead of mismatched values.
+Please return:
+the true lifetime listening total for this user
+the current source used by the profile card
+the current source used by the milestone system
+the exact cause of the mismatch
+confirmation that all time based surfaces now use one source of truth

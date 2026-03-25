@@ -379,6 +379,29 @@ export interface StoredBadge {
   unlockedAt: string;
 }
 
+// ─── TIME BADGE RECONCILIATION ────────────────────────────────────────────────
+// Time badges (hours_N, minutes_N) are measurement-based: if the canonical
+// deduplicated time total drops below a threshold (e.g. due to duplicate-session
+// cleanup), the badge no longer reflects a real achievement and must be removed.
+// All other badge categories (streak, completion, action) represent discrete
+// historical events that cannot be undone, so they remain permanent.
+export function reconcileTimeBadges(stats: AchievementStats, badges: StoredBadge[]): StoredBadge[] {
+  const totalMinutes = stats.totalHoursListened * 60;
+
+  return badges.filter(b => {
+    // hours_N badge: keep only if canonical hours >= N
+    const hoursMatch = b.id.match(/^hours_(\d+)$/);
+    if (hoursMatch) return stats.totalHoursListened >= Number(hoursMatch[1]);
+
+    // minutes_N badge: keep only if canonical minutes >= N
+    const minutesMatch = b.id.match(/^minutes_(\d+)$/);
+    if (minutesMatch) return totalMinutes >= Number(minutesMatch[1]);
+
+    // All other badge types are permanent
+    return true;
+  });
+}
+
 // ─── BOOK CHAPTER TOTALS ──────────────────────────────────────────────────────
 
 export const BOOK_TOTALS: Record<string, number> = {
@@ -468,8 +491,7 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
     });
 
     // 9. Compute new badges
-    const existingBadges: StoredBadge[] = (j.badges as StoredBadge[]) ?? [];
-    const existingIds = existingBadges.map(b => b.id);
+    const rawExistingBadges: StoredBadge[] = (j.badges as StoredBadge[]) ?? [];
     const stats: AchievementStats = {
       longestStreak:       j.longestStreak,
       totalHoursListened,
@@ -479,19 +501,31 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       encouragementsSent,
       acceptedFriendsCount,
     };
-    const newIds = getNewBadges(stats, existingIds);
+
+    // Reconcile time badges: remove hours_N / minutes_N entries that the canonical
+    // deduplicated time total no longer supports. This keeps milestone display and
+    // the "Time in the Word" stat in sync — both derive from the same source.
+    const reconciledBadges = reconcileTimeBadges(stats, rawExistingBadges);
+    const reconciledIds = reconciledBadges.map(b => b.id);
+    const newIds = getNewBadges(stats, reconciledIds);
     const now = new Date().toISOString();
     const updatedBadges: StoredBadge[] = [
-      ...existingBadges,
+      ...reconciledBadges,
       ...newIds.map(id => ({ id, unlockedAt: now })),
     ];
 
     // 10. Persist if something changed
     const titleChanged = newTitle !== j.currentTitle;
     const stageChanged = newStage !== j.currentStage;
-    const badgesChanged = newIds.length > 0;
+    const badgesChanged =
+      newIds.length > 0 ||
+      reconciledBadges.length !== rawExistingBadges.length;
 
     if (titleChanged || stageChanged || badgesChanged) {
+      if (reconciledBadges.length !== rawExistingBadges.length) {
+        const removed = rawExistingBadges.length - reconciledBadges.length;
+        console.log(`[achievements] reconciled ${removed} stale time badge(s) for user ${userId}`);
+      }
       await db
         .update(userJourney)
         .set({
