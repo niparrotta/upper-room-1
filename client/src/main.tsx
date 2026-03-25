@@ -12,6 +12,22 @@ function safeLocalStorage(action: 'get' | 'set', key: string, value?: string): s
   return null;
 }
 
+async function initNativePlugins() {
+  try {
+    const { Capacitor } = await import('@capacitor/core');
+    if (!Capacitor.isNativePlatform()) return;
+
+    const { StatusBar, Style } = await import('@capacitor/status-bar');
+    await StatusBar.setStyle({ style: Style.Dark });
+    await StatusBar.setBackgroundColor({ color: '#0f172a' });
+
+    const { SplashScreen } = await import('@capacitor/splash-screen');
+    await SplashScreen.hide({ fadeOutDuration: 300 });
+  } catch {}
+}
+
+initNativePlugins();
+
 const storedVersion = safeLocalStorage('get', 'cache-bust-done');
 
 if (storedVersion !== CACHE_BUST_VERSION) {
