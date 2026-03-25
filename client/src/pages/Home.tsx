@@ -1544,10 +1544,6 @@ export default function Home() {
       <DayCompleteModal
         open={showDayCompleteModal}
         onOpenChange={setShowDayCompleteModal}
-        listenTimeSeconds={progress?.todayScriptureTime ?? cumulativeListenTime}
-        chaptersCount={activeAllChapters.length}
-        streak={journeyData?.currentStreak ?? 0}
-        onContinueTomorrow={handleDayCompleteContinue}
         onReplayToday={handleReplayToday}
       />
 
