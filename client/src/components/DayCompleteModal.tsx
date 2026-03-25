@@ -1,7 +1,6 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
-import { useLocation } from "wouter";
 import { CheckCircle } from "lucide-react";
 
 interface DayCompleteModalProps {
@@ -24,17 +23,6 @@ export function DayCompleteModal({
   onReplayToday,
 }: DayCompleteModalProps) {
   const { t } = useTranslation();
-  const [, navigate] = useLocation();
-
-  const handleContinue = () => {
-    onContinueTomorrow();
-    onOpenChange(false);
-  };
-
-  const handleCommunity = () => {
-    onOpenChange(false);
-    navigate("/leaderboard");
-  };
 
   const handleReplay = () => {
     onReplayToday();
@@ -73,45 +61,14 @@ export function DayCompleteModal({
               </p>
             </div>
 
-            {/* Bottom: calm continuation text */}
-            <div className="space-y-2 mb-10">
-              <p className="text-sm text-foreground/70 leading-relaxed">
-                {t("dayComplete.completionLine1", "You\u2019ve completed your time in the Word today.")}
-              </p>
-              <p className="text-sm text-muted-foreground/60 leading-relaxed">
-                {t("dayComplete.completionLine2", "Well done. Stay in the peace you\u2019ve built.")}
-              </p>
-            </div>
-
-            {/* Primary action */}
-            <div className="mb-6">
-              <Button
-                onClick={handleContinue}
-                className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 text-base rounded-xl shadow-lg shadow-primary/20"
-                data-testid="button-day-complete-continue"
-              >
-                {t("dayComplete.continueTomorrow", "Continue Tomorrow")}
-              </Button>
-            </div>
-
-            {/* Secondary text links */}
-            <div className="flex items-center justify-center gap-6">
-              <button
-                onClick={handleCommunity}
-                className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
-                data-testid="button-day-complete-community"
-              >
-                {t("dayComplete.goCommunity", "Go to Community")}
-              </button>
-              <span className="text-muted-foreground/25 text-xs">|</span>
-              <button
-                onClick={handleReplay}
-                className="text-xs text-muted-foreground/50 hover:text-muted-foreground/75 transition-colors"
-                data-testid="button-day-complete-replay"
-              >
-                {t("dayComplete.replayToday", "Replay Today")}
-              </button>
-            </div>
+            {/* Single action */}
+            <Button
+              onClick={handleReplay}
+              className="w-full bg-primary hover:bg-primary/90 text-primary-foreground font-semibold py-5 text-base rounded-xl shadow-lg shadow-primary/20"
+              data-testid="button-day-complete-replay"
+            >
+              {t("dayComplete.replayTodaysChapters", "Replay Today\u2019s Chapters")}
+            </Button>
 
           </div>
         </div>
