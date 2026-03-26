@@ -1,4 +1,5 @@
 import { useEffect } from "react";
+import { useTranslation } from "react-i18next";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { Play, Pause, X, Loader2, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
 import { useLocation } from "wouter";
@@ -8,6 +9,7 @@ import { getTitleStyle } from "@/lib/badges";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 
 export function GlobalMiniPlayer() {
+  const { t } = useTranslation();
   const {
     currentTrack,
     isPlaying,
@@ -125,7 +127,7 @@ export function GlobalMiniPlayer() {
             disabled={isLoading}
             className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all disabled:opacity-30"
             data-testid="button-mini-player-rewind"
-            aria-label="Rewind 15 seconds"
+            aria-label={t('player.rewind')}
           >
             <RotateCcw className="w-4 h-4" />
           </button>
@@ -135,7 +137,7 @@ export function GlobalMiniPlayer() {
             disabled={isLoading}
             className="w-10 h-10 flex items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-90 shadow-md shadow-primary/30 transition-all disabled:opacity-50"
             data-testid="button-mini-player-play-pause"
-            aria-label={isPlaying ? 'Pause' : 'Play'}
+            aria-label={isPlaying ? t('player.pause') : t('player.play')}
           >
             {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
@@ -151,7 +153,7 @@ export function GlobalMiniPlayer() {
             disabled={isLoading}
             className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all disabled:opacity-30"
             data-testid="button-mini-player-forward"
-            aria-label="Skip 15 seconds"
+            aria-label={t('player.forward')}
           >
             <RotateCw className="w-4 h-4" />
           </button>
@@ -160,7 +162,7 @@ export function GlobalMiniPlayer() {
             onClick={() => { if (isPlaying) pause(); setSuppressMiniPlayer(true); }}
             className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground/60 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all ml-0.5"
             data-testid="button-mini-player-dismiss"
-            aria-label="Dismiss"
+            aria-label={t('player.dismiss')}
           >
             <X className="w-4 h-4" />
           </button>

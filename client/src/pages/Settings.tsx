@@ -403,7 +403,7 @@ export default function Settings() {
         </div>
         <div>
           <h1 className="text-2xl font-display font-bold text-foreground">{t('settings.title')}</h1>
-          <p className="text-sm text-muted-foreground/70">{t('settings.languageAndBible', 'Language and Bible version')}</p>
+          <p className="text-sm text-muted-foreground/70">{t('settings.languageAndBible')}</p>
         </div>
       </div>
 
@@ -502,21 +502,20 @@ export default function Settings() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
               <Target className="w-4 h-4 text-primary" />
-              Reading Plan
+              {t('settings.readingPlan')}
               {hasPlanChanges && (
                 <Badge
                   className="ml-auto text-xs px-2 py-0.5"
                   style={{ background: 'hsl(var(--primary) / 0.15)', color: 'hsl(var(--primary))', border: '1px solid hsl(var(--primary) / 0.25)' }}
                 >
-                  Unsaved changes
+                  {t('settings.unsavedChanges')}
                 </Badge>
               )}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground/70">
-              Choose how you want to read through the Bible. Community follows the shared global reading.
-              Personal lets you set your own pace and starting point.
+              {t('settings.communityPlanDesc')}
             </p>
             <div className="grid grid-cols-2 gap-3">
               {/* Community plan card */}
@@ -537,9 +536,9 @@ export default function Settings() {
                 <Users className={`w-6 h-6 ${planType === 'community' ? 'text-primary' : 'text-muted-foreground/60'}`} />
                 <div className="text-center">
                   <p className={`text-sm font-semibold ${planType === 'community' ? 'text-primary' : 'text-foreground/70'}`}>
-                    Community Plan
+                    {t('settings.communityPlan')}
                   </p>
-                  <p className="text-xs text-muted-foreground/60 mt-0.5">Shared global reading</p>
+                  <p className="text-xs text-muted-foreground/60 mt-0.5">{t('settings.sharedGlobalReading')}</p>
                 </div>
                 {planType === 'community' && savedPlanType === 'community' && (
                   <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
@@ -564,9 +563,9 @@ export default function Settings() {
                 <User className={`w-6 h-6 ${planType === 'personal' ? 'text-primary' : 'text-muted-foreground/60'}`} />
                 <div className="text-center">
                   <p className={`text-sm font-semibold ${planType === 'personal' ? 'text-primary' : 'text-foreground/70'}`}>
-                    Personal Plan
+                    {t('settings.personalPlan')}
                   </p>
-                  <p className="text-xs text-muted-foreground/60 mt-0.5">Your own pace and path</p>
+                  <p className="text-xs text-muted-foreground/60 mt-0.5">{t('settings.yourOwnPace')}</p>
                 </div>
                 {planType === 'personal' && savedPlanType === 'personal' && (
                   <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
@@ -576,7 +575,7 @@ export default function Settings() {
 
             {planType === 'community' && (
               <div className="bg-primary/5 border border-primary/12 rounded-xl p-4 text-xs text-muted-foreground/80 leading-relaxed">
-                You follow the shared reading with the global community. Everyone reads the same chapters each day.
+                {t('settings.communityPlanDesc')}
               </div>
             )}
 
@@ -584,8 +583,8 @@ export default function Settings() {
             {planType === 'personal' && (
               <div className="space-y-5 pt-2 border-t border-border/30">
                 <div>
-                  <p className="text-sm font-medium text-foreground mb-1">Daily chapters</p>
-                  <p className="text-xs text-muted-foreground/70 mb-3">How many chapters do you want to read each day?</p>
+                  <p className="text-sm font-medium text-foreground mb-1">{t('settings.dailyChapters')}</p>
+                  <p className="text-xs text-muted-foreground/70 mb-3">{t('settings.dailyChaptersDesc')}</p>
                   <div className="flex gap-2 flex-wrap">
                     {[1, 3, 5, 10, 15, 20, 25].map((n) => (
                       <button
@@ -605,9 +604,9 @@ export default function Settings() {
                 </div>
 
                 <div>
-                  <p className="text-sm font-medium text-foreground mb-1">Start from</p>
+                  <p className="text-sm font-medium text-foreground mb-1">{t('settings.startFrom')}</p>
                   <p className="text-xs text-muted-foreground/70 mb-3">
-                    Choose a book to begin with. Your plan will always start at Chapter 1 and continue through Scripture in order.
+                    {t('settings.startFromDesc')}
                   </p>
                   <Select value={startBook} onValueChange={(val) => setStartBook(val)}>
                     <SelectTrigger className="w-full" data-testid="select-start-book">
@@ -625,9 +624,9 @@ export default function Settings() {
 
                 {settings?.personalPlanCurrentBook && (
                   <div className="bg-card/60 border border-border/50 rounded-lg p-3 text-xs text-muted-foreground/70 leading-relaxed">
-                    Current progress: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
+                    {t('settings.currentProgress')}: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
                     {startBook !== savedStartBook && (
-                      <span className="text-muted-foreground/50"> (saving will restart from {startBook} 1)</span>
+                      <span className="text-muted-foreground/50"> ({t('settings.restartFrom', { book: startBook })})</span>
                     )}
                   </div>
                 )}
@@ -648,33 +647,32 @@ export default function Settings() {
                   data-testid="button-save-plan"
                 >
                   {planSaveState === 'saving' ? (
-                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving plan...</>
+                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('settings.savingPlan')}</>
                   ) : planSaveState === 'success' ? (
-                    <><Check className="w-4 h-4 mr-2" />Plan saved</>
+                    <><Check className="w-4 h-4 mr-2" />{t('settings.planSaved')}</>
                   ) : (
-                    <><Target className="w-4 h-4 mr-2" />Save Plan</>
+                    <><Target className="w-4 h-4 mr-2" />{t('settings.savePlan')}</>
                   )}
                 </Button>
 
                 <AlertDialogContent>
                   <AlertDialogHeader>
-                    <AlertDialogTitle>Change reading plan?</AlertDialogTitle>
+                    <AlertDialogTitle>{t('settings.changeReadingPlanTitle')}</AlertDialogTitle>
                     <AlertDialogDescription>
-                      Changing your reading plan may affect your current progress, today's reading, and where your plan resumes.
+                      {t('settings.changeReadingPlanDesc')}
                     </AlertDialogDescription>
                   </AlertDialogHeader>
                   <AlertDialogFooter>
                     <AlertDialogCancel
                       onClick={() => {
                         setPlanConfirmOpen(false);
-                        // Revert pending UI selections back to saved values
                         setPlanType(savedPlanType);
                         setDailyGoal(savedDailyGoal);
                         setStartBook(savedStartBook);
                       }}
                       data-testid="button-cancel-plan-change"
                     >
-                      Cancel
+                      {t('common.cancel')}
                     </AlertDialogCancel>
                     <AlertDialogAction
                       onClick={() => {
@@ -683,7 +681,7 @@ export default function Settings() {
                       }}
                       data-testid="button-confirm-plan-change"
                     >
-                      Confirm Change
+                      {t('settings.confirmChange')}
                     </AlertDialogAction>
                   </AlertDialogFooter>
                 </AlertDialogContent>
@@ -699,7 +697,7 @@ export default function Settings() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
               <Globe className="w-4 h-4 text-primary" />
-              {t('settings.communityPrivacy', 'Community Privacy')}
+              {t('settings.communityPrivacy')}
             </CardTitle>
           </CardHeader>
           <CardContent>
@@ -708,11 +706,11 @@ export default function Settings() {
                 <Trophy className="w-4 h-4 text-primary/70" />
                 <div>
                   <p className="text-sm font-medium text-foreground">
-                    {t('settings.showOnLeaderboard', 'Show my profile on leaderboards')}
+                    {t('settings.showOnLeaderboard')}
                   </p>
                   {!showOnLeaderboard && (
                     <p className="text-xs text-muted-foreground/60 mt-0.5">
-                      {t('settings.showOnLeaderboardOff', 'Your progress will still be saved privately.')}
+                      {t('settings.showOnLeaderboardOff')}
                     </p>
                   )}
                 </div>
@@ -736,7 +734,7 @@ export default function Settings() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
               <Bell className="w-4 h-4 text-primary" />
-              {t('settings.notifications', 'Notifications')}
+              {t('settings.notifications')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
@@ -744,8 +742,8 @@ export default function Settings() {
               <div className="flex items-center gap-3">
                 {notificationsEnabled ? <Bell className="w-4 h-4 text-primary/70" /> : <BellOff className="w-4 h-4 text-muted-foreground/50" />}
                 <div>
-                  <p className="text-sm font-medium text-foreground">{t('settings.notificationsEnabled', 'Push Notifications')}</p>
-                  <p className="text-xs text-muted-foreground/60">{t('settings.notificationsEnabledDesc', 'Receive reminders and updates on this device')}</p>
+                  <p className="text-sm font-medium text-foreground">{t('settings.notificationsEnabled')}</p>
+                  <p className="text-xs text-muted-foreground/60">{t('settings.notificationsEnabledDesc')}</p>
                 </div>
               </div>
               <Switch
@@ -760,8 +758,8 @@ export default function Settings() {
                 <div className="flex items-center gap-3">
                   <Book className="w-3.5 h-3.5 text-primary/60" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">{t('settings.dailyReminder', 'Daily Reminder')}</p>
-                    <p className="text-xs text-muted-foreground/60">{t('settings.dailyReminderDesc', "Today's reading is ready")}</p>
+                    <p className="text-sm font-medium text-foreground">{t('settings.dailyReminder')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.dailyReminderDesc')}</p>
                   </div>
                 </div>
                 <Switch
@@ -775,8 +773,8 @@ export default function Settings() {
                 <div className="flex items-center gap-3">
                   <Heart className="w-3.5 h-3.5 text-primary/60" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">{t('settings.socialNotifications', 'Friend Activity')}</p>
-                    <p className="text-xs text-muted-foreground/60">{t('settings.socialNotificationsDesc', 'Encouragements and friend requests')}</p>
+                    <p className="text-sm font-medium text-foreground">{t('settings.socialNotifications')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.socialNotificationsDesc')}</p>
                   </div>
                 </div>
                 <Switch
@@ -790,8 +788,8 @@ export default function Settings() {
                 <div className="flex items-center gap-3">
                   <Trophy className="w-3.5 h-3.5 text-primary/60" />
                   <div>
-                    <p className="text-sm font-medium text-foreground">{t('settings.milestoneNotifications', 'Milestones')}</p>
-                    <p className="text-xs text-muted-foreground/60">{t('settings.milestoneNotificationsDesc', 'New badges and level-ups')}</p>
+                    <p className="text-sm font-medium text-foreground">{t('settings.milestoneNotifications')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.milestoneNotificationsDesc')}</p>
                   </div>
                 </div>
                 <Switch
@@ -811,13 +809,12 @@ export default function Settings() {
           <CardHeader className="pb-3">
             <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
               <Smartphone className="w-4 h-4 text-primary" />
-              Mobile App Password
+              {t('settings.mobileAppPassword')}
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-xs text-muted-foreground/70 leading-relaxed">
-              Set a password here to sign in to the iOS app with your email and password.
-              This does not affect your browser sign-in.
+              {t('settings.mobileAppPasswordDesc')}
             </p>
             <div className="space-y-3">
               <Input

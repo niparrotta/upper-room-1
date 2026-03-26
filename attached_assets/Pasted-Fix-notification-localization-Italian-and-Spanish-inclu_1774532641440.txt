@@ -1,0 +1,140 @@
+Fix notification localization (Italian and Spanish) including dynamic content.
+
+Problem:
+Notifications are partially translated.
+Static UI is in Italian, but message content is still in English (example: "encouraged you: 'Keep going'").
+
+We need ALL notification text to go through i18n, including dynamic messages.
+
+--------------------------------------------------
+
+1. Create notification translation keys
+
+Add to en.json:
+
+{
+  "notifications": {
+    "encouraged": "{{name}} encouraged you: \"{{message}}\"",
+    "friendAccepted": "{{name}} accepted your friend request",
+    "timeAgo": {
+      "minutes": "{{count}}m ago",
+      "hours": "{{count}}h ago",
+      "days": "{{count}}d ago"
+    }
+  }
+}
+
+Add to es.json:
+
+{
+  "notifications": {
+    "encouraged": "{{name}} te animó: \"{{message}}\"",
+    "friendAccepted": "{{name}} aceptó tu solicitud de amistad",
+    "timeAgo": {
+      "minutes": "hace {{count}} min",
+      "hours": "hace {{count}} h",
+      "days": "hace {{count}} días"
+    }
+  }
+}
+
+Add to it.json:
+
+{
+  "notifications": {
+    "encouraged": "{{name}} ti ha incoraggiato: \"{{message}}\"",
+    "friendAccepted": "{{name}} ha accettato la tua richiesta di amicizia",
+    "timeAgo": {
+      "minutes": "{{count}} min fa",
+      "hours": "{{count}} h fa",
+      "days": "{{count}} g fa"
+    }
+  }
+}
+
+--------------------------------------------------
+
+2. Replace hardcoded notification strings
+
+Wherever notifications are rendered, REMOVE hardcoded text like:
+
+"encouraged you"
+"accepted your friend request"
+
+Replace with:
+
+t("notifications.encouraged", {
+  name: userName,
+  message: messageText
+})
+
+t("notifications.friendAccepted", {
+  name: userName
+})
+
+--------------------------------------------------
+
+3. Fix mixed-language bug (CRITICAL)
+
+Right now you are likely storing full English sentences in the database like:
+"nicola parrotta encouraged you: Keep going"
+
+This must be changed.
+
+Instead:
+Store structured data like:
+
+type: "encouraged"
+actorName: "nicola parrotta"
+message: "Keep going"
+
+Then build the sentence on the frontend using i18n.
+
+--------------------------------------------------
+
+4. Translate dynamic message text (optional but recommended)
+
+If messages like "Keep going" should also be translated:
+
+Option A (simple):
+Keep user message as-is (user-generated content stays original language)
+
+Option B (better):
+Add predefined encouragement messages with translation keys:
+
+"messages.keepGoing": {
+  "en": "Keep going",
+  "es": "Sigue adelante",
+  "it": "Continua così"
+}
+
+Then pass the translated version into the notification.
+
+--------------------------------------------------
+
+5. Fix time labels
+
+Replace "6g fa" logic with i18n:
+
+t("notifications.timeAgo.days", { count: 6 })
+
+Do the same for minutes and hours.
+
+--------------------------------------------------
+
+6. Test cases
+
+Switch app to Italian:
+→ Entire notification must be Italian
+→ No English text anywhere
+
+Switch to Spanish:
+→ Fully Spanish
+
+Switch to English:
+→ Fully English
+
+--------------------------------------------------
+
+Goal:
+No mixed-language notifications. Everything must be generated through i18n using structured data.
