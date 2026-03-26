@@ -99,64 +99,123 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       setIsLoading(false);
     };
     const handlePlay = () => {
-      console.log('[GlobalAudio] Playing');
+      console.log('[GlobalAudio] play event');
       setIsPlaying(true);
       setHasEnded(false);
       setError(null);
+    };
+    const handlePlaying = () => {
+      console.log('[GlobalAudio] playing event — audio outputting');
+      setIsPlaying(true);
+      setIsLoading(false);
+      setHasEnded(false);
+      setError(null);
+    };
+    const handleStalled = () => {
+      console.warn('[GlobalAudio] Stalled — network download stopped');
+      setIsLoading(true);
     };
     const handlePause = () => {
       console.log('[GlobalAudio] Paused');
       setIsPlaying(false);
     };
     const handleEnded = () => {
-      console.log('[GlobalAudio] Ended');
+      console.log('[GlobalAudio] Chapter ended');
+
+      // Mark as not playing immediately — critical for correct UI and timer state
+      setIsPlaying(false);
+
       // Chapter queue takes priority over single auto-advance
       const queue = chapterQueueRef.current;
+      let nextTrack: AudioTrack | null = null;
+
       if (queue.length > 0) {
-        const nextTrack = queue[0];
+        nextTrack = queue[0];
         chapterQueueRef.current = queue.slice(1);
         setChapterQueueLength(chapterQueueRef.current.length);
         autoAdvanceTrackRef.current = null;
         console.log('[GlobalAudio] Queue advancing to:', nextTrack.title);
-        setCurrentTrack(nextTrack);
-        setCurrentTime(0);
-        setDuration(0);
-        setHasEnded(false);
-        setError(null);
-        setIsLoading(true);
-        try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
-        audio.src = nextTrack.audioUrl;
-        audio.play().catch((err) => {
-          if (err.name !== 'AbortError') {
-            setError('Audio playback failed. Please try again.');
-            setIsLoading(false);
-          }
-        });
-        return;
-      }
-      const nextTrack = autoAdvanceTrackRef.current;
-      if (nextTrack) {
-        autoAdvanceTrackRef.current = null;
-        console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title);
-        setCurrentTrack(nextTrack);
-        setCurrentTime(0);
-        setDuration(0);
-        setHasEnded(false);
-        setError(null);
-        setIsLoading(true);
-        try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
-        audio.src = nextTrack.audioUrl;
-        audio.play().catch((err) => {
-          if (err.name !== 'AbortError') {
-            setError('Audio playback failed. Please try again.');
-            setIsLoading(false);
-          }
-        });
       } else {
-        setIsPlaying(false);
+        nextTrack = autoAdvanceTrackRef.current;
+        if (nextTrack) {
+          autoAdvanceTrackRef.current = null;
+          console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title);
+        }
+      }
+
+      if (!nextTrack) {
         setHasEnded(true);
         try { sessionStorage.removeItem('__current_track'); } catch {}
+        return;
       }
+
+      // -- Controlled next-chapter transition --
+      // This sequence is required for reliable playback across all browsers,
+      // especially iOS Safari where audio.play() immediately after src change
+      // causes AbortError which was previously swallowed, leaving the UI stuck.
+      setCurrentTrack(nextTrack);
+      setCurrentTime(0);
+      setDuration(0);
+      setHasEnded(false);
+      setError(null);
+      setIsLoading(true);
+      try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
+
+      // Clear any in-progress volume fade from the previous chapter
+      if (fadeIntervalRef.current) {
+        clearInterval(fadeIntervalRef.current);
+        fadeIntervalRef.current = null;
+      }
+      audio.volume = 1;
+
+      // Use a one-time canplay listener to trigger play — this avoids AbortError
+      // on iOS/Safari where play() immediately after src change is not allowed.
+      let playAttempted = false;
+
+      const doPlay = () => {
+        if (playAttempted) return;
+        playAttempted = true;
+        removeNextListeners();
+        console.log('[GlobalAudio] canplay fired — attempting play on next chapter');
+        audio.play()
+          .then(() => {
+            console.log('[GlobalAudio] Next chapter playing successfully');
+          })
+          .catch((err) => {
+            // AbortError can still occur on very slow connections — it is safe
+            // to ignore because the play/playing event will fire once data arrives.
+            if (err.name !== 'AbortError') {
+              console.error('[GlobalAudio] Next chapter play() failed:', err.name, err.message);
+              setIsPlaying(false);
+              setIsLoading(false);
+              setError('Audio playback failed. Please try again.');
+            } else {
+              console.log('[GlobalAudio] AbortError on next chapter — waiting for data');
+            }
+          });
+      };
+
+      const onNextError = () => {
+        removeNextListeners();
+        console.error('[GlobalAudio] Error loading next chapter audio');
+        setIsPlaying(false);
+        setIsLoading(false);
+        setError('Unable to load audio. Please try again.');
+      };
+
+      const removeNextListeners = () => {
+        audio.removeEventListener('canplay', doPlay);
+        audio.removeEventListener('error', onNextError);
+      };
+
+      audio.addEventListener('canplay', doPlay);
+      audio.addEventListener('error', onNextError);
+
+      // Set src then explicitly call load() — audio.load() is required for Safari/iOS
+      // to reset the media element and begin buffering the new source.
+      audio.src = nextTrack.audioUrl;
+      audio.load();
+      console.log('[GlobalAudio] src set and load() called for:', nextTrack.audioUrl);
     };
     const handleError = () => {
       const err = audio.error;
@@ -180,6 +239,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.addEventListener('loadedmetadata', handleLoadedMetadata);
     audio.addEventListener('canplay', handleCanPlay);
     audio.addEventListener('play', handlePlay);
+    audio.addEventListener('playing', handlePlaying);
+    audio.addEventListener('stalled', handleStalled);
     audio.addEventListener('pause', handlePause);
     audio.addEventListener('ended', handleEnded);
     audio.addEventListener('error', handleError);
@@ -199,6 +260,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('loadedmetadata', handleLoadedMetadata);
       audio.removeEventListener('canplay', handleCanPlay);
       audio.removeEventListener('play', handlePlay);
+      audio.removeEventListener('playing', handlePlaying);
+      audio.removeEventListener('stalled', handleStalled);
       audio.removeEventListener('pause', handlePause);
       audio.removeEventListener('ended', handleEnded);
       audio.removeEventListener('error', handleError);
@@ -237,46 +300,74 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.volume = 0;
     audio.muted = false;
     
-    // Set source and play
+    // Set source and explicitly load before playing — this is required for
+    // Safari/iOS to correctly buffer the new source before play() is called.
     audio.src = track.audioUrl;
-    
-    // Use play() directly - let the browser handle loading
-    audio.play()
-      .then(() => {
-        console.log('[GlobalAudio] Play started successfully');
-        // Fade volume from 0 → 1 over 1500ms
-        const FADE_DURATION = 1500;
-        const STEPS = 30;
-        const STEP_MS = FADE_DURATION / STEPS;
-        let step = 0;
-        fadeIntervalRef.current = setInterval(() => {
-          step++;
-          const a = audioRef.current;
-          if (a) a.volume = Math.min(1, step / STEPS);
-          if (step >= STEPS) {
-            clearInterval(fadeIntervalRef.current!);
-            fadeIntervalRef.current = null;
-          }
-        }, STEP_MS);
-      })
-      .catch((err) => {
-        console.error('[GlobalAudio] Play failed:', err.name, err.message);
-        
-        if (err.name === 'NotAllowedError') {
-          setError('Tap anywhere to enable audio, then try again');
-          setIsLoading(false);
-        } else if (err.name === 'AbortError') {
-          // Audio wasn't loaded yet - that's OK, it will play when ready
-          console.log('[GlobalAudio] AbortError - audio will play when ready');
-        } else if (err.name === 'NotSupportedError') {
-          setError('Audio format not supported');
-          setIsLoading(false);
-        } else {
-          // For other errors, show a message
-          setError('Audio playback failed. Please try again.');
-          setIsLoading(false);
+    audio.load();
+
+    const startFade = () => {
+      if (fadeIntervalRef.current) {
+        clearInterval(fadeIntervalRef.current);
+        fadeIntervalRef.current = null;
+      }
+      const FADE_DURATION = 1500;
+      const STEPS = 30;
+      const STEP_MS = FADE_DURATION / STEPS;
+      let step = 0;
+      fadeIntervalRef.current = setInterval(() => {
+        step++;
+        const a = audioRef.current;
+        if (a) a.volume = Math.min(1, step / STEPS);
+        if (step >= STEPS) {
+          clearInterval(fadeIntervalRef.current!);
+          fadeIntervalRef.current = null;
         }
-      });
+      }, STEP_MS);
+    };
+
+    const attemptPlay = () => {
+      audio.play()
+        .then(() => {
+          console.log('[GlobalAudio] Play started successfully');
+          startFade();
+        })
+        .catch((err) => {
+          console.error('[GlobalAudio] Play failed:', err.name, err.message);
+
+          if (err.name === 'NotAllowedError') {
+            setError('Tap anywhere to enable audio, then try again');
+            setIsLoading(false);
+          } else if (err.name === 'AbortError') {
+            // Source changed mid-load — wait for canplay and retry once.
+            // This is common on iOS Safari when src and play() are called in rapid succession.
+            console.log('[GlobalAudio] AbortError — waiting for canplay to retry');
+            const retryOnReady = () => {
+              audio.removeEventListener('canplay', retryOnReady);
+              audio.play()
+                .then(() => {
+                  console.log('[GlobalAudio] Retry play succeeded');
+                  startFade();
+                })
+                .catch((retryErr) => {
+                  if (retryErr.name !== 'AbortError') {
+                    console.error('[GlobalAudio] Retry play failed:', retryErr.name);
+                    setError('Audio playback failed. Please try again.');
+                    setIsLoading(false);
+                  }
+                });
+            };
+            audio.addEventListener('canplay', retryOnReady);
+          } else if (err.name === 'NotSupportedError') {
+            setError('Audio format not supported');
+            setIsLoading(false);
+          } else {
+            setError('Audio playback failed. Please try again.');
+            setIsLoading(false);
+          }
+        });
+    };
+
+    attemptPlay();
   }, []);
 
   const loadTrack = useCallback((track: AudioTrack, startTime?: number) => {
