@@ -129,27 +129,6 @@ export function Navigation() {
         </div>
       </nav>
 
-      {/* Mobile Top Header */}
-      <div className="md:hidden fixed top-0 left-0 right-0 bg-sidebar border-b border-sidebar-border/50 z-40 px-4 py-2.5 shadow-sm">
-        <div className="relative flex items-center justify-center">
-          <Link href="/start" data-testid="nav-mobile-logo" className="flex items-center gap-2">
-            <img src={logoImage} alt={t('common.appName')} className="w-7 h-7 rounded-md object-cover shadow-md cursor-pointer" />
-            <h1 className="text-base font-bold font-display text-primary">{t('common.appName')}</h1>
-          </Link>
-          {!isAuthenticated && (
-            <div className="absolute right-0">
-              <a
-                href={getLoginUrl()}
-                className="text-xs font-medium text-primary/70 hover:text-primary transition-colors"
-                data-testid="nav-mobile-header-signin"
-              >
-                {t('nav.signIn', 'Sign In')}
-              </a>
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Mobile Bottom Bar */}
       <nav 
         className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar border-t border-sidebar-border z-40 px-1 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" 

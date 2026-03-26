@@ -160,7 +160,7 @@ function AppLayout({ children }: { children: ReactNode }) {
       />
       <Navigation />
       <main className="md:pl-64 min-h-screen">
-        <div className={`container mx-auto p-6 pt-16 md:pt-6 max-w-6xl animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
+        <div className={`container mx-auto p-6 pt-env-safe max-w-6xl animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
           {isAuthenticated && !whatsappDismissed && (
             <div className="mb-4 bg-gradient-to-r from-[#25D366]/15 to-[#25D366]/5 border border-[#25D366]/25 rounded-xl p-3 sm:p-4 relative shadow-sm" data-testid="banner-whatsapp">
               <button

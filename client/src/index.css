@@ -231,6 +231,29 @@
   animation: completion-glow 2.5s ease-in-out infinite;
 }
 
+/* Full-bleed root layout */
+html, body, #root {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+}
+
+/* Safe area top padding — replaces the old fixed header offset on mobile */
+.pt-env-safe {
+  padding-top: max(env(safe-area-inset-top, 0px), 16px);
+}
+
+@media (min-width: 768px) {
+  .pt-env-safe {
+    padding-top: 1.5rem;
+  }
+}
+
+/* Safe area bottom padding — used by the mobile bottom nav */
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
+
 /* Mini player positioning */
 .mini-player-position {
   bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px));
