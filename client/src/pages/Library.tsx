@@ -727,7 +727,7 @@ function SingleChapterPlayer({
         <div className="max-h-[420px] overflow-y-auto px-1">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
-            <span className="text-[10px] text-muted-foreground/40 uppercase tracking-wider">Tap verse to share</span>
+            <span className="text-[10px] text-muted-foreground/40 uppercase tracking-wider">{t('bible.tapVerseToShare', 'Tap verse to share')}</span>
           </div>
           <div>
             {(chapterData?.textContent || currentTextContent).split('\n').map((paragraph, i) =>

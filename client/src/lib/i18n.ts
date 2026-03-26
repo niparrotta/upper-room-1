@@ -244,7 +244,14 @@ const resources = {
         resumeAt: "Resume at {{time}}",
         continueListening: "Continue Listening",
         startListening: "Start listening",
-        completed: "Completed"
+        completed: "Completed",
+        audioNarration: "Audio Bible",
+        tapVerseToShare: "Tap verse to share",
+        book: "Book",
+        current: "current",
+        selectBook: "Select Book",
+        completedOnce: "Completed 1 time",
+        completedTimes: "Completed {{count}} times"
       },
       profile: {
         title: "Profile",
@@ -1155,7 +1162,14 @@ const resources = {
         resumeAt: "Reanudar en {{time}}",
         continueListening: "Continuar Escuchando",
         startListening: "Empezar a escuchar",
-        completed: "Completado"
+        completed: "Completado",
+        audioNarration: "Biblia en Audio",
+        tapVerseToShare: "Toca un versículo para compartir",
+        book: "Libro",
+        current: "actual",
+        selectBook: "Seleccionar libro",
+        completedOnce: "Completado 1 vez",
+        completedTimes: "Completado {{count}} veces"
       },
       profile: {
         title: "Perfil",
@@ -2062,7 +2076,14 @@ const resources = {
         resumeAt: "Riprendi a {{time}}",
         continueListening: "Continua ad Ascoltare",
         startListening: "Inizia ad ascoltare",
-        completed: "Completato"
+        completed: "Completato",
+        audioNarration: "Bibbia Audio",
+        tapVerseToShare: "Tocca un versetto per condividere",
+        book: "Libro",
+        current: "attuale",
+        selectBook: "Seleziona libro",
+        completedOnce: "Completato 1 volta",
+        completedTimes: "Completato {{count}} volte"
       },
       profile: {
         title: "Profilo",
