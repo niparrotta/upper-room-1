@@ -1,0 +1,178 @@
+Fix missing localization across the Community page.
+
+Problem:
+The app is set to Italian, but several English strings are still visible on the Community screen.
+
+Examples observed:
+- "in the Word"
+- "walking today"
+- "GLOBAL COMMUNITY"
+- "countries"
+- "World"
+- possibly "now" and other small labels
+
+We need a full audit of this entire page so there is zero English visible when Italian or Spanish is selected.
+
+--------------------------------------------------
+
+1. Audit the entire Community page
+
+Review ALL visible text including:
+page title
+tabs (today, week, month, year)
+stat cards
+leaderboard labels
+time labels
+small helper labels
+map section
+country labels
+buttons
+tooltips
+fallback text
+any constants or computed strings
+
+--------------------------------------------------
+
+2. Add translation keys
+
+en.json
+{
+  "community": {
+    "inWord": "in the Word",
+    "walkingToday": "walking today",
+    "globalCommunity": "Global Community",
+    "countries": "countries",
+    "world": "World",
+    "now": "now",
+    "listeningNow": "listening now",
+    "peopleWalking": "{{count}} walking today"
+  }
+}
+
+es.json
+{
+  "community": {
+    "inWord": "en la Palabra",
+    "walkingToday": "caminando hoy",
+    "globalCommunity": "Comunidad Global",
+    "countries": "países",
+    "world": "Mundo",
+    "now": "ahora",
+    "listeningNow": "escuchando ahora",
+    "peopleWalking": "{{count}} caminando hoy"
+  }
+}
+
+it.json
+{
+  "community": {
+    "inWord": "nella Parola",
+    "walkingToday": "camminando oggi",
+    "globalCommunity": "Comunità Globale",
+    "countries": "paesi",
+    "world": "Mondo",
+    "now": "ora",
+    "listeningNow": "in ascolto ora",
+    "peopleWalking": "{{count}} camminando oggi"
+  }
+}
+
+--------------------------------------------------
+
+3. Replace ALL hardcoded English
+
+Search and replace:
+"in the Word"
+"walking today"
+"GLOBAL COMMUNITY"
+"countries"
+"World"
+"now"
+
+Replace with:
+t("community.inWord")
+t("community.walkingToday")
+t("community.globalCommunity")
+t("community.countries")
+t("community.world")
+t("community.now")
+
+For dynamic counts:
+t("community.peopleWalking", { count })
+
+--------------------------------------------------
+
+4. Fix uppercase / styling issue
+
+Do NOT hardcode "GLOBAL COMMUNITY" in uppercase.
+Use:
+t("community.globalCommunity")
+
+Then apply uppercase via CSS if needed.
+
+--------------------------------------------------
+
+5. Fix dynamic data rendering
+
+If any of these strings are coming from:
+constants
+API responses
+computed labels
+
+Refactor so:
+You store raw values (counts, types)
+AND build the sentence using i18n on the frontend
+
+Do NOT store full English phrases anywhere.
+
+--------------------------------------------------
+
+6. Audit map section specifically
+
+Check:
+map labels
+"World" button
+country count text
+footer labels like "walking today"
+
+These are commonly missed.
+
+--------------------------------------------------
+
+7. Ensure reactive language switching
+
+Switching language must instantly update:
+leaderboard
+stats
+map section
+labels
+
+No refresh required.
+
+--------------------------------------------------
+
+8. Test
+
+Italian:
+nella Parola
+camminando oggi
+Comunità Globale
+paesi
+Mondo
+ora
+
+Spanish:
+en la Palabra
+caminando hoy
+Comunidad Global
+países
+Mundo
+ahora
+
+English:
+everything back to English
+
+--------------------------------------------------
+
+Final goal:
+Zero English text anywhere on the Community page when Italian or Spanish is selected.

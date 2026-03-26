@@ -1,0 +1,131 @@
+Fix encouragement notifications so they are fully translated and never show English inside Italian or Spanish UI.
+
+Problem:
+On the Friends > Notifications page, encouragement notifications are still partially in English.
+Example:
+The main line is translated, but the quoted notification content still shows:
+"nicola parrotta encouraged you: "Keep going""
+
+This creates mixed language UI.
+We need encouragement notifications to be fully localized.
+
+What to do:
+
+1. Find how encouragement notifications are stored and rendered
+Audit:
+notification creation
+database payload
+API response
+frontend rendering
+
+Check whether the app is currently storing a full English sentence like:
+"{{name}} encouraged you: '{{message}}'"
+
+If so, this is the problem.
+
+2. Stop storing full English notification sentences
+Do not store the full rendered sentence in English.
+Instead store structured data only, for example:
+type: "encouragement"
+actorName: "nicola parrotta"
+messageKey: "keepGoing"
+or
+messageText: "Keep going"
+
+Then build the final notification text on the frontend using i18n.
+
+3. Add translation keys for encouragement notifications
+
+en.json
+{
+  "notifications": {
+    "encouragement": "{{name}} encouraged you: \"{{message}}\"",
+    "encouragementMessages": {
+      "keepGoing": "Keep going",
+      "stayFaithful": "Stay faithful",
+      "keepWalking": "Keep walking",
+      "doNotGiveUp": "Do not give up"
+    }
+  }
+}
+
+es.json
+{
+  "notifications": {
+    "encouragement": "{{name}} te animó: \"{{message}}\"",
+    "encouragementMessages": {
+      "keepGoing": "Sigue adelante",
+      "stayFaithful": "Permanece fiel",
+      "keepWalking": "Sigue caminando",
+      "doNotGiveUp": "No te rindas"
+    }
+  }
+}
+
+it.json
+{
+  "notifications": {
+    "encouragement": "{{name}} ti ha incoraggiato: \"{{message}}\"",
+    "encouragementMessages": {
+      "keepGoing": "Continua così",
+      "stayFaithful": "Rimani fedele",
+      "keepWalking": "Continua a camminare",
+      "doNotGiveUp": "Non arrenderti"
+    }
+  }
+}
+
+4. Render encouragement notifications through i18n
+Build the final text with something like:
+t("notifications.encouragement", {
+  name: actorName,
+  message: t(`notifications.encouragementMessages.${messageKey}`)
+})
+
+Do not concatenate English strings manually.
+
+5. Handle existing old notifications
+If old notifications already have full English text stored in the database:
+Do one of these:
+A. Best fix:
+Migrate them to structured notification data if possible
+B. Safe fallback:
+Hide the old raw English preview text for encouragement notifications and only render the new localized template when structured data exists
+
+Do not keep showing raw English inside Italian or Spanish UI.
+
+6. If encouragements are user-generated free text
+If the message is truly custom typed by the user, do not machine translate it silently.
+In that case:
+translate only the notification frame
+keep the custom message in its original language
+
+Example Italian:
+"nicola parrotta ti ha incoraggiato: "Keep going""
+
+But if these encouragements are predefined app messages, they must use translation keys and appear fully translated.
+
+7. Audit all encouragement related UI
+Check:
+notifications list
+push notification text
+toast messages
+activity feed
+friend profile activity
+any modal or alert using encouragement text
+
+8. Test
+Italian:
+No English sentence frame anywhere
+If encouragement uses predefined app message, it should appear fully in Italian
+
+Spanish:
+No English sentence frame anywhere
+If encouragement uses predefined app message, it should appear fully in Spanish
+
+English:
+Everything remains correct in English
+
+Final goal:
+Encouragement notifications must be generated from structured data and i18n templates, not stored as full English sentences.
+No mixed language notifications anywhere.

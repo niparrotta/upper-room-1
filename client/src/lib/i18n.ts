@@ -555,7 +555,12 @@ const resources = {
         messagePlaceholder: "Type an encouraging message...",
         generalChat: "General Chat",
         messageCount: "{{count}} messages",
-        chatEmptyState: "Be the first to share a word of encouragement..."
+        chatEmptyState: "Be the first to share a word of encouragement...",
+        globalCommunity: "Global Community",
+        inWord: "in the Word",
+        walkingToday: "walking today",
+        world: "World",
+        now: "now"
       },
       friends: {
         title: "Friends",
@@ -1473,7 +1478,12 @@ const resources = {
         messagePlaceholder: "Escribe un mensaje de aliento...",
         generalChat: "Chat General",
         messageCount: "{{count}} mensajes",
-        chatEmptyState: "Sé el primero en compartir una palabra de aliento..."
+        chatEmptyState: "Sé el primero en compartir una palabra de aliento...",
+        globalCommunity: "Comunidad Global",
+        inWord: "en la Palabra",
+        walkingToday: "caminando hoy",
+        world: "Mundo",
+        now: "ahora"
       },
       friends: {
         title: "Amigos",
@@ -2387,7 +2397,12 @@ const resources = {
         messagePlaceholder: "Scrivi un messaggio di incoraggiamento...",
         generalChat: "Chat Generale",
         messageCount: "{{count}} messaggi",
-        chatEmptyState: "Sii il primo a condividere una parola di incoraggiamento..."
+        chatEmptyState: "Sii il primo a condividere una parola di incoraggiamento...",
+        globalCommunity: "Comunità Globale",
+        inWord: "nella Parola",
+        walkingToday: "camminando oggi",
+        world: "Mondo",
+        now: "ora"
       },
       friends: {
         title: "Amici",

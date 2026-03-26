@@ -49,6 +49,8 @@ function GlobalPresenceMap({
   walkingToday: number;
   countries: number;
 }) {
+  const { t: rawT } = useTranslation();
+  const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const mapRef = useRef<HTMLDivElement>(null);
   const mapInstance = useRef<L.Map | null>(null);
   const clusterGroupRef = useRef<L.MarkerClusterGroup | null>(null);
@@ -218,7 +220,7 @@ function GlobalPresenceMap({
             className="text-xs font-medium tracking-widest uppercase mb-2"
             style={{ color: "hsl(45 60% 62% / 0.65)", letterSpacing: "0.18em" }}
           >
-            Global Community
+            {t('community.globalCommunity', 'Global Community')}
           </p>
           <p
             className="font-display font-bold leading-none"
@@ -231,7 +233,7 @@ function GlobalPresenceMap({
             className="text-xs mt-1"
             style={{ color: "hsl(45 55% 62% / 0.6)" }}
           >
-            in the Word
+            {t('community.inWord', 'in the Word')}
           </p>
           {countries > 1 && (
             <p
@@ -239,7 +241,7 @@ function GlobalPresenceMap({
               style={{ color: "hsl(220 15% 52% / 0.55)" }}
               data-testid="text-countries-count"
             >
-              {countries} {countries === 1 ? "country" : "countries"}
+              {countries} {countries === 1 ? t('community.country', 'country') : t('community.countries', 'countries')}
             </p>
           )}
         </div>
@@ -263,9 +265,9 @@ function GlobalPresenceMap({
             onClick={resetView}
             className="map-reset-btn"
             data-testid="button-map-reset"
-            aria-label="Reset map view"
+            aria-label={t('community.world', 'World')}
           >
-            World
+            {t('community.world', 'World')}
           </button>
         </div>
 
@@ -287,7 +289,7 @@ function GlobalPresenceMap({
               {walkingToday}
             </span>
             <span className="text-xs" style={{ color: "hsl(220 15% 52% / 0.6)" }}>
-              walking today
+              {t('community.walkingToday', 'walking today')}
             </span>
           </div>
         )}
@@ -558,7 +560,7 @@ export default function Leaderboard() {
               {globalStats.totalMembers || 0}
             </span>
             <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
-              in the Word
+              {t('community.inWord', 'in the Word')}
             </span>
           </div>
 
@@ -572,12 +574,12 @@ export default function Leaderboard() {
               {globalStats.listenersToday || 0}
             </span>
             <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
-              walking today
+              {t('community.walkingToday', 'walking today')}
             </span>
             {(globalStats.listeningNow || 0) > 0 && (
               <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
                 <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
-                {globalStats.listeningNow} now
+                {globalStats.listeningNow} {t('community.now', 'now')}
               </span>
             )}
           </div>
