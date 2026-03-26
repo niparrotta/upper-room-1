@@ -3,6 +3,7 @@ import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
@@ -17,11 +18,19 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User, Smartphone } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
+
+function isNativePlatform(): boolean {
+  try {
+    return (window as any).Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
+}
 
 interface BibleVersion {
   id: string;
@@ -68,6 +77,10 @@ export default function Settings() {
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'success'>('idle');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [passwordSaveState, setPasswordSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
+  const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const GENERIC_MESSAGES = [
     { title: 'Settings updated', description: 'Your path is aligned' },
@@ -216,6 +229,32 @@ export default function Settings() {
     } catch {
       toast({ title: t('common.error'), variant: 'destructive' });
       setIsDeletingAccount(false);
+    }
+  };
+
+  const handleSetPassword = async () => {
+    if (newPassword.length < 8) {
+      toast({ title: 'Password too short', description: 'Password must be at least 8 characters', variant: 'destructive' });
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast({ title: 'Passwords do not match', description: 'Please enter the same password in both fields', variant: 'destructive' });
+      return;
+    }
+    setPasswordSaveState('saving');
+    try {
+      const res = await apiRequest('POST', '/api/auth/email/set-password', { password: newPassword });
+      if (!res.ok) throw new Error('Failed');
+      setPasswordSaveState('success');
+      setNewPassword('');
+      setConfirmPassword('');
+      if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current);
+      passwordTimerRef.current = setTimeout(() => setPasswordSaveState('idle'), 3000);
+    } catch {
+      setPasswordSaveState('error');
+      toast({ title: 'Could not save password', description: 'Please try again', variant: 'destructive' });
+      if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current);
+      passwordTimerRef.current = setTimeout(() => setPasswordSaveState('idle'), 2000);
     }
   };
 
@@ -466,6 +505,56 @@ export default function Settings() {
             </>
           )}
         </Button>
+      )}
+
+      {/* Mobile App Password — web only, for existing Replit OAuth users to set a password for iOS */}
+      {isAuthenticated && !isNativePlatform() && (
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Smartphone className="w-4 h-4 text-primary" />
+              Mobile App Password
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <p className="text-xs text-muted-foreground/70 leading-relaxed">
+              Set a password here to sign in to the iOS app with your email and password.
+              This does not affect your browser sign-in.
+            </p>
+            <div className="space-y-3">
+              <Input
+                type="password"
+                placeholder="New password (min 8 characters)"
+                value={newPassword}
+                onChange={(e) => setNewPassword(e.target.value)}
+                data-testid="input-new-password"
+                className="bg-background/50"
+              />
+              <Input
+                type="password"
+                placeholder="Confirm password"
+                value={confirmPassword}
+                onChange={(e) => setConfirmPassword(e.target.value)}
+                data-testid="input-confirm-password"
+                className="bg-background/50"
+              />
+              <Button
+                onClick={handleSetPassword}
+                disabled={passwordSaveState === 'saving' || !newPassword || !confirmPassword}
+                className="w-full"
+                data-testid="button-set-password"
+              >
+                {passwordSaveState === 'saving' ? (
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</>
+                ) : passwordSaveState === 'success' ? (
+                  <><Check className="w-4 h-4 mr-2" />Password saved</>
+                ) : (
+                  'Set App Password'
+                )}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Delete Account — secondary / danger zone */}

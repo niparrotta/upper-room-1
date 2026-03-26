@@ -54,10 +54,7 @@ export function getLoginUrl(returnPath?: string) {
 export function triggerLogin(returnPath?: string) {
   savePlayerStateBeforeAuth();
   if (isNativePlatform()) {
-    // Open Safari synchronously so iOS does not drop the user-gesture context.
-    // Safari follows the server 302 redirect to Replit's OAuth page.
-    // The WkWebView stays on upperroomlearning.com with our JS intact the whole time.
-    window.open('https://upperroomlearning.com/api/login?mobile=1', '_system');
+    window.location.href = '/start';
     return;
   }
   window.location.href = getLoginUrl(returnPath);

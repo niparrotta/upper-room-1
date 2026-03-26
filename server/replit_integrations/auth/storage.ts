@@ -1,20 +1,52 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
 import { db } from "../../db";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 
-// Admin emails that should automatically get admin access
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "niparrotta@gmail.com").split(",").map(e => e.trim().toLowerCase());
 
-// Interface for auth storage operations
-// (IMPORTANT) These user operations are mandatory for Replit Auth.
 export interface IAuthStorage {
   getUser(id: string): Promise<User | undefined>;
   upsertUser(user: UpsertUser): Promise<User>;
+  getUserByEmail(email: string): Promise<User | undefined>;
+  setPasswordHash(userId: string, hash: string): Promise<void>;
+  createEmailUser(email: string, passwordHash: string, firstName?: string): Promise<User>;
 }
 
 class AuthStorage implements IAuthStorage {
   async getUser(id: string): Promise<User | undefined> {
     const [user] = await db.select().from(users).where(eq(users.id, id));
+    return user;
+  }
+
+  async getUserByEmail(email: string): Promise<User | undefined> {
+    const normalized = email.toLowerCase().trim();
+    const [user] = await db
+      .select()
+      .from(users)
+      .where(sql`LOWER(${users.email}) = ${normalized}`);
+    return user;
+  }
+
+  async setPasswordHash(userId: string, hash: string): Promise<void> {
+    await db
+      .update(users)
+      .set({ passwordHash: hash, updatedAt: new Date() })
+      .where(eq(users.id, userId));
+  }
+
+  async createEmailUser(email: string, passwordHash: string, firstName?: string): Promise<User> {
+    const normalizedEmail = email.toLowerCase().trim();
+    const isAdminEmail = ADMIN_EMAILS.includes(normalizedEmail);
+    const [user] = await db
+      .insert(users)
+      .values({
+        email: normalizedEmail,
+        passwordHash,
+        firstName: firstName || null,
+        isAdmin: isAdminEmail,
+      })
+      .returning();
+    console.log(`[AUTH] New email user created: ${user.id} (${user.email})`);
     return user;
   }
 

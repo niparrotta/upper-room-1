@@ -1,14 +1,221 @@
+import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { triggerLogin } from "@/lib/auth-utils";
 import { useTranslation } from "react-i18next";
+import { Loader2, AlertCircle } from "lucide-react";
+import { queryClient } from "@/lib/queryClient";
+
+function isNativePlatform(): boolean {
+  try {
+    return (window as any).Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
+}
+
+type Mode = 'signin' | 'register';
+
+interface EmailFormProps {
+  onSuccess: () => void;
+}
+
+function EmailAuthForm({ onSuccess }: EmailFormProps) {
+  const [mode, setMode] = useState<Mode>('signin');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [firstName, setFirstName] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [noPasswordSet, setNoPasswordSet] = useState(false);
+
+  const handleSubmit = async () => {
+    setError(null);
+    setNoPasswordSet(false);
+
+    if (!email.trim() || !password.trim()) {
+      setError('Please enter your email and password.');
+      return;
+    }
+    if (password.length < 8) {
+      setError('Password must be at least 8 characters.');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const endpoint = mode === 'signin' ? '/api/auth/email/login' : '/api/auth/email/register';
+      const body: any = { email: email.trim().toLowerCase(), password };
+      if (mode === 'register' && firstName.trim()) {
+        body.firstName = firstName.trim();
+      }
+
+      const res = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify(body),
+      });
+
+      if (res.ok) {
+        await queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+        onSuccess();
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+
+      if (data.error === 'NO_PASSWORD_SET') {
+        setNoPasswordSet(true);
+        return;
+      }
+
+      if (res.status === 409) {
+        setError('An account with this email already exists. Try signing in instead.');
+        setMode('signin');
+        return;
+      }
+      if (res.status === 404) {
+        setError('No account found with that email. Try creating a new account.');
+        setMode('register');
+        return;
+      }
+      if (res.status === 401) {
+        setError('Incorrect password. Please try again.');
+        return;
+      }
+
+      setError(data.message || data.error || 'Something went wrong. Please try again.');
+    } catch {
+      setError('Could not connect. Please check your connection and try again.');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (noPasswordSet) {
+    return (
+      <div className="w-full space-y-4">
+        <div
+          className="rounded-xl border p-4 text-sm leading-relaxed"
+          style={{
+            background: 'hsl(var(--card) / 0.60)',
+            borderColor: 'hsl(var(--primary) / 0.25)',
+          }}
+        >
+          <p className="font-semibold text-foreground/90 mb-2">One more step</p>
+          <p className="text-foreground/65">
+            Your account was created with Replit. To sign in on the app, visit{' '}
+            <span className="text-primary font-medium">upperroomlearning.com</span> in your browser,
+            sign in, go to Settings, and set a Mobile App Password. Then return here to sign in.
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="w-full bg-card/30 border-primary/20 text-foreground/70"
+          onClick={() => { setNoPasswordSet(false); setError(null); }}
+          data-testid="button-back-to-signin"
+        >
+          Back
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full space-y-3">
+      <div className="flex gap-2 rounded-xl overflow-hidden border border-primary/20 bg-card/20">
+        <button
+          onClick={() => { setMode('signin'); setError(null); }}
+          className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mode === 'signin' ? 'bg-primary text-primary-foreground' : 'text-foreground/60'}`}
+          data-testid="button-mode-signin"
+        >
+          Sign In
+        </button>
+        <button
+          onClick={() => { setMode('register'); setError(null); }}
+          className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mode === 'register' ? 'bg-primary text-primary-foreground' : 'text-foreground/60'}`}
+          data-testid="button-mode-register"
+        >
+          Create Account
+        </button>
+      </div>
+
+      {mode === 'register' && (
+        <Input
+          type="text"
+          placeholder="First name (optional)"
+          value={firstName}
+          onChange={(e) => setFirstName(e.target.value)}
+          className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
+          data-testid="input-first-name"
+          autoCapitalize="words"
+          autoComplete="given-name"
+        />
+      )}
+
+      <Input
+        type="email"
+        placeholder="Email"
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
+        data-testid="input-email"
+        autoCapitalize="none"
+        autoComplete="email"
+      />
+
+      <Input
+        type="password"
+        placeholder="Password (min 8 characters)"
+        value={password}
+        onChange={(e) => setPassword(e.target.value)}
+        className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
+        data-testid="input-password"
+        autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
+        onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
+      />
+
+      {error && (
+        <div
+          className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs"
+          style={{ background: 'hsl(var(--destructive) / 0.12)', color: 'hsl(var(--destructive))' }}
+          data-testid="text-auth-error"
+        >
+          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <Button
+        onClick={handleSubmit}
+        disabled={loading}
+        className="w-full py-5 text-base font-semibold rounded-2xl shadow-lg shadow-primary/25"
+        size="lg"
+        data-testid="button-auth-submit"
+      >
+        {loading ? (
+          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{mode === 'signin' ? 'Signing in...' : 'Creating account...'}</>
+        ) : (
+          mode === 'signin' ? 'Sign In' : 'Create Account'
+        )}
+      </Button>
+    </div>
+  );
+}
 
 export default function StartPage() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
+  const [native, setNative] = useState(false);
+
+  useEffect(() => {
+    setNative(isNativePlatform());
+  }, []);
 
   const handleSignIn = () => {
     trackEvent('start_signin');
@@ -23,7 +230,6 @@ export default function StartPage() {
   return (
     <div className="min-h-screen text-foreground flex flex-col items-center justify-center overflow-hidden px-6 relative">
 
-      {/* App-wide starfield background — same as every other screen */}
       <div
         className="fixed inset-0 -z-10"
         style={{
@@ -39,7 +245,6 @@ export default function StartPage() {
         }}
       />
 
-      {/* Gold radial glow from top — matches in-app depth */}
       <div
         className="absolute inset-0 pointer-events-none"
         style={{
@@ -49,7 +254,6 @@ export default function StartPage() {
 
       <div className="w-full max-w-xs flex flex-col items-center relative z-10">
 
-        {/* App icon */}
         <div className="relative inline-block mb-6">
           <div className="absolute -inset-5 bg-primary/10 rounded-[2rem] blur-2xl" />
           <div className="absolute -inset-1.5 rounded-3xl bg-card/20 backdrop-blur-sm border border-primary/10" />
@@ -61,7 +265,6 @@ export default function StartPage() {
           />
         </div>
 
-        {/* Title — Cinzel Decorative, matches in-app h1 */}
         <h1
           className="text-3xl font-display font-bold text-primary mb-2 tracking-wide text-center"
           data-testid="text-start-title"
@@ -69,7 +272,6 @@ export default function StartPage() {
           {t('common.appName', 'THE UPPER ROOM')}
         </h1>
 
-        {/* Subtitle — Cormorant Garamond for elegance, italic like in-app serif text */}
         <p
           className="font-serif italic text-base text-foreground/55 mb-1 tracking-wide text-center"
           data-testid="text-start-subtitle"
@@ -77,28 +279,27 @@ export default function StartPage() {
           {t('start.tagline', 'Be still. Enter.')}
         </p>
 
-        {/* Whisper line — same font, softer */}
         <p
-          className="font-serif italic text-sm text-foreground/28 mb-12 tracking-wide text-center"
+          className="font-serif italic text-sm text-foreground/28 mb-10 tracking-wide text-center"
           data-testid="text-start-whisper"
         >
           {t('start.whisper', 'Come as you are')}
         </p>
 
-        {/* Buttons */}
         <div className="w-full space-y-3">
+          {native ? (
+            <EmailAuthForm onSuccess={() => navigate('/')} />
+          ) : (
+            <Button
+              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/25"
+              size="lg"
+              onClick={handleSignIn}
+              data-testid="button-start-signin"
+            >
+              {t('nav.signIn', 'Sign In')}
+            </Button>
+          )}
 
-          {/* Primary — gold, exactly as used throughout the app */}
-          <Button
-            className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/25"
-            size="lg"
-            onClick={handleSignIn}
-            data-testid="button-start-signin"
-          >
-            {t('nav.signIn', 'Sign In')}
-          </Button>
-
-          {/* Secondary — glass card style matching app's translucent UI panels */}
           <Button
             variant="outline"
             className="w-full py-6 text-base font-medium rounded-2xl bg-card/30 backdrop-blur-sm border-primary/20 text-foreground/70 hover:bg-card/50 hover:border-primary/40 hover:text-foreground/90 transition-colors"
@@ -108,10 +309,8 @@ export default function StartPage() {
           >
             {t('start.continueReading', "Continue to Today's Reading")}
           </Button>
-
         </div>
 
-        {/* Hint — faint, exactly like other in-app micro-copy */}
         <p
           className="mt-5 text-xs text-muted-foreground/35 text-center"
           data-testid="text-start-hint"
