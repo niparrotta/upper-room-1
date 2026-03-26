@@ -18,7 +18,8 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User, Smartphone } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User, Smartphone, Bell, BellOff, Heart, Trophy } from "lucide-react";
+import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
@@ -49,6 +50,8 @@ interface UserSettings {
   notificationsEnabled: boolean;
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
+  socialNotificationsEnabled: boolean;
+  milestoneNotificationsEnabled: boolean;
   dailyGoalChapters: number;
   planType: string;
   personalPlanStartBook: string | null;
@@ -74,6 +77,10 @@ export default function Settings() {
   const [dailyGoal, setDailyGoal] = useState(5);
   const [planType, setPlanType] = useState<'community' | 'personal'>('community');
   const [startBook, setStartBook] = useState<string>('Genesis');
+  const [notificationsEnabled, setNotificationsEnabled] = useState(true);
+  const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
+  const [socialNotificationsEnabled, setSocialNotificationsEnabled] = useState(true);
+  const [milestoneNotificationsEnabled, setMilestoneNotificationsEnabled] = useState(true);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'success'>('idle');
   const saveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -107,6 +114,10 @@ export default function Settings() {
       if (settings.dailyGoalChapters) setDailyGoal(settings.dailyGoalChapters);
       if (settings.planType) setPlanType(settings.planType as 'community' | 'personal');
       if (settings.personalPlanStartBook) setStartBook(settings.personalPlanStartBook);
+      setNotificationsEnabled(settings.notificationsEnabled ?? true);
+      setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
+      setSocialNotificationsEnabled(settings.socialNotificationsEnabled ?? true);
+      setMilestoneNotificationsEnabled(settings.milestoneNotificationsEnabled ?? true);
     }
   }, [settings]);
 
@@ -171,6 +182,10 @@ export default function Settings() {
         bibleVersionId,
         planType,
         dailyGoalChapters: dailyGoal,
+        notificationsEnabled,
+        scriptureReminderEnabled,
+        socialNotificationsEnabled,
+        milestoneNotificationsEnabled,
       };
 
       if (planType === 'personal') {
@@ -469,6 +484,81 @@ export default function Settings() {
                 <span className="text-muted-foreground/50"> (saving will restart from {startBook} 1)</span>
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Notifications */}
+      {isAuthenticated && (
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Bell className="w-4 h-4 text-primary" />
+              {t('settings.notifications', 'Notifications')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                {notificationsEnabled ? <Bell className="w-4 h-4 text-primary/70" /> : <BellOff className="w-4 h-4 text-muted-foreground/50" />}
+                <div>
+                  <p className="text-sm font-medium text-foreground">{t('settings.notificationsEnabled', 'Push Notifications')}</p>
+                  <p className="text-xs text-muted-foreground/60">{t('settings.notificationsEnabledDesc', 'Receive reminders and updates on this device')}</p>
+                </div>
+              </div>
+              <Switch
+                checked={notificationsEnabled}
+                onCheckedChange={setNotificationsEnabled}
+                data-testid="toggle-notifications"
+              />
+            </div>
+
+            <div className={`space-y-3 pl-7 border-l border-border/20 ml-2 transition-opacity ${notificationsEnabled ? 'opacity-100' : 'opacity-30 pointer-events-none'}`}>
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <Book className="w-3.5 h-3.5 text-primary/60" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t('settings.dailyReminder', 'Daily Reminder')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.dailyReminderDesc', "Today's reading is ready")}</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={scriptureReminderEnabled}
+                  onCheckedChange={setScriptureReminderEnabled}
+                  data-testid="toggle-scripture-reminder"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <Heart className="w-3.5 h-3.5 text-primary/60" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t('settings.socialNotifications', 'Friend Activity')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.socialNotificationsDesc', 'Encouragements and friend requests')}</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={socialNotificationsEnabled}
+                  onCheckedChange={setSocialNotificationsEnabled}
+                  data-testid="toggle-social-notifications"
+                />
+              </div>
+
+              <div className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-3">
+                  <Trophy className="w-3.5 h-3.5 text-primary/60" />
+                  <div>
+                    <p className="text-sm font-medium text-foreground">{t('settings.milestoneNotifications', 'Milestones')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.milestoneNotificationsDesc', 'New badges and level-ups')}</p>
+                  </div>
+                </div>
+                <Switch
+                  checked={milestoneNotificationsEnabled}
+                  onCheckedChange={setMilestoneNotificationsEnabled}
+                  data-testid="toggle-milestone-notifications"
+                />
+              </div>
+            </div>
           </CardContent>
         </Card>
       )}

@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import { and, eq, count } from "drizzle-orm";
 import { db } from "./db";
+import { sendMilestoneNotification } from "./pushNotifications";
 import {
   chapterCompletions,
   userJourney,
@@ -534,6 +535,13 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
           ...(badgesChanged ? { badges: updatedBadges } : {}),
         })
         .where(eq(userJourney.userId, userId));
+
+      // Fire milestone push notifications (non-blocking)
+      if (titleChanged && newTitle) {
+        sendMilestoneNotification(userId, 'The Upper Room', `You reached the title: ${newTitle}`).catch(() => {});
+      } else if (newIds.length > 0) {
+        sendMilestoneNotification(userId, 'The Upper Room', `You unlocked a new badge!`).catch(() => {});
+      }
     }
   } catch (err) {
     console.error("[achievements] checkAndUpdateAchievements error:", err);

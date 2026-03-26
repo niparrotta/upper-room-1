@@ -6,7 +6,7 @@ import {
   userSettings, readingPlan, chapterVideos,
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   chapterCompletions, playbackState, userJourney,
-  friends, encouragements, notifications,
+  friends, encouragements, notifications, deviceTokens,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -191,6 +191,10 @@ export interface IStorage {
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
   searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
   matchContactsByEmailHashes(emailHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]>;
+  // Device tokens
+  upsertDeviceToken(userId: string, token: string, platform: string): Promise<void>;
+  removeDeviceToken(token: string): Promise<void>;
+  getDeviceTokensForUser(userId: string): Promise<string[]>;
   getFriendProgressView(userId: string, friendId: string): Promise<{
     userId: string;
     username: string;
@@ -2107,6 +2111,20 @@ export class DatabaseStorage implements IStorage {
       }
     }
     return results;
+  }
+
+  async upsertDeviceToken(userId: string, token: string, platform: string): Promise<void> {
+    await db.insert(deviceTokens).values({ userId, token, platform, updatedAt: new Date() })
+      .onConflictDoUpdate({ target: deviceTokens.token, set: { userId, platform, updatedAt: new Date() } });
+  }
+
+  async removeDeviceToken(token: string): Promise<void> {
+    await db.delete(deviceTokens).where(eq(deviceTokens.token, token));
+  }
+
+  async getDeviceTokensForUser(userId: string): Promise<string[]> {
+    const rows = await db.select({ token: deviceTokens.token }).from(deviceTokens).where(eq(deviceTokens.userId, userId));
+    return rows.map(r => r.token);
   }
 
   async sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement> {

@@ -1,5 +1,5 @@
 import { useEffect, useRef, Component, type ReactNode, useState } from "react";
-import { Switch, Route, Redirect } from "wouter";
+import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
@@ -30,6 +30,7 @@ import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
 import bgStars from "@assets/bible-stars.jpg";
+import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -283,6 +284,29 @@ function ChapterTracker() {
   return null;
 }
 
+function PushNotificationInitializer() {
+  const { isAuthenticated } = useAuth();
+  const [, navigate] = useLocation();
+  const initDoneRef = useRef(false);
+
+  useEffect(() => {
+    setPushNavigate(navigate);
+  }, [navigate]);
+
+  useEffect(() => {
+    if (!isAuthenticated || initDoneRef.current) return;
+    initDoneRef.current = true;
+    initPushNotifications().catch(() => {});
+  }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    recheckPushRegistration().catch(() => {});
+  }, [isAuthenticated]);
+
+  return null;
+}
+
 function App() {
   return (
     <ErrorBoundary>
@@ -296,6 +320,7 @@ function App() {
               <ChapterTracker />
               <MilestoneDetector />
               <MilestoneOverlay />
+              <PushNotificationInitializer />
             </TooltipProvider>
           </MilestoneProvider>
         </GlobalAudioProvider>

@@ -163,6 +163,9 @@ export const userSettings = pgTable("user_settings", {
   allowEncouragement: boolean("allow_encouragement").default(true),
   muteEncouragements: boolean("mute_encouragements").default(false),
   socialFeaturesEnabled: boolean("social_features_enabled").default(true),
+  // Push notification preferences
+  socialNotificationsEnabled: boolean("social_notifications_enabled").default(true),
+  milestoneNotificationsEnabled: boolean("milestone_notifications_enabled").default(true),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
@@ -448,6 +451,19 @@ export type AchievementsResponse = {
   chaptersInCycle: number;
   badges: StoredBadge[];
 };
+
+// Device push tokens for APNs (iOS) and FCM (Android)
+export const deviceTokens = pgTable("device_tokens", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  token: text("token").notNull().unique(),
+  platform: text("platform").notNull().default("ios"), // 'ios' | 'android'
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+export const insertDeviceTokenSchema = createInsertSchema(deviceTokens).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertDeviceToken = z.infer<typeof insertDeviceTokenSchema>;
+export type DeviceToken = typeof deviceTokens.$inferSelect;
 
 export type UserProgress = {
   totalScriptureTime: number;

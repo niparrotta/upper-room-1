@@ -23,6 +23,7 @@ import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS, TITLES } from "./achievements";
+import { sendSocialNotification, sendMilestoneNotification, isApnsConfigured } from "./pushNotifications";
 
 function localMidnightFromTz(timezone?: string): Date {
   const now = new Date();
@@ -2078,6 +2079,57 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // Push notification token registration
+  app.post('/api/push/register', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { token, platform = 'ios' } = req.body;
+    if (!token || typeof token !== 'string') return res.status(400).json({ error: 'token required' });
+    try {
+      await storage.upsertDeviceToken(userId, token, platform);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Push notification token removal (on logout / permission revoke)
+  app.delete('/api/push/unregister', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const { token } = req.body;
+    if (!token) return res.status(400).json({ error: 'token required' });
+    try {
+      await storage.removeDeviceToken(token);
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Admin: send a push notification to a specific user
+  app.post('/api/push/send', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const requester = (req.user as any).claims;
+    if (!requester.isAdmin) return res.status(403).json({ error: 'Forbidden' });
+    const { userId, title, body, path } = req.body;
+    if (!userId || !title || !body) return res.status(400).json({ error: 'userId, title, body required' });
+    try {
+      const { sendPushToUser } = await import('./pushNotifications');
+      await sendPushToUser(userId, { title, body, data: path ? { path } : undefined });
+      res.json({ ok: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // APNs status check (admin)
+  app.get('/api/push/status', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const requester = (req.user as any).claims;
+    if (!requester.isAdmin) return res.status(403).json({ error: 'Forbidden' });
+    res.json({ apnsConfigured: isApnsConfigured() });
+  });
+
   // Privacy-safe contacts matching — accepts SHA-256 hashed emails, never stores raw contacts
   app.post('/api/social/contacts-match', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
@@ -2149,7 +2201,9 @@ export function registerBibleApiRoutes(app: Express) {
       // Notify the receiver only - never notify the sender
       if (toUserId !== fromUserId) {
         const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
-        await storage.createNotification(toUserId, 'friend_request', fromUserId, `${senderInfo?.displayName || 'Someone'} sent you a friend request`);
+        const notifMsg = `${senderInfo?.displayName || 'Someone'} sent you a friend request`;
+        await storage.createNotification(toUserId, 'friend_request', fromUserId, notifMsg);
+        sendSocialNotification(toUserId, 'The Upper Room', notifMsg, '/friends').catch(() => {});
       }
       res.json(friend);
     } catch (err: any) {
@@ -2170,7 +2224,9 @@ export function registerBibleApiRoutes(app: Express) {
         // Notify the original requester only - never notify the person who just accepted
         if (updated.userId !== updated.friendId) {
           const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
-          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, `${recipientInfo?.displayName || 'Someone'} accepted your friend request`);
+          const acceptMsg = `${recipientInfo?.displayName || 'Someone'} accepted your friend request`;
+          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptMsg);
+          sendSocialNotification(updated.userId, 'The Upper Room', acceptMsg, '/friends').catch(() => {});
         }
       }
       res.json(updated);
@@ -2211,6 +2267,9 @@ export function registerBibleApiRoutes(app: Express) {
       // Notify the receiver only - never notify the sender of their own encouragement
       if (toUserId !== fromUserId) {
         await storage.createNotification(toUserId, 'encouragement', fromUserId, message);
+        const senderProfile = await storage.getFriendProgressView(toUserId, fromUserId);
+        const senderName = senderProfile?.displayName || 'A friend';
+        sendSocialNotification(toUserId, senderName, message, '/friends').catch(() => {});
       }
       checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });
