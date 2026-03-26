@@ -437,6 +437,17 @@ const resources = {
         milestoneNotificationsDesc: "New badges and level-ups",
         mobileAppPassword: "Mobile App Password",
         mobileAppPasswordDesc: "Set a password here to sign in to the iOS app with your email and password. This does not affect your browser sign-in.",
+        appPassword: {
+          newPassword: "New password (min 8 characters)",
+          confirmPassword: "Confirm password",
+          setPassword: "Set App Password",
+          saving: "Saving...",
+          saved: "Password saved",
+          errorTooShort: "Password too short",
+          errorTooShortDesc: "Password must be at least 8 characters",
+          errorNoMatch: "Passwords do not match",
+          errorNoMatchDesc: "Please enter the same password in both fields"
+        },
         currentProgress: "Current progress",
         restartFrom: "saving will restart from {{book}} 1"
       },
@@ -1367,6 +1378,17 @@ const resources = {
         milestoneNotificationsDesc: "Nuevas insignias y subidas de nivel",
         mobileAppPassword: "Contraseña de la App Móvil",
         mobileAppPasswordDesc: "Establece una contraseña aquí para iniciar sesión en la app de iOS con tu correo y contraseña. Esto no afecta el inicio de sesión en el navegador.",
+        appPassword: {
+          newPassword: "Nueva contraseña (mín. 8 caracteres)",
+          confirmPassword: "Confirmar contraseña",
+          setPassword: "Establecer contraseña de la app",
+          saving: "Guardando...",
+          saved: "Contraseña guardada",
+          errorTooShort: "Contraseña demasiado corta",
+          errorTooShortDesc: "La contraseña debe tener al menos 8 caracteres",
+          errorNoMatch: "Las contraseñas no coinciden",
+          errorNoMatchDesc: "Por favor ingresa la misma contraseña en ambos campos"
+        },
         currentProgress: "Progreso actual",
         restartFrom: "guardar reiniciará desde {{book}} 1"
       },
@@ -2293,6 +2315,17 @@ const resources = {
         milestoneNotificationsDesc: "Nuovi badge e avanzamenti di livello",
         mobileAppPassword: "Password App Mobile",
         mobileAppPasswordDesc: "Imposta una password qui per accedere all'app iOS con la tua email e password. Questo non influisce sull'accesso dal browser.",
+        appPassword: {
+          newPassword: "Nuova password (min 8 caratteri)",
+          confirmPassword: "Conferma password",
+          setPassword: "Imposta password app",
+          saving: "Salvataggio...",
+          saved: "Password salvata",
+          errorTooShort: "Password troppo corta",
+          errorTooShortDesc: "La password deve essere di almeno 8 caratteri",
+          errorNoMatch: "Le password non coincidono",
+          errorNoMatchDesc: "Inserisci la stessa password in entrambi i campi"
+        },
         currentProgress: "Progresso attuale",
         restartFrom: "il salvataggio ripartirà da {{book}} 1"
       },

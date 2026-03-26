@@ -360,11 +360,11 @@ export default function Settings() {
 
   const handleSetPassword = async () => {
     if (newPassword.length < 8) {
-      toast({ title: 'Password too short', description: 'Password must be at least 8 characters', variant: 'destructive' });
+      toast({ title: t('settings.appPassword.errorTooShort'), description: t('settings.appPassword.errorTooShortDesc'), variant: 'destructive' });
       return;
     }
     if (newPassword !== confirmPassword) {
-      toast({ title: 'Passwords do not match', description: 'Please enter the same password in both fields', variant: 'destructive' });
+      toast({ title: t('settings.appPassword.errorNoMatch'), description: t('settings.appPassword.errorNoMatchDesc'), variant: 'destructive' });
       return;
     }
     setPasswordSaveState('saving');
@@ -819,7 +819,7 @@ export default function Settings() {
             <div className="space-y-3">
               <Input
                 type="password"
-                placeholder="New password (min 8 characters)"
+                placeholder={t('settings.appPassword.newPassword')}
                 value={newPassword}
                 onChange={(e) => setNewPassword(e.target.value)}
                 data-testid="input-new-password"
@@ -827,7 +827,7 @@ export default function Settings() {
               />
               <Input
                 type="password"
-                placeholder="Confirm password"
+                placeholder={t('settings.appPassword.confirmPassword')}
                 value={confirmPassword}
                 onChange={(e) => setConfirmPassword(e.target.value)}
                 data-testid="input-confirm-password"
@@ -840,11 +840,11 @@ export default function Settings() {
                 data-testid="button-set-password"
               >
                 {passwordSaveState === 'saving' ? (
-                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />Saving...</>
+                  <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('settings.appPassword.saving')}</>
                 ) : passwordSaveState === 'success' ? (
-                  <><Check className="w-4 h-4 mr-2" />Password saved</>
+                  <><Check className="w-4 h-4 mr-2" />{t('settings.appPassword.saved')}</>
                 ) : (
-                  'Set App Password'
+                  t('settings.appPassword.setPassword')
                 )}
               </Button>
             </div>
