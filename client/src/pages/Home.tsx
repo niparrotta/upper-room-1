@@ -4,7 +4,7 @@ import { useProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Share2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -28,6 +28,7 @@ import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
+import { ShareCard } from "@/components/ShareCard";
 
 import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -313,6 +314,7 @@ export default function Home() {
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
   const [showListeningModal, setShowListeningModal] = useState(false);
   const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
+  const [showShareCard, setShowShareCard] = useState(false);
   const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
   const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
@@ -1520,11 +1522,12 @@ export default function Home() {
 
           {/* Replay button — shown when today is complete and playback hasn't started */}
           {!hasStartedPlaying && todayCompleted && isViewingCurrentContent && (
-            <div style={{ margin: '16px 16px 0 16px' }}>
+            <div style={{ margin: '16px 16px 0 16px', display: 'flex', gap: 8 }}>
               <button
                 onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
-                className="w-full font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
+                className="font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
                 style={{
+                  flex: 1,
                   padding: '14px 16px',
                   borderRadius: '16px',
                   background: 'rgba(255,255,255,0.03)',
@@ -1536,19 +1539,54 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
+              <button
+                onClick={() => setShowShareCard(true)}
+                className="flex items-center justify-center transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
+                style={{
+                  width: 52,
+                  flexShrink: 0,
+                  borderRadius: '16px',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(212,175,55,0.25)',
+                  color: 'rgba(212,175,55,0.75)',
+                }}
+                data-testid="button-share-reading"
+                aria-label="Share"
+              >
+                <Share2 className="w-4 h-4" />
+              </button>
             </div>
           )}
 
           {/* Below-image hierarchy — only shown before playback starts */}
           {!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) && (
             <div style={{ margin: '16px 16px 0 16px' }}>
-              <h2
-                className="text-foreground"
-                style={{ fontSize: '20px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
-                data-testid="text-reading-title"
-              >
-                {activeTitleText}
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 8 }}>
+                <h2
+                  className="text-foreground"
+                  style={{ fontSize: '20px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
+                  data-testid="text-reading-title"
+                >
+                  {activeTitleText}
+                </h2>
+                <button
+                  onClick={() => setShowShareCard(true)}
+                  className="flex-shrink-0 flex items-center justify-center transition-all"
+                  style={{
+                    width: 36,
+                    height: 36,
+                    borderRadius: 10,
+                    background: 'rgba(255,255,255,0.04)',
+                    border: '1px solid rgba(212,175,55,0.2)',
+                    color: 'rgba(212,175,55,0.6)',
+                    marginTop: 2,
+                  }}
+                  data-testid="button-share-reading-header"
+                  aria-label="Share"
+                >
+                  <Share2 className="w-4 h-4" />
+                </button>
+              </div>
               <p
                 className="text-foreground"
                 style={{ fontSize: '14px', fontWeight: 400, opacity: 0.75, marginTop: '6px', marginBottom: '16px' }}
@@ -1662,6 +1700,14 @@ export default function Home() {
         open={showDayCompleteModal}
         onOpenChange={setShowDayCompleteModal}
         onReplayToday={handleReplayToday}
+      />
+
+      <ShareCard
+        open={showShareCard}
+        onOpenChange={setShowShareCard}
+        cardType="reading"
+        chapters={activeFullRef}
+        todayMinutes={progress ? Math.floor(progress.todayScriptureTime / 60) : 0}
       />
 
       <ListeningCompleteModal
