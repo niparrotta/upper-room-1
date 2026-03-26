@@ -1518,6 +1518,27 @@ export default function Home() {
             ) : null}
           </div>
 
+          {/* Replay button — shown when today is complete and playback hasn't started */}
+          {!hasStartedPlaying && todayCompleted && isViewingCurrentContent && (
+            <div style={{ margin: '16px 16px 0 16px' }}>
+              <button
+                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+                className="w-full font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '16px',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(212,175,55,0.25)',
+                  color: 'rgba(212,175,55,0.75)',
+                  textAlign: 'center',
+                }}
+                data-testid="button-replay-reading"
+              >
+                {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
+              </button>
+            </div>
+          )}
+
           {/* Below-image hierarchy — only shown before playback starts */}
           {!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) && (
             <div style={{ margin: '16px 16px 0 16px' }}>
