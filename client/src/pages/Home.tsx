@@ -471,7 +471,7 @@ export default function Home() {
   const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
     bookName: ch.bookName,
     chapter: ch.chapter,
-    title: `${ch.bookName} ${ch.chapter}`,
+    title: `${t(`bibleBooks.${ch.bookName}`, ch.bookName)} ${ch.chapter}`,
   }));
   const currentPersonalInlineChapter = personalInlineChapters[currentChapterIndex] || null;
 
@@ -575,7 +575,7 @@ export default function Home() {
     ? staticReading.readings.flatMap(r => {
         const result: ChapterInfo[] = [];
         for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
-          result.push({ bookName: r.book, chapter: ch, title: `${r.book} ${ch}` });
+          result.push({ bookName: r.book, chapter: ch, title: `${t(`bibleBooks.${r.book}`, r.book)} ${ch}` });
         }
         return result;
       })

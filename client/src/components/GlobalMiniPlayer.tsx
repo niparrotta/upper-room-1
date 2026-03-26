@@ -57,6 +57,10 @@ export function GlobalMiniPlayer() {
     }
   };
 
+  const displayTitle = (currentTrack.bookName && currentTrack.chapter != null)
+    ? `${t(`bibleBooks.${currentTrack.bookName}`, currentTrack.bookName)} ${currentTrack.chapter}`
+    : currentTrack.title;
+
   const ts = getTitleStyle(achievements?.currentTitle || 'Seeker');
   const playerShadow = ts.boxShadow
     ? `0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28), ${ts.boxShadow.replace('0 0 20px', '0 -6px 20px')}`
@@ -98,7 +102,7 @@ export function GlobalMiniPlayer() {
           />
           <div className="flex-1 min-w-0">
             <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid="text-mini-player-title">
-              {currentTrack.title}
+              {displayTitle}
             </p>
             {error ? (
               <p className="text-xs text-destructive flex items-center gap-1 truncate mt-0.5">
