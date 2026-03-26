@@ -284,28 +284,26 @@ export default function Profile() {
                           <div style={{ height: '20px', display: 'flex', alignItems: 'center', justifyContent: 'center', width: '100%' }}>
                             {isCurrent ? (
                               <div style={{ position: 'relative', display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-                                {/* Outer soft ambient ring — larger radius, lower opacity, softer blur */}
+                                {/* Ambient glow ring */}
                                 <div style={{
                                   position: 'absolute',
                                   width: '28px', height: '28px',
                                   borderRadius: '50%',
-                                  background: 'hsl(var(--primary) / 0.16)',
+                                  background: 'rgba(212,175,55,0.18)',
                                   filter: 'blur(5px)',
                                 }} />
                                 <div style={{
                                   position: 'relative',
                                   width: '9px', height: '9px',
                                   borderRadius: '50%',
-                                  background: 'hsl(var(--primary))',
-                                  boxShadow: '0 0 6px 1px hsl(var(--primary) / 0.45)',
+                                  background: '#D4AF37',
+                                  boxShadow: '0 0 10px rgba(212,175,55,0.6)',
                                 }} />
                               </div>
                             ) : isPast ? (
-                              <div style={{
-                                width: '5px', height: '5px',
-                                borderRadius: '50%',
-                                background: 'hsl(var(--primary) / 0.50)',
-                              }} />
+                              <Check
+                                style={{ width: '9px', height: '9px', color: '#D4AF37', opacity: 0.75, strokeWidth: 3 }}
+                              />
                             ) : (
                               <div style={{
                                 width: '4px', height: '4px',
@@ -322,12 +320,12 @@ export default function Profile() {
                             textAlign: 'center',
                             marginTop: '3px',
                             lineHeight: 1.2,
-                            fontWeight: isCurrent ? 700 : 400,
+                            fontWeight: isCurrent ? 600 : 400,
                             color: isCurrent
-                              ? 'hsl(var(--primary) / 0.85)'
+                              ? '#D4AF37'
                               : isPast
-                              ? 'hsl(var(--primary) / 0.38)'
-                              : 'hsl(var(--muted-foreground) / 0.28)',
+                              ? 'rgba(212,175,55,0.75)'
+                              : 'hsl(var(--muted-foreground) / 0.40)',
                           }}>
                             {t(getTitleI18nKey(tKey), tKey)}
                           </span>
