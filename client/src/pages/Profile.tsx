@@ -23,6 +23,15 @@ import { StageAvatar } from "@/components/StageAvatar";
 
 
 
+function formatTimeInWord(seconds: number): string {
+  if (seconds <= 0) return '0m';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${Math.max(1, minutes)}m`;
+}
+
 export default function Profile() {
   const { t } = useTranslation();
   const { user, logout, isAuthenticated } = useAuth();
@@ -98,7 +107,7 @@ export default function Profile() {
   const bio         = profile?.bio || null;
 
   const handleShare = async () => {
-    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${totalHours}h in the Word. Join me: ${window.location.origin}`;
+    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${formatTimeInWord(totalSeconds)} in the Word. Join me: ${window.location.origin}`;
     if (navigator.share) {
       try {
         await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
@@ -405,7 +414,7 @@ export default function Profile() {
                 data-testid="stat-time-in-word"
               >
                 <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,0.92)' }}>
-                  {totalHours > 0 ? `${totalHours}h` : '0h'}
+                  {formatTimeInWord(totalSeconds)}
                 </p>
                 <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
                   {t('profile.timeWithGod', 'Time in the Word')}

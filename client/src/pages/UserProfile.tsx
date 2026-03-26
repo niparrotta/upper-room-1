@@ -16,6 +16,15 @@ import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { EncourageSheet } from "@/components/EncourageSheet";
 
+function formatTimeInWord(seconds: number): string {
+  if (seconds <= 0) return '0m';
+  const hours = Math.floor(seconds / 3600);
+  const minutes = Math.floor((seconds % 3600) / 60);
+  if (hours > 0 && minutes > 0) return `${hours}h ${minutes}m`;
+  if (hours > 0) return `${hours}h`;
+  return `${Math.max(1, minutes)}m`;
+}
+
 const ACTIVE_THRESHOLD_MS = 15 * 60 * 1000;
 
 function isCurrentlyListening(updatedAt: string): boolean {
@@ -298,8 +307,7 @@ export default function UserProfile() {
           <div className="grid grid-cols-2 gap-3 text-center">
             {(() => {
               // Time in Word = lifetime listening time (totalScriptureTime from public profile stats)
-              const totalSecs  = profile.stats!.totalScriptureTime ?? 0;
-              const totalHours = Math.floor(totalSecs / 3600);
+              const totalSecs = profile.stats!.totalScriptureTime ?? 0;
               // Current Path = current consecutive streak (resets on missed day)
               const streak     = profile.stats!.currentStreak;
               // Days Active  = lifetime distinct days of engagement (daysOnJourney from public stats)
@@ -332,7 +340,7 @@ export default function UserProfile() {
                     data-testid="stat-friend-time"
                   >
                     <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,0.92)' }}>
-                      {totalHours > 0 ? `${totalHours}h` : '0h'}
+                      {formatTimeInWord(totalSecs)}
                     </p>
                     <p className="text-[10px] mt-1 font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
                       {t('profile.timeWithGod', 'Time in the Word')}
