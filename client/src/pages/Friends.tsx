@@ -57,6 +57,14 @@ const ENCOURAGE_MESSAGES = [
   "Today's reading is waiting for you",
 ];
 
+const MSG_I18N_KEYS: Record<string, string> = {
+  "Keep going": "friends.messageKeepGoing",
+  "Stay faithful": "friends.messageStayFaithful",
+  "Return to the Word": "friends.messageReturnToWord",
+  "You are doing well": "friends.messageDoingWell",
+  "Today's reading is waiting for you": "friends.messageReadingWaiting",
+};
+
 interface FriendProgress {
   userId: string;
   username: string;
@@ -211,15 +219,22 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
             <span>{encouraged ? t('friends.encouraged') : t('friends.encourage')}</span>
           </button>
 
-          {showMessages && !encouraged && (
-            <EncourageSheet
-              messages={ENCOURAGE_MESSAGES}
-              onSelect={(msg) => encourageMutation.mutate(msg)}
-              onClose={() => setShowMessages(false)}
-              isPending={encourageMutation.isPending}
-              recipientName={friend.displayName || friend.username}
-            />
-          )}
+          {showMessages && !encouraged && (() => {
+            const translatedMessages = ENCOURAGE_MESSAGES.map(m => rawT(MSG_I18N_KEYS[m] || m, m));
+            const translatedToCanonical: Record<string, string> = {};
+            ENCOURAGE_MESSAGES.forEach(m => {
+              translatedToCanonical[rawT(MSG_I18N_KEYS[m] || m, m)] = m;
+            });
+            return (
+              <EncourageSheet
+                messages={translatedMessages}
+                onSelect={(translatedMsg) => encourageMutation.mutate(translatedToCanonical[translatedMsg] || translatedMsg)}
+                onClose={() => setShowMessages(false)}
+                isPending={encourageMutation.isPending}
+                recipientName={friend.displayName || friend.username}
+              />
+            );
+          })()}
 
           <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/25" data-testid={`icon-friend-chevron-${friend.userId}`} />
         </div>
@@ -317,7 +332,7 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
                 </p>
                 {n.message && (
                   <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5 italic">
-                    &ldquo;{n.message}&rdquo;
+                    &ldquo;{MSG_I18N_KEYS[n.message] ? t(MSG_I18N_KEYS[n.message], n.message) : n.message}&rdquo;
                   </p>
                 )}
               </>

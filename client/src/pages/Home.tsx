@@ -1549,8 +1549,8 @@ export default function Home() {
             ) : null}
           </div>
 
-          {/* Replay button — shown when today is complete and playback hasn't started */}
-          {!hasStartedPlaying && todayCompleted && isViewingCurrentContent && (
+          {/* Replay button — shown when today is complete and audio is not actively playing */}
+          {!globalAudio.isPlaying && todayCompleted && isViewingCurrentContent && (
             <div style={{ margin: '16px 16px 0 16px', display: 'flex', gap: 8 }}>
               <button
                 onClick={handleReplayStart}

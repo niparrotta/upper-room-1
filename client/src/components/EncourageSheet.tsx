@@ -1,6 +1,7 @@
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import { Heart, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
 
 interface EncourageSheetProps {
   messages: string[];
@@ -17,6 +18,8 @@ export function EncourageSheet({
   isPending,
   recipientName,
 }: EncourageSheetProps) {
+  const { t } = useTranslation();
+
   useEffect(() => {
     document.body.style.overflow = "hidden";
     return () => {
@@ -53,13 +56,13 @@ export function EncourageSheet({
           <div className="flex items-center gap-1.5">
             <Heart className="w-3.5 h-3.5 text-primary/45 flex-shrink-0" />
             <h3 className="text-sm font-semibold text-foreground leading-tight">
-              Send Encouragement
+              {t('friends.sendEncouragement', 'Send Encouragement')}
             </h3>
           </div>
           <p className="text-[11px] text-muted-foreground/50 mt-0.5 pl-5 leading-snug">
             {recipientName
-              ? `Choose a message to lift ${recipientName} up`
-              : "Choose a message to lift them up"}
+              ? t('friends.chooseMessageFor', 'Choose a message to lift {{name}} up', { name: recipientName })
+              : t('friends.chooseMessage', 'Choose a message to lift them up')}
           </p>
         </div>
 

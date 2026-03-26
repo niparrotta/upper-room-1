@@ -101,7 +101,7 @@ export default function Profile() {
   };
   const levelInfo = getLevelProgress(journeyScore, faithfulCtx);
 
-  const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || 'Member';
+  const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || t('profile.member', 'Member');
   const avatarSrc   = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
   const username    = profile?.username || null;
   const bio         = profile?.bio || null;
@@ -354,7 +354,7 @@ export default function Profile() {
                   color: 'hsl(var(--primary) / 0.52)',
                   letterSpacing: '0.01em',
                 }}>
-                  {t('profile.walkingAs', 'You are walking as a')} {t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle)}
+                  {t('profile.walkingAs', { role: t(getTitleI18nKey(achievements.currentTitle), achievements.currentTitle), defaultValue: 'You are walking as a {{role}}' })}
                 </p>
               </div>
             );
@@ -790,14 +790,14 @@ function EditProfileSheet({
   };
 
   const shownAvatar = removePhoto ? null : previewUrl || currentAvatarSrc;
-  const shownName = displayName || currentDisplayName || 'Member';
+  const shownName = displayName || currentDisplayName || t('profile.member', 'Member');
   const isBusy = uploadingPhoto || saveProfileMutation.isPending;
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
       <SheetContent side="bottom" className="rounded-t-2xl max-h-[90vh] overflow-y-auto pb-safe">
         <SheetHeader className="mb-5">
-          <SheetTitle className="text-lg font-display">Edit Profile</SheetTitle>
+          <SheetTitle className="text-lg font-display">{t('profile.editProfile', 'Edit Profile')}</SheetTitle>
         </SheetHeader>
 
         <div className="space-y-6">
@@ -841,7 +841,7 @@ function EditProfileSheet({
                 data-testid="button-upload-photo"
               >
                 <Camera className="w-3.5 h-3.5" />
-                {pendingFile ? 'Change photo' : 'Upload photo'}
+                {pendingFile ? t('profile.changePhoto', 'Change photo') : t('profile.uploadPhoto', 'Upload photo')}
               </Button>
               {(shownAvatar || currentAvatarSrc) && !removePhoto && (
                 <Button
@@ -852,7 +852,7 @@ function EditProfileSheet({
                   data-testid="button-remove-photo"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
-                  Remove
+                  {t('profile.removePhoto', 'Remove')}
                 </Button>
               )}
             </div>
@@ -860,18 +860,18 @@ function EditProfileSheet({
 
           <div className="space-y-4">
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Name</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">{t('profile.nameLabel', 'Name')}</label>
               <Input
                 value={displayName}
                 onChange={e => setDisplayName(e.target.value)}
-                placeholder="Your name"
+                placeholder={t('profile.namePlaceholder', 'Your name')}
                 maxLength={60}
                 data-testid="input-display-name"
               />
             </div>
 
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Username</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">{t('profile.usernameLabel', 'Username')}</label>
               <div className="relative">
                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground text-sm">@</span>
                 <Input
@@ -883,15 +883,15 @@ function EditProfileSheet({
                   data-testid="input-username"
                 />
               </div>
-              <p className="text-xs text-muted-foreground mt-1">3-30 characters, letters, numbers, underscores only</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('profile.usernameHint', '3-30 characters, letters, numbers, underscores only')}</p>
             </div>
 
             <div>
-              <label className="text-sm font-medium text-foreground mb-1.5 block">Bio</label>
+              <label className="text-sm font-medium text-foreground mb-1.5 block">{t('profile.bioLabel', 'Bio')}</label>
               <Textarea
                 value={bio}
                 onChange={e => setBio(e.target.value)}
-                placeholder="A short note about your journey..."
+                placeholder={t('profile.bioPlaceholder', 'A short note about your journey...')}
                 maxLength={200}
                 rows={3}
                 data-testid="input-bio"
@@ -909,7 +909,7 @@ function EditProfileSheet({
               data-testid="button-cancel-edit"
             >
               <X className="w-4 h-4 mr-1.5" />
-              Cancel
+              {t('common.cancel', 'Cancel')}
             </Button>
             <Button
               className="flex-1 gap-2"
@@ -922,7 +922,7 @@ function EditProfileSheet({
               ) : (
                 <Check className="w-4 h-4" />
               )}
-              {uploadingPhoto ? 'Uploading...' : 'Save changes'}
+              {uploadingPhoto ? t('profile.uploading', 'Uploading...') : t('profile.saveChanges', 'Save changes')}
             </Button>
           </div>
         </div>

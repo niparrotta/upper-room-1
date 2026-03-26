@@ -1,0 +1,132 @@
+Fix unreliable auto advance between chapters in the audio player.
+
+Problem:
+When a chapter finishes, the player does not transition reliably to the next chapter.
+
+Current bad behavior:
+Sometimes it goes to the next chapter correctly.
+Sometimes it stops and never advances.
+Sometimes the timer or UI behaves like playback is continuing even when audio is not actually playing.
+Sometimes the user has to manually restart or reload.
+
+This bug has been noticed on both laptop and phone, so audit the full chapter transition logic, not just one device.
+
+What to fix:
+
+1. Audit the full next chapter flow
+Review everything that happens when one chapter ends and the app should move to the next chapter:
+current chapter completion
+next chapter lookup
+audio src update
+audio load
+playback restart
+play state update
+timer update
+UI update
+progress logging
+
+2. Make chapter transitions explicit and reliable
+When a chapter ends, do not rely on passive state updates or assumptions.
+Use a dedicated async function like goToNextChapter() that does the full transition in one controlled flow.
+
+Expected sequence:
+detect chapter ended
+resolve next chapter
+pause current audio
+reset current audio time
+set new audio source
+load new source
+wait until ready if needed
+attempt play
+only mark isPlaying true after playback actually starts
+
+3. Keep one stable audio element
+Do not create a fresh uncontrolled audio instance on every chapter change.
+Keep one stable audio element or one stable player controller and update its source correctly.
+
+4. Fix cases where next chapter never starts
+Investigate whether onEnded is failing, firing twice, getting interrupted, or losing state.
+Make sure chapter end always triggers exactly one next chapter transition.
+
+5. Fix timer and UI sync
+The timer must reflect actual audio playback only.
+Do not let the timer continue if audio is paused, stalled, failed, or never started.
+Drive playback time from the real audio element events, not from a fake interval.
+
+6. Handle play failures correctly
+Wrap audio.play() in try/catch.
+Do not assume play succeeded.
+If play fails, show the correct paused state and a visible way to resume.
+
+7. Add loading and stall handling
+Handle:
+onloadedmetadata
+canplay
+canplaythrough
+waiting
+stalled
+error
+ended
+
+If the next chapter is loading slowly, show loading.
+If playback fails, do not leave the UI pretending it is playing.
+
+8. Prevent race conditions
+Make sure rapid state updates, React rerenders, duplicate effects, or duplicate event listeners are not interrupting the next chapter flow.
+Audit useEffect dependencies and cleanup carefully.
+
+9. Safari and mobile audit
+Test especially on iPhone Safari and mobile web.
+Make sure the same user initiated playback session can continue across chapters.
+Do not let the player lose permission or state on chapter transition.
+
+10. Add logging for debugging
+Temporarily add logs for:
+chapter ended
+next chapter resolved
+audio src set
+audio load called
+audio play attempted
+audio play succeeded
+audio play failed
+onended fired
+onplaying fired
+onpause fired
+onstalled fired
+onerror fired
+
+This should help identify exactly where the transition is breaking.
+
+11. Test these exact cases
+
+Case 1:
+Let 5 plus chapters run continuously without touching the player
+Expected:
+Every chapter advances correctly
+
+Case 2:
+Test on phone
+Expected:
+Auto advance works reliably
+
+Case 3:
+Test on laptop
+Expected:
+Auto advance works reliably
+
+Case 4:
+Slow connection between chapters
+Expected:
+Player shows loading, then continues correctly
+
+Case 5:
+If next chapter fails to play
+Expected:
+UI shows paused or retry state, not fake playback
+
+Final goal:
+Make next chapter auto advance fully reliable.
+No random stopping.
+No silent player.
+No fake timer movement.
+No cases where a chapter ends and nothing happens.
