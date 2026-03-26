@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from "react";
+import { getBookImage } from "@/lib/bookImages";
 
 export interface AudioTrack {
   type: 'scripture';
@@ -596,20 +597,31 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       return;
     }
 
-    const artwork = currentTrack.artwork || '/icons/icon-512x512.png';
-    
+    // Resolve artwork: prefer explicit field, then derive from bookName, then default icon.
+    // The URL must be absolute so iOS / WKWebView can fetch it for the Now Playing panel.
+    const resolveArtwork = (): string => {
+      const raw = currentTrack.artwork
+        || (currentTrack.bookName ? getBookImage(currentTrack.bookName) : null)
+        || '/icons/icon-512x512.png';
+      // Make relative paths absolute (Vite asset imports start with /)
+      if (raw.startsWith('http')) return raw;
+      return `${window.location.origin}${raw}`;
+    };
+    const artwork = resolveArtwork();
+    // JPEG artwork should be declared as image/jpeg; PNG as image/png
+    const artworkType = artwork.match(/\.jpe?g$/i) ? 'image/jpeg' : 'image/png';
+
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
         title: currentTrack.title,
         artist: currentTrack.subtitle || 'The Upper Room',
         album: 'Scripture Audio',
         artwork: [
-          { src: artwork, sizes: '96x96', type: 'image/png' },
-          { src: artwork, sizes: '128x128', type: 'image/png' },
-          { src: artwork, sizes: '192x192', type: 'image/png' },
-          { src: artwork, sizes: '256x256', type: 'image/png' },
-          { src: artwork, sizes: '384x384', type: 'image/png' },
-          { src: artwork, sizes: '512x512', type: 'image/png' },
+          { src: artwork, sizes: '512x512', type: artworkType },
+          { src: artwork, sizes: '256x256', type: artworkType },
+          { src: artwork, sizes: '192x192', type: artworkType },
+          { src: artwork, sizes: '128x128', type: artworkType },
+          { src: artwork, sizes: '96x96', type: artworkType },
         ],
       });
       console.log('[MediaSession] Scripture metadata updated:', currentTrack.title);
