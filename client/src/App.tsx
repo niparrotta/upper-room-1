@@ -143,7 +143,7 @@ function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="min-h-screen text-foreground font-sans relative">
+    <div className="app-shell text-foreground font-sans relative">
       <div
         className="fixed inset-0 -z-10"
         style={{
