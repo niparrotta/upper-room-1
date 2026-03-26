@@ -925,7 +925,20 @@ export default function Home() {
     setCurrentChapterIndex(0);
     setIsAutoPlaying(false);
     setHasStartedPlaying(false);
-    hasShownModalRef.current = false;
+    hasShownModalRef.current = true;
+  }, [displayDay]);
+
+  const handleReplayStart = useCallback(() => {
+    hasRequestedReplayRef.current = true;
+    try { localStorage.removeItem(`completed_day_${displayDay}`); } catch {}
+    setTodayCompleted(false);
+    setCurrentChapterIndex(0);
+    hasShownModalRef.current = true;
+    setHasStartedPlaying(true);
+    setIsAutoPlaying(true);
+    setTimeout(() => {
+      playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 100);
   }, [displayDay]);
 
   const handleHeroPlay = () => {
@@ -1115,7 +1128,8 @@ export default function Home() {
     ? globalAudio.currentTime
     : (savedPlaybackState?.timeSeconds || 0);
 
-  const resolvedResumeTime = (savedPlaybackState && !globalAudio.currentTrack &&
+  const resolvedResumeTime = (!hasRequestedReplayRef.current &&
+    savedPlaybackState && !globalAudio.currentTrack &&
     activeInlineChapter?.bookName === savedPlaybackState.bookName &&
     activeInlineChapter?.chapter === savedPlaybackState.chapter)
     ? savedPlaybackState.timeSeconds
@@ -1522,7 +1536,7 @@ export default function Home() {
           {!hasStartedPlaying && todayCompleted && isViewingCurrentContent && (
             <div style={{ margin: '16px 16px 0 16px', display: 'flex', gap: 8 }}>
               <button
-                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+                onClick={handleReplayStart}
                 className="font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
                 style={{
                   flex: 1,
