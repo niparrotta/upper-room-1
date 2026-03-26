@@ -25,6 +25,7 @@ interface EmailFormProps {
 }
 
 function EmailAuthForm({ onSuccess }: EmailFormProps) {
+  const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -38,11 +39,11 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
     setNoPasswordSet(false);
 
     if (!email.trim() || !password.trim()) {
-      setError('Please enter your email and password.');
+      setError(t('start.errEmailPassword', 'Please enter your email and password.'));
       return;
     }
     if (password.length < 8) {
-      setError('Password must be at least 8 characters.');
+      setError(t('start.errPasswordLength', 'Password must be at least 8 characters.'));
       return;
     }
 
@@ -76,23 +77,23 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
       }
 
       if (res.status === 409) {
-        setError('An account with this email already exists. Try signing in instead.');
+        setError(t('start.errEmailExists', 'An account with this email already exists. Try signing in instead.'));
         setMode('signin');
         return;
       }
       if (res.status === 404) {
-        setError('No account found with that email. Try creating a new account.');
+        setError(t('start.errNoAccount', 'No account found with that email. Try creating a new account.'));
         setMode('register');
         return;
       }
       if (res.status === 401) {
-        setError('Incorrect password. Please try again.');
+        setError(t('start.errWrongPassword', 'Incorrect password. Please try again.'));
         return;
       }
 
-      setError(data.message || data.error || 'Something went wrong. Please try again.');
+      setError(data.message || data.error || t('start.errGeneric', 'Something went wrong. Please try again.'));
     } catch {
-      setError('Could not connect. Please check your connection and try again.');
+      setError(t('start.errConnection', 'Could not connect. Please check your connection and try again.'));
     } finally {
       setLoading(false);
     }
@@ -108,11 +109,9 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
             borderColor: 'hsl(var(--primary) / 0.25)',
           }}
         >
-          <p className="font-semibold text-foreground/90 mb-2">One more step</p>
+          <p className="font-semibold text-foreground/90 mb-2">{t('start.oneMoreStep', 'One more step')}</p>
           <p className="text-foreground/65">
-            Your account was created with Replit. To sign in on the app, visit{' '}
-            <span className="text-primary font-medium">upperroomlearning.com</span> in your browser,
-            sign in, go to Settings, and set a Mobile App Password. Then return here to sign in.
+            {t('start.mobilePasswordNote', 'Your account was created with Replit. To sign in on the app, visit upperroomlearning.com in your browser, sign in, go to Settings, and set a Mobile App Password. Then return here to sign in.')}
           </p>
         </div>
         <Button
@@ -121,7 +120,7 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
           onClick={() => { setNoPasswordSet(false); setError(null); }}
           data-testid="button-back-to-signin"
         >
-          Back
+          {t('start.back', 'Back')}
         </Button>
       </div>
     );
@@ -135,21 +134,21 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
           className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mode === 'signin' ? 'bg-primary text-primary-foreground' : 'text-foreground/60'}`}
           data-testid="button-mode-signin"
         >
-          Sign In
+          {t('start.signIn', 'Sign In')}
         </button>
         <button
           onClick={() => { setMode('register'); setError(null); }}
           className={`flex-1 py-2.5 text-sm font-medium transition-colors ${mode === 'register' ? 'bg-primary text-primary-foreground' : 'text-foreground/60'}`}
           data-testid="button-mode-register"
         >
-          Create Account
+          {t('start.createAccount', 'Create Account')}
         </button>
       </div>
 
       {mode === 'register' && (
         <Input
           type="text"
-          placeholder="First name (optional)"
+          placeholder={t('start.firstNamePlaceholder', 'First name (optional)')}
           value={firstName}
           onChange={(e) => setFirstName(e.target.value)}
           className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
@@ -161,7 +160,7 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
 
       <Input
         type="email"
-        placeholder="Email"
+        placeholder={t('start.emailPlaceholder', 'Email')}
         value={email}
         onChange={(e) => setEmail(e.target.value)}
         className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
@@ -172,7 +171,7 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
 
       <Input
         type="password"
-        placeholder="Password (min 8 characters)"
+        placeholder={t('start.passwordPlaceholder', 'Password (min 8 characters)')}
         value={password}
         onChange={(e) => setPassword(e.target.value)}
         className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
@@ -200,9 +199,9 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
         data-testid="button-auth-submit"
       >
         {loading ? (
-          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{mode === 'signin' ? 'Signing in...' : 'Creating account...'}</>
+          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{mode === 'signin' ? t('start.signingIn', 'Signing in...') : t('start.creatingAccount', 'Creating account...')}</>
         ) : (
-          mode === 'signin' ? 'Sign In' : 'Create Account'
+          mode === 'signin' ? t('start.signIn', 'Sign In') : t('start.createAccount', 'Create Account')
         )}
       </Button>
     </div>
