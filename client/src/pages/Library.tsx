@@ -64,7 +64,7 @@ function SingleChapterPlayer({
   onSelectBook?: (bookName: string, chapter: number) => void;
 }) {
   const { t, i18n } = useTranslation();
-  const language = i18n.language || 'en';
+  const language = i18n.language?.split('-')[0] || 'en';
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
   const [currentTextContent, setCurrentTextContent] = useState<string>('');

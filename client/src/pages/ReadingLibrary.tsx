@@ -120,7 +120,7 @@ function ChapterReadingView({
   hasNext?: boolean;
 }) {
   const { t, i18n } = useTranslation();
-  const language = i18n.language || 'en';
+  const language = i18n.language?.split('-')[0] || 'en';
 
   // YouVersion API automatically selects the right Bible version based on language:
   // English: ASV, Spanish: RVES, Italian: DB1885
@@ -319,7 +319,7 @@ const OLD_TESTAMENT_BOOKS = [
 
 export default function ReadingLibrary() {
   const { t, i18n } = useTranslation();
-  const language = i18n.language || 'en';
+  const language = i18n.language?.split('-')[0] || 'en';
   const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<{ name: string; bookId: string; chapters: number } | null>(null);

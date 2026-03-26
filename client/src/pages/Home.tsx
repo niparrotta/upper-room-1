@@ -99,7 +99,7 @@ function HomeAudioBiblePlayer({
   resumeTime?: number;
 }) {
   const { t, i18n } = useTranslation();
-  const language = i18n.language || 'en';
+  const language = i18n.language?.split('-')[0] || 'en';
   const globalAudio = useGlobalAudio();
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(resumeTime);
@@ -582,7 +582,7 @@ export default function Home() {
     : [];
   const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
   const activeInlineChapter = viewMode === 'personal' ? currentPersonalInlineChapter : currentInlineChapter;
-  const audioBibleLanguage = i18n.language || 'en';
+  const audioBibleLanguage = i18n.language?.split('-')[0] || 'en';
   const { data: activeChapterQueryData } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', activeInlineChapter?.bookName, activeInlineChapter?.chapter, audioBibleLanguage],
     queryFn: async () => {

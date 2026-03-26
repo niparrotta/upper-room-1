@@ -1859,7 +1859,7 @@ export function registerBibleApiRoutes(app: Express) {
       }
       
       // Italian uses Bolls.life API (Nuova Riveduta 2006)
-      if (language === 'it') {
+      if (language?.startsWith('it')) {
         const result = await bollsBible.getChapterText(bookName, chapterNum);
         if (!result) {
           return res.status(404).json({ error: 'Chapter not found' });
@@ -1971,7 +1971,7 @@ export function registerBibleApiRoutes(app: Express) {
       }
 
       // Italian uses Bolls.life API for text + WordProject for audio
-      if (language === 'it') {
+      if (language?.startsWith('it')) {
         const result = await bollsBible.getChapterText(bookName, chapterNum);
         
         if (!result) {
