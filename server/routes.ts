@@ -2078,6 +2078,21 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // Privacy-safe contacts matching — accepts SHA-256 hashed emails, never stores raw contacts
+  app.post('/api/social/contacts-match', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const currentUserId = (req.user as any).claims.sub;
+    const { emailHashes } = req.body;
+    if (!Array.isArray(emailHashes)) return res.status(400).json({ error: 'emailHashes must be an array' });
+    if (emailHashes.length > 500) return res.status(400).json({ error: 'Too many hashes (max 500)' });
+    try {
+      const matched = await storage.matchContactsByEmailHashes(emailHashes, currentUserId);
+      res.json({ matched });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // Update last_listened_at for authenticated users (called from audio player)
   app.post('/api/progress/last-listened', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ ok: false });

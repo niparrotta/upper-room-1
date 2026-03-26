@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { createHash } from 'crypto';
 import { 
   profiles, dailyReadings, communityMessages, courses,
   scriptureProgress, videos, adminMessages, users,
@@ -189,6 +190,7 @@ export interface IStorage {
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
   searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
+  matchContactsByEmailHashes(emailHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]>;
   getFriendProgressView(userId: string, friendId: string): Promise<{
     userId: string;
     username: string;
@@ -2078,6 +2080,31 @@ export class DatabaseStorage implements IStorage {
         profileImage: info.profileImage,
         email: u.email || '',
       });
+    }
+    return results;
+  }
+
+  async matchContactsByEmailHashes(emailHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]> {
+    if (!emailHashes.length) return [];
+    const hashSet = new Set(emailHashes.map(h => h.toLowerCase()));
+
+    const allUsers = await db.select({
+      id: users.id,
+      email: users.email,
+    }).from(users).where(
+      sql`${users.id} != ${currentUserId} AND ${users.email} IS NOT NULL`
+    );
+
+    const results: { userId: string; displayName: string; profileImage: string | null }[] = [];
+    for (const u of allUsers) {
+      if (!u.email) continue;
+      const settings = await this.getUserSettings(u.id);
+      if (settings?.allowFindByEmail === false) continue;
+      const hashed = createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex');
+      if (hashSet.has(hashed)) {
+        const info = await this.getUserDisplayInfo(u.id);
+        results.push({ userId: u.id, displayName: info.displayName, profileImage: info.profileImage });
+      }
     }
     return results;
   }
