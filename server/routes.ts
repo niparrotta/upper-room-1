@@ -2243,13 +2243,36 @@ export function registerBibleApiRoutes(app: Express) {
     const PRESET_MESSAGES = [
       'Keep going',
       'Stay faithful',
-      'Jump back in today',
-      'You are doing great',
+      'Return to the Word',
+      'You are doing well',
       "Today's reading is waiting for you",
     ];
     if (!toUserId || !message || !PRESET_MESSAGES.includes(message)) {
       return res.status(400).json({ error: 'Invalid encouragement' });
     }
+    const PUSH_MSG_TRANSLATIONS: Record<string, Record<string, string>> = {
+      en: {
+        'Keep going': 'Keep going',
+        'Stay faithful': 'Stay faithful',
+        'Return to the Word': 'Return to the Word',
+        'You are doing well': 'You are doing well',
+        "Today's reading is waiting for you": "Today's reading is waiting for you",
+      },
+      es: {
+        'Keep going': 'Sigue adelante',
+        'Stay faithful': 'Permanece fiel',
+        'Return to the Word': 'Regresa a la Palabra',
+        'You are doing well': 'Lo est\u00e1s haciendo bien',
+        "Today's reading is waiting for you": 'La lectura de hoy te est\u00e1 esperando',
+      },
+      it: {
+        'Keep going': 'Continua cos\u00ec',
+        'Stay faithful': 'Rimani fedele',
+        'Return to the Word': 'Torna alla Parola',
+        'You are doing well': 'Stai andando bene',
+        "Today's reading is waiting for you": 'La lettura di oggi ti sta aspettando',
+      },
+    };
     try {
       // Rate limiting: max 3 per friend per day, max 10 total per day
       const perFriend = await storage.getDailyEncouragementCount(fromUserId, toUserId);
@@ -2269,7 +2292,9 @@ export function registerBibleApiRoutes(app: Express) {
         await storage.createNotification(toUserId, 'encouragement', fromUserId, message);
         const senderProfile = await storage.getFriendProgressView(toUserId, fromUserId);
         const senderName = senderProfile?.displayName || 'A friend';
-        sendSocialNotification(toUserId, senderName, message, '/friends').catch(() => {});
+        const lang = (targetSettings?.language || 'en').split('-')[0];
+        const translatedMsg = (PUSH_MSG_TRANSLATIONS[lang] || PUSH_MSG_TRANSLATIONS.en)[message] || message;
+        sendSocialNotification(toUserId, senderName, translatedMsg, '/friends').catch(() => {});
       }
       checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });

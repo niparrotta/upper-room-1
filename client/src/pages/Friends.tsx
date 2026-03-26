@@ -58,11 +58,13 @@ const ENCOURAGE_MESSAGES = [
 ];
 
 const MSG_I18N_KEYS: Record<string, string> = {
-  "Keep going": "friends.messageKeepGoing",
-  "Stay faithful": "friends.messageStayFaithful",
-  "Return to the Word": "friends.messageReturnToWord",
-  "You are doing well": "friends.messageDoingWell",
-  "Today's reading is waiting for you": "friends.messageReadingWaiting",
+  "Keep going": "notifications.encouragementMessages.keepGoing",
+  "Stay faithful": "notifications.encouragementMessages.stayFaithful",
+  "Return to the Word": "notifications.encouragementMessages.returnToWord",
+  "You are doing well": "notifications.encouragementMessages.doingWell",
+  "Today's reading is waiting for you": "notifications.encouragementMessages.readingWaiting",
+  "Jump back in today": "notifications.encouragementMessages.keepGoing",
+  "You are doing great": "notifications.encouragementMessages.doingWell",
 };
 
 interface FriendProgress {
@@ -279,7 +281,11 @@ function NotifAvatar({ name, src }: { name: string | null; src: string | null })
 
 function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pendingId: number, status: 'accepted' | 'declined') => void }) {
   const [, navigate] = useLocation();
-  const { t } = useTranslation();
+  const { t: rawT } = useTranslation();
+  const t = (key: string, opts?: Record<string, unknown> | string): string => {
+    if (typeof opts === 'string') return rawT(key, { defaultValue: opts }) as string;
+    return rawT(key, (opts ?? {}) as Record<string, unknown>) as string;
+  };
   const isEncourage = n.type === 'encouragement';
   const isRequest = n.type === 'friend_request';
   const isAccepted = n.type === 'friend_accepted';

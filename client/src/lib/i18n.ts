@@ -460,6 +460,13 @@ const resources = {
           minutes: "{{count}}m ago",
           hours: "{{count}}h ago",
           days: "{{count}}d ago"
+        },
+        encouragementMessages: {
+          keepGoing: "Keep going",
+          stayFaithful: "Stay faithful",
+          returnToWord: "Return to the Word",
+          doingWell: "You are doing well",
+          readingWaiting: "Today's reading is waiting for you"
         }
       },
       common: {
@@ -1383,6 +1390,13 @@ const resources = {
           minutes: "hace {{count}} min",
           hours: "hace {{count}} h",
           days: "hace {{count}} días"
+        },
+        encouragementMessages: {
+          keepGoing: "Sigue adelante",
+          stayFaithful: "Permanece fiel",
+          returnToWord: "Regresa a la Palabra",
+          doingWell: "Lo estás haciendo bien",
+          readingWaiting: "La lectura de hoy te está esperando"
         }
       },
       common: {
@@ -2302,6 +2316,13 @@ const resources = {
           minutes: "{{count}} min fa",
           hours: "{{count}} h fa",
           days: "{{count}} g fa"
+        },
+        encouragementMessages: {
+          keepGoing: "Continua cos\u00ec",
+          stayFaithful: "Rimani fedele",
+          returnToWord: "Torna alla Parola",
+          doingWell: "Stai andando bene",
+          readingWaiting: "La lettura di oggi ti sta aspettando"
         }
       },
       common: {
