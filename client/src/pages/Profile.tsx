@@ -687,6 +687,7 @@ function EditProfileSheet({
   currentAvatarSrc: string | null;
 }) {
   const { toast } = useToast();
+  const { t } = useTranslation();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState('');
