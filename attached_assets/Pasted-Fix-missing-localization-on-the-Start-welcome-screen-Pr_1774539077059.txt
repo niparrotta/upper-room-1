@@ -1,0 +1,98 @@
+Fix missing localization on the Start / welcome screen.
+
+Problem:
+The app is set to Italian, but the Start screen still shows English text.
+From the screenshot, these strings are not translated:
+- Continue to Today's Reading
+- Your progress saves when you sign in
+- Come as you are
+
+We need a full audit of this entire Start / welcome screen so there is zero English visible when Italian or Spanish is selected.
+
+What to do:
+
+1. Audit the full Start screen
+Review every visible string on the welcome / sign in screen, including:
+title
+subtitle
+tagline
+sign in button
+guest button
+helper text
+fallback text
+loading text
+auth-related text
+any text inside reused button components
+
+2. Replace all hardcoded English text with i18n keys
+Do not leave any static text hardcoded in the component.
+Everything must go through the translation system using t().
+
+3. Add translation keys
+
+en.json
+{
+  "start": {
+    "signIn": "Sign In",
+    "continueToday": "Continue to Today's Reading",
+    "progressSaves": "Your progress saves when you sign in",
+    "comeAsYouAre": "Come as you are"
+  }
+}
+
+es.json
+{
+  "start": {
+    "signIn": "Iniciar sesión",
+    "continueToday": "Continuar a la lectura de hoy",
+    "progressSaves": "Tu progreso se guarda cuando inicias sesión",
+    "comeAsYouAre": "Ven tal como eres"
+  }
+}
+
+it.json
+{
+  "start": {
+    "signIn": "Accedi",
+    "continueToday": "Continua con la lettura di oggi",
+    "progressSaves": "I tuoi progressi si salvano quando accedi",
+    "comeAsYouAre": "Vieni come sei"
+  }
+}
+
+4. Use i18n everywhere on this screen
+Replace hardcoded strings with:
+t("start.signIn")
+t("start.continueToday")
+t("start.progressSaves")
+t("start.comeAsYouAre")
+
+5. Audit reused button and auth components
+If the button text is coming from a shared component, check that component too.
+There may be fallback English strings inside Button, AuthGate, WelcomeScreen, or Start page helper components.
+
+6. Ensure language switching is reactive
+If the user changes language to Italian or Spanish, this page must rerender immediately with the translated text.
+No refresh should be needed.
+
+7. Test
+Italian:
+- Accedi
+- Continua con la lettura di oggi
+- I tuoi progressi si salvano quando accedi
+- Vieni come sei
+
+Spanish:
+- Iniciar sesión
+- Continuar a la lectura de hoy
+- Tu progreso se guarda cuando inicias sesión
+- Ven tal como eres
+
+English:
+- Sign In
+- Continue to Today's Reading
+- Your progress saves when you sign in
+- Come as you are
+
+Final goal:
+Do a full localization audit of the Start / welcome screen and remove all leftover English from this page when Italian or Spanish is selected.
