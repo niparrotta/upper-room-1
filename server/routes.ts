@@ -2201,9 +2201,9 @@ export function registerBibleApiRoutes(app: Express) {
       // Notify the receiver only - never notify the sender
       if (toUserId !== fromUserId) {
         const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
-        const notifMsg = `${senderInfo?.displayName || 'Someone'} sent you a friend request`;
-        await storage.createNotification(toUserId, 'friend_request', fromUserId, notifMsg);
-        sendSocialNotification(toUserId, 'The Upper Room', notifMsg, '/friends').catch(() => {});
+        const senderName = senderInfo?.displayName || 'Someone';
+        await storage.createNotification(toUserId, 'friend_request', fromUserId, senderName);
+        sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch(() => {});
       }
       res.json(friend);
     } catch (err: any) {
@@ -2224,9 +2224,9 @@ export function registerBibleApiRoutes(app: Express) {
         // Notify the original requester only - never notify the person who just accepted
         if (updated.userId !== updated.friendId) {
           const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
-          const acceptMsg = `${recipientInfo?.displayName || 'Someone'} accepted your friend request`;
-          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptMsg);
-          sendSocialNotification(updated.userId, 'The Upper Room', acceptMsg, '/friends').catch(() => {});
+          const acceptorName = recipientInfo?.displayName || 'Someone';
+          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptorName);
+          sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch(() => {});
         }
       }
       res.json(updated);

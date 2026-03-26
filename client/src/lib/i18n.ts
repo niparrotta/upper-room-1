@@ -428,7 +428,15 @@ const resources = {
       },
       notifications: {
         scriptureTitle: "Time for Scripture",
-        scriptureBody: "Start your day with God's word. Tap to listen."
+        scriptureBody: "Start your day with God's word. Tap to listen.",
+        encouraged: "{{name}} encouraged you",
+        friendRequest: "{{name}} sent you a friend request",
+        friendAccepted: "{{name}} accepted your friend request",
+        timeAgo: {
+          minutes: "{{count}}m ago",
+          hours: "{{count}}h ago",
+          days: "{{count}}d ago"
+        }
       },
       common: {
         loading: "Loading...",
@@ -1287,7 +1295,15 @@ const resources = {
       },
       notifications: {
         scriptureTitle: "Tiempo para las Escrituras",
-        scriptureBody: "Comienza tu día con la palabra de Dios. Toca para escuchar."
+        scriptureBody: "Comienza tu día con la palabra de Dios. Toca para escuchar.",
+        encouraged: "{{name}} te animó",
+        friendRequest: "{{name}} te envió una solicitud de amistad",
+        friendAccepted: "{{name}} aceptó tu solicitud de amistad",
+        timeAgo: {
+          minutes: "hace {{count}} min",
+          hours: "hace {{count}} h",
+          days: "hace {{count}} días"
+        }
       },
       common: {
         loading: "Cargando...",
@@ -2142,7 +2158,15 @@ const resources = {
       },
       notifications: {
         scriptureTitle: "Tempo per le Scritture",
-        scriptureBody: "Inizia la tua giornata con la parola di Dio. Tocca per ascoltare."
+        scriptureBody: "Inizia la tua giornata con la parola di Dio. Tocca per ascoltare.",
+        encouraged: "{{name}} ti ha incoraggiato",
+        friendRequest: "{{name}} ti ha inviato una richiesta di amicizia",
+        friendAccepted: "{{name}} ha accettato la tua richiesta di amicizia",
+        timeAgo: {
+          minutes: "{{count}} min fa",
+          hours: "{{count}} h fa",
+          days: "{{count}} g fa"
+        }
       },
       common: {
         loading: "Caricamento...",

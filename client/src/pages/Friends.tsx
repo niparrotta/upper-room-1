@@ -313,7 +313,7 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
             {isEncourage ? (
               <>
                 <p className="text-sm text-foreground leading-snug">
-                  <span className="font-semibold">{name}</span> {t('friends.encouragedYou', 'encouraged you')}
+                  {t('notifications.encouraged', { name })}
                 </p>
                 {n.message && (
                   <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5 italic">
@@ -323,11 +323,11 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
               </>
             ) : isRequest ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{name}</span> {t('friends.sentFriendRequest')}
+                {t('notifications.friendRequest', { name })}
               </p>
             ) : isAccepted ? (
               <p className="text-sm text-foreground leading-snug">
-                <span className="font-semibold">{name}</span> {t('friends.acceptedFriendRequest')}
+                {t('notifications.friendAccepted', { name })}
               </p>
             ) : (
               <p className="text-sm text-foreground leading-snug">{n.message}</p>

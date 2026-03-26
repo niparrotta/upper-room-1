@@ -1,0 +1,159 @@
+Audit and fully fix localization on the Profile page for Italian and Spanish.
+
+Problem:
+The Profile page is still partially in English.
+Examples shown:
+Member
+Your Journey
+You are walking as a...
+Journey Score
+Possibly other mixed English text on this page
+
+We need a full audit of the entire Profile page so that when Italian or Spanish is selected, ZERO English remains anywhere on this screen.
+
+What to do:
+
+1. Audit the entire Profile page
+Review every visible string on the Profile page, including:
+page titles
+section headers
+card labels
+sub labels
+journey text
+rank or level names
+helper text
+button labels
+edit labels
+empty states
+tooltips
+player text if any profile level component shares it
+any fallback text
+any dynamic text coming from mappings or constants
+
+2. Replace all hardcoded English text with i18n keys
+Do not leave any UI string hardcoded.
+Everything must come from translation files through t().
+
+3. Add or update translation keys for all Profile page text
+
+Add English, Spanish, and Italian translations for every string used on the page, including at minimum:
+
+en.json
+{
+  "profile": {
+    "member": "Member",
+    "yourJourney": "Your Journey",
+    "walkingAs": "You are walking as a {{role}}",
+    "myProgress": "My Progress",
+    "currentPath": "Current Path",
+    "timeInWord": "Time in the Word",
+    "journeyScore": "Journey Score",
+    "activeDays": "Active Days",
+    "milestones": "Milestones",
+    "consistency": "Consistency",
+    "time": "Time",
+    "completion": "Completion",
+    "action": "Action",
+    "editProfile": "Edit Profile"
+  }
+}
+
+es.json
+{
+  "profile": {
+    "member": "Miembro",
+    "yourJourney": "Tu Camino",
+    "walkingAs": "Estás caminando como {{role}}",
+    "myProgress": "Mi Progreso",
+    "currentPath": "Camino Actual",
+    "timeInWord": "Tiempo en la Palabra",
+    "journeyScore": "Puntuación del Camino",
+    "activeDays": "Días Activos",
+    "milestones": "Logros",
+    "consistency": "Constancia",
+    "time": "Tiempo",
+    "completion": "Finalización",
+    "action": "Acción",
+    "editProfile": "Editar perfil"
+  }
+}
+
+it.json
+{
+  "profile": {
+    "member": "Membro",
+    "yourJourney": "Il Tuo Cammino",
+    "walkingAs": "Stai camminando come {{role}}",
+    "myProgress": "Il Mio Progresso",
+    "currentPath": "Percorso Attuale",
+    "timeInWord": "Tempo nella Parola",
+    "journeyScore": "Punteggio del Cammino",
+    "activeDays": "Giorni Attivi",
+    "milestones": "Traguardi",
+    "consistency": "Costanza",
+    "time": "Tempo",
+    "completion": "Completamento",
+    "action": "Azione",
+    "editProfile": "Modifica profilo"
+  }
+}
+
+4. Localize all journey role names too
+The role names must also go through i18n and not be hardcoded in English or mixed constants.
+
+Example role keys:
+journeyRoles.seeker
+journeyRoles.listener
+journeyRoles.disciple
+journeyRoles.builder
+journeyRoles.shepherd
+journeyRoles.steward
+journeyRoles.elder
+journeyRoles.overcomer
+
+Make sure the role shown in:
+the journey timeline
+the highlighted current role
+the sentence "You are walking as a {{role}}"
+all come from translated keys
+
+5. Fix dynamic strings correctly
+Do not store full English sentences like:
+"You are walking as a Cercatore"
+
+Instead use:
+t("profile.walkingAs", { role: t("journeyRoles.seeker") })
+
+6. Search for all English fallbacks on this page
+Search the Profile page and related components for:
+"Member"
+"Your Journey"
+"You are walking as"
+"Journey Score"
+"Active Days"
+"Milestones"
+"Edit Profile"
+
+Also inspect constants, helper files, role maps, badge maps, and fallback labels that may still inject English text.
+
+7. Make language switching reactive
+When the user switches between English, Spanish, and Italian, the Profile page must re render immediately with the correct translated text.
+No refresh should be needed.
+
+8. Test these exact cases
+
+Italian:
+No English anywhere on the Profile page
+"Membro" appears instead of "Member"
+"Stai camminando come {{role}}" is translated correctly
+
+Spanish:
+No English anywhere on the Profile page
+"Miembro" appears instead of "Member"
+"Estás caminando como {{role}}" is translated correctly
+
+English:
+Everything returns to English correctly
+
+9. Final goal
+Do a full localization audit of the whole Profile page and all child components so there is zero mixed language text anywhere.
