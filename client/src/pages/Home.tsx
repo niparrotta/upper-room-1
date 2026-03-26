@@ -1542,8 +1542,15 @@ export default function Home() {
               </p>
               <button
                 onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
-                className="w-full rounded-xl font-medium text-sm text-foreground/90 transition-opacity hover:opacity-80 active:opacity-60"
-                style={{ padding: '12px', background: 'rgba(255,255,255,0.07)', textAlign: 'center' }}
+                className="w-full font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
+                style={{
+                  padding: '14px 16px',
+                  borderRadius: '16px',
+                  background: 'rgba(255,255,255,0.03)',
+                  border: '1px solid rgba(212,175,55,0.35)',
+                  color: '#D4AF37',
+                  textAlign: 'center',
+                }}
                 data-testid="button-start-listening"
               >
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
