@@ -29,7 +29,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
 
-import { saveListeningProgress, getListeningProgress, clearListeningProgress } from "@/lib/listeningProgress";
+import { saveListeningProgress, getListeningProgress, clearListeningProgress, markSessionRestored } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { sessionCompletedChapters } from "@/hooks/use-chapter-tracking";
 
@@ -684,6 +684,23 @@ export default function Home() {
     const timer = setTimeout(() => setCycleCelebrationDismissed(true), 5000);
     return () => clearTimeout(timer);
   }, [cycleJustCompleted, cycleCelebrationDismissed]);
+
+  // Show a recovery toast if the page reloaded mid-session
+  useEffect(() => {
+    try {
+      const flag = sessionStorage.getItem('upperRoomReloadRestored');
+      if (flag) {
+        sessionStorage.removeItem('upperRoomReloadRestored');
+        markSessionRestored();
+        setTimeout(() => {
+          toast({
+            description: t('home.sessionRestored', 'We restored your listening session.'),
+            duration: 4000,
+          });
+        }, 1500);
+      }
+    } catch {}
+  }, []);
 
   useEffect(() => {
     if (!isAuthenticated && globalAudio.isPlaying && hasStartedPlaying) {

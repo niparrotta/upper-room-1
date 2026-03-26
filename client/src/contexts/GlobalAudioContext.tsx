@@ -1,5 +1,6 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from "react";
 import { getBookImage } from "@/lib/bookImages";
+import { saveListeningProgress, getListeningProgress } from "@/lib/listeningProgress";
 
 export interface AudioTrack {
   type: 'scripture';
@@ -505,6 +506,90 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }
     }
   }, [isPlaying, currentTrack, getAnonymousId]);
+
+  // Keep a global window flag so the SW reload logic can check audio state
+  useEffect(() => {
+    (window as any).__upperRoomIsPlaying = isPlaying;
+  }, [isPlaying]);
+
+  // Flush untracked time and snapshot state on page hide / unload
+  useEffect(() => {
+    const isPlayingRef = { current: isPlaying };
+    const currentTrackRef = { current: currentTrack };
+
+    isPlayingRef.current = isPlaying;
+    currentTrackRef.current = currentTrack;
+
+    const flushAndSnapshot = () => {
+      const track = currentTrackRef.current;
+      const playing = isPlayingRef.current;
+      if (!track) return;
+
+      const elapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+      if (elapsed >= 10) {
+        const body = JSON.stringify({
+          type: track.type,
+          durationSeconds: elapsed,
+          anonymousId: (() => {
+            try {
+              let id = localStorage.getItem('upperroom_anon_id');
+              if (!id) {
+                id = `anon-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
+                localStorage.setItem('upperroom_anon_id', id);
+              }
+              return id;
+            } catch { return 'anon-unknown'; }
+          })(),
+          ...(track.type === 'scripture' && track.title ? { chapter: track.title } : {}),
+        });
+        try {
+          navigator.sendBeacon('/api/progress', new Blob([body], { type: 'application/json' }));
+        } catch {
+          fetch('/api/progress', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            credentials: 'include',
+            keepalive: true,
+            body,
+          }).catch(() => {});
+        }
+      }
+
+      if (playing && audioRef.current) {
+        try {
+          sessionStorage.setItem('upperRoomReloadRestored', '1');
+          const existing = getListeningProgress();
+          if (existing) {
+            saveListeningProgress({
+              ...existing,
+              timeSeconds: Math.floor(audioRef.current.currentTime || 0),
+              lastUpdated: Date.now(),
+              bookName: track.bookName,
+              chapterNum: track.chapter,
+              wasPlaying: true,
+              restoredFromReload: true,
+            });
+          }
+        } catch {}
+      }
+    };
+
+    const handlePageHide = () => flushAndSnapshot();
+    const handleBeforeUnload = () => flushAndSnapshot();
+    const handleVisibilityHidden = () => {
+      if (document.visibilityState === 'hidden') flushAndSnapshot();
+    };
+
+    window.addEventListener('pagehide', handlePageHide);
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    document.addEventListener('visibilitychange', handleVisibilityHidden);
+
+    return () => {
+      window.removeEventListener('pagehide', handlePageHide);
+      window.removeEventListener('beforeunload', handleBeforeUnload);
+      document.removeEventListener('visibilitychange', handleVisibilityHidden);
+    };
+  }, [isPlaying, currentTrack]);
 
   // Set up Media Session action handlers only when scripture audio is playing
   useEffect(() => {

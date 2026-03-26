@@ -5,6 +5,10 @@ export interface ListeningProgress {
   chapterIndex: number;
   timeSeconds: number;
   lastUpdated: number;
+  bookName?: string;
+  chapterNum?: number;
+  wasPlaying?: boolean;
+  restoredFromReload?: boolean;
 }
 
 export function saveListeningProgress(progress: ListeningProgress): void {
@@ -32,5 +36,16 @@ export function getListeningProgress(): ListeningProgress | null {
 export function clearListeningProgress(): void {
   try {
     localStorage.removeItem(STORAGE_KEY);
+  } catch {}
+}
+
+export function markSessionRestored(): void {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return;
+    const parsed = JSON.parse(raw) as ListeningProgress;
+    parsed.wasPlaying = false;
+    parsed.restoredFromReload = false;
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(parsed));
   } catch {}
 }

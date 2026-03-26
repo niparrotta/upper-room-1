@@ -49,8 +49,25 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
     navigator.serviceWorker.addEventListener('controllerchange', () => {
       if (isReloading) return;
       isReloading = true;
-      console.log('[SW] Controller changed, reloading for new version...');
-      window.location.reload();
+      console.log('[SW] Controller changed, checking audio state before reload...');
+
+      const doReload = () => {
+        console.log('[SW] Reloading for new version.');
+        window.location.reload();
+      };
+
+      if ((window as any).__upperRoomIsPlaying) {
+        console.log('[SW] Audio is active — deferring reload until page hide.');
+        sessionStorage.setItem('pendingSwReload', '1');
+        const onHide = () => {
+          window.removeEventListener('pagehide', onHide);
+          sessionStorage.removeItem('pendingSwReload');
+          doReload();
+        };
+        window.addEventListener('pagehide', onHide);
+      } else {
+        doReload();
+      }
     });
 
     await registration.update();
