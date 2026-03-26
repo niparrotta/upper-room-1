@@ -62,7 +62,7 @@ export function registerAuthRoutes(app: Express): void {
       return res.status(401).json({ error: "Incorrect password" });
     }
 
-    const sessionUser = { emailAuth: true, id: user.id, email: user.email };
+    const sessionUser = { emailAuth: true, id: user.id, email: user.email, claims: { sub: user.id } };
     req.logIn(sessionUser, (err: any) => {
       if (err) {
         console.error("[AUTH] Email login session error:", err);
@@ -102,7 +102,7 @@ export function registerAuthRoutes(app: Express): void {
       console.error("[AUTH] Failed to create leaderboard settings for email user:", err);
     }
 
-    const sessionUser = { emailAuth: true, id: user.id, email: user.email };
+    const sessionUser = { emailAuth: true, id: user.id, email: user.email, claims: { sub: user.id } };
     req.logIn(sessionUser, (err: any) => {
       if (err) {
         console.error("[AUTH] Email register session error:", err);

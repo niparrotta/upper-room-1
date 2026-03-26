@@ -49,7 +49,8 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
     setLoading(true);
     try {
       const endpoint = mode === 'signin' ? '/api/auth/email/login' : '/api/auth/email/register';
-      const body: any = { email: email.trim().toLowerCase(), password };
+      interface EmailPayload { email: string; password: string; firstName?: string; }
+      const body: EmailPayload = { email: email.trim().toLowerCase(), password };
       if (mode === 'register' && firstName.trim()) {
         body.firstName = firstName.trim();
       }

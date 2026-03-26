@@ -46,9 +46,11 @@ function isNativePlatform(): boolean {
 
 export function getLoginUrl(returnPath?: string) {
   savePlayerStateBeforeAuth();
+  if (isNativePlatform()) {
+    return '/start';
+  }
   const returnTo = encodeURIComponent(returnPath ?? window.location.pathname);
-  const mobile = isNativePlatform() ? '&mobile=1' : '';
-  return `/api/login?returnTo=${returnTo}${mobile}`;
+  return `/api/login?returnTo=${returnTo}`;
 }
 
 export function triggerLogin(returnPath?: string) {
