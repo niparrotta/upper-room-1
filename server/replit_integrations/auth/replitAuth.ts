@@ -239,9 +239,8 @@ export async function setupAuth(app: Express) {
           const html = [
             '<!DOCTYPE html><html><head><meta charset="utf-8">',
             '<meta name="viewport" content="width=device-width,initial-scale=1">',
-            '</head><body><script>',
+            '</head><body><p style="font-family:sans-serif;padding:20px">Opening sign in...</p><script>',
             'window.location.href=\'' + safeUrl + '\';',
-            'setTimeout(function(){history.back();},500);',
             '</script></body></html>'
           ].join('');
           return res.send(html);

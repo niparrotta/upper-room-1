@@ -357,8 +357,8 @@ export class DatabaseStorage implements IStorage {
       db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfMonth}`),
       db.execute(sql`SELECT COUNT(DISTINCT chapter) AS count FROM scripture_progress WHERE user_id=${userId} AND completed_at>=${startOfYear}`),
       timezone
-        ? db.execute(sql`SELECT DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) ORDER BY DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone}) DESC`)
-        : db.execute(sql`SELECT DATE(completed_at)::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY DATE(completed_at) ORDER BY DATE(completed_at) DESC`),
+        ? db.execute(sql`SELECT DATE(completed_at AT TIME ZONE 'UTC' AT TIME ZONE ${timezone})::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY 1 ORDER BY 1 DESC`)
+        : db.execute(sql`SELECT DATE(completed_at)::text AS day FROM scripture_progress WHERE user_id=${userId} GROUP BY 1 ORDER BY 1 DESC`),
     ]);
 
     const [scrTotalRow] = scrTotalResult.rows as { total: string }[];
