@@ -1512,12 +1512,13 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), sql`${scriptureProgress.durationSeconds} < 10`)
     );
 
-    // Remove rows that are exactly at the old 3600-second server cap: these are background-throttle
-    // inflation artifacts (the iOS JS timer fires after hours of background playback and sends 3600+s).
-    // Rows between 120-3599s may be legitimate long-session chunks so we leave those alone.
+    // Cap all rows to 120 seconds. The heartbeat fires every 60 s, so any row exceeding 120 s
+    // was produced by background-tab throttling or the old pre-cap behaviour and is inflated.
+    // We cap (not delete) to preserve the count of listening sessions while correcting the time.
     await db.execute(sql`
-      DELETE FROM scripture_progress
-      WHERE user_id = ${userId} AND duration_seconds >= 3600
+      UPDATE scripture_progress
+      SET duration_seconds = 120
+      WHERE user_id = ${userId} AND duration_seconds > 120
     `);
 
     // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)
