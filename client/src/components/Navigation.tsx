@@ -4,7 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { APP_LOGO } from "@/lib/logo";
 import { useQuery } from "@tanstack/react-query";
 
 interface Profile {
@@ -46,7 +46,7 @@ export function Navigation() {
         <div className="p-8 pb-4">
           <div className="flex items-center gap-3 mb-8">
             <Link href="/start" data-testid="nav-home-logo">
-              <img src={logoImage} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg hover:scale-105 transition-transform cursor-pointer" />
+              <img src={APP_LOGO} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg hover:scale-105 transition-transform cursor-pointer" />
             </Link>
             <div>
               <h1 className="text-lg font-bold font-display text-primary">{t('common.appName')}</h1>

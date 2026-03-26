@@ -778,7 +778,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const resolveArtwork = (): string => {
       const raw = currentTrack.artwork
         || (currentTrack.bookName ? getBookImage(currentTrack.bookName) : null)
-        || '/icons/icon-512x512.png';
+        || '/icon-512.png';
       // Make relative paths absolute (Vite asset imports start with /)
       if (raw.startsWith('http')) return raw;
       return `${window.location.origin}${raw}`;

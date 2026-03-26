@@ -4,7 +4,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Button } from "@/components/ui/button";
 import { Download, Share2, Loader2, X, ChevronLeft } from "lucide-react";
 import html2canvas from "html2canvas";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { APP_LOGO } from "@/lib/logo";
 
 import bibleSunrise from "@assets/bible-sunrise.jpg";
 import bibleGarden from "@assets/bible-garden.jpg";
@@ -259,7 +259,7 @@ function CardLogo() {
       gap: 6,
     }}>
       <img
-        src={logoImage}
+        src={APP_LOGO}
         alt=""
         crossOrigin="anonymous"
         style={{

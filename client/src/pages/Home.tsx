@@ -17,7 +17,7 @@ import { enUS, es, it } from "date-fns/locale";
 import { Link, useLocation } from "wouter";
 import { useToast } from "@/hooks/use-toast";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { APP_LOGO } from "@/lib/logo";
 import type { GlobalListenerStats } from "@shared/schema";
 import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";

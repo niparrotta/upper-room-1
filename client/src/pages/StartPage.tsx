@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
-import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
+import { APP_LOGO } from "@/lib/logo";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { triggerLogin } from "@/lib/auth-utils";
@@ -259,7 +259,7 @@ export default function StartPage() {
           <div className="absolute -inset-5 bg-primary/10 rounded-[2rem] blur-2xl" />
           <div className="absolute -inset-1.5 rounded-3xl bg-card/20 backdrop-blur-sm border border-primary/10" />
           <img
-            src={logoImage}
+            src={APP_LOGO}
             alt={t('common.appName')}
             className="relative w-24 h-24 rounded-2xl shadow-2xl object-cover ring-1 ring-primary/25"
             data-testid="img-start-logo"
