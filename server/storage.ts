@@ -279,9 +279,9 @@ export class DatabaseStorage implements IStorage {
       const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
       return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
     }
-    // Cap at 1 hour per single call to guard against runaway timers
-    if (durationSeconds > 3600) {
-      durationSeconds = 3600;
+    // Cap at 120 seconds per call (heartbeat fires every 60s; anything larger is background-throttle drift)
+    if (durationSeconds > 120) {
+      durationSeconds = 120;
     }
 
     const [progress] = await db.insert(scriptureProgress).values({
@@ -1512,11 +1512,12 @@ export class DatabaseStorage implements IStorage {
       and(eq(scriptureProgress.userId, userId), sql`${scriptureProgress.durationSeconds} < 10`)
     );
 
-    // Clamp any entries exceeding 3600 seconds (written before the server-side cap was enforced)
+    // Remove rows that are exactly at the old 3600-second server cap: these are background-throttle
+    // inflation artifacts (the iOS JS timer fires after hours of background playback and sends 3600+s).
+    // Rows between 120-3599s may be legitimate long-session chunks so we leave those alone.
     await db.execute(sql`
-      UPDATE scripture_progress
-      SET duration_seconds = 3600
-      WHERE user_id = ${userId} AND duration_seconds > 3600
+      DELETE FROM scripture_progress
+      WHERE user_id = ${userId} AND duration_seconds >= 3600
     `);
 
     // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)

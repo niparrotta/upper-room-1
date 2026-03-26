@@ -546,8 +546,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }).catch(() => {});
       
       trackingIntervalRef.current = setInterval(async () => {
-        const elapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
-        if (elapsed < 10) return;
+        const rawElapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+        if (rawElapsed < 10) return;
+        const elapsed = Math.min(rawElapsed, 120);
         
         lastLogTimeRef.current = Date.now();
         
@@ -574,8 +575,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           clearInterval(trackingIntervalRef.current);
           trackingIntervalRef.current = null;
         }
-        // Log remaining time on pause/stop
-        const remaining = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+        // Log remaining time on pause/stop (capped at 120s to prevent background-throttle inflation)
+        const remaining = Math.min(Math.floor((Date.now() - lastLogTimeRef.current) / 1000), 120);
         if (remaining >= 5 && currentTrack) {
           fetch('/api/progress', {
             method: 'POST',
@@ -616,7 +617,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const playing = isPlayingRef.current;
       if (!track) return;
 
-      const elapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
+      const elapsed = Math.min(Math.floor((Date.now() - lastLogTimeRef.current) / 1000), 120);
       if (elapsed >= 10) {
         const body = JSON.stringify({
           type: track.type,
