@@ -1460,23 +1460,33 @@ export default function Home() {
       {!modeLoading && !personalStillLoading && !((personalPlanExhausted || (cycleJustCompleted && !cycleCelebrationDismissed)) && personalViewingBase === null && viewMode === 'personal' && isAuthenticated) && (
         <div
           ref={playerRef}
-          className="relative rounded-2xl overflow-hidden animate-in fade-in slide-in-from-bottom-1 duration-500"
+          className="animate-in fade-in slide-in-from-bottom-1 duration-500"
           data-testid="card-todays-reading"
         >
-          <div className="relative w-full h-64 sm:h-72">
+          {/* Cinematic hero image — full-width, no overlay when idle */}
+          <div
+            className={`relative w-full overflow-hidden${!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) ? ' cursor-pointer' : ''}`}
+            style={{ height: '50vh' }}
+            onClick={!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent)
+              ? (effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay)
+              : undefined}
+            data-testid="img-book-hero"
+          >
             <img
               src={activeBookImage}
               alt={activeTitleText}
               className="w-full h-full object-cover"
               style={{ objectPosition: activeBookImagePosition }}
-              data-testid="img-book-hero"
             />
-            <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
-          </div>
 
-          {!hasStartedPlaying ? (
-            todayCompleted && isViewingCurrentContent ? (
-              <div key="completed-hero" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
+            {/* Gradient only when a content overlay needs it */}
+            {(hasStartedPlaying || (todayCompleted && isViewingCurrentContent)) && (
+              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+            )}
+
+            {/* Completed overlay */}
+            {todayCompleted && isViewingCurrentContent ? (
+              <div className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
                 <CheckCircle className="w-14 h-14 text-primary mb-4 drop-shadow-lg" />
                 <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-2 drop-shadow-lg text-center">
                   {t('home.todayComplete', 'Today Complete')}
@@ -1485,65 +1495,61 @@ export default function Home() {
                   {t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}
                 </p>
               </div>
-            ) : (
-              <div
-                key="hero-play"
-                className="absolute inset-0 flex flex-col items-center justify-center cursor-pointer group animate-in fade-in duration-300"
-                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
-              >
-                <p className="text-white/50 text-[10px] font-medium tracking-widest uppercase mb-5 drop-shadow-md">
-                  {dayViewLabel}
-                </p>
-                <div className="w-28 h-28 sm:w-32 sm:h-32 rounded-full bg-primary shadow-2xl shadow-primary/40 flex items-center justify-center mb-5 transition-transform duration-300 group-hover:scale-110 animate-play-glow" data-testid="button-play-hero">
-                  <Play className="w-10 h-10 sm:w-12 sm:h-12 text-primary-foreground ml-1.5" />
-                </div>
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center px-6">
-                  {activeTitleText}
+            ) : hasStartedPlaying && activeInlineChapter ? (
+              <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
+                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
+                  {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
                 </h2>
-                <p className="text-white/70 text-sm drop-shadow-md">
-                  {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
+                <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium text-center">
+                  {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
                 </p>
-                {isAuthenticated && isViewingTodayContent && (
-                  <p className="text-white/30 text-xs drop-shadow-md mt-3 font-light" data-testid="text-we-are-here">
-                    {hasSavedPosition
-                      ? t('home.continueFrom', { time: formatSavedTime(continueFromTime), defaultValue: `Continue from ${formatSavedTime(continueFromTime)}` })
-                      : t('home.weAreHereReady')
-                    }
-                  </p>
-                )}
+                <HomeAudioBiblePlayer
+                  bookName={activeInlineChapter.bookName}
+                  chapter={activeInlineChapter.chapter}
+                  title={activeInlineChapter.title}
+                  fullReference={activeFullRef}
+                  onEnded={activeGoToNext}
+                  onTextLoaded={setCurrentTextContent}
+                  autoPlay={isAutoPlaying}
+                  onPlayStarted={() => setIsAutoPlaying(true)}
+                  resumeTime={resolvedResumeTime}
+                />
               </div>
-            )
-          ) : todayCompleted && isViewingCurrentContent ? (
-            <div key="completed-hero-playing" className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
-              <CheckCircle className="w-14 h-14 text-primary mb-4 drop-shadow-lg" />
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-2 drop-shadow-lg text-center">
-                {t('home.todayComplete', 'Today Complete')}
+            ) : null}
+          </div>
+
+          {/* Below-image hierarchy — only shown before playback starts */}
+          {!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) && (
+            <div className="px-4 pt-4 pb-2">
+              <h2
+                className="text-foreground font-semibold leading-snug"
+                style={{ fontSize: '20px', marginBottom: '4px' }}
+                data-testid="text-reading-title"
+              >
+                {activeTitleText}
               </h2>
-              <p className="text-white/60 text-sm drop-shadow-md text-center">
-                {t('home.finishedTodaysReading', 'You finished today\u2019s reading.')}
+              <p
+                className="text-foreground/60"
+                style={{ fontSize: '13px', marginBottom: '16px' }}
+                data-testid="text-reading-meta"
+              >
+                {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
+                {hasSavedPosition && continueFromTime > 0 && (
+                  <span className="ml-2">
+                    {t('home.continueFrom', { time: formatSavedTime(continueFromTime), defaultValue: `· Continue from ${formatSavedTime(continueFromTime)}` })}
+                  </span>
+                )}
               </p>
+              <button
+                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+                className="w-full rounded-xl font-medium text-sm text-foreground/90 transition-opacity hover:opacity-80 active:opacity-60"
+                style={{ padding: '12px', background: 'rgba(255,255,255,0.07)', textAlign: 'center' }}
+                data-testid="button-start-listening"
+              >
+                {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
+              </button>
             </div>
-          ) : activeInlineChapter ? (
-            <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
-              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
-              </h2>
-              <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium text-center">
-                {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
-              </p>
-              <HomeAudioBiblePlayer
-                bookName={activeInlineChapter.bookName}
-                chapter={activeInlineChapter.chapter}
-                title={activeInlineChapter.title}
-                fullReference={activeFullRef}
-                onEnded={activeGoToNext}
-                onTextLoaded={setCurrentTextContent}
-                autoPlay={isAutoPlaying}
-                onPlayStarted={() => setIsAutoPlaying(true)}
-                resumeTime={resolvedResumeTime}
-              />
-            </div>
-          ) : null}
+          )}
         </div>
       )}
 
