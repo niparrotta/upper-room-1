@@ -1,0 +1,148 @@
+Fix localization (Spanish and Italian) across Settings and the Mobile Player.
+
+Problem:
+Several labels are still hardcoded in English and are not translating when the app language changes.
+
+Affected labels:
+- Reading Plan
+- All Content
+- Personal Plan Setup (All Content)
+- Community Privacy
+- Notifications
+- Password
+- Mobile Player (Play, Pause, Next, Previous, Today’s Reading)
+
+--------------------------------------------------
+
+1. Add translation keys
+
+Update en.json, es.json, it.json
+
+ENGLISH (en.json)
+{
+  "settings": {
+    "readingPlan": "Reading Plan",
+    "allContent": "All Content",
+    "personalPlanSetup": "Personal Plan Setup",
+    "communityPrivacy": "Community Privacy",
+    "notifications": "Notifications",
+    "password": "Password"
+  },
+  "player": {
+    "play": "Play",
+    "pause": "Pause",
+    "next": "Next",
+    "previous": "Previous",
+    "todayReading": "Today's Reading"
+  }
+}
+
+SPANISH (es.json)
+{
+  "settings": {
+    "readingPlan": "Plan de Lectura",
+    "allContent": "Todo el contenido",
+    "personalPlanSetup": "Configuración del plan personal",
+    "communityPrivacy": "Privacidad de la comunidad",
+    "notifications": "Notificaciones",
+    "password": "Contraseña"
+  },
+  "player": {
+    "play": "Reproducir",
+    "pause": "Pausar",
+    "next": "Siguiente",
+    "previous": "Anterior",
+    "todayReading": "Lectura de hoy"
+  }
+}
+
+ITALIAN (it.json)
+{
+  "settings": {
+    "readingPlan": "Piano di Lettura",
+    "allContent": "Tutti i contenuti",
+    "personalPlanSetup": "Configurazione piano personale",
+    "communityPrivacy": "Privacy della comunità",
+    "notifications": "Notifiche",
+    "password": "Password"
+  },
+  "player": {
+    "play": "Riproduci",
+    "pause": "Pausa",
+    "next": "Avanti",
+    "previous": "Indietro",
+    "todayReading": "Lettura di oggi"
+  }
+}
+
+--------------------------------------------------
+
+2. Replace ALL hardcoded English text
+
+Search the entire codebase for:
+"Reading Plan"
+"All Content"
+"Personal Plan Setup"
+"Community Privacy"
+"Notifications"
+"Password"
+"Play"
+"Pause"
+"Next"
+"Previous"
+"Today's Reading"
+
+Replace with:
+
+t("settings.readingPlan")
+t("settings.allContent")
+t("settings.personalPlanSetup")
+t("settings.communityPrivacy")
+t("settings.notifications")
+t("settings.password")
+
+t("player.play")
+t("player.pause")
+t("player.next")
+t("player.previous")
+t("player.todayReading")
+
+--------------------------------------------------
+
+3. Fix Mobile Player
+
+Update the mobile audio player component so ALL labels use translation keys.
+No hardcoded English text should remain.
+
+--------------------------------------------------
+
+4. Ensure global language works
+
+Make sure:
+- Language is controlled globally (context/store)
+- All components re-render when language changes
+- No component is bypassing the translation system
+
+--------------------------------------------------
+
+5. Fallback safety
+
+If a translation key is missing, fallback to English automatically.
+
+--------------------------------------------------
+
+6. Test
+
+Switch to Spanish:
+Everything in Settings and Player must be Spanish
+
+Switch to Italian:
+Everything must be Italian
+
+Switch back to English:
+Everything returns to English
+
+--------------------------------------------------
+
+Goal:
+Zero English text visible when Spanish or Italian is selected anywhere in the app.

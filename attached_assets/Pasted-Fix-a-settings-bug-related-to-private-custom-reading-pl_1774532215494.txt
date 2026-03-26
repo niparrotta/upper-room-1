@@ -1,0 +1,64 @@
+Fix a settings bug related to private/custom reading plans.
+
+Problem:
+If a user is on a private plan and clicks the general Save button in Settings, their reading plan resets or changes unexpectedly.
+
+What to change:
+
+1. Separate the reading plan settings from the rest of the Settings page
+Create a dedicated "Reading Plan" section/card with its own local state and its own save action.
+Do not let the general Settings save button touch reading plan data.
+
+2. Add a separate button
+Add a dedicated button:
+Save Plan
+
+Keep the existing general Save button only for profile/settings fields such as name, bio, notifications, preferences, etc.
+That general Save button must never update, reset, or reinitialize the user’s reading plan.
+
+3. Prevent accidental resets
+When the Settings page loads, do not overwrite the current private/custom plan state from defaults.
+Hydrate the plan state from the user’s actual saved plan data once, then preserve it unless the user explicitly changes the plan and taps Save Plan.
+
+4. Add a warning modal before changing plans
+If the user changes any reading plan selection and taps Save Plan, show a confirmation modal:
+
+Title:
+Change reading plan?
+
+Body:
+Changing your reading plan may affect your current progress, today’s reading, and where your plan resumes.
+
+Buttons:
+Cancel
+Confirm Change
+
+Only save the new plan if the user confirms.
+
+5. Unsaved changes behavior
+If the user edits the plan but tries to leave the page or taps another save button, do not silently reset it.
+Either preserve the unsaved plan selection locally or show:
+You have unsaved reading plan changes.
+
+6. Audit all save handlers
+Check that no shared save handler, form submit, useEffect, or settings re-fetch is resetting plan state after save.
+Make sure general settings updates and reading plan updates are fully decoupled.
+
+7. Test these exact cases
+Case 1:
+User is on a private/custom plan, changes profile info, taps general Save.
+Expected: profile updates, reading plan stays unchanged.
+
+Case 2:
+User is on a private/custom plan, changes plan, taps Save Plan, confirms.
+Expected: plan updates correctly.
+
+Case 3:
+User is on a private/custom plan, changes plan, taps Cancel in warning.
+Expected: original plan remains active.
+
+Case 4:
+Reload app after saving a private plan.
+Expected: saved plan persists correctly and does not revert to default/community plan.
+
+Please implement this carefully without breaking existing community plan behavior.
