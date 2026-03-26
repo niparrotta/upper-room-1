@@ -1520,17 +1520,17 @@ export default function Home() {
 
           {/* Below-image hierarchy — only shown before playback starts */}
           {!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) && (
-            <div className="px-4 pt-4 pb-2">
+            <div style={{ margin: '16px 16px 0 16px' }}>
               <h2
-                className="text-foreground font-semibold leading-snug"
-                style={{ fontSize: '20px', marginBottom: '4px' }}
+                className="text-foreground"
+                style={{ fontSize: '20px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
                 data-testid="text-reading-title"
               >
                 {activeTitleText}
               </h2>
               <p
-                className="text-foreground/60"
-                style={{ fontSize: '13px', marginBottom: '16px' }}
+                className="text-foreground"
+                style={{ fontSize: '14px', fontWeight: 400, opacity: 0.75, marginTop: '6px', marginBottom: '16px' }}
                 data-testid="text-reading-meta"
               >
                 {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
