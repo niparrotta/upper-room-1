@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, LogIn, Trophy, Users } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -22,7 +22,7 @@ export function Navigation() {
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
     { href: "/library", label: t('nav.audioBible'), icon: Library },
-    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Trophy },
+    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe },
     { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
   ];
 
@@ -155,7 +155,7 @@ export function Navigation() {
             "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
             location === "/leaderboard" ? "text-primary" : "text-muted-foreground"
           )} data-testid="nav-mobile-community">
-            <Trophy className={cn("w-5 h-5", location === "/leaderboard" && "fill-current")} />
+            <Globe className="w-5 h-5" />
             <span className="text-[8px] font-medium">{t('nav.community', 'Community')}</span>
           </Link>
 
@@ -179,11 +179,18 @@ export function Navigation() {
               "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
               location === "/profile" ? "text-primary" : "text-muted-foreground"
             )} data-testid="nav-mobile-profile">
-              <div className="w-5 h-5 rounded-full overflow-hidden flex items-center justify-center">
+              <div className={cn(
+                "w-6 h-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ring-1 transition-all",
+                location === "/profile"
+                  ? "ring-primary"
+                  : "ring-border/50"
+              )}>
                 {user?.profileImageUrl ? (
                   <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <User className="w-5 h-5" />
+                  <div className="w-full h-full bg-muted flex items-center justify-center">
+                    <User className="w-3.5 h-3.5" />
+                  </div>
                 )}
               </div>
               <span className="text-[8px] font-medium">{t('profile.title')}</span>
