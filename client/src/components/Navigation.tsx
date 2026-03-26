@@ -7,6 +7,12 @@ import { useTranslation } from "react-i18next";
 import logoImage from "@assets/Screenshot_2026-02-01_at_10.32.03_AM_1769959960626.png";
 import { useQuery } from "@tanstack/react-query";
 
+interface Profile {
+  profileImageUrl: string | null;
+  displayName: string | null;
+  username: string | null;
+}
+
 export function Navigation() {
   const [location] = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
@@ -18,6 +24,13 @@ export function Navigation() {
     refetchInterval: 60000,
   });
   const unreadCount = notifData?.unreadCount || 0;
+
+  const { data: profile } = useQuery<Profile>({
+    queryKey: ['/api/profiles/me'],
+    enabled: isAuthenticated,
+  });
+
+  const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play },
@@ -76,12 +89,17 @@ export function Navigation() {
                   ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium" 
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )} data-testid="nav-link-profile">
-                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden">
-                   {user?.profileImageUrl ? (
-                     <img src={user.profileImageUrl} alt={t('profile.title')} className="w-full h-full object-cover" />
-                   ) : (
-                     <User className="w-4 h-4 text-muted-foreground" />
-                   )}
+                <div className="w-8 h-8 rounded-full bg-sidebar-accent flex items-center justify-center overflow-hidden ring-1 ring-border/30 flex-shrink-0">
+                  {avatarSrc ? (
+                    <img
+                      src={avatarSrc}
+                      alt={t('profile.title')}
+                      className="w-full h-full object-cover"
+                      referrerPolicy="no-referrer"
+                    />
+                  ) : (
+                    <User className="w-4 h-4 text-muted-foreground" />
+                  )}
                 </div>
                 <div className="flex-1 overflow-hidden">
                   <p className="text-sm font-medium truncate">{user?.firstName || t('profile.title')}</p>
@@ -181,12 +199,15 @@ export function Navigation() {
             )} data-testid="nav-mobile-profile">
               <div className={cn(
                 "w-6 h-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ring-1 transition-all",
-                location === "/profile"
-                  ? "ring-primary"
-                  : "ring-border/50"
+                location === "/profile" ? "ring-primary" : "ring-border/50"
               )}>
-                {user?.profileImageUrl ? (
-                  <img src={user.profileImageUrl} alt="" className="w-full h-full object-cover" />
+                {avatarSrc ? (
+                  <img
+                    src={avatarSrc}
+                    alt=""
+                    className="w-full h-full object-cover"
+                    referrerPolicy="no-referrer"
+                  />
                 ) : (
                   <div className="w-full h-full bg-muted flex items-center justify-center">
                     <User className="w-3.5 h-3.5" />
