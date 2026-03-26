@@ -88,6 +88,25 @@ export default function Settings() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [passwordSaveState, setPasswordSaveState] = useState<'idle' | 'saving' | 'success' | 'error'>('idle');
   const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
+
+  const { data: leaderboardSettings } = useQuery<{ showOnLeaderboard: boolean; isAnonymous: boolean; displayName: string | null }>({
+    queryKey: ['/api/leaderboard/settings'],
+    enabled: isAuthenticated,
+  });
+
+  const leaderboardSettingsMutation = useMutation({
+    mutationFn: async (show: boolean) => {
+      const res = await apiRequest('POST', '/api/leaderboard/settings', {
+        showOnLeaderboard: show,
+      });
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/leaderboard/settings'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/leaderboard'] });
+    },
+  });
 
   const GENERIC_MESSAGES = [
     { title: 'Settings updated', description: 'Your path is aligned' },
@@ -120,6 +139,12 @@ export default function Settings() {
       setMilestoneNotificationsEnabled(settings.milestoneNotificationsEnabled ?? true);
     }
   }, [settings]);
+
+  useEffect(() => {
+    if (leaderboardSettings !== undefined) {
+      setShowOnLeaderboard(leaderboardSettings.showOnLeaderboard ?? true);
+    }
+  }, [leaderboardSettings]);
 
   useEffect(() => {
     if (bibleVersions && bibleVersions.defaultVersionId && !bibleVersionId) {
@@ -484,6 +509,43 @@ export default function Settings() {
                 <span className="text-muted-foreground/50"> (saving will restart from {startBook} 1)</span>
               </div>
             )}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Leaderboard Privacy */}
+      {isAuthenticated && (
+        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
+              <Globe className="w-4 h-4 text-primary" />
+              {t('settings.communityPrivacy', 'Community Privacy')}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between gap-4">
+              <div className="flex items-center gap-3">
+                <Trophy className="w-4 h-4 text-primary/70" />
+                <div>
+                  <p className="text-sm font-medium text-foreground">
+                    {t('settings.showOnLeaderboard', 'Show my profile on leaderboards')}
+                  </p>
+                  {!showOnLeaderboard && (
+                    <p className="text-xs text-muted-foreground/60 mt-0.5">
+                      {t('settings.showOnLeaderboardOff', 'Your progress will still be saved privately.')}
+                    </p>
+                  )}
+                </div>
+              </div>
+              <Switch
+                checked={showOnLeaderboard}
+                onCheckedChange={(val) => {
+                  setShowOnLeaderboard(val);
+                  leaderboardSettingsMutation.mutate(val);
+                }}
+                data-testid="toggle-show-on-leaderboard"
+              />
+            </div>
           </CardContent>
         </Card>
       )}
