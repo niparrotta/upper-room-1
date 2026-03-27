@@ -495,7 +495,11 @@ export async function registerRoutes(
       const geo = await getGeoFromIp(clientIp);
       
       if (data.type === 'scripture') {
-        await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
+        const logged = await storage.logScriptureProgress(userId, data.chapter || 'Unknown', data.durationSeconds, geo?.country, geo?.city, geo?.lat, geo?.lng);
+        if (!logged) {
+          // Skipped — below minimum threshold or per-chapter daily cap reached
+          return res.status(200).json({ success: true, skipped: true });
+        }
         broadcastUpdatedStats();
         if (req.isAuthenticated()) {
           storage.getUserSettings(userId).then(userSettings => {

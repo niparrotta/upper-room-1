@@ -97,7 +97,7 @@ export interface IStorage {
   createCourse(course: typeof courses.$inferInsert): Promise<Course>;
 
   // Progress Tracking
-  logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress>;
+  logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress | null>;
   getUserProgress(userId: string, timezone?: string): Promise<UserProgress>;
 
   // Users (Admin)
@@ -303,20 +303,19 @@ export class DatabaseStorage implements IStorage {
     return newCourse;
   }
 
-  async logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress> {
+  async logScriptureProgress(userId: string, chapter: string, durationSeconds: number, country?: string, city?: string, lat?: string, lng?: string): Promise<ScriptureProgress | null> {
     // Ignore sessions shorter than 10 seconds to filter out accidental taps
-    if (durationSeconds < 10) {
-      const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
-      return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
-    }
+    if (durationSeconds < 10) return null;
+
     // Cap at 120 seconds per call (heartbeat fires every 60s; anything larger is background-throttle drift)
     if (durationSeconds > 120) {
       durationSeconds = 120;
     }
 
-    // Per-chapter daily cap: reject the insert if this chapter already has 3600 seconds (60 min)
-    // accumulated today. This is a server-side safety net for the iOS screen-lock bug where
-    // the audio element ends but 'ended' never fires and heartbeats keep accumulating.
+    // Per-chapter daily cap: skip the insert if adding this chunk would push the
+    // accumulated time for this chapter today past 3600 seconds (60 min).
+    // This is a server-side safety net for the iOS screen-lock bug where the audio
+    // element ends but 'ended' never fires, causing heartbeats to keep accumulating.
     const todayStr = new Date().toISOString().split('T')[0];
     const [chapterTodayTotal] = await db.select({
       total: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`,
@@ -326,10 +325,7 @@ export class DatabaseStorage implements IStorage {
         eq(scriptureProgress.chapter, chapter),
         sql`DATE(completed_at) = ${todayStr}`
       ));
-    if ((chapterTodayTotal?.total ?? 0) >= 3600) {
-      const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
-      return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
-    }
+    if ((chapterTodayTotal?.total ?? 0) + durationSeconds > 3600) return null;
 
     const [progress] = await db.insert(scriptureProgress).values({
       userId,
@@ -1664,12 +1660,12 @@ export class DatabaseStorage implements IStorage {
 
         if ((total?.total ?? 0) <= 1800) continue;
 
-        const result = await db.delete(scriptureProgress).where(and(
+        const deleted = await db.delete(scriptureProgress).where(and(
           eq(scriptureProgress.userId, target.userId),
           eq(scriptureProgress.chapter, target.chapter),
           sql`DATE(completed_at) = ${dateStr}`
-        ));
-        const removed = (result as any).rowCount ?? 0;
+        )).returning({ id: scriptureProgress.id });
+        const removed = deleted.length;
         deletedCount += removed;
         console.log(`[cleanup] Deleted ${removed} stuck rows for user ${target.userId}, chapter "${target.chapter}", date ${dateStr}`);
       }
