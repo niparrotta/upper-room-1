@@ -505,7 +505,9 @@ export default function Home() {
 
   const goToNextPersonalChapter = useCallback(() => {
     if (currentChapterIndex < personalInlineChapters.length - 1) {
+      setGenuineCompletedIndices(prev => { const next = new Set(prev); next.add(currentChapterIndex); return next; });
       setCurrentChapterIndex(i => i + 1);
+      setIsAutoPlaying(true);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (personalViewingBase !== null) {
@@ -778,12 +780,18 @@ export default function Home() {
       setIsAutoPlaying(false);
       setHasStartedPlaying(false);
       try {
-        setTodayCompleted(localStorage.getItem(dayCompleteKey) === 'true');
+        setTodayCompleted(localStorage.getItem(dayCompleteKeyRef.current) === 'true');
       } catch {
         setTodayCompleted(false);
       }
     }
-  }, [displayDay, dayCompleteKey]);
+  }, [displayDay]);
+
+  useEffect(() => {
+    try {
+      if (localStorage.getItem(dayCompleteKey) === 'true') setTodayCompleted(true);
+    } catch {}
+  }, [dayCompleteKey]);
 
   useEffect(() => {
     if (planType === 'personal') return;
@@ -835,12 +843,14 @@ export default function Home() {
       ? personalInlineChapters
       : inlineChapters;
     if (!chapters.length) return;
-    hasRestoredRef.current = true;
     const idx = chapters.findIndex(
       ch => ch.bookName === track.bookName && ch.chapter === track.chapter
     );
     setHasStartedPlaying(true);
-    if (idx >= 0) setCurrentChapterIndex(idx);
+    if (idx >= 0) {
+      hasRestoredRef.current = true;
+      setCurrentChapterIndex(idx);
+    }
   }, [globalAudio.currentTrack, globalAudio.suppressMiniPlayer, inlineChapters, personalInlineChapters, viewMode]);
 
   useEffect(() => {
