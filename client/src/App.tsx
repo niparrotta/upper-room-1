@@ -16,9 +16,11 @@ import StartPage from "@/pages/StartPage";
 import Onboarding from "@/pages/Onboarding";
 import Friends from "@/pages/Friends";
 import UserProfile from "@/pages/UserProfile";
+import Join from "@/pages/Join";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { ListeningSessionProvider } from "@/contexts/ListeningSessionContext";
 import { MilestoneProvider } from "@/contexts/MilestoneContext";
 import { MilestoneOverlay } from "@/components/MilestoneOverlay";
 import { MilestoneDetector } from "@/components/MilestoneDetector";
@@ -301,6 +303,12 @@ function Router() {
       <Route path="/start">
         <StartPage />
       </Route>
+      <Route path="/join/:code">
+        <Join />
+      </Route>
+      <Route path="/join">
+        <Join />
+      </Route>
       <Route component={NotFound} />
     </Switch>
   );
@@ -346,17 +354,19 @@ function App() {
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
         <GlobalAudioProvider>
-          <MilestoneProvider>
-            <TooltipProvider>
-              <Toaster />
-              <Router />
-              <GlobalMiniPlayer />
-              <ChapterTracker />
-              <MilestoneDetector />
-              <MilestoneOverlay />
-              <PushNotificationInitializer />
-            </TooltipProvider>
-          </MilestoneProvider>
+          <ListeningSessionProvider>
+            <MilestoneProvider>
+              <TooltipProvider>
+                <Toaster />
+                <Router />
+                <GlobalMiniPlayer />
+                <ChapterTracker />
+                <MilestoneDetector />
+                <MilestoneOverlay />
+                <PushNotificationInitializer />
+              </TooltipProvider>
+            </MilestoneProvider>
+          </ListeningSessionProvider>
         </GlobalAudioProvider>
       </QueryClientProvider>
     </ErrorBoundary>

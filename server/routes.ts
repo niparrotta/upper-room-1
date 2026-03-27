@@ -83,6 +83,26 @@ function getLocalDateParts(timezone: string | undefined, now: Date): { dayOfWeek
 
 const statsClients = new Set<import("express").Response>();
 
+// Session SSE clients: code -> Set of connected clients
+const sessionClients = new Map<string, Set<import("express").Response>>();
+
+function broadcastToSession(code: string, data: any) {
+  const clients = sessionClients.get(code);
+  if (!clients || clients.size === 0) return;
+  const msg = `data: ${JSON.stringify(data)}\n\n`;
+  for (const client of clients) {
+    try {
+      client.write(msg);
+    } catch {
+      clients.delete(client);
+    }
+  }
+}
+
+function getSessionParticipantCount(code: string): number {
+  return sessionClients.get(code)?.size ?? 0;
+}
+
 function broadcastStats(stats: any) {
   const data = `data: ${JSON.stringify(stats)}\n\n`;
   for (const client of statsClients) {
@@ -1794,6 +1814,213 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
     } catch (err) {
       console.error(err);
       res.status(500).json({ message: "Failed to update scripture chapter" });
+    }
+  });
+
+  // ==================== LISTEN TOGETHER SESSION ROUTES ====================
+
+  // POST /api/sessions — create a new listening session (host)
+  app.post('/api/sessions', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { currentTrack, isPlaying = false, positionSeconds = 0 } = req.body;
+    try {
+      // End any existing session for this host
+      const existing = await storage.getActiveSessionForHost(userId);
+      if (existing) {
+        broadcastToSession(existing.code, { type: 'ended' });
+        sessionClients.delete(existing.code);
+        await storage.deleteListeningSession(existing.code);
+      }
+      const session = await storage.createListeningSession(userId, currentTrack ?? null, isPlaying, positionSeconds);
+      res.json({ code: session.code, sessionId: session.id });
+    } catch (err) {
+      console.error('[sessions] create error:', err);
+      res.status(500).json({ message: 'Failed to create session' });
+    }
+  });
+
+  // GET /api/sessions/:code — get session state
+  app.get('/api/sessions/:code', async (req, res) => {
+    const { code } = req.params;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (!session) return res.status(404).json({ message: 'Session not found or expired' });
+      const hostInfo = await storage.getBasicUserInfo(session.hostUserId);
+      const participantCount = getSessionParticipantCount(session.code) + 1;
+      res.json({
+        code: session.code,
+        sessionId: session.id,
+        hostUserId: session.hostUserId,
+        hostDisplayName: hostInfo?.displayName || 'Someone',
+        currentTrack: session.currentTrack,
+        isPlaying: session.isPlaying,
+        positionSeconds: session.positionSeconds,
+        participantCount,
+      });
+    } catch (err) {
+      res.status(500).json({ message: 'Failed to get session' });
+    }
+  });
+
+  // POST /api/sessions/:code/join — join as participant
+  app.post('/api/sessions/:code/join', async (req, res) => {
+    const { code } = req.params;
+    const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+    const guestToken = req.body.guestToken as string | undefined;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (!session) return res.status(404).json({ message: 'Session not found or expired' });
+      await storage.addSessionParticipant(session.id, userId, guestToken);
+      const hostInfo = await storage.getBasicUserInfo(session.hostUserId);
+      const participantCount = getSessionParticipantCount(session.code) + 1;
+      broadcastToSession(session.code, { type: 'participants', count: participantCount });
+      res.json({
+        code: session.code,
+        sessionId: session.id,
+        hostDisplayName: hostInfo?.displayName || 'Someone',
+        currentTrack: session.currentTrack,
+        isPlaying: session.isPlaying,
+        positionSeconds: session.positionSeconds,
+        participantCount,
+      });
+    } catch (err) {
+      res.status(500).json({ message: 'Failed to join session' });
+    }
+  });
+
+  // POST /api/sessions/:code/state — host updates play state
+  app.post('/api/sessions/:code/state', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { code } = req.params;
+    const { currentTrack, isPlaying, positionSeconds } = req.body;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (!session) return res.status(404).json({ message: 'Session not found' });
+      if (session.hostUserId !== userId) return res.status(403).json({ message: 'Not the host' });
+      const update: any = {};
+      if (currentTrack !== undefined) update.currentTrack = currentTrack;
+      if (isPlaying !== undefined) update.isPlaying = isPlaying;
+      if (positionSeconds !== undefined) update.positionSeconds = Math.floor(positionSeconds);
+      await storage.updateSessionState(code.toUpperCase(), update);
+      const participantCount = getSessionParticipantCount(code.toUpperCase()) + 1;
+      broadcastToSession(code.toUpperCase(), {
+        type: 'state',
+        currentTrack: currentTrack ?? session.currentTrack,
+        isPlaying: isPlaying ?? session.isPlaying,
+        positionSeconds: update.positionSeconds ?? session.positionSeconds,
+        participantCount,
+      });
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ message: 'Failed to update session state' });
+    }
+  });
+
+  // GET /api/sessions/:code/stream — SSE for participants
+  app.get('/api/sessions/:code/stream', async (req, res) => {
+    const { code } = req.params;
+    const upperCode = code.toUpperCase();
+    const session = await storage.getListeningSession(upperCode).catch(() => null);
+    if (!session) {
+      res.status(404).json({ message: 'Session not found' });
+      return;
+    }
+
+    res.setHeader('Content-Type', 'text/event-stream');
+    res.setHeader('Cache-Control', 'no-cache');
+    res.setHeader('Connection', 'keep-alive');
+    res.setHeader('X-Accel-Buffering', 'no');
+    res.flushHeaders();
+
+    if (!sessionClients.has(upperCode)) sessionClients.set(upperCode, new Set());
+    sessionClients.get(upperCode)!.add(res);
+
+    // Send initial state
+    const participantCount = getSessionParticipantCount(upperCode) + 1;
+    res.write(`data: ${JSON.stringify({
+      type: 'state',
+      currentTrack: session.currentTrack,
+      isPlaying: session.isPlaying,
+      positionSeconds: session.positionSeconds,
+      participantCount,
+    })}\n\n`);
+
+    // Notify all clients of updated count
+    broadcastToSession(upperCode, { type: 'participants', count: participantCount });
+
+    const keepAlive = setInterval(() => {
+      try { res.write(': ping\n\n'); } catch { clearInterval(keepAlive); }
+    }, 25000);
+
+    req.on('close', () => {
+      clearInterval(keepAlive);
+      const clients = sessionClients.get(upperCode);
+      if (clients) {
+        clients.delete(res);
+        if (clients.size === 0) sessionClients.delete(upperCode);
+        else {
+          const newCount = getSessionParticipantCount(upperCode) + 1;
+          broadcastToSession(upperCode, { type: 'participants', count: newCount });
+        }
+      }
+    });
+  });
+
+  // DELETE /api/sessions/:code — host ends session
+  app.delete('/api/sessions/:code', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ message: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { code } = req.params;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (!session) return res.status(404).json({ message: 'Session not found' });
+      if (session.hostUserId !== userId) return res.status(403).json({ message: 'Not the host' });
+      broadcastToSession(code.toUpperCase(), { type: 'ended' });
+      sessionClients.delete(code.toUpperCase());
+      await storage.deleteListeningSession(code.toUpperCase());
+      res.json({ ok: true });
+    } catch (err) {
+      res.status(500).json({ message: 'Failed to end session' });
+    }
+  });
+
+  // POST /api/sessions/:code/leave — participant leaves
+  app.post('/api/sessions/:code/leave', async (req, res) => {
+    const { code } = req.params;
+    const userId = req.isAuthenticated() ? (req.user as any).claims.sub : null;
+    const guestToken = req.body?.guestToken as string | undefined;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (session) {
+        await storage.removeSessionParticipant(session.id, userId, guestToken);
+      }
+      res.json({ ok: true });
+    } catch {
+      res.json({ ok: true });
+    }
+  });
+
+  // GET /api/sessions/my — check if authenticated user has an active session
+  app.get('/api/sessions/my', async (req, res) => {
+    if (!req.isAuthenticated()) return res.json({ session: null });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const session = await storage.getActiveSessionForHost(userId);
+      if (!session) return res.json({ session: null });
+      res.json({
+        session: {
+          code: session.code,
+          sessionId: session.id,
+          currentTrack: session.currentTrack,
+          isPlaying: session.isPlaying,
+          positionSeconds: session.positionSeconds,
+          participantCount: getSessionParticipantCount(session.code) + 1,
+        }
+      });
+    } catch {
+      res.json({ session: null });
     }
   });
 

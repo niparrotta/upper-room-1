@@ -3,8 +3,10 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useListeningSession } from "@/contexts/ListeningSessionContext";
+import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -383,6 +385,8 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
+  const { role: sessionRole, code: sessionCode, startSession: startListeningSession } = useListeningSession();
+  const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
 
   const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
   const personalPlanStartChapter = userSettings?.personalPlanStartChapter || 1;
@@ -1621,6 +1625,21 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
+              <button
+                onClick={() => setShowListenTogetherModal(true)}
+                className="font-medium text-sm transition-all flex items-center justify-center gap-1.5"
+                style={{
+                  padding: '14px 14px',
+                  borderRadius: '16px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid rgba(212,175,55,0.15)',
+                  color: 'rgba(212,175,55,0.5)',
+                  flexShrink: 0,
+                }}
+                data-testid="button-listen-together-replay"
+              >
+                <Radio className="w-4 h-4" />
+              </button>
             </div>
           )}
 
@@ -1660,6 +1679,23 @@ export default function Home() {
                 data-testid="button-start-listening"
               >
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
+              </button>
+              <button
+                onClick={() => setShowListenTogetherModal(true)}
+                className="w-full font-medium text-sm transition-all flex items-center justify-center gap-2"
+                style={{
+                  padding: '11px 16px',
+                  borderRadius: '16px',
+                  background: 'rgba(255,255,255,0.02)',
+                  border: '1px solid rgba(212,175,55,0.15)',
+                  color: 'rgba(212,175,55,0.55)',
+                  textAlign: 'center',
+                  marginTop: 8,
+                }}
+                data-testid="button-listen-together-home"
+              >
+                <Radio className="w-3.5 h-3.5" />
+                {sessionRole === 'host' && sessionCode ? `Session: ${sessionCode}` : 'Listen Together'}
               </button>
             </div>
           )}
@@ -1792,6 +1828,11 @@ export default function Home() {
           </div>
         </div>
       )}
+
+      <ListenTogetherModal
+        isOpen={showListenTogetherModal}
+        onClose={() => setShowListenTogetherModal(false)}
+      />
     </div>
   );
 }

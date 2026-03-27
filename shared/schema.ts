@@ -452,6 +452,40 @@ export type AchievementsResponse = {
   badges: StoredBadge[];
 };
 
+// Listening Sessions (Listen Together / group listening)
+export interface SessionTrack {
+  audioUrl: string;
+  title: string;
+  subtitle?: string;
+  bookName?: string;
+  chapter?: number;
+  fullReference?: string;
+  sourceRoute?: string;
+}
+
+export const listeningSessions = pgTable("listening_sessions", {
+  id: serial("id").primaryKey(),
+  code: text("code").notNull().unique(),
+  hostUserId: text("host_user_id").notNull(),
+  currentTrack: jsonb("current_track").$type<SessionTrack | null>(),
+  isPlaying: boolean("is_playing").default(false).notNull(),
+  positionSeconds: integer("position_seconds").default(0).notNull(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+  expiresAt: timestamp("expires_at").notNull(),
+});
+
+export const sessionParticipants = pgTable("session_participants", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull(),
+  userId: text("user_id"),
+  guestToken: text("guest_token"),
+  joinedAt: timestamp("joined_at").defaultNow(),
+  lastSeenAt: timestamp("last_seen_at").defaultNow(),
+});
+
+export type ListeningSession = typeof listeningSessions.$inferSelect;
+export type SessionParticipant = typeof sessionParticipants.$inferSelect;
+
 // Device push tokens for APNs (iOS) and FCM (Android)
 export const deviceTokens = pgTable("device_tokens", {
   id: serial("id").primaryKey(),

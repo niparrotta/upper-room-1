@@ -7,6 +7,7 @@ import {
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
+  listeningSessions, sessionParticipants,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -14,7 +15,8 @@ import {
   type ReadingPlan, type ChapterVideo, type ScriptureChapter, type WalkEvent,
   type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats,
   type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
-  type Friend, type Encouragement, type Notification
+  type Friend, type Encouragement, type Notification,
+  type ListeningSession, type SessionParticipant
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
@@ -253,6 +255,17 @@ export interface IStorage {
   markNotificationsRead(userId: string): Promise<void>;
   getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
   getAllUserIds(): Promise<string[]>;
+
+  // Listening Sessions
+  createListeningSession(hostUserId: string, track: any, isPlaying: boolean, positionSeconds: number): Promise<import("@shared/schema").ListeningSession>;
+  getListeningSession(code: string): Promise<import("@shared/schema").ListeningSession | undefined>;
+  getActiveSessionForHost(hostUserId: string): Promise<import("@shared/schema").ListeningSession | undefined>;
+  updateSessionState(code: string, data: { currentTrack?: any; isPlaying?: boolean; positionSeconds?: number }): Promise<import("@shared/schema").ListeningSession | undefined>;
+  deleteListeningSession(code: string): Promise<void>;
+  addSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
+  removeSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
+  getSessionParticipantCount(sessionId: number): Promise<number>;
+  cleanupExpiredSessions(): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2379,6 +2392,105 @@ export class DatabaseStorage implements IStorage {
       }
     }
     return { usersUpdated };
+  }
+
+  private generateSessionCode(): string {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 6; i++) code += chars[Math.floor(Math.random() * chars.length)];
+    return code;
+  }
+
+  async createListeningSession(hostUserId: string, track: any, isPlaying: boolean, positionSeconds: number): Promise<ListeningSession> {
+    await this.cleanupExpiredSessions();
+    let code = this.generateSessionCode();
+    let attempts = 0;
+    while (attempts < 10) {
+      const existing = await db.select().from(listeningSessions).where(eq(listeningSessions.code, code));
+      if (existing.length === 0) break;
+      code = this.generateSessionCode();
+      attempts++;
+    }
+    const expiresAt = new Date(Date.now() + 4 * 60 * 60 * 1000);
+    const [session] = await db.insert(listeningSessions).values({
+      code,
+      hostUserId,
+      currentTrack: track ?? null,
+      isPlaying,
+      positionSeconds,
+      expiresAt,
+    }).returning();
+    return session;
+  }
+
+  async getListeningSession(code: string): Promise<ListeningSession | undefined> {
+    const [session] = await db.select().from(listeningSessions)
+      .where(and(eq(listeningSessions.code, code), gte(listeningSessions.expiresAt, new Date())));
+    return session;
+  }
+
+  async getActiveSessionForHost(hostUserId: string): Promise<ListeningSession | undefined> {
+    const [session] = await db.select().from(listeningSessions)
+      .where(and(eq(listeningSessions.hostUserId, hostUserId), gte(listeningSessions.expiresAt, new Date())))
+      .orderBy(desc(listeningSessions.updatedAt))
+      .limit(1);
+    return session;
+  }
+
+  async updateSessionState(code: string, data: { currentTrack?: any; isPlaying?: boolean; positionSeconds?: number }): Promise<ListeningSession | undefined> {
+    const [updated] = await db.update(listeningSessions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(eq(listeningSessions.code, code))
+      .returning();
+    return updated;
+  }
+
+  async deleteListeningSession(code: string): Promise<void> {
+    const [session] = await db.select().from(listeningSessions).where(eq(listeningSessions.code, code));
+    if (session) {
+      await db.delete(sessionParticipants).where(eq(sessionParticipants.sessionId, session.id));
+    }
+    await db.delete(listeningSessions).where(eq(listeningSessions.code, code));
+  }
+
+  async addSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void> {
+    if (!userId && !guestToken) return;
+    const condition = userId
+      ? and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.userId, userId))
+      : and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.guestToken, guestToken!));
+    const existing = await db.select().from(sessionParticipants).where(condition);
+    if (existing.length > 0) {
+      await db.update(sessionParticipants).set({ lastSeenAt: new Date() }).where(condition);
+    } else {
+      await db.insert(sessionParticipants).values({ sessionId, userId, guestToken });
+    }
+  }
+
+  async removeSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void> {
+    if (userId) {
+      await db.delete(sessionParticipants).where(
+        and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.userId, userId))
+      );
+    } else if (guestToken) {
+      await db.delete(sessionParticipants).where(
+        and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.guestToken, guestToken))
+      );
+    }
+  }
+
+  async getSessionParticipantCount(sessionId: number): Promise<number> {
+    const [row] = await db.select({ count: sql<number>`COUNT(*)` })
+      .from(sessionParticipants)
+      .where(eq(sessionParticipants.sessionId, sessionId));
+    return Number(row?.count ?? 0);
+  }
+
+  async cleanupExpiredSessions(): Promise<void> {
+    const expired = await db.select().from(listeningSessions).where(lt(listeningSessions.expiresAt, new Date()));
+    for (const s of expired) {
+      await db.delete(sessionParticipants).where(eq(sessionParticipants.sessionId, s.id));
+    }
+    await db.delete(listeningSessions).where(lt(listeningSessions.expiresAt, new Date()));
   }
 }
 
