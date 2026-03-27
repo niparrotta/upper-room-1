@@ -240,11 +240,13 @@ html, body, #root {
   padding: 0;
 }
 
-/* html gets the dark fallback so there is never a white gap at the edges or below content.
-   body and #root must stay transparent so the fixed background layers in App.tsx
-   (z-index: -10) are not painted over by a block-level background. */
+/* html carries the dark background so the WKWebView canvas is never white —
+   including behind the status bar, notch, Dynamic Island, and home indicator.
+   body and #root stay transparent so the fixed starfield/gradient layers in
+   App.tsx (z-index: -10) are not blocked by an opaque block-level background. */
 html {
-  background: hsl(220, 35%, 6%);
+  background: #081225;
+  min-height: 100dvh;
 }
 
 body, #root {
