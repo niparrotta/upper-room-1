@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Download, Share2, Loader2, X, ChevronLeft } from "lucide-react";
 import html2canvas from "html2canvas";
 import { APP_LOGO } from "@/lib/logo";
+import { isNativePlatform } from "@/lib/auth-utils";
 
 import bibleSunrise from "@assets/bible-sunrise.jpg";
 import bibleGarden from "@assets/bible-garden.jpg";
@@ -334,12 +335,52 @@ export function ShareCard({
     }
   }, []);
 
+  // Convert a Blob to a base64 data URL (needed for Capacitor Filesystem)
+  const blobToBase64 = (blob: Blob): Promise<string> =>
+    new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => {
+        const dataUrl = reader.result as string;
+        // Strip the "data:image/png;base64," prefix
+        resolve(dataUrl.split(",")[1]);
+      };
+      reader.onerror = reject;
+      reader.readAsDataURL(blob);
+    });
+
   const handleShare = useCallback(async () => {
     const blob = await generateBlob();
     if (!blob) return;
-    const file = new File([blob], "upper-room-share.png", { type: "image/png" });
 
-    if (isMobile() && navigator.share && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
+    // On native iOS/Android use Capacitor's Share plugin — the only reliable path
+    if (isNativePlatform()) {
+      try {
+        const { Filesystem, Directory } = await import("@capacitor/filesystem");
+        const { Share } = await import("@capacitor/share");
+        const base64 = await blobToBase64(blob);
+        const fileName = `upper-room-${Date.now()}.png`;
+        await Filesystem.writeFile({
+          path: fileName,
+          data: base64,
+          directory: Directory.Cache,
+        });
+        const { uri } = await Filesystem.getUri({ path: fileName, directory: Directory.Cache });
+        await Share.share({
+          title: "The Upper Room",
+          text: "Check out my Bible journey!",
+          url: uri,
+          dialogTitle: "Share your progress",
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError" || err?.message?.includes("cancel")) return;
+        console.error("Native share failed:", err);
+      }
+    }
+
+    // Web fallback: try Web Share API with file, then anchor download
+    const file = new File([blob], "upper-room-share.png", { type: "image/png" });
+    if (navigator.share && typeof navigator.canShare === "function" && navigator.canShare({ files: [file] })) {
       try {
         await navigator.share({ files: [file] });
         return;
@@ -361,6 +402,33 @@ export function ShareCard({
   const handleDownload = useCallback(async () => {
     const blob = await generateBlob();
     if (!blob) return;
+
+    // On native iOS, Save Image goes through the same native share sheet
+    // so the user can tap "Save Image" to the camera roll
+    if (isNativePlatform()) {
+      try {
+        const { Filesystem, Directory } = await import("@capacitor/filesystem");
+        const { Share } = await import("@capacitor/share");
+        const base64 = await blobToBase64(blob);
+        const fileName = `upper-room-${Date.now()}.png`;
+        await Filesystem.writeFile({
+          path: fileName,
+          data: base64,
+          directory: Directory.Cache,
+        });
+        const { uri } = await Filesystem.getUri({ path: fileName, directory: Directory.Cache });
+        await Share.share({
+          title: "Save to Photos",
+          url: uri,
+          dialogTitle: "Save image",
+        });
+        return;
+      } catch (err: any) {
+        if (err?.name === "AbortError" || err?.message?.includes("cancel")) return;
+        console.error("Native save failed:", err);
+      }
+    }
+
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
