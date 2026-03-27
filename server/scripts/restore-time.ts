@@ -4,15 +4,15 @@
  * Inserts synthetic "Time Restoration" rows to compensate for time deleted
  * by the now-removed per-minute deduplication step.
  *
- * Two-level guard prevents double-crediting even if the process crashes
- * partway through:
+ * CHUNK SIZE: all inserted rows use at most MAX_CHUNK_SECONDS (60s). The
+ * dedup step that runs at startup (a) caps rows > 120s to 120, and (b) deletes
+ * exact duplicates partitioned by (user_id, chapter, DATE_TRUNC('second', completed_at)).
+ * Using 60s chunks AND spacing each row 60 seconds apart means every row has a
+ * unique timestamp, so neither safeguard removes restoration data.
  *
- *   1. Global sentinel (userId = '__restore_v1_done__', chapter = '__sentinel__')
- *      Written last. If present the entire function returns immediately.
- *
- *   2. Per-user sentinel (userId = actualUserId, chapter = '__restore_v1_user__')
- *      Written after each individual user is fully processed. On a restart after
- *      a crash, already-completed users are skipped; only the remaining ones run.
+ * GUARD: a global sentinel row (userId = '__restore_v3_done__') is written
+ * at the very end. On every subsequent startup the sentinel is found first
+ * and the function returns immediately without touching any data.
  *
  * NOTE: Once the operator has confirmed the restoration succeeded in production,
  * the call to restoreListeningTime() in server/routes.ts startup chain should be
@@ -24,10 +24,10 @@ import { scriptureProgress, chapterCompletions, users } from "@shared/schema";
 import { sql, eq, and, count as drizzleCount, max } from "drizzle-orm";
 import { checkAndUpdateAchievements } from "../achievements";
 
+const MAX_CHUNK_SECONDS = 60;  // matches heartbeat interval; stays well below the 120s dedup cap
 const TARGET_SECONDS_PER_CHAPTER = 330;
 const KYLE_USER_ID = "40774829";
-const GLOBAL_SENTINEL_USER_ID = "__restore_v1_done__";
-const USER_SENTINEL_CHAPTER = "__restore_v1_user__";
+const GLOBAL_SENTINEL_USER_ID = "__restore_v3_done__";
 const SENTINEL_CHAPTER = "__sentinel__";
 
 const KYLE_EXTRA_CHAPTERS: Array<{ bookName: string; chapter: number }> = [
@@ -63,34 +63,44 @@ async function globalSentinelExists(): Promise<boolean> {
   return rows.length > 0;
 }
 
-async function userSentinelExists(userId: string): Promise<boolean> {
-  const rows = await db
-    .select({ id: scriptureProgress.id })
-    .from(scriptureProgress)
-    .where(
-      and(
-        eq(scriptureProgress.userId, userId),
-        eq(scriptureProgress.chapter, USER_SENTINEL_CHAPTER)
-      )
-    )
-    .limit(1);
-  return rows.length > 0;
-}
-
-async function writeUserSentinel(userId: string): Promise<void> {
-  await db.insert(scriptureProgress).values({
-    userId,
-    chapter: USER_SENTINEL_CHAPTER,
-    durationSeconds: 0,
-  });
-}
-
 async function writeGlobalSentinel(): Promise<void> {
   await db.insert(scriptureProgress).values({
     userId: GLOBAL_SENTINEL_USER_ID,
     chapter: SENTINEL_CHAPTER,
-    durationSeconds: 0,
+    durationSeconds: MAX_CHUNK_SECONDS,
   });
+}
+
+/**
+ * Insert restoration rows at most MAX_CHUNK_SECONDS each.
+ * Each row is spaced 60 seconds later than the previous so that the dedup's
+ * exact-duplicate check (PARTITION BY user_id, chapter, DATE_TRUNC('second', completed_at))
+ * never sees two rows with the same timestamp and collapses them.
+ *
+ * Returns the timestamp immediately after the last inserted row, so callers
+ * can chain multiple calls without timestamp collisions.
+ */
+async function insertChunks(
+  userId: string,
+  totalSeconds: number,
+  startAt: Date
+): Promise<{ rowsInserted: number; nextAt: Date }> {
+  let remaining = totalSeconds;
+  let rowsInserted = 0;
+  let currentAt = new Date(startAt);
+  while (remaining > 0) {
+    const chunk = Math.min(remaining, MAX_CHUNK_SECONDS);
+    await db.insert(scriptureProgress).values({
+      userId,
+      chapter: "Time Restoration",
+      durationSeconds: chunk,
+      completedAt: new Date(currentAt),
+    });
+    remaining -= chunk;
+    rowsInserted++;
+    currentAt = new Date(currentAt.getTime() + 60_000);
+  }
+  return { rowsInserted, nextAt: currentAt };
 }
 
 export async function restoreListeningTime(): Promise<void> {
@@ -107,19 +117,12 @@ export async function restoreListeningTime(): Promise<void> {
   for (const user of allUsers) {
     const userId = user.id;
 
-    if (await userSentinelExists(userId)) {
-      continue;
-    }
-
     const [chapterCountRow] = await db
       .select({ count: drizzleCount() })
       .from(chapterCompletions)
       .where(eq(chapterCompletions.userId, userId));
     const chaptersCompleted = Number(chapterCountRow?.count ?? 0);
-    if (chaptersCompleted === 0) {
-      await writeUserSentinel(userId);
-      continue;
-    }
+    if (chaptersCompleted === 0) continue;
 
     const [timeRow] = await db
       .select({
@@ -131,39 +134,24 @@ export async function restoreListeningTime(): Promise<void> {
 
     const expectedSeconds = chaptersCompleted * TARGET_SECONDS_PER_CHAPTER;
     const gap = Math.max(0, expectedSeconds - recordedSeconds);
+    if (gap === 0) continue;
 
-    if (gap > 0) {
-      const [lastRow] = await db
-        .select({ completedAt: max(scriptureProgress.completedAt) })
-        .from(scriptureProgress)
-        .where(eq(scriptureProgress.userId, userId));
-      const lastDate = lastRow?.completedAt ? new Date(lastRow.completedAt) : new Date();
-      const backdatedAt = new Date(lastDate.getTime() - 86400000);
+    const [lastRow] = await db
+      .select({ completedAt: max(scriptureProgress.completedAt) })
+      .from(scriptureProgress)
+      .where(eq(scriptureProgress.userId, userId));
+    const lastDate = lastRow?.completedAt ? new Date(lastRow.completedAt) : new Date();
+    const backdatedAt = new Date(lastDate.getTime() - 86400000);
 
-      let remaining = gap;
-      let rowsInserted = 0;
-      while (remaining > 0) {
-        const chunk = Math.min(remaining, 3600);
-        await db.insert(scriptureProgress).values({
-          userId,
-          chapter: "Time Restoration",
-          durationSeconds: chunk,
-          completedAt: backdatedAt,
-        });
-        remaining -= chunk;
-        rowsInserted++;
-      }
+    const { rowsInserted } = await insertChunks(userId, gap, backdatedAt);
+    affectedUserIds.push(userId);
 
-      affectedUserIds.push(userId);
-      const gapMin = Math.round(gap / 60);
-      console.log(
-        `[restore] user ${userId}: restored ${gapMin} min` +
-        ` (${chaptersCompleted} chapters × ${TARGET_SECONDS_PER_CHAPTER}s` +
-        ` − ${recordedSeconds}s recorded = ${rowsInserted} rows)`
-      );
-    }
-
-    await writeUserSentinel(userId);
+    const gapMin = Math.round(gap / 60);
+    console.log(
+      `[restore] user ${userId}: restored ${gapMin} min` +
+      ` (${chaptersCompleted} chapters × ${TARGET_SECONDS_PER_CHAPTER}s` +
+      ` − ${recordedSeconds}s recorded = ${rowsInserted} rows of ≤${MAX_CHUNK_SECONDS}s)`
+    );
   }
 
   const kyleChanged = await restoreKyleSession();
@@ -205,21 +193,18 @@ async function restoreKyleSession(): Promise<boolean> {
     return false;
   }
 
-  const now = new Date();
+  const sessionStart = new Date(Date.now() - 86400000);
+  let nextAt = new Date(sessionStart);
   for (const ch of KYLE_EXTRA_CHAPTERS) {
     await db.insert(chapterCompletions).values({
       userId: KYLE_USER_ID,
       bookName: ch.bookName,
       chapter: ch.chapter,
       runNumber: 1,
-      completedAt: now,
+      completedAt: nextAt,
     });
-    await db.insert(scriptureProgress).values({
-      userId: KYLE_USER_ID,
-      chapter: "Time Restoration",
-      durationSeconds: TARGET_SECONDS_PER_CHAPTER,
-      completedAt: now,
-    });
+    const result = await insertChunks(KYLE_USER_ID, TARGET_SECONDS_PER_CHAPTER, nextAt);
+    nextAt = result.nextAt;
   }
 
   const addedMin = Math.round((KYLE_EXTRA_CHAPTERS.length * TARGET_SECONDS_PER_CHAPTER) / 60);
