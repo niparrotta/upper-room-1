@@ -104,24 +104,28 @@ async function insertChunks(
 }
 
 async function backdateTodayRestorationRows(): Promise<void> {
-  const result = await db.execute(sql`
-    UPDATE scripture_progress
-    SET completed_at = completed_at - INTERVAL '1 day'
-    WHERE chapter = 'Time Restoration'
-      AND DATE(completed_at AT TIME ZONE 'UTC') = CURRENT_DATE
-  `);
-  const affected = (result as any).rowCount ?? 0;
-  if (affected > 0) {
-    console.log(`[restore] Backdated ${affected} 'Time Restoration' row(s) from today to yesterday.`);
+  const todayStr = new Date().toISOString().split('T')[0];
+  const updated = await db
+    .update(scriptureProgress)
+    .set({ completedAt: sql`completed_at - INTERVAL '1 day'` })
+    .where(
+      and(
+        eq(scriptureProgress.chapter, "Time Restoration"),
+        sql`DATE(completed_at AT TIME ZONE 'UTC') = ${todayStr}`
+      )
+    )
+    .returning({ id: scriptureProgress.id });
+  if (updated.length > 0) {
+    console.log(`[restore] Backdated ${updated.length} 'Time Restoration' row(s) from today to yesterday.`);
   }
 }
 
 export async function restoreListeningTime(): Promise<void> {
-  await backdateTodayRestorationRows();
-
   if (await globalSentinelExists()) {
     return;
   }
+
+  await backdateTodayRestorationRows();
 
   console.log("[restore] Starting one-time listening time restoration...");
 
