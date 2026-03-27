@@ -78,9 +78,34 @@ function AppLayout({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    if (!settings?.language) return;
+    if (!settings) return;
     const savedLang = settings.language;
-    const currentLang = i18n.language?.split('-')[0];
+    if (!savedLang) return;
+
+    const currentLang = i18n.language?.split('-')[0] || 'en';
+    // What the browser/language-detector independently chose (before any settings override)
+    const localStorageLang = (localStorage.getItem('i18nextLng') || '').split('-')[0];
+    const supported = ['en', 'es', 'it'];
+
+    // If settings say 'en' but the browser independently detected another supported language,
+    // the 'en' is the old DB default, NOT an explicit user choice. Respect the browser's
+    // language and silently correct the stored setting to match.
+    if (
+      savedLang === 'en' &&
+      localStorageLang &&
+      localStorageLang !== 'en' &&
+      supported.includes(localStorageLang)
+    ) {
+      fetch('/api/user/settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ language: localStorageLang }),
+      }).catch(() => {});
+      // Keep i18n at the browser-detected language — do not override
+      return;
+    }
+
     if (currentLang !== savedLang) {
       i18n.changeLanguage(savedLang);
       localStorage.setItem('i18nextLng', savedLang);

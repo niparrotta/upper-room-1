@@ -1417,7 +1417,13 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
 
     let settings = await storage.getUserSettings(userId);
     if (!settings) {
-      settings = await storage.createUserSettings(userId);
+      // Detect the user's preferred language from the browser's Accept-Language header
+      // so new accounts are created in the right language instead of defaulting to English.
+      const acceptLang = req.headers['accept-language'] || '';
+      const primaryTag = acceptLang.split(',')[0]?.split(';')[0]?.split('-')[0]?.toLowerCase().trim();
+      const supported = ['en', 'es', 'it'];
+      const detectedLang = supported.includes(primaryTag) ? primaryTag : 'en';
+      settings = await storage.createUserSettings(userId, detectedLang);
     }
     res.json(settings);
   };
@@ -1436,7 +1442,11 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
       
       let settings = await storage.getUserSettings(userId);
       if (!settings) {
-        settings = await storage.createUserSettings(userId);
+        const acceptLang = req.headers['accept-language'] || '';
+        const primaryTag = acceptLang.split(',')[0]?.split(';')[0]?.split('-')[0]?.toLowerCase().trim();
+        const supported = ['en', 'es', 'it'];
+        const detectedLang = supported.includes(primaryTag) ? primaryTag : 'en';
+        settings = await storage.createUserSettings(userId, detectedLang);
       }
       const updated = await storage.updateUserSettings(userId, validatedData);
 

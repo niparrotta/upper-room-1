@@ -532,8 +532,8 @@ export class DatabaseStorage implements IStorage {
     return settings;
   }
 
-  async createUserSettings(userId: string): Promise<UserSettings> {
-    const [settings] = await db.insert(userSettings).values({ userId }).returning();
+  async createUserSettings(userId: string, language = 'en'): Promise<UserSettings> {
+    const [settings] = await db.insert(userSettings).values({ userId, language }).returning();
     return settings;
   }
 
