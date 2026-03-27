@@ -18,7 +18,6 @@ import Friends from "@/pages/Friends";
 import UserProfile from "@/pages/UserProfile";
 import { Navigation } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
-import InstallPrompt from "@/components/InstallPrompt";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { MilestoneProvider } from "@/contexts/MilestoneContext";
 import { MilestoneOverlay } from "@/components/MilestoneOverlay";
@@ -347,7 +346,6 @@ function App() {
               <MilestoneDetector />
               <MilestoneOverlay />
               <PushNotificationInitializer />
-              <InstallPrompt />
             </TooltipProvider>
           </MilestoneProvider>
         </GlobalAudioProvider>
