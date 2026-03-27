@@ -356,6 +356,12 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
+  const { data: completedChaptersData } = useQuery<{ bookName: string; chapter: number }[]>({
+    queryKey: ['/api/progress/chapters'],
+    enabled: isAuthenticated,
+    staleTime: 1000 * 60 * 5,
+  });
+
   const { data: globalStats } = useQuery<GlobalListenerStats>({
     queryKey: ['/api/stats/global'],
     queryFn: () => fetch(`/api/stats/global?tz=${encodeURIComponent(userTz)}`).then(r => r.json()),
@@ -934,14 +940,18 @@ export default function Home() {
 
   useEffect(() => {
     if (activeAllChaptersRef.current.length === 0) return;
+    const apiSet = new Set<string>(
+      (completedChaptersData ?? []).map(c => `${c.bookName}-${c.chapter}`)
+    );
     const indices = new Set<number>();
     activeAllChaptersRef.current.forEach((ch, i) => {
-      if (sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`)) {
+      const key = `${ch.bookName}-${ch.chapter}`;
+      if (apiSet.has(key) || sessionCompletedChapters.has(key)) {
         indices.add(i);
       }
     });
     setGenuineCompletedIndices(indices);
-  }, [displayDay, viewMode]);
+  }, [displayDay, viewMode, completedChaptersData]);
 
   useEffect(() => {
     const handler = (e: CustomEvent<{ bookName: string; chapter: number }>) => {
