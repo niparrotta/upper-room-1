@@ -31,6 +31,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
 import bgStars from "@assets/bible-stars.jpg";
 import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
+import { Capacitor } from "@capacitor/core";
+import { StatusBar, Style } from "@capacitor/status-bar";
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -333,6 +335,13 @@ function PushNotificationInitializer() {
 }
 
 function App() {
+  useEffect(() => {
+    if (Capacitor.isNativePlatform()) {
+      StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    }
+  }, []);
+
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
