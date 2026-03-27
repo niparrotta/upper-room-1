@@ -22,7 +22,7 @@
   --muted: 220 20% 22%;
   --muted-foreground: 220 10% 55%;
   
-  --accent: 44 72% 65%;              /* Brighter Gold for highlights */
+  --accent: 44 60% 58%;              /* Brighter Gold for highlights */
   --accent-foreground: 220 35% 10%;
   
   --destructive: 0 50% 50%;
@@ -72,7 +72,7 @@
   --secondary-foreground: 40 25% 85%;
   --muted: 220 20% 22%;
   --muted-foreground: 220 10% 55%;
-  --accent: 44 72% 65%;
+  --accent: 44 60% 58%;
   --accent-foreground: 220 35% 10%;
   --destructive: 0 50% 50%;
   --destructive-foreground: 40 30% 95%;
