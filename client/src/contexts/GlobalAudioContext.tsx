@@ -58,6 +58,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const chapterQueueRef = useRef<AudioTrack[]>([]);
   const isSeekingRef = useRef(false);
   const handleEndedRef = useRef<(() => void) | null>(null);
+  // Tracks the last audio src URL that was manually advanced (via visibility/heartbeat
+  // foreground sync) to prevent a race where both the native 'ended' event and the
+  // foreground sync both call handleEnded for the same chapter.
+  const lastManualAdvanceSrcRef = useRef<string | null>(null);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -560,8 +564,12 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             trackingIntervalRef.current = null;
           }
           if (audio.ended) {
-            console.log('[GlobalAudio] Heartbeat: audio already ended — triggering advance');
-            handleEndedRef.current?.();
+            // Guard against double-advance with the visibility handler
+            if (lastManualAdvanceSrcRef.current !== audio.src) {
+              lastManualAdvanceSrcRef.current = audio.src;
+              console.log('[GlobalAudio] Heartbeat: audio already ended — triggering advance');
+              handleEndedRef.current?.();
+            }
           }
           return;
         }
@@ -707,6 +715,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.ended) {
+        // Guard against double-advance: if the native 'ended' event already fired and
+        // advanced this src, skip the manual trigger to avoid a second advance.
+        if (lastManualAdvanceSrcRef.current === audio.src) return;
+        lastManualAdvanceSrcRef.current = audio.src;
         console.log('[GlobalAudio] Foreground sync: audio ended while backgrounded — triggering advance');
         handleEndedRef.current?.();
       } else if (audio.paused && isPlaying) {

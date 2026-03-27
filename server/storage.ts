@@ -1650,19 +1650,6 @@ export class DatabaseStorage implements IStorage {
 
     for (const target of targets) {
       for (const dateStr of target.dates) {
-        // Only delete rows if there is an obvious excess (> 1800 seconds = 30 min accumulated).
-        // This guards against running the cleanup when data is already clean.
-        const [total] = await db.select({
-          total: sql<number>`COALESCE(SUM(duration_seconds), 0)`,
-        }).from(scriptureProgress)
-          .where(and(
-            eq(scriptureProgress.userId, target.userId),
-            eq(scriptureProgress.chapter, target.chapter),
-            sql`DATE(completed_at) = ${dateStr}`
-          ));
-
-        if ((total?.total ?? 0) <= 1800) continue;
-
         const deleted = await db.delete(scriptureProgress).where(and(
           eq(scriptureProgress.userId, target.userId),
           eq(scriptureProgress.chapter, target.chapter),
@@ -1670,7 +1657,9 @@ export class DatabaseStorage implements IStorage {
         )).returning({ id: scriptureProgress.id });
         const removed = deleted.length;
         deletedCount += removed;
-        console.log(`[cleanup] Deleted ${removed} stuck rows for user ${target.userId}, chapter "${target.chapter}", date ${dateStr}`);
+        if (removed > 0) {
+          console.log(`[cleanup] Deleted ${removed} stuck rows for user ${target.userId}, chapter "${target.chapter}", date ${dateStr}`);
+        }
       }
     }
 
