@@ -23,6 +23,7 @@ import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS, TITLES } from "./achievements";
+import { restoreListeningTime } from "./scripts/restore-time";
 import { sendSocialNotification, sendMilestoneNotification, isApnsConfigured } from "./pushNotifications";
 
 function localMidnightFromTz(timezone?: string): Date {
@@ -318,6 +319,8 @@ export async function registerRoutes(
       }
     }
     console.log(`[startup] Achievements backfill: ${updated} users processed`);
+  }).then(async () => {
+    await restoreListeningTime();
   }).catch(err => console.error("[startup] Backfill error:", err));
 
   // Register Integration Routes
