@@ -328,6 +328,7 @@ export default function Home() {
   const isViewingTodayRef = useRef(false);
   const isAuthenticatedRef = useRef(false);
   const displayDayRef = useRef(0);
+  const dayCompleteKeyRef = useRef('');
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
 
@@ -491,6 +492,9 @@ export default function Home() {
 
   const currentDay = getCurrentReadingDay();
   const displayDay = viewingDay ?? currentDay;
+  const dayCompleteKey = (planType === 'personal' && userSettings?.personalPlanStartDate)
+    ? `completed_personal_${userSettings.personalPlanStartDate}_day_${displayDay}`
+    : `completed_day_${displayDay}`;
 
   const goToNextPersonalChapter = useCallback(() => {
     if (currentChapterIndex < personalInlineChapters.length - 1) {
@@ -521,7 +525,7 @@ export default function Home() {
         globalAudio.clearChapterQueue();
         setIsAutoPlaying(false);
         setTodayCompleted(true);
-        try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
+        try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
         setTimeout(() => {
           queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
           setTimeout(() => setShowDayCompleteModal(true), 400);
@@ -531,11 +535,11 @@ export default function Home() {
         globalAudio.clearChapterQueue();
         setIsAutoPlaying(false);
         setTodayCompleted(true);
-        try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
+        try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
         setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio, displayDay]);
+  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio, displayDay, dayCompleteKey]);
 
   const showFullModal = (() => {
     if (!isAuthenticated) return true;
@@ -767,21 +771,22 @@ export default function Home() {
       setIsAutoPlaying(false);
       setHasStartedPlaying(false);
       try {
-        setTodayCompleted(localStorage.getItem(`completed_day_${displayDay}`) === 'true');
+        setTodayCompleted(localStorage.getItem(dayCompleteKey) === 'true');
       } catch {
         setTodayCompleted(false);
       }
     }
-  }, [displayDay]);
+  }, [displayDay, dayCompleteKey]);
 
   useEffect(() => {
+    if (planType === 'personal') return;
     if (hasRequestedReplayRef.current) return;
     if (!journeyData?.lastJourneyDayCompletedAt) return;
     if (todayCompleted) return;
     const completedDate = new Date(journeyData.lastJourneyDayCompletedAt).toISOString().split('T')[0];
     const todayDate = new Date().toISOString().split('T')[0];
     if (completedDate === todayDate) setTodayCompleted(true);
-  }, [journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
+  }, [planType, journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
 
   useEffect(() => {
     if (personalViewingBase === null) return;
@@ -888,7 +893,7 @@ export default function Home() {
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
           setTodayCompleted(true);
-          try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
+          try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
           setTimeout(() => {
             queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
             setTimeout(() => { setPendingNextViewingDay(nextDay); setShowDayCompleteModal(true); }, 400);
@@ -904,7 +909,7 @@ export default function Home() {
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
           setTodayCompleted(true);
-          try { localStorage.setItem(`completed_day_${displayDay}`, 'true'); } catch {}
+          try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
           if (isAuthenticated) {
             setTimeout(() => {
               queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
@@ -916,7 +921,7 @@ export default function Home() {
         }
       }
     }
-  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, isViewingToday, t, toast, translateBook, globalAudio]);
+  }, [currentChapterIndex, inlineChapters, isAuthenticated, displayDay, isViewingToday, t, toast, translateBook, globalAudio, dayCompleteKey]);
 
   const goToPrevChapter = useCallback(() => {
     if (currentChapterIndex > 0) {
@@ -938,16 +943,16 @@ export default function Home() {
     hasRequestedReplayRef.current = true;
     setShowDayCompleteModal(false);
     setTodayCompleted(false);
-    try { localStorage.removeItem(`completed_day_${displayDay}`); } catch {}
+    try { localStorage.removeItem(dayCompleteKey); } catch {}
     setCurrentChapterIndex(0);
     setIsAutoPlaying(false);
     setHasStartedPlaying(false);
     hasShownModalRef.current = true;
-  }, [displayDay]);
+  }, [displayDay, dayCompleteKey]);
 
   const handleReplayStart = useCallback(() => {
     hasRequestedReplayRef.current = true;
-    try { localStorage.removeItem(`completed_day_${displayDay}`); } catch {}
+    try { localStorage.removeItem(dayCompleteKey); } catch {}
     setTodayCompleted(false);
     setCurrentChapterIndex(0);
     hasShownModalRef.current = true;
@@ -956,7 +961,7 @@ export default function Home() {
     setTimeout(() => {
       playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
     }, 100);
-  }, [displayDay]);
+  }, [displayDay, dayCompleteKey]);
 
   const handleHeroPlay = () => {
     if (!staticReading) return;
@@ -1003,6 +1008,7 @@ export default function Home() {
   isViewingTodayRef.current = earlyIsViewingCurrentContent;
   isAuthenticatedRef.current = isAuthenticated;
   displayDayRef.current = displayDay;
+  dayCompleteKeyRef.current = dayCompleteKey;
   activeAllChaptersRef.current = earlyActiveAllChapters;
 
   const stopAudio = globalAudio.stop;
@@ -1027,9 +1033,8 @@ export default function Home() {
     console.log(`[TodayComplete] Check: ${chapters.filter(ch => sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`)).length}/${chapters.length} done`);
     if (!allDone) return;
     console.log('[TodayComplete] All chapters done, triggering modal');
-    const day = displayDayRef.current;
     setTodayCompleted(true);
-    try { localStorage.setItem(`completed_day_${day}`, 'true'); } catch {}
+    try { localStorage.setItem(dayCompleteKeyRef.current, 'true'); } catch {}
     if (hasShownModalRef.current) return;
     hasShownModalRef.current = true;
     stopAudio();
@@ -1038,7 +1043,7 @@ export default function Home() {
     apiRequest('POST', '/api/progress/journey/complete-day', {})
       .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
       .catch(() => {});
-    openModalWithFreshListenTime(day <= READING_PLAN.length ? day + 1 : null);
+    openModalWithFreshListenTime(displayDayRef.current <= READING_PLAN.length ? displayDayRef.current + 1 : null);
   }, [stopAudio, clearQueue, openModalWithFreshListenTime]);
 
   useEffect(() => {
