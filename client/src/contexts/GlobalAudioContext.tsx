@@ -108,6 +108,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       setIsPlaying(true);
       setHasEnded(false);
       setError(null);
+      // Reset the manual-advance guard so that if this same URL is played again later
+      // and the screen-lock bug recurs, the foreground sync can trigger advance.
+      lastManualAdvanceSrcRef.current = null;
     };
     const handlePlaying = () => {
       console.log('[GlobalAudio] playing event — audio outputting');
