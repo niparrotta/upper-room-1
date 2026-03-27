@@ -1715,8 +1715,8 @@ export default function Home() {
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
               </button>
               <button
-                onClick={() => setShowListenTogetherModal(true)}
-                className="w-full font-medium text-sm transition-all flex items-center justify-center gap-2"
+                disabled
+                className="w-full font-medium text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-30"
                 style={{
                   padding: '11px 16px',
                   borderRadius: '16px',
@@ -1729,9 +1729,7 @@ export default function Home() {
                 data-testid="button-listen-together-home"
               >
                 <Radio className="w-3.5 h-3.5" />
-                {sessionRole === 'host' && sessionCode
-                  ? `${sessionCode} · ${sessionParticipantCount} listening`
-                  : 'Listen Together'}
+                Listen Together
               </button>
             </div>
           )}

@@ -577,8 +577,8 @@ function SingleChapterPlayer({
       {/* Listen Together button in Library player */}
       {chapterData?.audioUrl && (
         <button
-          onClick={() => setShowListenTogetherModal(true)}
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium transition-all"
+          disabled
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium cursor-not-allowed opacity-30"
           style={{
             background: 'rgba(212,175,55,0.04)',
             border: '1px solid rgba(212,175,55,0.12)',
@@ -587,7 +587,7 @@ function SingleChapterPlayer({
           data-testid="button-listen-together-library"
         >
           <Radio className="w-3.5 h-3.5" />
-          {sessionRole === 'host' && sessionCode ? `Session: ${sessionCode}` : 'Listen Together'}
+          Listen Together
         </button>
       )}
 
