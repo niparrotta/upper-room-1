@@ -28,20 +28,55 @@ import { sendSocialNotification, sendMilestoneNotification, isApnsConfigured } f
 function localMidnightFromTz(timezone?: string): Date {
   const now = new Date();
   if (!timezone) {
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   }
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: timezone,
+      hourCycle: 'h23',
       hour: '2-digit', minute: '2-digit', second: '2-digit',
-      hour12: false,
     }).formatToParts(now);
     const h = parseInt(parts.find(p => p.type === 'hour')!.value);
     const m = parseInt(parts.find(p => p.type === 'minute')!.value);
     const s = parseInt(parts.find(p => p.type === 'second')!.value);
     return new Date(now.getTime() - (h * 3600 + m * 60 + s) * 1000);
   } catch {
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  }
+}
+
+function getLocalDateParts(timezone: string | undefined, now: Date): { dayOfWeek: number; dayOfMonth: number; dayOfYear: number } {
+  if (!timezone) {
+    const d = now.getUTCDay();
+    const dom = now.getUTCDate();
+    const yr = now.getUTCFullYear();
+    const mo = now.getUTCMonth();
+    const jan1 = Date.UTC(yr, 0, 1);
+    const doy = Math.floor((Date.UTC(yr, mo, dom) - jan1) / 86400000) + 1;
+    return { dayOfWeek: d, dayOfMonth: dom, dayOfYear: doy };
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric', month: 'numeric', day: 'numeric', weekday: 'short',
+    }).formatToParts(now);
+    const year = parseInt(parts.find(p => p.type === 'year')!.value);
+    const month = parseInt(parts.find(p => p.type === 'month')!.value);
+    const day = parseInt(parts.find(p => p.type === 'day')!.value);
+    const weekdayStr = parts.find(p => p.type === 'weekday')!.value;
+    const dayOfWeek = ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(weekdayStr);
+    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const dim = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const dayOfYear = dim.slice(0, month - 1).reduce((a, b) => a + b, 0) + day;
+    return { dayOfWeek, dayOfMonth: day, dayOfYear };
+  } catch {
+    const d = now.getUTCDay();
+    const dom = now.getUTCDate();
+    const yr = now.getUTCFullYear();
+    const mo = now.getUTCMonth();
+    const jan1 = Date.UTC(yr, 0, 1);
+    const doy = Math.floor((Date.UTC(yr, mo, dom) - jan1) / 86400000) + 1;
+    return { dayOfWeek: d, dayOfMonth: dom, dayOfYear: doy };
   }
 }
 
@@ -1147,20 +1182,22 @@ export async function registerRoutes(
       // All range boundaries are computed server-side using the user's timezone
       // so Profile and Leaderboard always agree on day boundaries.
       const tz = typeof req.query.tz === 'string' ? req.query.tz : undefined;
+      const now = new Date();
       const startOfToday = localMidnightFromTz(tz);
+      const { dayOfWeek, dayOfMonth, dayOfYear } = getLocalDateParts(tz, now);
       let cutoff: Date;
       switch (range) {
-        case 'week': {
-          const d = new Date(startOfToday);
-          d.setDate(d.getDate() - d.getDay());
-          cutoff = d;
+        case 'week':
+          // Subtract local day-of-week (0=Sun) days from local midnight to reach Sunday midnight
+          cutoff = new Date(startOfToday.getTime() - dayOfWeek * 86400000);
           break;
-        }
         case 'month':
-          cutoff = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1, 0, 0, 0, 0);
+          // Subtract (dayOfMonth - 1) days from local midnight to reach the 1st of the local month
+          cutoff = new Date(startOfToday.getTime() - (dayOfMonth - 1) * 86400000);
           break;
         case 'year':
-          cutoff = new Date(startOfToday.getFullYear(), 0, 1, 0, 0, 0, 0);
+          // Subtract (dayOfYear - 1) days from local midnight to reach Jan 1 local midnight
+          cutoff = new Date(startOfToday.getTime() - (dayOfYear - 1) * 86400000);
           break;
         default:
           cutoff = startOfToday;

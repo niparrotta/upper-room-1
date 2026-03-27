@@ -22,20 +22,49 @@ import { BOOK_TOTALS } from "./achievements";
 function localMidnight(timezone?: string): Date {
   const now = new Date();
   if (!timezone) {
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
   }
   try {
     const parts = new Intl.DateTimeFormat('en-US', {
       timeZone: timezone,
+      hourCycle: 'h23',
       hour: '2-digit', minute: '2-digit', second: '2-digit',
-      hour12: false,
     }).formatToParts(now);
     const h = parseInt(parts.find(p => p.type === 'hour')!.value);
     const m = parseInt(parts.find(p => p.type === 'minute')!.value);
     const s = parseInt(parts.find(p => p.type === 'second')!.value);
     return new Date(now.getTime() - (h * 3600 + m * 60 + s) * 1000);
   } catch {
-    return new Date(now.getFullYear(), now.getMonth(), now.getDate());
+    return new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate()));
+  }
+}
+
+function localDateParts(timezone: string | undefined, now: Date): { dayOfMonth: number; dayOfYear: number } {
+  if (!timezone) {
+    const dom = now.getUTCDate();
+    const yr = now.getUTCFullYear();
+    const mo = now.getUTCMonth();
+    const doy = Math.floor((Date.UTC(yr, mo, dom) - Date.UTC(yr, 0, 1)) / 86400000) + 1;
+    return { dayOfMonth: dom, dayOfYear: doy };
+  }
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone: timezone,
+      year: 'numeric', month: 'numeric', day: 'numeric',
+    }).formatToParts(now);
+    const year = parseInt(parts.find(p => p.type === 'year')!.value);
+    const month = parseInt(parts.find(p => p.type === 'month')!.value);
+    const day = parseInt(parts.find(p => p.type === 'day')!.value);
+    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const dim = [31, isLeap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+    const dayOfYear = dim.slice(0, month - 1).reduce((a, b) => a + b, 0) + day;
+    return { dayOfMonth: day, dayOfYear };
+  } catch {
+    const dom = now.getUTCDate();
+    const yr = now.getUTCFullYear();
+    const mo = now.getUTCMonth();
+    const doy = Math.floor((Date.UTC(yr, mo, dom) - Date.UTC(yr, 0, 1)) / 86400000) + 1;
+    return { dayOfMonth: dom, dayOfYear: doy };
   }
 }
 
@@ -335,11 +364,25 @@ export class DatabaseStorage implements IStorage {
   }
 
   async getUserProgress(userId: string, timezone?: string): Promise<UserProgress> {
+    const now = new Date();
     const startOfToday = localMidnight(timezone);
-    const startOfWeek = new Date(startOfToday);
-    startOfWeek.setDate(startOfWeek.getDate() - startOfWeek.getDay());
-    const startOfMonth = new Date(startOfToday.getFullYear(), startOfToday.getMonth(), 1);
-    const startOfYear = new Date(startOfToday.getFullYear(), 0, 1);
+    const { dayOfMonth, dayOfYear } = localDateParts(timezone, now);
+    // Compute local week start (Sunday) using day-offset arithmetic on local midnight,
+    // avoiding server-local Date methods that would give the wrong day for UTC+ timezones.
+    const localDayOfWeek = timezone ? (() => {
+      try {
+        const parts = new Intl.DateTimeFormat('en-US', {
+          timeZone: timezone, weekday: 'short',
+        }).formatToParts(now);
+        const ws = parts.find(p => p.type === 'weekday')!.value;
+        return ['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].indexOf(ws);
+      } catch { return now.getUTCDay(); }
+    })() : now.getUTCDay();
+    const startOfWeek = new Date(startOfToday.getTime() - localDayOfWeek * 86400000);
+    // Month start = local midnight on day 1 of the current local month
+    const startOfMonth = new Date(startOfToday.getTime() - (dayOfMonth - 1) * 86400000);
+    // Year start = local midnight on Jan 1 of the current local year
+    const startOfYear = new Date(startOfToday.getTime() - (dayOfYear - 1) * 86400000);
 
     const [
       scrTotalResult,
@@ -911,21 +954,7 @@ export class DatabaseStorage implements IStorage {
   async getGlobalListenerStats(timezone?: string): Promise<GlobalListenerStats> {
     let midnightLocal: Date;
     try {
-      if (timezone) {
-        const now = new Date();
-        const nowInTz = new Intl.DateTimeFormat('en-US', {
-          timeZone: timezone,
-          hour: 'numeric', minute: 'numeric', second: 'numeric',
-          hour12: false,
-        }).formatToParts(now);
-        const h = parseInt(nowInTz.find(p => p.type === 'hour')!.value);
-        const m = parseInt(nowInTz.find(p => p.type === 'minute')!.value);
-        const s = parseInt(nowInTz.find(p => p.type === 'second')!.value);
-        const secondsSinceMidnight = h * 3600 + m * 60 + s;
-        midnightLocal = new Date(now.getTime() - secondsSinceMidnight * 1000);
-      } else {
-        midnightLocal = new Date(Date.now() - 24 * 60 * 60 * 1000);
-      }
+      midnightLocal = localMidnight(timezone);
     } catch {
       midnightLocal = new Date(Date.now() - 24 * 60 * 60 * 1000);
     }
