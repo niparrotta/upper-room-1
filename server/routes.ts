@@ -320,6 +320,8 @@ export async function registerRoutes(
     }
     console.log(`[startup] Achievements backfill: ${updated} users processed`);
   }).then(async () => {
+    // TODO: Remove this call once production restoration is confirmed complete
+    // (sentinel will make it a no-op, but removing the call saves the DB round-trip)
     await restoreListeningTime();
   }).catch(err => console.error("[startup] Backfill error:", err));
 
