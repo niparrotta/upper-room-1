@@ -315,6 +315,7 @@ export default function Home() {
   const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
   const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
+  const [genuineCompletedIndices, setGenuineCompletedIndices] = useState<Set<number>>(new Set());
   const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
     try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
   });
@@ -878,7 +879,9 @@ export default function Home() {
           duration: 3000,
         });
       }
+      setGenuineCompletedIndices(prev => { const next = new Set(prev); next.add(currentChapterIndex); return next; });
       setCurrentChapterIndex(i => i + 1);
+      setIsAutoPlaying(true);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (isAuthenticated && isViewingToday) {
@@ -928,6 +931,31 @@ export default function Home() {
       setCurrentChapterIndex(i => i - 1);
     }
   }, [currentChapterIndex]);
+
+  useEffect(() => {
+    if (activeAllChaptersRef.current.length === 0) return;
+    const indices = new Set<number>();
+    activeAllChaptersRef.current.forEach((ch, i) => {
+      if (sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`)) {
+        indices.add(i);
+      }
+    });
+    setGenuineCompletedIndices(indices);
+  }, [displayDay, viewMode]);
+
+  useEffect(() => {
+    const handler = (e: CustomEvent<{ bookName: string; chapter: number }>) => {
+      const { bookName, chapter } = e.detail;
+      const idx = activeAllChaptersRef.current.findIndex(
+        ch => ch.bookName === bookName && ch.chapter === chapter
+      );
+      if (idx >= 0) {
+        setGenuineCompletedIndices(prev => { const next = new Set(prev); next.add(idx); return next; });
+      }
+    };
+    window.addEventListener('chapter-completed', handler as EventListener);
+    return () => window.removeEventListener('chapter-completed', handler as EventListener);
+  }, []);
 
   const handleDayCompleteContinue = useCallback(() => {
     setShowDayCompleteModal(false);
@@ -1630,7 +1658,7 @@ export default function Home() {
           >
           {activeAllChapters.map((ch, i) => {
             const isActive = i === currentChapterIndex;
-            const isDone = i < currentChapterIndex;
+            const isDone = genuineCompletedIndices.has(i);
             const prevCh = activeAllChapters[i - 1];
             const showBook = i === 0 || prevCh?.bookName !== ch.bookName;
             const label = showBook ? `${translateBook(ch.bookName)} ${ch.chapter}` : `${ch.chapter}`;
