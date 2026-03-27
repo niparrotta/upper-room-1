@@ -575,8 +575,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           clearInterval(trackingIntervalRef.current);
           trackingIntervalRef.current = null;
         }
-        // Log remaining time on pause/stop (capped at 120s to prevent background-throttle inflation)
+        // Log remaining time on pause/stop (capped at 120s to prevent background-throttle inflation).
+        // Reset the ref immediately after reading it so that flushAndSnapshot (pagehide /
+        // visibilitychange) cannot re-send the same seconds if it fires right after this cleanup.
         const remaining = Math.min(Math.floor((Date.now() - lastLogTimeRef.current) / 1000), 120);
+        lastLogTimeRef.current = Date.now();
         if (remaining >= 5 && currentTrack) {
           fetch('/api/progress', {
             method: 'POST',
@@ -618,6 +621,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       if (!track) return;
 
       const elapsed = Math.min(Math.floor((Date.now() - lastLogTimeRef.current) / 1000), 120);
+      // Reset the reference immediately so that if multiple events fire in sequence
+      // (e.g. visibilitychange then pagehide on iOS) the same seconds are not sent twice,
+      // and the next heartbeat does not re-count time already reported here.
+      lastLogTimeRef.current = Date.now();
+
       if (elapsed >= 10) {
         const body = JSON.stringify({
           type: track.type,

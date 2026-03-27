@@ -1521,6 +1521,26 @@ export class DatabaseStorage implements IStorage {
       WHERE user_id = ${userId} AND duration_seconds > 120
     `);
 
+    // Remove exact-duplicate rows: same user, same chapter, same second timestamp.
+    // These are produced by the iOS double-flush bug (visibilitychange + pagehide firing
+    // back-to-back), sending the same elapsed chunk twice within milliseconds.
+    // Keep only the lowest id (earliest insert) per group.
+    await db.execute(sql`
+      DELETE FROM scripture_progress
+      WHERE id IN (
+        SELECT id FROM (
+          SELECT id,
+                 ROW_NUMBER() OVER (
+                   PARTITION BY user_id, chapter, DATE_TRUNC('second', completed_at)
+                   ORDER BY id
+                 ) AS rn
+          FROM scripture_progress
+          WHERE user_id = ${userId}
+        ) sub
+        WHERE rn > 1
+      )
+    `);
+
     // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)
     await db.execute(sql`
       DELETE FROM scripture_progress
