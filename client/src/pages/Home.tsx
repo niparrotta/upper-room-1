@@ -103,6 +103,8 @@ function HomeAudioBiblePlayer({
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
   const globalAudio = useGlobalAudio();
+  const { role: sessionRole } = useListeningSession();
+  const isParticipant = sessionRole === 'participant';
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(resumeTime);
   const chapterKey = `${bookName}-${chapter}`;
@@ -256,13 +258,16 @@ function HomeAudioBiblePlayer({
   return (
     <div className="flex flex-col items-center w-full">
       <div
-        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center cursor-pointer transition-all duration-300 mb-4 ${
-          isPlaying
-            ? 'shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
-            : 'shadow-2xl shadow-primary/40 hover:scale-110'
+        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center transition-all duration-300 mb-4 ${
+          isParticipant
+            ? 'opacity-60 cursor-not-allowed'
+            : isPlaying
+            ? 'cursor-pointer shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
+            : 'cursor-pointer shadow-2xl shadow-primary/40 hover:scale-110'
         }`}
-        onClick={togglePlay}
+        onClick={isParticipant ? undefined : togglePlay}
         data-testid="button-home-play-audio"
+        aria-disabled={isParticipant}
       >
         {isLoadingAudio ? (
           <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground animate-spin" />
@@ -275,11 +280,11 @@ function HomeAudioBiblePlayer({
       <div className="w-full max-w-xs px-2">
         <Slider
           value={[dragProgress !== null ? dragProgress : progress]}
-          onValueChange={handleSeekDrag}
-          onValueCommit={handleSeekCommit}
+          onValueChange={isParticipant ? undefined : handleSeekDrag}
+          onValueCommit={isParticipant ? undefined : handleSeekCommit}
           max={100}
           step={0.1}
-          className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
+          className={`transition-opacity duration-300 ${isParticipant ? 'opacity-40 pointer-events-none' : isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
           data-testid="slider-home-audio-progress"
         />
         <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow tabular-nums">
@@ -1719,7 +1724,9 @@ export default function Home() {
                 data-testid="button-listen-together-home"
               >
                 <Radio className="w-3.5 h-3.5" />
-                {sessionRole === 'host' && sessionCode ? `Session: ${sessionCode}` : 'Listen Together'}
+                {sessionRole === 'host' && sessionCode
+                  ? `${sessionCode} · ${sessionParticipantCount} listening`
+                  : 'Listen Together'}
               </button>
             </div>
           )}

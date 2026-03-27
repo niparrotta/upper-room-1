@@ -461,7 +461,7 @@ function SingleChapterPlayer({
             <div className="flex items-center gap-5">
               <button
                 onClick={() => globalAudio.seekRelative(-15)}
-                disabled={isLoading}
+                disabled={isLoading || sessionRole === 'participant'}
                 className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-rewind-15"
               >
@@ -469,14 +469,17 @@ function SingleChapterPlayer({
               </button>
 
               <button
-                onClick={togglePlay}
-                disabled={isLoading}
+                onClick={sessionRole === 'participant' ? undefined : togglePlay}
+                disabled={isLoading || sessionRole === 'participant'}
                 className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-primary flex items-center justify-center transition-all duration-300 disabled:opacity-60 ${
-                  isPlaying
+                  sessionRole === 'participant'
+                    ? 'cursor-not-allowed'
+                    : isPlaying
                     ? 'shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
                     : 'shadow-2xl shadow-primary/40 hover:scale-105 active:scale-95'
                 }`}
                 data-testid="button-play-audio"
+                aria-disabled={sessionRole === 'participant'}
               >
                 {isLoading ? (
                   <Loader2 className="w-7 h-7 text-primary-foreground animate-spin" />
@@ -489,7 +492,7 @@ function SingleChapterPlayer({
 
               <button
                 onClick={() => globalAudio.seekRelative(15)}
-                disabled={isLoading}
+                disabled={isLoading || sessionRole === 'participant'}
                 className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-forward-15"
               >
@@ -506,11 +509,11 @@ function SingleChapterPlayer({
           <>
             <Slider
               value={[dragProgress !== null ? dragProgress : progress]}
-              onValueChange={handleSeekDrag}
-              onValueCommit={handleSeekCommit}
+              onValueChange={sessionRole === 'participant' ? undefined : handleSeekDrag}
+              onValueCommit={sessionRole === 'participant' ? undefined : handleSeekCommit}
               max={100}
               step={0.1}
-              className={`cursor-pointer transition-opacity duration-300 ${isPlaying ? 'opacity-100' : 'opacity-70'}`}
+              className={`transition-opacity duration-300 ${sessionRole === 'participant' ? 'opacity-40 pointer-events-none' : isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
               data-testid="slider-audio-progress"
             />
             <div className="flex justify-between text-xs text-muted-foreground/60 tabular-nums">
