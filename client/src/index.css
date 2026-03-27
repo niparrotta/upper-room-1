@@ -246,7 +246,7 @@ html, body, #root {
    body and #root stay transparent so the fixed starfield/gradient layers in
    App.tsx (z-index: -10) are not blocked by an opaque block-level background. */
 html {
-  background: hsl(220deg 35% 6%);
+  background: hsl(220deg 35% 9%);
   min-height: 100dvh;
 }
 
