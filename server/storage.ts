@@ -1587,20 +1587,13 @@ export class DatabaseStorage implements IStorage {
       )
     `);
 
-    // Remove duplicate large-chunk rows that landed in the same clock-minute (old double-tracking bug)
-    await db.execute(sql`
-      DELETE FROM scripture_progress
-      WHERE id IN (
-        SELECT id FROM (
-          SELECT id,
-                 duration_seconds,
-                 COUNT(*) OVER (PARTITION BY user_id, DATE_TRUNC('minute', completed_at)) AS sessions_in_minute
-          FROM scripture_progress
-          WHERE user_id = ${userId}
-        ) sub
-        WHERE sessions_in_minute > 1 AND duration_seconds > 60
-      )
-    `);
+    // NOTE: The per-minute dedup ("same clock-minute + duration > 60") was removed.
+    // That step was written to kill the old Home.tsx double-tracking bug (since fixed).
+    // JavaScript timers are imprecise: a 60s heartbeat often arrives at 62-70s, making
+    // duration_seconds slightly > 60. If any other row (chapter flush, next chapter)
+    // shared the same clock minute, those valid heartbeats were being deleted on every
+    // server restart. The 120s per-row cap and the per-second exact-duplicate step
+    // above are sufficient safeguards.
 
     const [after] = await db.select({
       total: sql<number>`COALESCE(SUM(duration_seconds), 0)`
