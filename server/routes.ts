@@ -290,6 +290,12 @@ export async function registerRoutes(
     if (result.totalSecondsRemoved > 0) {
       console.log(`[startup] Progress dedup: ${result.usersProcessed} users scanned, removed ${Math.round(result.totalSecondsRemoved / 60)}min of duplicate time`);
     }
+    // Clean up stuck-chapter rows from iOS screen-lock bug (Mar 2026) before backfill
+    return storage.cleanupStuckChapterRows();
+  }).then(result => {
+    if (result.deletedCount > 0) {
+      console.log(`[startup] Stuck-chapter cleanup: removed ${result.deletedCount} rows from iOS screen-lock bug`);
+    }
     // Backfill chapter completions after deduplication so time totals are clean
     return storage.backfillChapterCompletionsFromProgress();
   }).then(result => {

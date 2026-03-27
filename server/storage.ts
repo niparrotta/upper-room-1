@@ -195,6 +195,7 @@ export interface IStorage {
 
   deduplicateProgressForUser(userId: string): Promise<{ deletedCount: number; secondsBefore: number; secondsAfter: number }>;
   deduplicateProgressAllUsers(): Promise<{ usersProcessed: number; totalSecondsRemoved: number }>;
+  cleanupStuckChapterRows(): Promise<{ deletedCount: number }>;
 
   // Global Stats
   getGlobalListenerStats(): Promise<GlobalListenerStats>;
@@ -311,6 +312,23 @@ export class DatabaseStorage implements IStorage {
     // Cap at 120 seconds per call (heartbeat fires every 60s; anything larger is background-throttle drift)
     if (durationSeconds > 120) {
       durationSeconds = 120;
+    }
+
+    // Per-chapter daily cap: reject the insert if this chapter already has 3600 seconds (60 min)
+    // accumulated today. This is a server-side safety net for the iOS screen-lock bug where
+    // the audio element ends but 'ended' never fires and heartbeats keep accumulating.
+    const todayStr = new Date().toISOString().split('T')[0];
+    const [chapterTodayTotal] = await db.select({
+      total: sql<number>`COALESCE(SUM(LEAST(duration_seconds, 3600)), 0)`,
+    }).from(scriptureProgress)
+      .where(and(
+        eq(scriptureProgress.userId, userId),
+        eq(scriptureProgress.chapter, chapter),
+        sql`DATE(completed_at) = ${todayStr}`
+      ));
+    if ((chapterTodayTotal?.total ?? 0) >= 3600) {
+      const [dummy] = await db.select().from(scriptureProgress).where(eq(scriptureProgress.userId, userId)).limit(1);
+      return dummy ?? { id: 0, userId, chapter, durationSeconds, completedAt: new Date(), country: null, city: null, latitude: null, longitude: null } as any;
     }
 
     const [progress] = await db.insert(scriptureProgress).values({
@@ -1613,6 +1631,51 @@ export class DatabaseStorage implements IStorage {
     }
 
     return { usersProcessed, totalSecondsRemoved };
+  }
+
+  async cleanupStuckChapterRows(): Promise<{ deletedCount: number }> {
+    // One-time cleanup of rows accumulated due to the iOS screen-lock bug (March 2026).
+    // When the screen locked mid-chapter, JS was throttled, 'ended' never fired, and
+    // heartbeats kept accumulating for the same chapter for hours. We delete all rows for
+    // the specific user+chapter+date combinations that were identified in production.
+    // Each entry: [userId, chapter, date]
+    const targets: Array<{ userId: string; chapter: string; dates: string[] }> = [
+      { userId: '40774829', chapter: 'Matthew 2',      dates: ['2026-03-26', '2026-03-27'] },
+      { userId: '54123261', chapter: '1 Chronicles 16', dates: ['2026-03-09'] },
+      { userId: '56535309', chapter: 'Proverbs 15',    dates: ['2026-03-25'] },
+      { userId: '54126773', chapter: '2 Chronicles 28', dates: ['2026-03-04'] },
+      { userId: '54126773', chapter: '2 Chronicles 30', dates: ['2026-03-04'] },
+    ];
+
+    let deletedCount = 0;
+
+    for (const target of targets) {
+      for (const dateStr of target.dates) {
+        // Only delete rows if there is an obvious excess (> 1800 seconds = 30 min accumulated).
+        // This guards against running the cleanup when data is already clean.
+        const [total] = await db.select({
+          total: sql<number>`COALESCE(SUM(duration_seconds), 0)`,
+        }).from(scriptureProgress)
+          .where(and(
+            eq(scriptureProgress.userId, target.userId),
+            eq(scriptureProgress.chapter, target.chapter),
+            sql`DATE(completed_at) = ${dateStr}`
+          ));
+
+        if ((total?.total ?? 0) <= 1800) continue;
+
+        const result = await db.delete(scriptureProgress).where(and(
+          eq(scriptureProgress.userId, target.userId),
+          eq(scriptureProgress.chapter, target.chapter),
+          sql`DATE(completed_at) = ${dateStr}`
+        ));
+        const removed = (result as any).rowCount ?? 0;
+        deletedCount += removed;
+        console.log(`[cleanup] Deleted ${removed} stuck rows for user ${target.userId}, chapter "${target.chapter}", date ${dateStr}`);
+      }
+    }
+
+    return { deletedCount };
   }
 
   static parseChapterString(chapterStr: string): { bookName: string; chapter: number } | null {

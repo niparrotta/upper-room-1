@@ -57,6 +57,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
   const chapterQueueRef = useRef<AudioTrack[]>([]);
   const isSeekingRef = useRef(false);
+  const handleEndedRef = useRef<(() => void) | null>(null);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -246,6 +247,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.addEventListener('error', handleError);
     audio.addEventListener('waiting', handleWaiting);
     audio.addEventListener('loadstart', handleLoadStart);
+    handleEndedRef.current = handleEnded;
 
     return () => {
       audio.pause();
@@ -546,6 +548,24 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }).catch(() => {});
       
       trackingIntervalRef.current = setInterval(async () => {
+        const audio = audioRef.current;
+
+        // If the audio element has already ended or paused (e.g. screen lock on iOS
+        // throttled JS and the 'ended' event was never delivered), don't log stale time.
+        // Instead, clear the interval and trigger the chapter-advance logic so the
+        // player moves on rather than accumulating hours on a single chapter.
+        if (audio && (audio.ended || audio.paused)) {
+          if (trackingIntervalRef.current) {
+            clearInterval(trackingIntervalRef.current);
+            trackingIntervalRef.current = null;
+          }
+          if (audio.ended) {
+            console.log('[GlobalAudio] Heartbeat: audio already ended — triggering advance');
+            handleEndedRef.current?.();
+          }
+          return;
+        }
+
         const rawElapsed = Math.floor((Date.now() - lastLogTimeRef.current) / 1000);
         if (rawElapsed < 10) return;
         const elapsed = Math.min(rawElapsed, 120);
@@ -676,18 +696,34 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
     const handlePageHide = () => flushAndSnapshot();
     const handleBeforeUnload = () => flushAndSnapshot();
-    const handleVisibilityHidden = () => {
-      if (document.visibilityState === 'hidden') flushAndSnapshot();
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        flushAndSnapshot();
+        return;
+      }
+      // Page became visible again (screen unlocked / app foregrounded)
+      // iOS freezes JS when the screen locks, so 'ended' may never have fired.
+      // Check the underlying audio element and trigger advance if needed.
+      const audio = audioRef.current;
+      if (!audio) return;
+      if (audio.ended) {
+        console.log('[GlobalAudio] Foreground sync: audio ended while backgrounded — triggering advance');
+        handleEndedRef.current?.();
+      } else if (audio.paused && isPlaying) {
+        // Audio was paused by iOS but React still thinks we are playing — sync state
+        console.log('[GlobalAudio] Foreground sync: audio paused unexpectedly while backgrounded — syncing isPlaying');
+        setIsPlaying(false);
+      }
     };
 
     window.addEventListener('pagehide', handlePageHide);
     window.addEventListener('beforeunload', handleBeforeUnload);
-    document.addEventListener('visibilitychange', handleVisibilityHidden);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
 
     return () => {
       window.removeEventListener('pagehide', handlePageHide);
       window.removeEventListener('beforeunload', handleBeforeUnload);
-      document.removeEventListener('visibilitychange', handleVisibilityHidden);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
     };
   }, [isPlaying, currentTrack]);
 
