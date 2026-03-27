@@ -368,6 +368,12 @@ const resources = {
         levelOf:     "Level",
         earned:      "earned",
       },
+      installPrompt: {
+        title: "Add to Home Screen",
+        subtitle: "Install The Upper Room for quick access and offline use",
+        iosHint: 'Tap the share icon below, then "Add to Home Screen"',
+        installButton: "Install App",
+      },
       settings: {
         title: "Settings",
         language: "Language",
@@ -1309,6 +1315,12 @@ const resources = {
         levelOf:     "Nivel",
         earned:      "logrados",
       },
+      installPrompt: {
+        title: "Agregar a la pantalla de inicio",
+        subtitle: "Instala The Upper Room para acceso rapido y uso sin conexion",
+        iosHint: 'Toca el icono de compartir y luego "Agregar a la pantalla de inicio"',
+        installButton: "Instalar",
+      },
       settings: {
         title: "Configuración",
         language: "Idioma",
@@ -2245,6 +2257,12 @@ const resources = {
         of:          "di",
         levelOf:     "Livello",
         earned:      "raggiunti",
+      },
+      installPrompt: {
+        title: "Aggiungi alla schermata principale",
+        subtitle: "Installa The Upper Room per accesso rapido e uso offline",
+        iosHint: 'Tocca l\'icona di condivisione, poi "Aggiungi alla schermata Home"',
+        installButton: "Installa",
       },
       settings: {
         title: "Impostazioni",
