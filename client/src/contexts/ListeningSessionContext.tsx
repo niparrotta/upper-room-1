@@ -2,6 +2,16 @@ import { createContext, useContext, useState, useEffect, useRef, useCallback, Re
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import type { AudioTrack } from "@/contexts/GlobalAudioContext";
 
+function getOrCreateGuestToken(): string {
+  const key = 'listen_together_guest_token';
+  let token = localStorage.getItem(key);
+  if (!token) {
+    token = Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2);
+    localStorage.setItem(key, token);
+  }
+  return token;
+}
+
 export type SessionRole = 'host' | 'participant' | null;
 
 interface SessionState {
@@ -245,11 +255,12 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
 
   const joinSession = useCallback(async (code: string) => {
     try {
+      const guestToken = getOrCreateGuestToken();
       const res = await fetch(`/api/sessions/${code.toUpperCase()}/join`, {
         method: 'POST',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({}),
+        body: JSON.stringify({ guestToken }),
       });
       if (!res.ok) return false;
       const data = await res.json();
@@ -285,7 +296,13 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
   const leaveSession = useCallback(async () => {
     const code = codeRef.current;
     if (!code) return;
-    await fetch(`/api/sessions/${code}/leave`, { method: 'POST', credentials: 'include' }).catch(() => {});
+    const guestToken = getOrCreateGuestToken();
+    await fetch(`/api/sessions/${code}/leave`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guestToken }),
+    }).catch(() => {});
     disconnectSSE();
     stopHeartbeat();
     setState({ code: null, role: null, participantCount: 1, hostDisplayName: null, isConnected: false });
