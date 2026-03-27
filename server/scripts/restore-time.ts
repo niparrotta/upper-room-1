@@ -103,7 +103,22 @@ async function insertChunks(
   return { rowsInserted, nextAt: currentAt };
 }
 
+async function backdateTodayRestorationRows(): Promise<void> {
+  const result = await db.execute(sql`
+    UPDATE scripture_progress
+    SET completed_at = completed_at - INTERVAL '1 day'
+    WHERE chapter = 'Time Restoration'
+      AND DATE(completed_at AT TIME ZONE 'UTC') = CURRENT_DATE
+  `);
+  const affected = (result as any).rowCount ?? 0;
+  if (affected > 0) {
+    console.log(`[restore] Backdated ${affected} 'Time Restoration' row(s) from today to yesterday.`);
+  }
+}
+
 export async function restoreListeningTime(): Promise<void> {
+  await backdateTodayRestorationRows();
+
   if (await globalSentinelExists()) {
     return;
   }

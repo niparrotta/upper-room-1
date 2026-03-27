@@ -325,8 +325,8 @@ export class DatabaseStorage implements IStorage {
         eq(scriptureProgress.chapter, chapter),
         sql`DATE(completed_at) = ${todayStr}`
       ));
-    if ((chapterTodayTotal?.total ?? 0) + durationSeconds > 3600) {
-      console.log(`[progress] Skipped scripture progress for user ${userId}, chapter "${chapter}" — daily cap reached (${chapterTodayTotal?.total ?? 0}s already, +${durationSeconds}s rejected)`);
+    if (Number(chapterTodayTotal?.total ?? 0) + durationSeconds > 3600) {
+      console.log(`[progress] Skipped scripture progress for user ${userId}, chapter "${chapter}" — daily cap reached (${Number(chapterTodayTotal?.total ?? 0)}s already, +${durationSeconds}s rejected)`);
       return null;
     }
 
