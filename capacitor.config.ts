@@ -9,6 +9,9 @@ const config: CapacitorConfig = {
     cleartext: false,
     androidScheme: 'https',
   },
+  ios: {
+    backgroundColor: '#081225',
+  },
   plugins: {
     StatusBar: {
       style: 'LIGHT',

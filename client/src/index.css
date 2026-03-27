@@ -238,6 +238,7 @@ html, body, #root {
   min-height: 100%;
   margin: 0;
   padding: 0;
+  overscroll-behavior: none;
 }
 
 /* html carries the dark background so the WKWebView canvas is never white —
