@@ -867,7 +867,9 @@ const resources = {
         retrievingWord: "Retrieving today's word...",
         readingUnavailable: "Reading Unavailable",
         readingUnavailableDesc: "We couldn't load today's reading. Please check back later.",
-        chapters: "chapters"
+        chapters: "chapters",
+        startListening: "Start Listening",
+        continueListening: "Continue Listening"
       },
       profile2: {
         total: "Total:",
@@ -1810,7 +1812,9 @@ const resources = {
         retrievingWord: "Obteniendo la palabra de hoy...",
         readingUnavailable: "Lectura No Disponible",
         readingUnavailableDesc: "No pudimos cargar la lectura de hoy. Por favor, vuelve más tarde.",
-        chapters: "capítulos"
+        chapters: "capítulos",
+        startListening: "Empezar a escuchar",
+        continueListening: "Continuar Escuchando"
       },
       profile2: {
         total: "Total:",
@@ -2753,7 +2757,9 @@ const resources = {
         retrievingWord: "Recupero della parola di oggi...",
         readingUnavailable: "Lettura Non Disponibile",
         readingUnavailableDesc: "Non siamo riusciti a caricare la lettura di oggi. Per favore riprova più tardi.",
-        chapters: "capitoli"
+        chapters: "capitoli",
+        startListening: "Inizia ad ascoltare",
+        continueListening: "Continua ad Ascoltare"
       },
       profile2: {
         total: "Totale:",
