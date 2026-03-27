@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Link2, Heart, CheckCircle, X, Flame, ChevronRight, Contact, Send } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight, Contact, Send } from "lucide-react";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -634,17 +634,6 @@ export default function Friends() {
     },
   });
 
-  const handleShareInvite = () => {
-    const url = window.location.origin;
-    const text = "Join me on The Upper Room for daily scripture reading. Together in the Word.";
-    if (navigator.share) {
-      navigator.share({ title: "The Upper Room", text, url }).catch(() => {});
-    } else {
-      navigator.clipboard.writeText(`${text}\n${url}`);
-      toast({ description: "Invite link copied" });
-    }
-  };
-
   if (!isAuthenticated) {
     return (
       <div className="max-w-2xl mx-auto px-4 py-12 text-center">
@@ -767,14 +756,6 @@ export default function Friends() {
               </p>
             )}
 
-            <button
-              onClick={handleShareInvite}
-              className="flex items-center gap-2 text-xs text-muted-foreground/50 hover:text-muted-foreground transition-colors w-full justify-center py-0.5"
-              data-testid="button-invite-friend"
-            >
-              <Link2 className="w-3.5 h-3.5" />
-              {t('friends.inviteLink', 'Invite a friend')}
-            </button>
           </div>
 
           {/* Contacts Sync */}

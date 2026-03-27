@@ -1,7 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Share2, Radio } from "lucide-react";
-import { ShareCard } from "@/components/ShareCard";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -78,8 +77,6 @@ function SingleChapterPlayer({
   });
   const [showChapterNav, setShowChapterNav] = useState(false);
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
-  const [selectedVerse, setSelectedVerse] = useState<string | null>(null);
-  const [showVerseShare, setShowVerseShare] = useState(false);
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
   const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
@@ -776,20 +773,13 @@ function SingleChapterPlayer({
         <div className="max-h-[420px] overflow-y-auto px-1">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
-            <span className="text-[10px] text-muted-foreground/40 uppercase tracking-wider">{t('bible.tapVerseToShare', 'Tap verse to share')}</span>
           </div>
           <div>
             {(chapterData?.textContent || currentTextContent).split('\n').map((paragraph, i) =>
               paragraph.trim() ? (
                 <p
                   key={i}
-                  onClick={() => {
-                    setSelectedVerse(paragraph.trim());
-                    setShowVerseShare(true);
-                  }}
-                  className={`text-foreground/90 leading-8 mb-4 text-sm cursor-pointer rounded-lg px-2 -mx-2 transition-colors hover:bg-primary/5 active:bg-primary/10 ${
-                    selectedVerse === paragraph.trim() ? 'text-primary/95' : ''
-                  }`}
+                  className="text-foreground/90 leading-8 mb-4 text-sm"
                   data-testid={`text-verse-${i}`}
                 >
                   {paragraph}
@@ -800,16 +790,6 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      <ShareCard
-        open={showVerseShare}
-        onOpenChange={(open) => {
-          setShowVerseShare(open);
-          if (!open) setSelectedVerse(null);
-        }}
-        cardType="verse"
-        verseText={selectedVerse || ''}
-        verseReference={`${translatedBook} ${chapter}`}
-      />
     </div>
   );
 }

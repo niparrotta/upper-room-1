@@ -1,9 +1,6 @@
-import { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useMilestone, type MilestoneType } from "@/contexts/MilestoneContext";
 import { getMilestoneImagePath } from "@/components/BadgePng";
-import { Share2 } from "lucide-react";
-import { ShareCard } from "@/components/ShareCard";
 
 function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
   if (m.kind === "bible_complete") {
@@ -82,24 +79,8 @@ function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
   return { title: "", sub: "" };
 }
 
-function getMilestoneShareData(m: MilestoneType): { title: string; subtext: string; hours?: string } {
-  const { title } = getMilestoneContent(m);
-  const subtext = "Consistency over intensity";
-
-  if (m.kind === "days") {
-    return { title: `${m.days} Day Path`, subtext };
-  }
-  if (m.kind === "time") {
-    return { title, subtext, hours: `${m.hours} hours in the Word` };
-  }
-  return { title, subtext };
-}
-
 export function MilestoneOverlay() {
   const { currentMilestone, dismissCurrent } = useMilestone();
-  const [showShare, setShowShare] = useState(false);
-
-  const shareData = currentMilestone ? getMilestoneShareData(currentMilestone) : null;
 
   return (
     <>
@@ -138,28 +119,6 @@ export function MilestoneOverlay() {
 
               <MilestoneText milestone={currentMilestone} />
 
-              <motion.button
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.8, delay: 1.0 }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  setShowShare(true);
-                }}
-                className="mt-8 flex items-center gap-2 px-5 py-2.5 rounded-full transition-all"
-                style={{
-                  background: "rgba(212,175,55,0.12)",
-                  border: "1px solid rgba(212,175,55,0.3)",
-                  color: "rgba(212,175,55,0.85)",
-                  fontSize: 13,
-                  letterSpacing: 1,
-                }}
-                data-testid="button-share-milestone"
-              >
-                <Share2 style={{ width: 14, height: 14 }} />
-                Share
-              </motion.button>
-
               <div
                 className="mt-6 text-xs tracking-widest uppercase cursor-pointer"
                 style={{ color: "rgba(255,255,255,0.2)" }}
@@ -172,16 +131,6 @@ export function MilestoneOverlay() {
         )}
       </AnimatePresence>
 
-      {shareData && (
-        <ShareCard
-          open={showShare}
-          onOpenChange={setShowShare}
-          cardType="milestone"
-          milestoneTitle={shareData.title}
-          milestoneSubtext={shareData.subtext}
-          milestoneHours={shareData.hours}
-        />
-      )}
     </>
   );
 }

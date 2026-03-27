@@ -8,7 +8,6 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, Heart } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
-import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -37,7 +36,6 @@ export default function Profile() {
   const { user, logout, isAuthenticated } = useAuth();
   const { data: userData } = useCurrentUser();
   const { data: progress } = useProgress();
-  const [shareOpen, setShareOpen] = useState(false);
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
 
@@ -105,17 +103,6 @@ export default function Profile() {
   const avatarSrc   = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
   const username    = profile?.username || null;
   const bio         = profile?.bio || null;
-
-  const handleShare = async () => {
-    const shareText = `I am a ${levelInfo.level.name} in The Upper Room. ${formatTimeInWord(totalSeconds)} in the Word. Join me: ${window.location.origin}`;
-    if (navigator.share) {
-      try {
-        await navigator.share({ title: 'My Bible Journey - The Upper Room', text: shareText, url: window.location.origin });
-      } catch { setShareOpen(true); }
-    } else {
-      setShareOpen(true);
-    }
-  };
 
   const titleStyle = getTitleStyle(achievements?.currentTitle || 'Seeker');
 
@@ -655,12 +642,6 @@ export default function Profile() {
           {t('nav.signOut')}
         </button>
       </div>
-
-      <ShareCard
-        open={shareOpen}
-        onOpenChange={setShareOpen}
-        totalTime={totalSeconds}
-      />
 
       <EditProfileSheet
         open={editOpen}
