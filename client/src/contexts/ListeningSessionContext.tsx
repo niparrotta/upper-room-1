@@ -243,6 +243,19 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
 
   const startSession = useCallback(async () => {
     try {
+      // If currently a participant, leave the previous session first
+      if (roleRef.current === 'participant' && codeRef.current) {
+        const prevCode = codeRef.current;
+        const guestToken = getOrCreateGuestToken();
+        await fetch(`/api/sessions/${prevCode}/leave`, {
+          method: 'POST',
+          credentials: 'include',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ guestToken }),
+        }).catch(() => {});
+        disconnectSSE();
+        stopParticipantPing();
+      }
       const { currentTrack, isPlaying, currentTime } = audioActionsRef.current;
       const res = await fetch('/api/sessions', {
         method: 'POST',
@@ -266,7 +279,7 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     } catch {
       return null;
     }
-  }, [connectSSE, startHeartbeat]);
+  }, [connectSSE, startHeartbeat, disconnectSSE, stopParticipantPing]);
 
   const endSession = useCallback(async () => {
     const code = codeRef.current;
