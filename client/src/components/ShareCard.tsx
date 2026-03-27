@@ -5,8 +5,6 @@ import { Button } from "@/components/ui/button";
 import { Download, Share2, Loader2, X, ChevronLeft } from "lucide-react";
 import html2canvas from "html2canvas";
 import { APP_LOGO } from "@/lib/logo";
-import { isNativePlatform } from "@/lib/auth-utils";
-
 import bibleSunrise from "@assets/bible-sunrise.jpg";
 import bibleGarden from "@assets/bible-garden.jpg";
 import bibleWater from "@assets/bible-water.jpg";
@@ -17,6 +15,14 @@ import bibleStars from "@assets/bible-stars.jpg";
 import heroBeach from "../assets/images/hero-beach-walk.png";
 import eveningPath from "../assets/images/evening-path.png";
 import shareCardBg from "../assets/images/share-card-bg.png";
+
+function isNativePlatform(): boolean {
+  try {
+    return (window as any).Capacitor?.isNativePlatform?.() === true;
+  } catch {
+    return false;
+  }
+}
 
 export type ShareCardType = 'reading' | 'milestone' | 'verse';
 
