@@ -18,7 +18,7 @@ import {
   type Friend, type Encouragement, type Notification,
   type ListeningSession, type SessionParticipant
 } from "@shared/schema";
-import { eq, desc, sql, and, gte, asc, or, lt, ne, inArray } from "drizzle-orm";
+import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
 
 function localMidnight(timezone?: string): Date {
@@ -264,6 +264,7 @@ export interface IStorage {
   deleteListeningSession(code: string): Promise<void>;
   addSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
   removeSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
+  pingSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
   getSessionParticipantCount(sessionId: number): Promise<number>;
   cleanupExpiredSessions(): Promise<void>;
 }
@@ -2479,10 +2480,24 @@ export class DatabaseStorage implements IStorage {
     }
   }
 
+  async pingSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void> {
+    if (!userId && !guestToken) return;
+    const condition = userId
+      ? and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.userId, userId))
+      : and(eq(sessionParticipants.sessionId, sessionId), eq(sessionParticipants.guestToken, guestToken!));
+    await db.update(sessionParticipants).set({ lastSeenAt: new Date() }).where(condition);
+  }
+
   async getSessionParticipantCount(sessionId: number): Promise<number> {
+    const staleThreshold = new Date(Date.now() - 2 * 60 * 1000);
     const [row] = await db.select({ count: sql<number>`COUNT(*)` })
       .from(sessionParticipants)
-      .where(eq(sessionParticipants.sessionId, sessionId));
+      .where(
+        and(
+          eq(sessionParticipants.sessionId, sessionId),
+          gt(sessionParticipants.lastSeenAt, staleThreshold)
+        )
+      );
     return Number(row?.count ?? 0);
   }
 

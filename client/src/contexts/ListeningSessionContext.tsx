@@ -132,6 +132,30 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     }
   }, [state.role, globalAudio.currentTime, broadcastHostState]);
 
+  const participantPingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  const stopParticipantPing = useCallback(() => {
+    if (participantPingRef.current) {
+      clearInterval(participantPingRef.current);
+      participantPingRef.current = null;
+    }
+  }, []);
+
+  const startParticipantPing = useCallback((code: string) => {
+    stopParticipantPing();
+    const guestToken = getOrCreateGuestToken();
+    const ping = () => {
+      fetch(`/api/sessions/${code}/ping`, {
+        method: 'POST',
+        credentials: 'include',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ guestToken }),
+      }).catch(() => {});
+    };
+    ping();
+    participantPingRef.current = setInterval(ping, 30000);
+  }, [stopParticipantPing]);
+
   const stopHeartbeat = useCallback(() => {
     if (heartbeatRef.current) {
       clearInterval(heartbeatRef.current);
@@ -287,11 +311,12 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
         if (!data.isPlaying) setTimeout(() => audioActionsRef.current.pause(), 800);
       }
       connectSSE(data.code);
+      startParticipantPing(data.code);
       return true;
     } catch {
       return false;
     }
-  }, [connectSSE]);
+  }, [connectSSE, startParticipantPing]);
 
   const leaveSession = useCallback(async () => {
     const code = codeRef.current;
@@ -305,16 +330,18 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     }).catch(() => {});
     disconnectSSE();
     stopHeartbeat();
+    stopParticipantPing();
     setState({ code: null, role: null, participantCount: 1, hostDisplayName: null, isConnected: false });
     audioActionsRef.current.stop();
-  }, [disconnectSSE, stopHeartbeat]);
+  }, [disconnectSSE, stopHeartbeat, stopParticipantPing]);
 
   useEffect(() => {
     return () => {
       disconnectSSE();
       stopHeartbeat();
+      stopParticipantPing();
     };
-  }, [disconnectSSE, stopHeartbeat]);
+  }, [disconnectSSE, stopHeartbeat, stopParticipantPing]);
 
   return (
     <ListeningSessionContext.Provider value={{ ...state, startSession, endSession, joinSession, leaveSession }}>

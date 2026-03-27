@@ -103,7 +103,7 @@ function HomeAudioBiblePlayer({
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
   const globalAudio = useGlobalAudio();
-  const { role: sessionRole } = useListeningSession();
+  const { role: sessionRole, hostDisplayName } = useListeningSession();
   const isParticipant = sessionRole === 'participant';
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(resumeTime);
@@ -277,6 +277,11 @@ function HomeAudioBiblePlayer({
           <Play className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground ml-1" />
         )}
       </div>
+      {isParticipant && (
+        <p className="text-[11px] text-primary/80 mb-2 font-medium">
+          Following {hostDisplayName || 'Host'}
+        </p>
+      )}
       <div className="w-full max-w-xs px-2">
         <Slider
           value={[dragProgress !== null ? dragProgress : progress]}

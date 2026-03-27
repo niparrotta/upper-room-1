@@ -458,6 +458,11 @@ function SingleChapterPlayer({
               </>
             )}
 
+            {sessionRole === 'participant' && (
+              <p className="text-[11px] text-primary/80 font-medium mb-1">
+                Following {hostDisplayName || 'Host'}
+              </p>
+            )}
             <div className="flex items-center gap-5">
               <button
                 onClick={() => globalAudio.seekRelative(-15)}

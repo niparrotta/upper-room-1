@@ -2028,6 +2028,24 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
     }
   });
 
+  // POST /api/sessions/:code/ping — participant heartbeat to signal liveness
+  app.post('/api/sessions/:code/ping', async (req, res) => {
+    const { code } = req.params;
+    const userId = req.isAuthenticated() ? ((req.user as any).claims.sub as string) : null;
+    const guestToken = (req.body as { guestToken?: string } | undefined)?.guestToken;
+    try {
+      const session = await storage.getListeningSession(code.toUpperCase());
+      if (session) {
+        await storage.pingSessionParticipant(session.id, userId, guestToken);
+        const count = await getSessionCount(session);
+        broadcastToSession(code.toUpperCase(), { type: 'participants', count });
+      }
+      res.json({ ok: true });
+    } catch {
+      res.json({ ok: true });
+    }
+  });
+
   // POST /api/sessions/:code/leave — participant leaves
   app.post('/api/sessions/:code/leave', async (req, res) => {
     const { code } = req.params;
