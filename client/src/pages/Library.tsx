@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Share2 } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Share2, Radio } from "lucide-react";
 import { ShareCard } from "@/components/ShareCard";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -14,6 +14,8 @@ import { useQuery } from "@tanstack/react-query";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useListeningSession } from "@/contexts/ListeningSessionContext";
+import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -67,6 +69,8 @@ function SingleChapterPlayer({
   const language = i18n.language?.split('-')[0] || 'en';
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
+  const { role: sessionRole, code: sessionCode, participantCount, hostDisplayName, leaveSession } = useListeningSession();
+  const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
   const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
@@ -543,6 +547,43 @@ function SingleChapterPlayer({
           <ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>
+
+      {/* Session banner in Library player */}
+      {(sessionRole === 'participant' || sessionRole === 'host') && sessionCode && (
+        <div className="flex items-center gap-2 px-4 py-2 rounded-xl mx-1"
+          style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.15)' }}
+        >
+          <Radio className="w-3.5 h-3.5 text-primary flex-shrink-0 animate-pulse" />
+          <span className="text-xs text-primary/80 flex-1 truncate">
+            {sessionRole === 'participant' ? `Listening with ${hostDisplayName || 'someone'}` : `Hosting session ${sessionCode}`}
+          </span>
+          <span className="text-xs text-muted-foreground">{participantCount} listening</span>
+          {sessionRole === 'participant' && (
+            <button onClick={leaveSession} className="text-xs text-red-400/70 hover:text-red-400 underline underline-offset-2 transition-colors" data-testid="button-leave-session-library">
+              Leave
+            </button>
+          )}
+        </div>
+      )}
+
+      {/* Listen Together button in Library player */}
+      {chapterData?.audioUrl && (
+        <button
+          onClick={() => setShowListenTogetherModal(true)}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium transition-all"
+          style={{
+            background: 'rgba(212,175,55,0.04)',
+            border: '1px solid rgba(212,175,55,0.12)',
+            color: 'rgba(212,175,55,0.5)',
+          }}
+          data-testid="button-listen-together-library"
+        >
+          <Radio className="w-3.5 h-3.5" />
+          {sessionRole === 'host' && sessionCode ? `Session: ${sessionCode}` : 'Listen Together'}
+        </button>
+      )}
+
+      <ListenTogetherModal isOpen={showListenTogetherModal} onClose={() => setShowListenTogetherModal(false)} />
 
       {/* Chapter Chips - short books only (≤20 chapters) */}
       {!isLongBook && (

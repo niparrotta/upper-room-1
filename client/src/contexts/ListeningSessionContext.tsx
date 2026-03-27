@@ -27,6 +27,20 @@ export function useListeningSession() {
   return ctx;
 }
 
+function buildTrackPayload(track: AudioTrack | null) {
+  if (!track) return null;
+  return {
+    type: 'scripture',
+    audioUrl: track.audioUrl,
+    title: track.title,
+    subtitle: track.subtitle,
+    bookName: track.bookName,
+    chapter: track.chapter,
+    fullReference: track.fullReference,
+    sourceRoute: track.sourceRoute,
+  };
+}
+
 export function ListeningSessionProvider({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
   const [state, setState] = useState<SessionState>({
@@ -55,44 +69,58 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
   useEffect(() => { roleRef.current = state.role; }, [state.role]);
   useEffect(() => { codeRef.current = state.code; }, [state.code]);
 
-  // Host: broadcast when play/pause state or track changes
+  // Broadcast helper for host
+  const broadcastHostState = useCallback((overrides?: { isPlaying?: boolean; positionSeconds?: number; currentTrack?: AudioTrack | null }) => {
+    const code = codeRef.current;
+    if (!code || roleRef.current !== 'host') return;
+    const track = overrides?.currentTrack !== undefined ? overrides.currentTrack : currentTrackRef.current;
+    const isPlaying = overrides?.isPlaying !== undefined ? overrides.isPlaying : isPlayingRef.current;
+    const positionSeconds = overrides?.positionSeconds !== undefined ? overrides.positionSeconds : Math.floor(currentTimeRef.current);
+    fetch(`/api/sessions/${code}/state`, {
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ isPlaying, positionSeconds, currentTrack: buildTrackPayload(track ?? null) }),
+    }).catch(() => {});
+  }, []);
+
+  // Host: sync on play/pause and track changes
   const lastBroadcastedPlayingRef = useRef<boolean | null>(null);
   const lastBroadcastedTrackRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (state.role !== 'host' || !state.code) return;
 
-    const { isPlaying, currentTrack, currentTime } = globalAudio;
-    const trackUrl = currentTrack?.audioUrl ?? null;
-
-    const playingChanged = lastBroadcastedPlayingRef.current !== isPlaying;
+    const trackUrl = globalAudio.currentTrack?.audioUrl ?? null;
+    const playingChanged = lastBroadcastedPlayingRef.current !== globalAudio.isPlaying;
     const trackChanged = lastBroadcastedTrackRef.current !== trackUrl;
 
     if (!playingChanged && !trackChanged) return;
 
-    lastBroadcastedPlayingRef.current = isPlaying;
+    lastBroadcastedPlayingRef.current = globalAudio.isPlaying;
     lastBroadcastedTrackRef.current = trackUrl;
 
-    fetch(`/api/sessions/${state.code}/state`, {
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        isPlaying,
-        positionSeconds: Math.floor(currentTime),
-        currentTrack: currentTrack ? {
-          type: 'scripture',
-          audioUrl: currentTrack.audioUrl,
-          title: currentTrack.title,
-          subtitle: currentTrack.subtitle,
-          bookName: currentTrack.bookName,
-          chapter: currentTrack.chapter,
-          fullReference: currentTrack.fullReference,
-          sourceRoute: currentTrack.sourceRoute,
-        } : null,
-      }),
-    }).catch(() => {});
-  }, [state.role, state.code, globalAudio.isPlaying, globalAudio.currentTrack]);
+    broadcastHostState({
+      isPlaying: globalAudio.isPlaying,
+      positionSeconds: Math.floor(globalAudio.currentTime),
+      currentTrack: globalAudio.currentTrack ?? null,
+    });
+  }, [state.role, state.code, globalAudio.isPlaying, globalAudio.currentTrack, broadcastHostState]);
+
+  // Host: sync position on seek (detect larger-than-natural jumps in currentTime)
+  const prevTimeRef = useRef<number>(0);
+  useEffect(() => {
+    if (state.role !== 'host') {
+      prevTimeRef.current = globalAudio.currentTime;
+      return;
+    }
+    const diff = Math.abs(globalAudio.currentTime - prevTimeRef.current);
+    const isSeeked = diff > 3 && diff < 3600;
+    prevTimeRef.current = globalAudio.currentTime;
+    if (isSeeked) {
+      broadcastHostState({ positionSeconds: Math.floor(globalAudio.currentTime) });
+    }
+  }, [state.role, globalAudio.currentTime, broadcastHostState]);
 
   const stopHeartbeat = useCallback(() => {
     if (heartbeatRef.current) {
@@ -104,29 +132,9 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
   const startHeartbeat = useCallback((code: string) => {
     stopHeartbeat();
     heartbeatRef.current = setInterval(() => {
-      const audio = audioActionsRef.current;
-      const currentTrack = currentTrackRef.current;
-      fetch(`/api/sessions/${code}/state`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          isPlaying: isPlayingRef.current,
-          positionSeconds: Math.floor(currentTimeRef.current),
-          currentTrack: currentTrack ? {
-            type: 'scripture',
-            audioUrl: currentTrack.audioUrl,
-            title: currentTrack.title,
-            subtitle: currentTrack.subtitle,
-            bookName: currentTrack.bookName,
-            chapter: currentTrack.chapter,
-            fullReference: currentTrack.fullReference,
-            sourceRoute: currentTrack.sourceRoute,
-          } : null,
-        }),
-      }).catch(() => {});
-    }, 10000);
-  }, [stopHeartbeat]);
+      broadcastHostState();
+    }, 5000);
+  }, [stopHeartbeat, broadcastHostState]);
 
   const disconnectSSE = useCallback(() => {
     if (sseRef.current) {
@@ -209,16 +217,7 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
         body: JSON.stringify({
           isPlaying,
           positionSeconds: Math.floor(currentTime),
-          currentTrack: currentTrack ? {
-            type: 'scripture',
-            audioUrl: currentTrack.audioUrl,
-            title: currentTrack.title,
-            subtitle: currentTrack.subtitle,
-            bookName: currentTrack.bookName,
-            chapter: currentTrack.chapter,
-            fullReference: currentTrack.fullReference,
-            sourceRoute: currentTrack.sourceRoute,
-          } : null,
+          currentTrack: buildTrackPayload(currentTrack),
         }),
       });
       if (!res.ok) return null;

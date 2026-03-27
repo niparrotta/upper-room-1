@@ -1872,6 +1872,8 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
       const session = await storage.getListeningSession(code.toUpperCase());
       if (!session) return res.status(404).json({ message: 'Session not found or expired' });
       await storage.addSessionParticipant(session.id, userId, guestToken);
+      // Refresh expiry on join activity
+      await storage.updateSessionState(code.toUpperCase(), {});
       const hostInfo = await storage.getBasicUserInfo(session.hostUserId);
       const participantCount = getSessionParticipantCount(session.code) + 1;
       broadcastToSession(session.code, { type: 'participants', count: participantCount });

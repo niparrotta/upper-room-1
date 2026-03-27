@@ -2438,8 +2438,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   async updateSessionState(code: string, data: { currentTrack?: any; isPlaying?: boolean; positionSeconds?: number }): Promise<ListeningSession | undefined> {
+    const newExpiry = new Date(Date.now() + 4 * 60 * 60 * 1000);
     const [updated] = await db.update(listeningSessions)
-      .set({ ...data, updatedAt: new Date() })
+      .set({ ...data, updatedAt: new Date(), expiresAt: newExpiry })
       .where(eq(listeningSessions.code, code))
       .returning();
     return updated;

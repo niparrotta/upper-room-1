@@ -385,7 +385,7 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
-  const { role: sessionRole, code: sessionCode, startSession: startListeningSession } = useListeningSession();
+  const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
   const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
 
   const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
@@ -1330,6 +1330,30 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-7">
+      {/* Participant banner — shown when user has joined someone else's session */}
+      {sessionRole === 'participant' && sessionCode && (
+        <div
+          className="flex items-center gap-3 px-4 py-3 rounded-2xl mx-1"
+          style={{ background: 'hsl(var(--primary) / 0.07)', border: '1px solid hsl(var(--primary) / 0.18)' }}
+          data-testid="banner-session-participant"
+        >
+          <Radio className="w-4 h-4 text-primary flex-shrink-0 animate-pulse" />
+          <div className="flex-1 min-w-0">
+            <p className="text-sm font-medium text-foreground truncate">
+              Listening with {sessionHostDisplayName || 'someone'}
+            </p>
+            <p className="text-xs text-muted-foreground">{sessionParticipantCount} listening together</p>
+          </div>
+          <button
+            onClick={leaveSession}
+            className="text-xs text-muted-foreground hover:text-red-400 transition-colors underline underline-offset-2 flex-shrink-0"
+            data-testid="button-leave-session-home"
+          >
+            Leave
+          </button>
+        </div>
+      )}
+
       {/*
         Pre-hero header — always occupies its natural height so the hero card below
         never shifts position when listening mode starts.  We fade opacity instead of
