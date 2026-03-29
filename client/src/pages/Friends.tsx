@@ -545,7 +545,7 @@ export default function Friends() {
         // 'limited' means user chose to share specific contacts — treat same as 'granted'
         const allowed = perm.contacts === 'granted' || perm.contacts === 'limited';
         if (!allowed) {
-          toast({ description: `Contacts result: ${perm?.contacts} — go to Settings`, duration: 6000 });
+          console.log('[Contacts] permission not granted:', perm?.contacts);
           setContactPermDenied(true);
           setIsSyncingContacts(false);
           return;
@@ -874,10 +874,10 @@ export default function Friends() {
                 ) : contactPermDenied ? (
                   <div className="flex flex-col items-center gap-3 py-1">
                     <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
-                      {t('friends.contactsPermDeniedRetry', 'Contacts access is blocked. Open Settings and enable Contacts for this app, then come back and tap Try Again.')}
+                      {t('friends.contactsPermDeniedRetry', 'Tap Open Settings. If you see a Contacts toggle, turn it on, come back, and tap Try Again.')}
                     </p>
-                    <p className="text-[10px] text-muted-foreground/40 text-center">
-                      {t('friends.contactsSettingsPath', 'Settings \u203a Privacy \u203a Contacts \u203a The Upper Room')}
+                    <p className="text-[10px] text-muted-foreground/40 text-center leading-relaxed">
+                      {t('friends.contactsSettingsPath', 'If no Contacts option appears: Settings \u203a General \u203a Transfer or Reset iPhone \u203a Reset \u203a Reset Location & Privacy')}
                     </p>
                     <div className="flex gap-2">
                       <button
