@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -488,6 +488,19 @@ export default function Friends() {
 
   const contactsAvailable = isNative() || !!(navigator as any).contacts;
 
+  const openAppSettings = useCallback(async () => {
+    try {
+      const { Browser } = await import('@capacitor/browser');
+      await Browser.open({ url: 'app-settings:' });
+    } catch {
+      try {
+        window.open('app-settings:', '_system');
+      } catch {
+        window.location.href = 'app-settings:';
+      }
+    }
+  }, []);
+
   useEffect(() => {
     const cached = loadContactsCache();
     if (cached) {
@@ -871,9 +884,12 @@ export default function Friends() {
                     {t('friends.contactsPluginError', 'Contacts are not available on this device.')}
                   </p>
                 ) : contactPermDenied ? (
-                  <div className="flex flex-col items-center gap-2 py-1">
-                    <p className="text-xs text-muted-foreground/60 text-center">
-                      {t('friends.contactsPermDeniedRetry', 'Contacts access was denied. Tap Try Again or open Settings to allow access.')}
+                  <div className="flex flex-col items-center gap-3 py-1">
+                    <p className="text-xs text-muted-foreground/60 text-center leading-relaxed">
+                      {t('friends.contactsPermDeniedRetry', 'Contacts access is blocked. Open Settings and enable Contacts for this app, then come back and tap Try Again.')}
+                    </p>
+                    <p className="text-[10px] text-muted-foreground/40 text-center">
+                      {t('friends.contactsSettingsPath', 'Settings \u203a Privacy \u203a Contacts \u203a The Upper Room')}
                     </p>
                     <div className="flex gap-2">
                       <button
@@ -882,11 +898,11 @@ export default function Friends() {
                         className="text-xs px-3 py-1.5 rounded-lg border border-border/40 text-foreground/70 hover:text-foreground hover:border-border/70 transition-colors"
                         data-testid="button-contacts-retry"
                       >
-                        {isSyncingContacts ? t('friends.checkingContacts', 'Checking contacts...') : t('friends.tryAgain', 'Try Again')}
+                        {isSyncingContacts ? t('friends.checkingContacts', 'Checking...') : t('friends.tryAgain', 'Try Again')}
                       </button>
                       <button
-                        onClick={() => { window.location.href = 'app-settings:'; }}
-                        className="text-xs px-3 py-1.5 rounded-lg border border-border/40 text-foreground/70 hover:text-foreground hover:border-border/70 transition-colors"
+                        onClick={openAppSettings}
+                        className="text-xs px-3 py-1.5 rounded-lg bg-primary/20 border border-primary/40 text-primary hover:bg-primary/30 transition-colors"
                         data-testid="button-contacts-open-settings"
                       >
                         {t('friends.contactsOpenSettings', 'Open Settings')}
