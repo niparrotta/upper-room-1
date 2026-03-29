@@ -261,6 +261,7 @@ const userSettingsUpdateSchema = z.object({
   personalPlanStartDate: z.string().nullable().optional(),
   personalPlanCurrentBook: z.string().nullable().optional(),
   personalPlanCurrentChapter: z.number().int().min(1).optional(),
+  whatsappBannerDismissed: z.boolean().optional(),
 });
 
 

@@ -70,6 +70,7 @@ interface UserSettings {
   language?: string;
   gender?: string;
   planType?: string;
+  whatsappBannerDismissed?: boolean;
 }
 
 function AppLayout({ children }: { children: ReactNode }) {
@@ -145,13 +146,18 @@ function AppLayout({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, [isAuthenticated]);
 
-  const [whatsappDismissed, setWhatsappDismissed] = useState(() => {
+  const [whatsappDismissedLocal, setWhatsappDismissedLocal] = useState(() => {
     return localStorage.getItem('whatsappBannerDismissed') === 'true';
   });
 
+  const whatsappDismissed = whatsappDismissedLocal || (settings?.whatsappBannerDismissed === true);
+
   const dismissWhatsapp = () => {
-    setWhatsappDismissed(true);
+    setWhatsappDismissedLocal(true);
     localStorage.setItem('whatsappBannerDismissed', 'true');
+    if (isAuthenticated) {
+      apiRequest('PATCH', '/api/user/settings', { whatsappBannerDismissed: true }).catch(() => {});
+    }
   };
 
   const handleWhatsAppJoin = () => {

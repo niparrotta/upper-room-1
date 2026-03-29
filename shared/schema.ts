@@ -166,6 +166,7 @@ export const userSettings = pgTable("user_settings", {
   // Push notification preferences
   socialNotificationsEnabled: boolean("social_notifications_enabled").default(true),
   milestoneNotificationsEnabled: boolean("milestone_notifications_enabled").default(true),
+  whatsappBannerDismissed: boolean("whatsapp_banner_dismissed").default(false),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
