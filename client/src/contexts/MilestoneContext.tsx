@@ -130,6 +130,7 @@ interface ProgressSnapshot {
   hours: number;
   encouragements: number;
   invites: number;
+  bibleCompletions?: number;
 }
 
 function getProgressSnapshot(): ProgressSnapshot | null {
@@ -254,18 +255,30 @@ const MilestoneContext = createContext<MilestoneContextValue | null>(null);
 
 export function MilestoneProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<MilestoneType[]>([]);
+
+  // Read snapshot once at mount — used by both snapshotRef and lastBibleRef initialization.
+  // hadSnapshotAtMount tells us whether localStorage was intact at mount time.
+  // If iOS purged localStorage, both the snapshot AND milestone keys are gone simultaneously,
+  // so this single boolean correctly distinguishes "fresh storage" from "intact storage".
+  const _initialSnapshot = getProgressSnapshot();
+  const hadSnapshotAtMount = _initialSnapshot !== null;
+
+  const snapshotRef = useRef<ProgressSnapshot | null>(_initialSnapshot);
   const lastBibleRef = useRef<number>(
-    parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || "0", 10),
+    Math.max(
+      parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || '0', 10),
+      _initialSnapshot?.bibleCompletions ?? 0,
+    ),
   );
+
   const journeyCheckedRef = useRef<{ days: number; seconds: number }>({ days: -1, seconds: -1 });
   const actionCheckedRef = useRef<{ encouragements: number; invites: number }>({ encouragements: -1, invites: -1 });
+  const booksCheckedRef = useRef<{ books: number; cycle: number }>({ books: -1, cycle: -1 });
 
-  // Load the progress snapshot once at mount. This is the user's known-good
-  // baseline from the end of their last session and is used to silently seed
-  // localStorage on a fresh device/browser, preventing milestone replays.
-  const snapshotRef = useRef<ProgressSnapshot | null>(getProgressSnapshot());
   const journeyBootstrappedRef = useRef(false);
   const actionBootstrappedRef = useRef(false);
+  const biblesBootstrappedRef = useRef(false);
+  const booksBootstrappedRef = useRef(false);
 
   const enqueue = useCallback((items: MilestoneType[]) => {
     if (items.length === 0) return;
@@ -279,20 +292,42 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   // -------------------------------------------------------------------------
   // Bible completion milestones
   //
-  // Every new Bible completion queues a "bible_complete" screen — count=1 is
-  // the "First Completion" moment. No 66-books logic exists here.
+  // Bootstrap protection: if localStorage was purged (no snapshot at mount),
+  // silently seed the current completion count on the first call so past
+  // completions do not replay as a storm of popups. Save the count in the
+  // snapshot so future sessions can also seed correctly via lastBibleRef init.
   //
-  // Completion-count milestones are checked using the shared
-  // getHighestReachedMilestone helper via getCompletionThresholds(completionCount),
-  // which generates the full threshold list including +500 infinite scaling after
-  // 1000. Rules:
-  //   - All newly crossed thresholds are marked seen in one pass.
-  //   - Only the single highest crossed threshold can show a popup.
-  //   - 5 completions is in COMPLETION_NO_TRIGGER: it is marked seen but
-  //     intentionally produces no popup screen.
+  // If localStorage IS intact, lastBibleRef is already initialized from
+  // MILESTONE_LAST_BIBLE_KEY (or snapshot.bibleCompletions if higher), so
+  // only genuinely new completions (above lastBibleRef) will fire.
   // -------------------------------------------------------------------------
   const notifyBibleCompleted = useCallback(
     (completionCount: number) => {
+      if (!biblesBootstrappedRef.current) {
+        biblesBootstrappedRef.current = true;
+
+        if (!hadSnapshotAtMount) {
+          // Fresh localStorage (iOS purge or first-ever run). Silently seed
+          // the current completion count so no replay storm occurs.
+          lastBibleRef.current = completionCount;
+          localStorage.setItem(MILESTONE_LAST_BIBLE_KEY, String(completionCount));
+          silentlySeedUpTo(completionCount, getCompletionThresholds(completionCount), "completions");
+          const baseSnap = snapshotRef.current;
+          const newSnap: ProgressSnapshot = {
+            days: baseSnap?.days ?? 0,
+            hours: baseSnap?.hours ?? 0,
+            encouragements: baseSnap?.encouragements ?? 0,
+            invites: baseSnap?.invites ?? 0,
+            bibleCompletions: completionCount,
+          };
+          saveProgressSnapshot(newSnap);
+          snapshotRef.current = newSnap;
+          return;
+        }
+        // Snapshot was intact: lastBibleRef already initialized correctly.
+        // Fall through to normal flow.
+      }
+
       const lastSeen = lastBibleRef.current;
       if (completionCount <= lastSeen) return;
 
@@ -313,9 +348,22 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       lastBibleRef.current = completionCount;
       localStorage.setItem(MILESTONE_LAST_BIBLE_KEY, String(completionCount));
+
+      // Keep snapshot in sync so future sessions can initialize lastBibleRef correctly.
+      const baseSnap = snapshotRef.current;
+      const updatedSnap: ProgressSnapshot = {
+        days: baseSnap?.days ?? 0,
+        hours: baseSnap?.hours ?? 0,
+        encouragements: baseSnap?.encouragements ?? 0,
+        invites: baseSnap?.invites ?? 0,
+        bibleCompletions: completionCount,
+      };
+      saveProgressSnapshot(updatedSnap);
+      snapshotRef.current = updatedSnap;
+
       enqueue(toQueue);
     },
-    [enqueue],
+    [enqueue, hadSnapshotAtMount],
   );
 
   // -------------------------------------------------------------------------
@@ -361,6 +409,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
             hours: totalHours,
             encouragements: snapshotRef.current?.encouragements ?? 0,
             invites: snapshotRef.current?.invites ?? 0,
+            bibleCompletions: snapshotRef.current?.bibleCompletions ?? 0,
           };
           saveProgressSnapshot(newSnap);
           snapshotRef.current = newSnap;
@@ -394,6 +443,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
         hours: totalHours,
         encouragements: snapshotRef.current?.encouragements ?? 0,
         invites: snapshotRef.current?.invites ?? 0,
+        bibleCompletions: snapshotRef.current?.bibleCompletions ?? 0,
       };
       saveProgressSnapshot(updatedSnap);
       snapshotRef.current = updatedSnap;
@@ -406,21 +456,47 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
   // -------------------------------------------------------------------------
   // Book milestones: 1 book, 10 books, 33 books in the current Bible cycle.
   //
+  // Bootstrap protection: if localStorage was purged (no snapshot at mount),
+  // silently seed all book milestones up to the current book count on the
+  // first call, preventing a replay storm. On subsequent calls normal
+  // detection applies — only the highest newly crossed threshold shows a popup.
+  //
   // Cycle-aware key prefix ("books_${cycleNumber}") ensures these milestones
   // re-trigger on each new Bible cycle when currentRunNumber increments.
   // 66 books is intentionally excluded — that moment is owned by the full
   // Bible completion system (bible_complete + completions kinds).
-  // This function does not affect consistency, time, or full-Bible-completion logic.
   // -------------------------------------------------------------------------
   const checkBookMilestones = useCallback(
     (booksInCurrentCycle: number, cycleNumber: number) => {
       const keyPrefix = `books_${cycleNumber}`;
+
+      if (!booksBootstrappedRef.current) {
+        booksBootstrappedRef.current = true;
+
+        if (!hadSnapshotAtMount) {
+          // Fresh localStorage: silently seed all current book milestones so
+          // they do not replay as popups on this first session.
+          silentlySeedUpTo(booksInCurrentCycle, BOOK_MILESTONE_THRESHOLDS, keyPrefix);
+          booksCheckedRef.current = { books: booksInCurrentCycle, cycle: cycleNumber };
+          return;
+        }
+        // Snapshot was intact: MILESTONE_UNLOCKED_KEY also intact.
+        // Fall through to normal check — previously seen milestones are already
+        // in the unlocked set, so getHighestReachedMilestone will return null
+        // unless the user genuinely crossed a new threshold this session.
+      }
+
+      // Normal check — only runs when values actually change.
+      const prev = booksCheckedRef.current;
+      if (prev.books === booksInCurrentCycle && prev.cycle === cycleNumber) return;
+      booksCheckedRef.current = { books: booksInCurrentCycle, cycle: cycleNumber };
+
       const highest = getHighestReachedMilestone(booksInCurrentCycle, BOOK_MILESTONE_THRESHOLDS, keyPrefix);
       if (highest !== null) {
         enqueue([{ kind: "books", count: highest }]);
       }
     },
-    [enqueue],
+    [enqueue, hadSnapshotAtMount],
   );
 
   // -------------------------------------------------------------------------
@@ -448,6 +524,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
             hours: snapshotRef.current?.hours ?? 0,
             encouragements: encouragementsSent,
             invites: acceptedFriendsCount,
+            bibleCompletions: snapshotRef.current?.bibleCompletions ?? 0,
           };
           saveProgressSnapshot(newSnap);
           snapshotRef.current = newSnap;
@@ -485,6 +562,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
         hours: snapshotRef.current?.hours ?? 0,
         encouragements: encouragementsSent,
         invites: acceptedFriendsCount,
+        bibleCompletions: snapshotRef.current?.bibleCompletions ?? 0,
       };
       saveProgressSnapshot(updatedSnap);
       snapshotRef.current = updatedSnap;
