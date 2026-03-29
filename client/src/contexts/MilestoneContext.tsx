@@ -388,20 +388,12 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       if (!journeyBootstrappedRef.current) {
         journeyBootstrappedRef.current = true;
-        const snap = snapshotRef.current;
 
-        if (snap) {
-          // Silently seed everything up to the previously recorded baseline.
-          // After this, getHighestReachedMilestone will only fire for values
-          // that exceed the baseline — which are genuinely new this session.
-          silentlySeedUpTo(snap.days, getConsistencyThresholds(snap.days), "days");
-          silentlySeedUpTo(snap.hours, getTimeThresholds(snap.hours), "time");
-          // Fall through to the normal check below — new progress (if any) will
-          // trigger correctly because the baseline is now seeded.
-        } else {
-          // No snapshot: fresh device/browser. We cannot distinguish "just earned"
-          // from "earned long ago", so silently seed everything to prevent a replay
-          // storm. Save a snapshot so future sessions work correctly.
+        if (!hadSnapshotAtMount) {
+          // Fresh localStorage (iOS purge or first run). Use hadSnapshotAtMount —
+          // NOT snapshotRef.current — because another bootstrap (e.g. notifyBibleCompleted)
+          // may have already written snapshotRef with days:0/hours:0, causing this branch
+          // to incorrectly seed nothing and then fire all journey milestones as "new".
           silentlySeedUpTo(journeyDaysCompleted, getConsistencyThresholds(journeyDaysCompleted), "days");
           silentlySeedUpTo(totalHours, getTimeThresholds(totalHours), "time");
           const newSnap: ProgressSnapshot = {
@@ -416,6 +408,13 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
           journeyCheckedRef.current = { days: journeyDaysCompleted, seconds: totalSeconds };
           return;
         }
+
+        // Snapshot was intact at mount. Seed from the snapshot baseline so that
+        // only progress genuinely earned above that baseline triggers a popup.
+        const snap = snapshotRef.current;
+        silentlySeedUpTo(snap?.days ?? 0, getConsistencyThresholds(snap?.days ?? 0), "days");
+        silentlySeedUpTo(snap?.hours ?? 0, getTimeThresholds(snap?.hours ?? 0), "time");
+        // Fall through to normal check.
       }
 
       // Normal check — only runs when values actually change.
@@ -450,7 +449,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       enqueue(toQueue);
     },
-    [enqueue],
+    [enqueue, hadSnapshotAtMount],
   );
 
   // -------------------------------------------------------------------------
@@ -510,13 +509,11 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
     (encouragementsSent: number, acceptedFriendsCount: number) => {
       if (!actionBootstrappedRef.current) {
         actionBootstrappedRef.current = true;
-        const snap = snapshotRef.current;
 
-        if (snap && snap.encouragements >= 0 && snap.invites >= 0) {
-          silentlySeedUpTo(snap.encouragements, getEncouragementThresholds(snap.encouragements), "encouragement");
-          silentlySeedUpTo(snap.invites, getInviteThresholds(snap.invites), "invite");
-          // Fall through to normal check.
-        } else {
+        if (!hadSnapshotAtMount) {
+          // Same as checkJourneyMilestones: use hadSnapshotAtMount, not snapshotRef.current,
+          // because another bootstrap may have already written snapshotRef with
+          // encouragements:0/invites:0, causing this to seed nothing and fire replays.
           silentlySeedUpTo(encouragementsSent, getEncouragementThresholds(encouragementsSent), "encouragement");
           silentlySeedUpTo(acceptedFriendsCount, getInviteThresholds(acceptedFriendsCount), "invite");
           const newSnap: ProgressSnapshot = {
@@ -531,6 +528,12 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
           actionCheckedRef.current = { encouragements: encouragementsSent, invites: acceptedFriendsCount };
           return;
         }
+
+        // Snapshot was intact at mount. Seed from snapshot baseline.
+        const snap = snapshotRef.current;
+        silentlySeedUpTo(snap?.encouragements ?? 0, getEncouragementThresholds(snap?.encouragements ?? 0), "encouragement");
+        silentlySeedUpTo(snap?.invites ?? 0, getInviteThresholds(snap?.invites ?? 0), "invite");
+        // Fall through to normal check.
       }
 
       const prev = actionCheckedRef.current;
@@ -569,7 +572,7 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
 
       enqueue(toQueue);
     },
-    [enqueue],
+    [enqueue, hadSnapshotAtMount],
   );
 
   const currentMilestone = queue[0] ?? null;

@@ -536,8 +536,13 @@ export default function Friends() {
         } catch (err: any) {
           const msg = err?.message ?? String(err);
           console.error('[Contacts] permission error:', msg);
-          toast({ description: `Contacts error: ${msg}`, duration: 8000 });
-          setContactPermDenied(true);
+          if (/not implemented|unimplemented/i.test(msg)) {
+            toast({ description: 'Contacts needs an app rebuild from Xcode to work on this device.', duration: 8000 });
+            setContactPluginError(true);
+          } else {
+            toast({ description: `Contacts error: ${msg}`, duration: 8000 });
+            setContactPermDenied(true);
+          }
           setIsSyncingContacts(false);
           return;
         }
