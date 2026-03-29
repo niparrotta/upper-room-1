@@ -11,6 +11,9 @@ const config: CapacitorConfig = {
   },
   ios: {
     backgroundColor: '#081225',
+    infoPlistValues: {
+      NSContactsUsageDescription: 'The Upper Room uses your contacts to find friends who are also on the app.',
+    },
   },
   plugins: {
     StatusBar: {
