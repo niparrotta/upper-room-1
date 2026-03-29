@@ -256,18 +256,24 @@ const MilestoneContext = createContext<MilestoneContextValue | null>(null);
 export function MilestoneProvider({ children }: { children: ReactNode }) {
   const [queue, setQueue] = useState<MilestoneType[]>([]);
 
-  // Read snapshot once at mount — used by both snapshotRef and lastBibleRef initialization.
-  // hadSnapshotAtMount tells us whether localStorage was intact at mount time.
-  // If iOS purged localStorage, both the snapshot AND milestone keys are gone simultaneously,
-  // so this single boolean correctly distinguishes "fresh storage" from "intact storage".
-  const _initialSnapshot = getProgressSnapshot();
-  const hadSnapshotAtMount = _initialSnapshot !== null;
+  // Read snapshot ONCE at first render only, then freeze it in a ref so that
+  // re-renders (triggered when the bootstrap writes the snapshot to localStorage
+  // and calls setQueue) do NOT recompute hadSnapshotAtMount from the now-populated
+  // localStorage. Without this freeze, hadSnapshotAtMount flips from false → true
+  // mid-session, recreates the useCallback functions, causes the MilestoneDetector
+  // useEffect to re-run, and skips the fresh-storage guard — firing replays.
+  const _mountSnapshotRef = useRef<{ snapshot: ProgressSnapshot | null; had: boolean } | null>(null);
+  if (_mountSnapshotRef.current === null) {
+    const snap = getProgressSnapshot();
+    _mountSnapshotRef.current = { snapshot: snap, had: snap !== null };
+  }
+  const hadSnapshotAtMount = _mountSnapshotRef.current.had;
 
-  const snapshotRef = useRef<ProgressSnapshot | null>(_initialSnapshot);
+  const snapshotRef = useRef<ProgressSnapshot | null>(_mountSnapshotRef.current.snapshot);
   const lastBibleRef = useRef<number>(
     Math.max(
       parseInt(localStorage.getItem(MILESTONE_LAST_BIBLE_KEY) || '0', 10),
-      _initialSnapshot?.bibleCompletions ?? 0,
+      _mountSnapshotRef.current.snapshot?.bibleCompletions ?? 0,
     ),
   );
 

@@ -73,6 +73,8 @@ interface UserSettings {
   whatsappBannerDismissed?: boolean;
 }
 
+const DARK_NAV = 'hsl(220 35% 9%)';
+
 function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { t } = useTranslation();
@@ -192,6 +194,25 @@ function AppLayout({ children }: { children: ReactNode }) {
         className="fixed inset-0 -z-10"
         style={{
           background: 'hsl(220 35% 9% / 0.88)',
+        }}
+      />
+      {/* Dark caps that cover the iOS safe-area bands so the WKWebView white
+          background never bleeds through. z-0 keeps them above the -z-10
+          background layers but below all actual UI (nav, content, players). */}
+      <div
+        className="fixed top-0 left-0 right-0 md:hidden pointer-events-none"
+        style={{
+          height: 'max(env(safe-area-inset-top, 0px), 52px)',
+          background: DARK_NAV,
+          zIndex: 0,
+        }}
+      />
+      <div
+        className="fixed bottom-0 left-0 right-0 md:hidden pointer-events-none"
+        style={{
+          height: 'max(env(safe-area-inset-bottom, 0px), 0px)',
+          background: DARK_NAV,
+          zIndex: 0,
         }}
       />
       <Navigation />
@@ -349,12 +370,14 @@ function PushNotificationInitializer() {
 }
 
 function App() {
+  const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
+
   useEffect(() => {
-    if (Capacitor.isNativePlatform()) {
-      StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
-      StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-    }
-  }, []);
+    if (!isNativeIOS) return;
+    StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+    StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+    StatusBar.setBackgroundColor({ color: '#081225' }).catch(() => {});
+  }, [isNativeIOS]);
 
   return (
     <ErrorBoundary>
