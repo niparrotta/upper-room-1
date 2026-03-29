@@ -484,6 +484,7 @@ export default function Friends() {
   const [isSyncingContacts, setIsSyncingContacts] = useState(false);
   const [contactSyncDone, setContactSyncDone] = useState(false);
   const [contactPermDenied, setContactPermDenied] = useState(false);
+  const [contactPluginError, setContactPluginError] = useState(false);
 
   const contactsAvailable = isNative() || !!(navigator as any).contacts;
 
@@ -500,6 +501,7 @@ export default function Friends() {
     if (force) clearContactsCache();
     setIsSyncingContacts(true);
     setContactPermDenied(false);
+    setContactPluginError(false);
     try {
       let rawContacts: { name: string; emails: string[]; phones: string[] }[] = [];
 
@@ -509,7 +511,7 @@ export default function Friends() {
           const mod = await import('@capacitor-community/contacts');
           Contacts = mod.Contacts;
         } catch {
-          toast({ description: t('friends.contactsError', 'Could not load contacts. Please try again.') });
+          setContactPluginError(true);
           setIsSyncingContacts(false);
           return;
         }
@@ -847,10 +849,33 @@ export default function Friends() {
                   )}
                 </div>
 
-                {contactPermDenied ? (
+                {contactPluginError ? (
                   <p className="text-xs text-muted-foreground/60 text-center py-1">
-                    {t('friends.contactsPermDenied', 'Contacts access denied. Enable it in Settings to find friends.')}
+                    {t('friends.contactsPluginError', 'Contacts are not available on this device.')}
                   </p>
+                ) : contactPermDenied ? (
+                  <div className="flex flex-col items-center gap-2 py-1">
+                    <p className="text-xs text-muted-foreground/60 text-center">
+                      {t('friends.contactsPermDeniedRetry', 'Contacts access was denied. Tap Try Again or open Settings to allow access.')}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => handleContactSync(true)}
+                        disabled={isSyncingContacts}
+                        className="text-xs px-3 py-1.5 rounded-lg border border-border/40 text-foreground/70 hover:text-foreground hover:border-border/70 transition-colors"
+                        data-testid="button-contacts-retry"
+                      >
+                        {isSyncingContacts ? t('friends.checkingContacts', 'Checking contacts...') : t('friends.tryAgain', 'Try Again')}
+                      </button>
+                      <button
+                        onClick={() => { window.location.href = 'app-settings:'; }}
+                        className="text-xs px-3 py-1.5 rounded-lg border border-border/40 text-foreground/70 hover:text-foreground hover:border-border/70 transition-colors"
+                        data-testid="button-contacts-open-settings"
+                      >
+                        {t('friends.contactsOpenSettings', 'Open Settings')}
+                      </button>
+                    </div>
+                  </div>
                 ) : !contactSyncDone ? (
                   <Button
                     variant="outline"
