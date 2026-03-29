@@ -1901,6 +1901,11 @@ export default function Home() {
         open={showDayCompleteModal}
         onOpenChange={setShowDayCompleteModal}
         onReplayToday={handleReplayToday}
+        bookName={activeBookName}
+        bookImage={activeBookImage}
+        bookImagePosition={activeBookImagePosition}
+        dayNumber={unifiedDayNum}
+        streak={journeyData?.currentStreak}
       />
 
       <ListeningCompleteModal

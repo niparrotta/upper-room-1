@@ -1,20 +1,29 @@
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
-import { CheckCircle } from "lucide-react";
+import { Check, Flame } from "lucide-react";
 import { motion } from "framer-motion";
-import sunriseImg from "@assets/bible-sunrise.jpg";
 
 interface DayCompleteModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   onReplayToday: () => void;
+  bookName?: string;
+  bookImage?: string;
+  bookImagePosition?: string;
+  dayNumber?: number;
+  streak?: number;
 }
 
 export function DayCompleteModal({
   open,
   onOpenChange,
   onReplayToday,
+  bookName,
+  bookImage,
+  bookImagePosition = "center center",
+  dayNumber,
+  streak,
 }: DayCompleteModalProps) {
   const { t } = useTranslation();
 
@@ -26,57 +35,97 @@ export function DayCompleteModal({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
-        className="max-w-sm p-0 overflow-hidden border-primary/20 bg-card"
+        className="max-w-sm p-0 overflow-hidden border-primary/20 bg-[hsl(220,35%,8%)]"
         data-testid="modal-day-complete"
       >
-        {/* Full image with checkmark overlay — no text */}
-        <div className="relative">
-          <img
-            src={sunriseImg}
-            alt=""
-            className="w-full h-64 object-cover"
-          />
-          <div className="absolute inset-0 bg-gradient-to-b from-black/5 via-transparent to-black/50 pointer-events-none" />
+        {/* Book image with layered dark overlay */}
+        <div className="relative h-60 overflow-hidden">
+          {bookImage ? (
+            <img
+              src={bookImage}
+              alt={bookName ?? ""}
+              className="w-full h-full object-cover"
+              style={{ objectPosition: bookImagePosition }}
+            />
+          ) : (
+            <div className="w-full h-full bg-gradient-to-b from-primary/20 to-[hsl(220,35%,8%)]" />
+          )}
 
-          {/* Centered gold checkmark */}
+          {/* Dark cinematic gradient */}
+          <div className="absolute inset-0 bg-gradient-to-b from-black/30 via-black/20 to-[hsl(220,35%,8%)]" />
+
+          {/* Gold checkmark */}
           <div className="absolute inset-0 flex items-center justify-center">
             <motion.div
-              initial={{ opacity: 0, scale: 0.7 }}
+              initial={{ opacity: 0, scale: 0.5 }}
               animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 0.55, ease: "easeOut", delay: 0.15 }}
-              className="relative"
+              transition={{ duration: 0.5, ease: [0.34, 1.56, 0.64, 1], delay: 0.1 }}
+              className="relative flex items-center justify-center"
             >
-              <div className="absolute inset-0 rounded-full bg-primary/60 blur-2xl scale-[2.5] animate-pulse" />
-              <CheckCircle
-                className="relative w-16 h-16 text-primary"
-                strokeWidth={1.5}
-              />
+              <div className="absolute w-20 h-20 rounded-full bg-primary/20 blur-2xl animate-pulse" />
+              <div className="relative w-16 h-16 rounded-full border-2 border-primary/80 flex items-center justify-center bg-black/30 backdrop-blur-sm">
+                <Check className="w-8 h-8 text-primary" strokeWidth={2.5} />
+              </div>
             </motion.div>
           </div>
+
+          {/* Book name badge bottom-left */}
+          {bookName && (
+            <div className="absolute bottom-3 left-4">
+              <span className="text-xs text-white/50 uppercase tracking-widest font-medium">
+                {bookName}
+              </span>
+            </div>
+          )}
         </div>
 
-        {/* Minimal text */}
-        <div className="px-8 pt-6 pb-2 text-center space-y-1">
-          <h2
-            className="text-xl font-display font-bold text-foreground"
-            data-testid="text-day-complete-title"
+        {/* Content */}
+        <div className="px-7 pt-5 pb-7 space-y-5">
+          {/* Title + day */}
+          <motion.div
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4, delay: 0.25 }}
+            className="text-center space-y-1"
           >
-            {t("dayComplete.title", "Today complete")}
-          </h2>
-          <p
-            className="text-sm text-muted-foreground"
-            data-testid="text-day-complete-subtitle"
-          >
-            {t("dayComplete.youShowedUp", "You showed up")}
-          </p>
-        </div>
+            <h2
+              className="text-2xl font-display font-bold text-foreground tracking-tight"
+              data-testid="text-day-complete-title"
+            >
+              {dayNumber
+                ? t("dayComplete.dayNumberComplete", { day: dayNumber, defaultValue: `Day ${dayNumber} complete` })
+                : t("dayComplete.title", "Today complete")}
+            </h2>
+            <p
+              className="text-sm text-muted-foreground"
+              data-testid="text-day-complete-subtitle"
+            >
+              {t("dayComplete.youShowedUp", "You showed up")}
+            </p>
+          </motion.div>
 
-        {/* Single calm CTA */}
-        <div className="px-8 pb-8 pt-4">
+          {/* Streak badge */}
+          {streak && streak > 1 && (
+            <motion.div
+              initial={{ opacity: 0, scale: 0.9 }}
+              animate={{ opacity: 1, scale: 1 }}
+              transition={{ duration: 0.35, delay: 0.4 }}
+              className="flex justify-center"
+            >
+              <div className="flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-primary/10 border border-primary/25">
+                <Flame className="w-3.5 h-3.5 text-primary" />
+                <span className="text-xs font-semibold text-primary">
+                  {t("dayComplete.streakDays", { count: streak, defaultValue: `${streak} day streak` })}
+                </span>
+              </div>
+            </motion.div>
+          )}
+
+          {/* Replay button */}
           <Button
             onClick={handleReplay}
             variant="outline"
-            className="w-full border-primary/30 text-foreground/60 hover:bg-primary/5 hover:text-foreground/80 hover:border-primary/50 font-normal py-4 text-sm rounded-xl transition-colors"
+            className="w-full border-primary/25 text-muted-foreground hover:bg-primary/8 hover:text-foreground hover:border-primary/50 font-normal py-5 text-sm rounded-xl transition-colors"
             data-testid="button-day-complete-replay"
           >
             {t("dayComplete.replayToday", "Replay today")}
