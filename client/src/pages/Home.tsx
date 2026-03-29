@@ -6,7 +6,7 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -257,25 +257,45 @@ function HomeAudioBiblePlayer({
 
   return (
     <div className="flex flex-col items-center w-full">
-      <div
-        className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center transition-all duration-300 mb-4 ${
-          isParticipant
-            ? 'opacity-60 cursor-not-allowed'
-            : isPlaying
-            ? 'cursor-pointer shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
-            : 'cursor-pointer shadow-2xl shadow-primary/40 hover:scale-110'
-        }`}
-        onClick={isParticipant ? undefined : togglePlay}
-        data-testid="button-home-play-audio"
-        aria-disabled={isParticipant}
-      >
-        {isLoadingAudio ? (
-          <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground animate-spin" />
-        ) : isPlaying ? (
-          <Pause className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
-        ) : (
-          <Play className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground ml-1" />
-        )}
+      <div className="flex items-center gap-5 mb-4">
+        <button
+          onClick={() => globalAudio.seekRelative(-15)}
+          disabled={!isThisChapterPlaying || isParticipant}
+          className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+          data-testid="button-home-rewind-15"
+        >
+          <Undo2 className="w-5 h-5" />
+        </button>
+
+        <div
+          className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center transition-all duration-300 ${
+            isParticipant
+              ? 'opacity-60 cursor-not-allowed'
+              : isPlaying
+              ? 'cursor-pointer shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
+              : 'cursor-pointer shadow-2xl shadow-primary/40 hover:scale-110'
+          }`}
+          onClick={isParticipant ? undefined : togglePlay}
+          data-testid="button-home-play-audio"
+          aria-disabled={isParticipant}
+        >
+          {isLoadingAudio ? (
+            <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground animate-spin" />
+          ) : isPlaying ? (
+            <Pause className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground" />
+          ) : (
+            <Play className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground ml-1" />
+          )}
+        </div>
+
+        <button
+          onClick={() => globalAudio.seekRelative(15)}
+          disabled={!isThisChapterPlaying || isParticipant}
+          className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
+          data-testid="button-home-forward-15"
+        >
+          <Redo2 className="w-5 h-5" />
+        </button>
       </div>
       {isParticipant && (
         <p className="text-[11px] text-primary/80 mb-2 font-medium">
