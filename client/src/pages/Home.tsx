@@ -364,6 +364,7 @@ export default function Home() {
   const dayCompleteKeyRef = useRef('');
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
+  const isAdmin = user?.id === '54059218';
 
   const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number; currentRunNumber?: number }>({
     queryKey: ['/api/progress/journey'],
@@ -1741,14 +1742,15 @@ export default function Home() {
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
               <button
-                onClick={() => setShowListenTogetherModal(true)}
-                className="font-medium text-sm transition-all flex items-center justify-center gap-1.5"
+                disabled={!isAdmin}
+                onClick={isAdmin ? () => setShowListenTogetherModal(true) : undefined}
+                className={`font-medium text-sm flex items-center justify-center gap-1.5 ${isAdmin ? 'transition-all active:bg-[rgba(212,175,55,0.08)]' : 'cursor-not-allowed opacity-30'}`}
                 style={{
                   padding: '14px 14px',
                   borderRadius: '16px',
                   background: 'rgba(255,255,255,0.02)',
                   border: '1px solid rgba(212,175,55,0.15)',
-                  color: 'rgba(212,175,55,0.5)',
+                  color: isAdmin ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.5)',
                   flexShrink: 0,
                 }}
                 data-testid="button-listen-together-replay"
@@ -1796,14 +1798,15 @@ export default function Home() {
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
               </button>
               <button
-                disabled
-                className="w-full font-medium text-sm flex items-center justify-center gap-2 cursor-not-allowed opacity-30"
+                disabled={!isAdmin}
+                onClick={isAdmin ? () => setShowListenTogetherModal(true) : undefined}
+                className={`w-full font-medium text-sm flex items-center justify-center gap-2 ${isAdmin ? 'transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]' : 'cursor-not-allowed opacity-30'}`}
                 style={{
                   padding: '11px 16px',
                   borderRadius: '16px',
                   background: 'rgba(255,255,255,0.02)',
                   border: '1px solid rgba(212,175,55,0.15)',
-                  color: 'rgba(212,175,55,0.55)',
+                  color: isAdmin ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.55)',
                   textAlign: 'center',
                   marginTop: 8,
                 }}
