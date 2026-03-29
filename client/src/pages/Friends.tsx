@@ -537,7 +537,6 @@ export default function Friends() {
           const msg = err?.message ?? String(err);
           console.error('[Contacts] permission error:', msg);
           if (/not implemented|unimplemented/i.test(msg)) {
-            toast({ description: 'Contacts needs an app rebuild from Xcode to work on this device.', duration: 8000 });
             setContactPluginError(true);
           } else {
             toast({ description: `Contacts error: ${msg}`, duration: 8000 });
@@ -852,7 +851,8 @@ export default function Friends() {
                 </div>
               )}
 
-              {/* Invite Friends */}
+              {/* Invite Friends — hidden when contacts plugin is not available */}
+              {!contactPluginError && (
               <div className="bg-card/40 border border-border/25 rounded-xl p-3 backdrop-blur-sm space-y-2">
                 <div className="flex items-center justify-between">
                   <p className="text-xs font-semibold text-foreground/70 flex items-center gap-1.5 uppercase tracking-wide">
@@ -945,6 +945,7 @@ export default function Friends() {
                   </p>
                 )}
               </div>
+              )}
             </div>
           )}
 
