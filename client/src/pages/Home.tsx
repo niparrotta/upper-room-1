@@ -1749,7 +1749,7 @@ export default function Home() {
                 data-testid="button-listen-together-home"
               >
                 <Radio className="w-3.5 h-3.5" />
-                Listen Together
+                {t('home.listenTogether', 'Listen Together')}
               </button>
             </div>
           )}

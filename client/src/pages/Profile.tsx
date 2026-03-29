@@ -483,7 +483,7 @@ export default function Profile() {
           // Milestone value = the badge's own threshold label (what was earned).
           // Milestones must represent earned thresholds, not mirror live stats.
           // Live stats (current streak, total hours, etc.) are in the stat cards above.
-          const achievementValue = highest.name;
+          const achievementValue = t(`milestones.badges.${highest.id}`, highest.name);
 
           return {
             def: highest,
