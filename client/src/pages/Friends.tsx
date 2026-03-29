@@ -521,8 +521,8 @@ export default function Friends() {
       if (isNative()) {
         let Contacts: any;
         try {
-          const mod = await import('@capacitor-community/contacts');
-          Contacts = mod.Contacts;
+          const { NativeContacts } = await import('@/lib/nativeContacts');
+          Contacts = NativeContacts;
         } catch {
           setContactPluginError(true);
           setIsSyncingContacts(false);
