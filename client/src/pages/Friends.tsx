@@ -531,20 +531,8 @@ export default function Friends() {
 
         let perm: any;
         try {
-          const current = await Contacts.checkPermissions();
-          console.log('[Contacts] checkPermissions:', JSON.stringify(current));
-          if (current.contacts === 'granted' || current.contacts === 'limited') {
-            perm = current;
-          } else if (current.contacts === 'denied') {
-            toast({ description: `Contacts: already denied by iOS — tap Open Settings`, duration: 6000 });
-            setContactPermDenied(true);
-            setIsSyncingContacts(false);
-            return;
-          } else {
-            toast({ description: `Contacts status: ${current.contacts} — requesting now…`, duration: 4000 });
-            perm = await Contacts.requestPermissions();
-            console.log('[Contacts] requestPermissions:', JSON.stringify(perm));
-          }
+          perm = await Contacts.requestPermissions();
+          console.log('[Contacts] requestPermissions:', JSON.stringify(perm));
         } catch (err: any) {
           const msg = err?.message ?? String(err);
           console.error('[Contacts] permission error:', msg);
