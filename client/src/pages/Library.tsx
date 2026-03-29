@@ -394,7 +394,7 @@ function SingleChapterPlayer({
           return { boxShadow: `0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), ${heroTs.boxShadow}` };
         })()}
       >
-        <div className="relative w-full h-56 sm:h-64">
+        <div className="relative w-full h-52">
           <img
             src={bookImage}
             alt={translatedBook}
@@ -821,7 +821,7 @@ function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapt
       </button>
 
       {/* Book header with artwork */}
-      <div className="relative rounded-2xl overflow-hidden h-36 sm:h-44 shadow-lg">
+      <div className="relative rounded-2xl overflow-hidden h-52 shadow-lg">
         <img src={bookImage} alt={book} className="w-full h-full object-cover" style={{ objectPosition: getBookImagePosition(book) }} />
         <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent" />
         <div className="absolute bottom-0 left-0 right-0 p-4">

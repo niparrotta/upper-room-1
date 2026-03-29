@@ -1607,8 +1607,8 @@ export default function Home() {
         >
           {/* Cinematic hero image — full-width, no overlay when idle */}
           <div
-            className={`relative overflow-hidden${!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) ? ' cursor-pointer' : ''}`}
-            style={{ height: '50vh', margin: '0 16px', width: 'calc(100% - 32px)', borderRadius: '18px' }}
+            className={`relative overflow-hidden h-52${!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) ? ' cursor-pointer' : ''}`}
+            style={{ margin: '0 16px', width: 'calc(100% - 32px)', borderRadius: '18px' }}
             onClick={!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent)
               ? (effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay)
               : undefined}
