@@ -1741,22 +1741,23 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
-              <button
-                disabled={!isAdmin}
-                onClick={isAdmin ? () => setShowListenTogetherModal(true) : undefined}
-                className={`font-medium text-sm flex items-center justify-center gap-1.5 ${isAdmin ? 'transition-all active:bg-[rgba(212,175,55,0.08)]' : 'cursor-not-allowed opacity-30'}`}
-                style={{
-                  padding: '14px 14px',
-                  borderRadius: '16px',
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(212,175,55,0.15)',
-                  color: isAdmin ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.5)',
-                  flexShrink: 0,
-                }}
-                data-testid="button-listen-together-replay"
-              >
-                <Radio className="w-4 h-4" />
-              </button>
+              {isAdmin && (
+                <button
+                  onClick={() => setShowListenTogetherModal(true)}
+                  className="font-medium text-sm flex items-center justify-center gap-1.5 transition-all active:bg-[rgba(212,175,55,0.08)]"
+                  style={{
+                    padding: '14px 14px',
+                    borderRadius: '16px',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: '1px solid rgba(212,175,55,0.15)',
+                    color: 'rgba(212,175,55,0.85)',
+                    flexShrink: 0,
+                  }}
+                  data-testid="button-listen-together-replay"
+                >
+                  <Radio className="w-4 h-4" />
+                </button>
+              )}
             </div>
           )}
 
