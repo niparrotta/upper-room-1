@@ -17,7 +17,7 @@ Preferred communication style: Simple, everyday language.
 ### Frontend Features
 - **UI/UX**: Component-based architecture with a dark theme (navy blue and gold), responsive navigation (sidebar for desktop, bottom nav for mobile), and subtle starfield background with translucent, gold-tinted UI elements for a cohesive visual style.
 - **Global Audio Player**: Persistent audio playback across pages with responsive positioning, playback speed controls, sleep timer, and ambient background sounds (Rain, Nature, Focus) with volume control.
-- **Auto-advance**: Next chapter pre-fetched and registered for instant gapless playback when a chapter ends. Library UI syncs chapter when context auto-advances.
+- **Auto-advance**: Next chapter pre-fetched and registered via `setAutoAdvanceTrack()` in both Home.tsx and Library.tsx. Advance is handled inside `GlobalAudioContext.handleEnded` and works even when the user navigates away from the page. Home.tsx also syncs `currentChapterIndex` from `globalAudio.currentTrack` changes so the UI stays in sync after a context-driven advance.
 - **PWA Support**: Offline capabilities and caching via a service worker.
 - **Internationalization (i18n)**: Support for English, Spanish, and Italian.
 - **Authentication**: Optional sign-in via Replit's OpenID Connect, enabling progress tracking and profile features. Main app pages are publicly accessible.

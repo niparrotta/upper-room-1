@@ -642,6 +642,67 @@ export default function Home() {
   });
   const textForReadAlong = activeChapterQueryData?.textContent || currentTextContent || '';
 
+  const nextInlineChapter: ChapterInfo | null = (viewMode === 'personal' && personalInlineChapters.length > 0)
+    ? (personalInlineChapters[currentChapterIndex + 1] || null)
+    : (inlineChapters[currentChapterIndex + 1] || null);
+
+  const { data: nextChapterQueryData } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', nextInlineChapter?.bookName, nextInlineChapter?.chapter, audioBibleLanguage],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextInlineChapter!.bookName)}/${nextInlineChapter!.chapter}?language=${audioBibleLanguage}`);
+      if (!res.ok) throw new Error('Failed to fetch chapter');
+      return res.json();
+    },
+    enabled: !!nextInlineChapter && hasStartedPlaying,
+    staleTime: 1000 * 60 * 60,
+  });
+
+  useEffect(() => {
+    if (!hasStartedPlaying || !globalAudio.isPlaying) return;
+    const track = globalAudio.currentTrack;
+    if (!track || track.sourceRoute !== '/') return;
+    if (nextInlineChapter && nextChapterQueryData?.audioUrl) {
+      globalAudio.setAutoAdvanceTrack({
+        type: 'scripture',
+        audioUrl: nextChapterQueryData.audioUrl,
+        title: nextInlineChapter.title,
+        subtitle: t('bible.audioNarration', 'Audio Bible'),
+        bookName: nextInlineChapter.bookName,
+        chapter: nextInlineChapter.chapter,
+        sourceRoute: '/',
+      });
+    } else if (!nextInlineChapter) {
+      globalAudio.setAutoAdvanceTrack(null);
+    }
+  }, [
+    hasStartedPlaying,
+    globalAudio.isPlaying,
+    globalAudio.currentTrack,
+    nextInlineChapter?.bookName,
+    nextInlineChapter?.chapter,
+    nextChapterQueryData?.audioUrl,
+    globalAudio,
+    t,
+  ]);
+
+  useEffect(() => {
+    const track = globalAudio.currentTrack;
+    if (!track || track.sourceRoute !== '/') return;
+    const chapters = activeAllChaptersRef.current;
+    if (!chapters.length) return;
+    const currentCh = chapters[currentChapterIndex];
+    if (currentCh?.bookName === track.bookName && currentCh?.chapter === track.chapter) return;
+    const idx = chapters.findIndex(ch => ch.bookName === track.bookName && ch.chapter === track.chapter);
+    if (idx < 0) return;
+    setCurrentChapterIndex(idx);
+    setIsAutoPlaying(true);
+    setGenuineCompletedIndices(prev => {
+      const next = new Set(prev);
+      for (let i = 0; i < idx; i++) next.add(i);
+      return next;
+    });
+  }, [globalAudio.currentTrack]);
+
   useEffect(() => {
     if (globalAudio.isPlaying && !isAuthenticated) {
       listenIntervalRef.current = setInterval(() => {
