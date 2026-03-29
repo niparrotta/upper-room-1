@@ -323,7 +323,12 @@ const resources = {
         changePhoto: "Change photo",
         uploadPhoto: "Upload photo",
         removePhoto: "Remove",
-        usernameHint: "3-30 characters, letters, numbers, underscores only"
+        usernameHint: "3-30 characters, letters, numbers, underscores only",
+        profileUpdated: "Profile updated",
+        photoUploadFailed: "Photo could not be uploaded. Try again.",
+        pleaseChooseImage: "Please choose an image file.",
+        usernameRules: "Username can be 3 to 30 characters: letters, numbers, and underscores.",
+        somethingWentWrong: "Something went wrong. Try again."
       },
       titles: {
         seeker:    "Seeker",
@@ -455,7 +460,22 @@ const resources = {
           errorNoMatchDesc: "Please enter the same password in both fields"
         },
         currentProgress: "Current progress",
-        restartFrom: "saving will restart from {{book}} 1"
+        restartFrom: "saving will restart from {{book}} 1",
+        noChangesToSave: "No changes to save",
+        alreadyUpToDate: "Everything is already up to date",
+        settingsUpdated: "Settings updated",
+        pathAligned: "Your path is aligned",
+        savedSuccessfully: "Saved successfully",
+        journeyIsSet: "Your journey is set",
+        preferencesUpdated: "Preferences updated",
+        stayTheCourse: "Stay the course",
+        planUpdated: "Reading plan updated",
+        faithByHearing: "Stay consistent. Faith comes by hearing.",
+        somethingWentWrong: "Something went wrong",
+        pleaseRetry: "Please try again",
+        noPlanChangesToSave: "No plan changes to save",
+        planAlreadyUpToDate: "Your plan is already up to date",
+        passwordSaveFailed: "Could not save password"
       },
       player: {
         play: "Play",
@@ -685,6 +705,7 @@ const resources = {
         couldNotSendRequest: "Could not send request",
         couldNotSendEncouragement: "Could not send encouragement",
         couldNotRemoveFriend: "Could not remove friend",
+        responseSent: "Response sent",
         sentYouFriendRequest: "sent you a friend request"
       },
       banner: {
@@ -1272,7 +1293,12 @@ const resources = {
         changePhoto: "Cambiar foto",
         uploadPhoto: "Subir foto",
         removePhoto: "Eliminar",
-        usernameHint: "3-30 caracteres, letras, n\u00fameros y guiones bajos"
+        usernameHint: "3-30 caracteres, letras, n\u00fameros y guiones bajos",
+        profileUpdated: "Perfil actualizado",
+        photoUploadFailed: "No se pudo subir la foto. Int\u00e9ntalo de nuevo.",
+        pleaseChooseImage: "Por favor elige un archivo de imagen.",
+        usernameRules: "El nombre de usuario puede tener entre 3 y 30 caracteres: letras, n\u00fameros y guiones bajos.",
+        somethingWentWrong: "Algo sali\u00f3 mal. Int\u00e9ntalo de nuevo."
       },
       titles: {
         seeker:    "Buscador",
@@ -1404,7 +1430,22 @@ const resources = {
           errorNoMatchDesc: "Por favor ingresa la misma contraseña en ambos campos"
         },
         currentProgress: "Progreso actual",
-        restartFrom: "guardar reiniciará desde {{book}} 1"
+        restartFrom: "guardar reiniciará desde {{book}} 1",
+        noChangesToSave: "No hay cambios que guardar",
+        alreadyUpToDate: "Todo está actualizado",
+        settingsUpdated: "Configuración actualizada",
+        pathAligned: "Tu camino está alineado",
+        savedSuccessfully: "Guardado con éxito",
+        journeyIsSet: "Tu camino está listo",
+        preferencesUpdated: "Preferencias actualizadas",
+        stayTheCourse: "Mantén el rumbo",
+        planUpdated: "Plan de lectura actualizado",
+        faithByHearing: "Sé constante. La fe viene por el oír.",
+        somethingWentWrong: "Algo salió mal",
+        pleaseRetry: "Por favor inténtalo de nuevo",
+        noPlanChangesToSave: "No hay cambios en el plan que guardar",
+        planAlreadyUpToDate: "Tu plan ya está actualizado",
+        passwordSaveFailed: "No se pudo guardar la contraseña"
       },
       player: {
         play: "Reproducir",
@@ -1634,6 +1675,7 @@ const resources = {
         couldNotSendRequest: "No se pudo enviar la solicitud",
         couldNotSendEncouragement: "No se pudo enviar el aliento",
         couldNotRemoveFriend: "No se pudo eliminar el amigo",
+        responseSent: "Respuesta enviada",
         sentYouFriendRequest: "te envió una solicitud de amistad"
       },
       banner: {
@@ -2217,7 +2259,12 @@ const resources = {
         changePhoto: "Cambia foto",
         uploadPhoto: "Carica foto",
         removePhoto: "Rimuovi",
-        usernameHint: "3-30 caratteri, lettere, numeri e underscore"
+        usernameHint: "3-30 caratteri, lettere, numeri e underscore",
+        profileUpdated: "Profilo aggiornato",
+        photoUploadFailed: "Impossibile caricare la foto. Riprova.",
+        pleaseChooseImage: "Scegli un file immagine.",
+        usernameRules: "Il nome utente può avere da 3 a 30 caratteri: lettere, numeri e underscore.",
+        somethingWentWrong: "Qualcosa è andato storto. Riprova."
       },
       titles: {
         seeker:    "Cercatore",
@@ -2349,7 +2396,22 @@ const resources = {
           errorNoMatchDesc: "Inserisci la stessa password in entrambi i campi"
         },
         currentProgress: "Progresso attuale",
-        restartFrom: "il salvataggio ripartirà da {{book}} 1"
+        restartFrom: "il salvataggio ripartirà da {{book}} 1",
+        noChangesToSave: "Nessuna modifica da salvare",
+        alreadyUpToDate: "È già tutto aggiornato",
+        settingsUpdated: "Impostazioni aggiornate",
+        pathAligned: "Il tuo cammino è allineato",
+        savedSuccessfully: "Salvato con successo",
+        journeyIsSet: "Il tuo cammino è impostato",
+        preferencesUpdated: "Preferenze aggiornate",
+        stayTheCourse: "Rimani sulla rotta",
+        planUpdated: "Piano di lettura aggiornato",
+        faithByHearing: "Sii costante. La fede viene dall'ascolto.",
+        somethingWentWrong: "Qualcosa è andato storto",
+        pleaseRetry: "Riprova",
+        noPlanChangesToSave: "Nessuna modifica al piano da salvare",
+        planAlreadyUpToDate: "Il tuo piano è già aggiornato",
+        passwordSaveFailed: "Impossibile salvare la password"
       },
       player: {
         play: "Riproduci",
@@ -2579,6 +2641,7 @@ const resources = {
         couldNotSendRequest: "Impossibile inviare la richiesta",
         couldNotSendEncouragement: "Impossibile inviare l'incoraggiamento",
         couldNotRemoveFriend: "Impossibile rimuovere l'amico",
+        responseSent: "Risposta inviata",
         sentYouFriendRequest: "ti ha inviato una richiesta di amicizia"
       },
       banner: {

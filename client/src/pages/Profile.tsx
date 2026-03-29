@@ -706,11 +706,11 @@ function EditProfileSheet({
       queryClient.invalidateQueries({ queryKey: ['/api/leaderboard'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/user'] });
-      toast({ title: 'Profile updated' });
+      toast({ title: t('profile.profileUpdated', 'Profile updated') });
       onClose();
     },
     onError: () => {
-      toast({ title: 'Something went wrong. Try again.' });
+      toast({ title: t('profile.somethingWentWrong', 'Something went wrong. Try again.') });
     },
   });
 
@@ -718,7 +718,7 @@ function EditProfileSheet({
     const file = e.target.files?.[0];
     if (!file) return;
     if (!file.type.startsWith('image/')) {
-      toast({ title: 'Please choose an image file.' });
+      toast({ title: t('profile.pleaseChooseImage', 'Please choose an image file.') });
       return;
     }
     setPendingFile(file);
@@ -738,7 +738,7 @@ function EditProfileSheet({
   const handleSave = async () => {
     const trimmedUsername = username.trim().toLowerCase();
     if (trimmedUsername && !/^[a-z0-9_]{3,30}$/.test(trimmedUsername)) {
-      toast({ title: 'Username can be 3 to 30 characters: letters, numbers, and underscores.' });
+      toast({ title: t('profile.usernameRules', 'Username can be 3 to 30 characters: letters, numbers, and underscores.') });
       return;
     }
 
@@ -756,7 +756,7 @@ function EditProfileSheet({
         const { url } = await res.json();
         profileImageUrl = url;
       } catch {
-        toast({ title: 'Photo could not be uploaded. Try again.' });
+        toast({ title: t('profile.photoUploadFailed', 'Photo could not be uploaded. Try again.') });
         setUploadingPhoto(false);
         return;
       }

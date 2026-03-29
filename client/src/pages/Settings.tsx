@@ -128,9 +128,9 @@ export default function Settings() {
   });
 
   const GENERIC_MESSAGES = [
-    { title: 'Settings updated', description: 'Your path is aligned' },
-    { title: 'Saved successfully', description: 'Your journey is set' },
-    { title: 'Preferences updated', description: 'Stay the course' },
+    { title: t('settings.settingsUpdated', 'Settings updated'), description: t('settings.pathAligned', 'Your path is aligned') },
+    { title: t('settings.savedSuccessfully', 'Saved successfully'), description: t('settings.journeyIsSet', 'Your journey is set') },
+    { title: t('settings.preferencesUpdated', 'Preferences updated'), description: t('settings.stayTheCourse', 'Stay the course') },
   ];
 
   const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
@@ -245,7 +245,7 @@ export default function Settings() {
         milestoneNotificationsEnabled !== (settings.milestoneNotificationsEnabled ?? true);
 
       if (!langOrVersionChanged && !notifChanged) {
-        toast({ title: 'No changes to save', description: 'Everything is already up to date' });
+        toast({ title: t('settings.noChangesToSave', 'No changes to save'), description: t('settings.alreadyUpToDate', 'Everything is already up to date') });
         return;
       }
     }
@@ -317,14 +317,14 @@ export default function Settings() {
       planSaveTimerRef.current = setTimeout(() => setPlanSaveState('idle'), 2000);
 
       toast({
-        title: 'Reading plan updated',
-        description: 'Stay consistent. Faith comes by hearing.',
+        title: t('settings.planUpdated', 'Reading plan updated'),
+        description: t('settings.faithByHearing', 'Stay consistent. Faith comes by hearing.'),
       });
     } catch {
       setPlanSaveState('idle');
       toast({
-        title: 'Something went wrong',
-        description: 'Please try again',
+        title: t('settings.somethingWentWrong', 'Something went wrong'),
+        description: t('settings.pleaseRetry', 'Please try again'),
         variant: 'destructive',
       });
     }
@@ -332,7 +332,7 @@ export default function Settings() {
 
   const handleSavePlan = () => {
     if (!hasPlanChanges) {
-      toast({ title: 'No plan changes to save', description: 'Your plan is already up to date' });
+      toast({ title: t('settings.noPlanChangesToSave', 'No plan changes to save'), description: t('settings.planAlreadyUpToDate', 'Your plan is already up to date') });
       return;
     }
     if (planChangeNeedsConfirmation) {
@@ -378,7 +378,7 @@ export default function Settings() {
       passwordTimerRef.current = setTimeout(() => setPasswordSaveState('idle'), 3000);
     } catch {
       setPasswordSaveState('error');
-      toast({ title: 'Could not save password', description: 'Please try again', variant: 'destructive' });
+      toast({ title: t('settings.passwordSaveFailed', 'Could not save password'), description: t('settings.pleaseRetry', 'Please try again'), variant: 'destructive' });
       if (passwordTimerRef.current) clearTimeout(passwordTimerRef.current);
       passwordTimerRef.current = setTimeout(() => setPasswordSaveState('idle'), 2000);
     }

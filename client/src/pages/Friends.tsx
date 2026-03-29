@@ -132,7 +132,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
       toast({ description: t('friends.encouragedConfirmation', 'Encouragement sent') });
     },
     onError: (err: any) => {
-      toast({ description: parseApiError(err, "Could not send encouragement") });
+      toast({ description: parseApiError(err, t('friends.couldNotSendEncouragement', 'Could not send encouragement')) });
     },
   });
 
@@ -615,12 +615,12 @@ export default function Friends() {
   const sendRequestMutation = useMutation({
     mutationFn: (toUserId: string) => apiRequest("POST", "/api/social/friends/request", { toUserId }),
     onSuccess: () => {
-      toast({ description: "Friend request sent" });
+      toast({ description: t('friends.friendRequestSent', 'Friend request sent') });
       setSearchResult(null);
       setSearchQuery("");
     },
     onError: (err: any) => {
-      toast({ description: parseApiError(err, "Could not send request") });
+      toast({ description: parseApiError(err, t('friends.couldNotSendRequest', 'Could not send request')) });
     },
   });
 
@@ -630,7 +630,7 @@ export default function Friends() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
-      toast({ description: "Response sent" });
+      toast({ description: t('friends.responseSent', 'Response sent') });
     },
   });
 
