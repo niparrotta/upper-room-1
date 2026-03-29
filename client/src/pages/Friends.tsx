@@ -504,13 +504,33 @@ export default function Friends() {
       let rawContacts: { name: string; emails: string[]; phones: string[] }[] = [];
 
       if (isNative()) {
-        const { Contacts } = await import('@capacitor-community/contacts');
-        const perm = await Contacts.requestPermissions();
-        if (perm.contacts !== 'granted') {
+        let Contacts: any;
+        try {
+          const mod = await import('@capacitor-community/contacts');
+          Contacts = mod.Contacts;
+        } catch {
+          toast({ description: t('friends.contactsError', 'Could not load contacts. Please try again.') });
+          setIsSyncingContacts(false);
+          return;
+        }
+
+        let perm: any;
+        try {
+          perm = await Contacts.requestPermissions();
+        } catch {
           setContactPermDenied(true);
           setIsSyncingContacts(false);
           return;
         }
+
+        // 'limited' means user chose to share specific contacts — treat same as 'granted'
+        const allowed = perm.contacts === 'granted' || perm.contacts === 'limited';
+        if (!allowed) {
+          setContactPermDenied(true);
+          setIsSyncingContacts(false);
+          return;
+        }
+
         const result = await Contacts.getContacts({
           projection: { name: true, emails: true, phones: true },
         });
