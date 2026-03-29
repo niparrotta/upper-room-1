@@ -232,7 +232,9 @@
   animation: completion-glow 2.5s ease-in-out infinite;
 }
 
-/* Full-bleed root layout — dark background prevents any white bleed on iOS */
+/* Full-bleed root layout — every layer carries the dark background so the
+   WKWebView canvas (status bar, notch, Dynamic Island, home indicator) is
+   never white regardless of when CSS or JS finishes loading. */
 html, body, #root {
   height: 100%;
   min-height: 100%;
@@ -241,20 +243,28 @@ html, body, #root {
   overscroll-behavior: none;
 }
 
-/* html carries the dark background so the WKWebView canvas is never white —
-   including behind the status bar, notch, Dynamic Island, and home indicator.
-   body and #root stay transparent so the fixed starfield/gradient layers in
-   App.tsx (z-index: -10) are not blocked by an opaque block-level background. */
 html {
-  background: hsl(220deg 35% 9%);
+  /* Inline style on <html> covers the very first paint; this is the CSS
+     fallback for browsers that strip inline styles (PWA, older WebViews). */
+  background: #081225;
+  min-height: 100dvh;
+  color-scheme: dark;
+}
+
+body {
+  /* Solid dark background so no white shows in safe-area bands before React
+     mounts. The starfield fixed divs in App.tsx sit at z-index 1 (above this
+     background) so the stars are still visible once JS executes. */
+  background: #081225;
   min-height: 100dvh;
 }
 
-body, #root {
-  background: transparent;
+#root {
+  background: #081225;
+  min-height: 100dvh;
 }
 
-/* App shell and main content fill the dynamic viewport height (handles iOS bottom safe area) */
+/* App shell and main content fill the dynamic viewport height */
 .app-shell,
 main {
   min-height: 100vh;

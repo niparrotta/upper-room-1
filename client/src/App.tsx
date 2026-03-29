@@ -196,23 +196,25 @@ function AppLayout({ children }: { children: ReactNode }) {
           background: 'hsl(220 35% 9% / 0.88)',
         }}
       />
-      {/* Dark caps that cover the iOS safe-area bands so the WKWebView white
-          background never bleeds through. z-0 keeps them above the -z-10
-          background layers but below all actual UI (nav, content, players). */}
+      {/* Safe-area dark caps — paint the status-bar and home-indicator bands
+          with the app's dark navy so nothing bleeds white on iPhone.
+          Body already has background:#081225 applied inline in index.html
+          (before any CSS/JS loads), but these fixed divs reinforce it after
+          React mounts and ensure the exact nav color is used at all times. */}
       <div
         className="fixed top-0 left-0 right-0 md:hidden pointer-events-none"
         style={{
-          height: 'max(env(safe-area-inset-top, 0px), 52px)',
+          height: 'max(env(safe-area-inset-top, 52px), 52px)',
           background: DARK_NAV,
-          zIndex: 0,
+          zIndex: 1,
         }}
       />
       <div
         className="fixed bottom-0 left-0 right-0 md:hidden pointer-events-none"
         style={{
-          height: 'max(env(safe-area-inset-bottom, 0px), 0px)',
+          height: 'max(env(safe-area-inset-bottom, 16px), 16px)',
           background: DARK_NAV,
-          zIndex: 0,
+          zIndex: 1,
         }}
       />
       <Navigation />
