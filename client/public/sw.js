@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v33';
+const CACHE_VERSION = 'v34';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
@@ -65,6 +65,12 @@ function isMediaRequest(request, url) {
          url.pathname.endsWith('.wav');
 }
 
+// Vite fingerprinted assets: URL contains /assets/ and has a content hash segment.
+// These are immutable — same URL always equals same bytes, new builds get new URLs.
+function isFingerprintedAsset(url) {
+  return /\/assets\/[^/]+-[a-zA-Z0-9]{8,}\.(js|css)$/.test(url.pathname);
+}
+
 self.addEventListener('fetch', (event) => {
   const { request } = event;
   const url = new URL(request.url);
@@ -83,7 +89,6 @@ self.addEventListener('fetch', (event) => {
   }
 
   if (url.pathname.startsWith('/api/')) {
-    // Check if this API should NEVER be cached
     const shouldNeverCache = NO_CACHE_API_PATHS.some(path => url.pathname.startsWith(path));
     if (shouldNeverCache) {
       event.respondWith(networkOnly(request));
@@ -93,14 +98,47 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // HTML navigation requests should ALWAYS fetch fresh - never cache
+  // HTML navigation: always fetch fresh so the browser gets the latest JS bundle URLs.
   if (request.mode === 'navigate' || request.destination === 'document') {
     event.respondWith(networkOnly(request));
     return;
   }
 
-  event.respondWith(staleWhileRevalidate(request));
+  // sw.js and manifest.json must always be fresh.
+  if (url.pathname === '/sw.js' || url.pathname === '/manifest.json') {
+    event.respondWith(networkOnly(request));
+    return;
+  }
+
+  // Fingerprinted Vite assets: cache-first is correct — URL uniquely identifies content.
+  // A new deploy always produces new URLs, so cached entries are always valid.
+  if (isFingerprintedAsset(url)) {
+    event.respondWith(cacheFirstStatic(request));
+    return;
+  }
+
+  // Everything else (images, fonts, icons): network-first so a new publish is
+  // always reflected on the very next request, with cache as offline fallback.
+  event.respondWith(networkFirst(request));
 });
+
+// Cache-first for fingerprinted Vite assets: always safe since URL = content.
+async function cacheFirstStatic(request) {
+  const cache = await caches.open(STATIC_CACHE);
+  const cached = await cache.match(request);
+  if (cached) {
+    return cached;
+  }
+  try {
+    const response = await fetch(request);
+    if (response.ok) {
+      cache.put(request, response.clone());
+    }
+    return response;
+  } catch (error) {
+    return new Response('Offline', { status: 503 });
+  }
+}
 
 async function cacheFirstMedia(request) {
   const cached = await caches.match(request);

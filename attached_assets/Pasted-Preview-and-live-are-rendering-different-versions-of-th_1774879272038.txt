@@ -1,0 +1,51 @@
+Preview and live are rendering different versions of the app across multiple screens. This is not just a Today’s Reading issue. This is a serious app wide consistency problem and needs a root cause fix immediately.
+Problem:
+The Replit preview does not match the live app. Changes appear correct in preview but show differently in production and sometimes in the wrapper too. That means preview is not a reliable representation of what is actually shipping.
+This must be audited across the whole app:
+Today’s Reading
+Audio Bible
+Community
+Friends
+Profile
+mini player
+shared navigation
+shared backgrounds
+shared player components
+all shared styling
+Find the root cause and fix it globally:
+Check whether preview and production are building from different code states
+Check whether the live app is still using older duplicated components
+Check whether there are multiple versions of shared UI components in the codebase
+Check whether production is loading stale CSS, stale JS bundles, or stale static assets
+Check whether a service worker, CDN cache, browser cache, or asset fingerprinting issue is serving old files
+Check whether wrapper is pinned to an older publish or older compiled assets
+Check whether any environment specific conditional rendering is causing preview and production to differ
+Check whether imports point to different component files in preview versus production
+Check whether the published build output is actually being regenerated from the latest source
+What to do:
+Identify every shared component that controls the app UI and make sure there is only one active source of truth for each
+Remove or replace any older duplicate components or stale style sources
+Make preview, published web, and wrapper all use the same current shared components and same current styling
+Clear any production caching layers that could be serving older bundles or assets
+Republish only after confirming the build is coming from the latest source everywhere
+Required verification:
+Do a full screen by screen comparison between preview and live for the whole app and confirm they match exactly in:
+layout
+spacing
+backgrounds
+player design
+book art
+text overlays
+pill rows
+toggle styling
+bottom nav
+profile visuals
+shared cards
+mini player
+all shared components
+Important:
+Do not patch screens one by one without finding the root cause.
+The real issue is that preview and live are not reliably using the same app version.
+Fix the app wide source of truth so preview becomes trustworthy again.
+Goal:
+Preview, published web, and wrapper must all render the exact same current app across the entire product.
