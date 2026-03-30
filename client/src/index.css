@@ -116,11 +116,16 @@
   }
 }
 
-/* Background image via fixed pseudo-element so it doesn't scroll on iOS */
+/* Background image via fixed pseudo-element so it doesn't scroll on iOS.
+   Extends above/below the safe area so it fills behind the status bar
+   and home indicator on both Capacitor and Mobile Safari. */
 body::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: calc(-1 * env(safe-area-inset-top, 60px));
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * env(safe-area-inset-bottom, 20px));
   background: url('/bible-stars.jpg') no-repeat center bottom / cover;
   z-index: -2;
   pointer-events: none;
@@ -130,7 +135,10 @@ body::before {
 body::after {
   content: '';
   position: fixed;
-  inset: 0;
+  top: calc(-1 * env(safe-area-inset-top, 60px));
+  left: 0;
+  right: 0;
+  bottom: calc(-1 * env(safe-area-inset-bottom, 20px));
   background: rgba(8, 18, 37, 0.45);
   z-index: -1;
   pointer-events: none;
