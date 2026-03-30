@@ -231,7 +231,6 @@ html {
 body {
   background: transparent;
   min-height: 100dvh;
-  position: relative;
 }
 
 #root {
@@ -239,13 +238,9 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
-  position: relative;
-  z-index: 0;
 }
 
 main {
-  position: relative;
-  z-index: 1;
 }
 
 .app-shell {

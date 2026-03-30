@@ -172,7 +172,7 @@ export function MobileBottomNav() {
         bottom: 0,
         width: '100%',
         zIndex: 50,
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        paddingBottom: 'env(safe-area-inset-bottom, 34px)',
         backgroundColor: 'hsl(220, 35%, 10%)',
       }}
     >
