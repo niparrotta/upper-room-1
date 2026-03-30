@@ -241,7 +241,7 @@ export default function StartPage() {
       <div
         className="fixed inset-0 -z-10"
         style={{
-          background: 'linear-gradient(to bottom, hsl(220 35% 6% / 0.93) 0%, hsl(220 35% 10% / 0.87) 100%)',
+          background: 'linear-gradient(to bottom, hsl(220 35% 6% / 0.35) 0%, hsl(220 35% 10% / 0.28) 100%)',
         }}
       />
 

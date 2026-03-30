@@ -33,8 +33,28 @@ import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
 import bgStars from "@assets/bible-stars.jpg";
 import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
+
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
+
+function GlobalBackground() {
+  return (
+    <>
+      <div
+        className="fixed inset-0 -z-50"
+        style={{
+          backgroundImage: `url(${bgStars})`,
+          backgroundSize: "cover",
+          backgroundPosition: "center center",
+        }}
+      />
+      <div
+        className="fixed inset-0 -z-50"
+        style={{ background: 'hsl(220 35% 9% / 0.20)' }}
+      />
+    </>
+  );
+}
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -73,7 +93,6 @@ interface UserSettings {
   whatsappBannerDismissed?: boolean;
 }
 
-const DARK_NAV = 'hsl(220 35% 9%)';
 
 function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -182,20 +201,6 @@ function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="app-shell text-foreground font-sans">
-      <div
-        className="fixed inset-0 -z-10"
-        style={{
-          backgroundImage: `url(${bgStars})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center center",
-        }}
-      />
-      <div
-        className="fixed inset-0 -z-10"
-        style={{
-          background: 'hsl(220 35% 9% / 0.55)',
-        }}
-      />
       <Navigation />
       <main className="app-content md:pl-64 md:min-h-screen">
         <div className={`container mx-auto p-6 pt-env-safe max-w-6xl animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
@@ -250,7 +255,7 @@ function AdminRoute() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-background">
+      <div className="min-h-screen flex items-center justify-center">
         <Loader2 className="w-10 h-10 text-primary animate-spin" />
       </div>
     );
@@ -368,6 +373,7 @@ function App() {
           <ListeningSessionProvider>
             <MilestoneProvider>
               <TooltipProvider>
+                <GlobalBackground />
                 <Toaster />
                 <Router />
                 <GlobalMiniPlayer />

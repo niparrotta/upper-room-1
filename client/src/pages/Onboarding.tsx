@@ -103,7 +103,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   if (step === 'personal-setup') {
     return (
-      <div className="min-h-screen bg-background flex flex-col">
+      <div className="min-h-screen flex flex-col">
         <div className="flex items-center gap-2 px-5 pt-12 pb-2">
           <button
             onClick={() => setStep('path')}
@@ -258,7 +258,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   }
 
   return (
-    <div className="min-h-screen bg-background flex flex-col items-center justify-center px-6">
+    <div className="min-h-screen flex flex-col items-center justify-center px-6">
       <div className="max-w-sm w-full space-y-10">
         <div className="text-center space-y-2">
           <p className="text-[11px] font-semibold uppercase tracking-widest text-muted-foreground/40">

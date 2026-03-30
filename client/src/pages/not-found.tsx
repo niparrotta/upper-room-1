@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 export default function NotFound() {
   return (
-    <div className="min-h-screen w-full flex items-center justify-center bg-background">
+    <div className="min-h-screen w-full flex items-center justify-center">
       <Card className="w-full max-w-md mx-4 shadow-xl border-border/50">
         <CardContent className="pt-6">
           <div className="flex mb-4 gap-2 text-destructive font-bold items-center justify-center">
