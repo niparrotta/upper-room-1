@@ -204,7 +204,7 @@ function AppLayout({ children }: { children: ReactNode }) {
       <div
         className="fixed top-0 left-0 right-0 md:hidden pointer-events-none"
         style={{
-          height: 'max(env(safe-area-inset-top, 52px), 52px)',
+          height: 'env(safe-area-inset-top, 0px)',
           background: DARK_NAV,
           zIndex: 1,
         }}

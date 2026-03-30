@@ -274,8 +274,7 @@ main {
 
 /* Safe area top padding — replaces the old fixed header offset on mobile */
 .pt-env-safe {
-  padding-top: 52px;
-  padding-top: max(env(safe-area-inset-top, 52px), 52px);
+  padding-top: env(safe-area-inset-top, 0px);
 }
 
 @media (min-width: 768px) {
