@@ -17,7 +17,7 @@ import Onboarding from "@/pages/Onboarding";
 import Friends from "@/pages/Friends";
 import UserProfile from "@/pages/UserProfile";
 import Join from "@/pages/Join";
-import { Navigation } from "@/components/Navigation";
+import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { ListeningSessionProvider } from "@/contexts/ListeningSessionContext";
@@ -181,7 +181,7 @@ function AppLayout({ children }: { children: ReactNode }) {
   }
 
   return (
-    <div className="app-shell text-foreground font-sans relative">
+    <div className="app-shell text-foreground font-sans">
       <div
         className="fixed inset-0 -z-10"
         style={{
@@ -197,7 +197,7 @@ function AppLayout({ children }: { children: ReactNode }) {
         }}
       />
       <Navigation />
-      <main className="md:pl-64 min-h-screen">
+      <main className="app-content md:pl-64 md:min-h-screen">
         <div className={`container mx-auto p-6 pt-env-safe max-w-6xl animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
           {isAuthenticated && !whatsappDismissed && (
             <div className="mb-4 bg-gradient-to-r from-[#25D366]/15 to-[#25D366]/5 border border-[#25D366]/25 rounded-xl p-3 sm:p-4 relative shadow-sm" data-testid="banner-whatsapp">
@@ -240,6 +240,7 @@ function AppLayout({ children }: { children: ReactNode }) {
           {children}
         </div>
       </main>
+      <MobileBottomNav />
     </div>
   );
 }
