@@ -41,7 +41,7 @@ function GlobalBackground() {
   return (
     <>
       <div
-        className="fixed inset-0 -z-50"
+        className="fixed inset-0 -z-10"
         style={{
           backgroundImage: `url(${bgStars})`,
           backgroundSize: "cover",
@@ -49,7 +49,7 @@ function GlobalBackground() {
         }}
       />
       <div
-        className="fixed inset-0 -z-50"
+        className="fixed inset-0 -z-10"
         style={{ background: 'hsl(220 35% 9% / 0.20)' }}
       />
     </>
