@@ -1721,7 +1721,7 @@ export default function Home() {
 
             {/* Gradient only when a content overlay needs it */}
             {(hasStartedPlaying || (todayCompleted && isViewingCurrentContent)) && (
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-black/20" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
             )}
 
             {/* Completed overlay */}
@@ -1737,12 +1737,6 @@ export default function Home() {
               </div>
             ) : hasStartedPlaying && activeInlineChapter ? (
               <div key={`playing-${currentChapterIndex}`} className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white mb-1 drop-shadow-lg text-center">
-                  {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
-                </h2>
-                <p className="text-white/70 text-sm mb-5 drop-shadow-lg font-medium text-center">
-                  {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
-                </p>
                 <HomeAudioBiblePlayer
                   bookName={activeInlineChapter.bookName}
                   chapter={activeInlineChapter.chapter}

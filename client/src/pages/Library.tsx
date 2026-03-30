@@ -424,7 +424,7 @@ function SingleChapterPlayer({
             className="w-full h-full object-cover"
             style={{ objectPosition: getBookImagePosition(bookName) }}
           />
-          <div className="absolute inset-0 bg-gradient-to-t from-black/92 via-black/50 to-black/15" />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
         </div>
 
         {isFetching ? (
@@ -444,41 +444,15 @@ function SingleChapterPlayer({
             </p>
           </div>
         ) : (
-          <div className="absolute inset-0 flex flex-col items-center justify-center px-6 gap-1">
-            <p className="text-white/60 text-[11px] tracking-widest uppercase mb-1">
-              {isPlaying ? t('home.nowPlaying', 'Now Playing') : t('bible.audioNarration', 'Audio Bible')}
-            </p>
-            {isLongBook ? (
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+            {isLongBook && (
               <button
                 onClick={() => setShowChapterNav(true)}
-                className="flex flex-col items-center gap-0.5 group mb-3"
+                className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-black/25 text-white/70 hover:text-white transition-colors"
                 data-testid="button-open-chapter-nav"
               >
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight group-hover:text-white/90 transition-colors">
-                  {translatedBook}
-                </h2>
-                <div className="flex items-center gap-1.5">
-                  <span className="text-primary text-base font-semibold drop-shadow-md">
-                    {t('bible.chapter', 'Chapter')} {chapter}
-                    {duration > 0 && (
-                      <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
-                    )}
-                  </span>
-                  <ChevronDown className="w-4 h-4 text-primary/70 group-hover:text-primary transition-colors mt-0.5" />
-                </div>
+                <ChevronDown className="w-4 h-4" />
               </button>
-            ) : (
-              <>
-                <h2 className="text-2xl sm:text-3xl font-display font-bold text-white drop-shadow-lg text-center leading-tight">
-                  {translatedBook}
-                </h2>
-                <p className="text-primary text-base font-semibold drop-shadow-md mb-3">
-                  {t('bible.chapter', 'Chapter')} {chapter}
-                  {duration > 0 && (
-                    <span className="text-white/40 font-normal text-sm ml-2">&bull; {Math.round(progress)}%</span>
-                  )}
-                </p>
-              </>
             )}
 
             {sessionRole === 'participant' && (
