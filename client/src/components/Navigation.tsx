@@ -163,10 +163,10 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="md:hidden bg-sidebar/95 backdrop-blur-xl border-t border-sidebar-border px-1 py-2 pb-safe flex-shrink-0 shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
+      className="md:hidden bg-sidebar/95 backdrop-blur-xl border-t border-sidebar-border px-1 flex-shrink-0 shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
       data-testid="nav-mobile"
     >
-      <div className="flex justify-around items-center">
+      <div className="flex justify-around items-center py-2">
         <Link href="/" className={cn(
           "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
           location === "/" ? "text-primary" : "text-muted-foreground"
@@ -232,6 +232,7 @@ export function MobileBottomNav() {
           </a>
         )}
       </div>
+      <div style={{ height: 'env(safe-area-inset-bottom, 20px)' }} />
     </nav>
   );
 }

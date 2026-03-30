@@ -312,7 +312,7 @@ body {
 
 /* Mini player positioning */
 .mini-player-position {
-  bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 20px));
 }
 
 @media (min-width: 768px) {
