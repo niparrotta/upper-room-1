@@ -139,7 +139,7 @@ body::after {
   left: 0;
   right: 0;
   bottom: calc(-1 * env(safe-area-inset-bottom, 20px));
-  background: rgba(8, 18, 37, 0.45);
+  background: rgba(8, 18, 37, 0.52);
   z-index: -1;
   pointer-events: none;
 }
