@@ -210,7 +210,7 @@ function GlobalPresenceMap({
           opacity: mounted ? 1 : 0,
           transform: mounted ? "translateY(0)" : "translateY(8px)",
           transition: "opacity 0.7s ease, transform 0.7s ease",
-          background: `linear-gradient(160deg, hsl(220 28% 10% / 0.60) 0%, hsl(220 22% 8% / 0.65) 100%)`,
+          background: `linear-gradient(160deg, hsl(220 28% 10% / 0.96) 0%, hsl(220 22% 8% / 0.98) 100%)`,
           boxShadow: "inset 0 0 60px 0 hsl(220 30% 6% / 0.6)",
         }}
       >
@@ -256,8 +256,8 @@ function GlobalPresenceMap({
           {/* Edge gradient masks — pointer-events-none so touch passes through to map */}
           <div className="absolute inset-0 z-10 pointer-events-none" style={{
             background: `
-              linear-gradient(to bottom, hsl(220 28% 10% / 0.55) 0%, transparent 22%, transparent 72%, hsl(220 22% 8% / 0.60) 100%),
-              linear-gradient(to right,  hsl(220 28% 10% / 0.45) 0%, transparent 14%, transparent 86%, hsl(220 22% 8% / 0.45) 100%)
+              linear-gradient(to bottom, hsl(220 28% 10% / 0.85) 0%, transparent 22%, transparent 72%, hsl(220 22% 8% / 0.92) 100%),
+              linear-gradient(to right,  hsl(220 28% 10% / 0.70) 0%, transparent 14%, transparent 86%, hsl(220 22% 8% / 0.70) 100%)
             `,
           }} />
           {/* Reset view button */}
