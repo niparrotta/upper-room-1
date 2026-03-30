@@ -23,10 +23,6 @@
         <key>LSRequiresIPhoneOS</key>
         <true/>
 
-        <!-- Contacts permission — required for Find Friends feature -->
-        <key>NSContactsUsageDescription</key>
-        <string>The Upper Room uses your contacts to find friends who are also on the app.</string>
-
         <!-- Push notifications permission -->
         <key>NSUserNotificationUsageDescription</key>
         <string>Receive daily reading reminders and friend activity updates.</string>

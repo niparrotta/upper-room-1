@@ -30,7 +30,7 @@ Then open `ios/App/App.xcworkspace` in Xcode and archive/build as usual.
 It does NOT touch:
 - `Info.plist`
 - `AppDelegate.swift`
-- `ContactsPlugin.swift`
+- `ViewController.swift`
 - `Assets.xcassets/` (icons, splash)
 - `Base.lproj/` (storyboards)
 - `App.xcodeproj/project.pbxproj` (project settings)
@@ -44,29 +44,26 @@ It does NOT touch:
 |------|---------|
 | `ios/App/App/Info.plist` | Permissions, orientations, bundle metadata |
 | `ios/App/App/AppDelegate.swift` | App lifecycle |
-| `ios/App/App/ContactsPlugin.swift` | Native contacts bridge (no SPM package needed) |
+| `ios/App/App/ViewController.swift` | Dark background fix — subclasses CAPBridgeViewController, sets WKWebView bg to #081225 |
 | `ios/App/App/Assets.xcassets/` | App icon and splash image |
 | `ios/App/App/Base.lproj/` | LaunchScreen and Main storyboards |
 | `ios/App/App.xcodeproj/project.pbxproj` | Xcode project settings |
 | `ios/App/Podfile` | CocoaPods config (used by Capacitor for some plugins) |
-| `capacitor.config.ts` | StatusBar, backgroundColor, SplashScreen, infoPlistValues |
+| `capacitor.config.ts` | StatusBar, backgroundColor, SplashScreen settings |
 
 ---
 
-## One-time Xcode step for the Contacts plugin
+## White bar fix — how it works
 
-`ContactsPlugin.swift` is a local Swift file — no CocoaPods or SPM package.
-It must be added to the Xcode target once:
+`ViewController.swift` is a local Swift subclass of `CAPBridgeViewController`.
+It sets the WKWebView, scrollView, and root view backgrounds to `#081225` (dark navy)
+both in `viewDidLoad` and `viewDidAppear`. This eliminates the white bands at the
+top and bottom of the screen that appeared when the native WKWebView background
+was white.
 
-1. Open `ios/App/App.xcworkspace` in Xcode
-2. In the Project Navigator, right-click the **App** group (blue folder)
-3. Choose **Add Files to "App"...**
-4. Navigate to `ios/App/App/ContactsPlugin.swift` and click **Add**
-5. Verify **Add to targets: App** is checked
-6. Build the project — Capacitor auto-discovers the plugin
-
-This step only needs to be done once. Once the file is in the Xcode project
-(`project.pbxproj`), git tracks the reference and future pulls preserve it.
+The `Main.storyboard` already points to `ViewController` as the root view controller.
+The `project.pbxproj` already includes `ViewController.swift` in the Sources build phase.
+No manual Xcode step is required.
 
 ---
 
@@ -78,7 +75,6 @@ plugins.StatusBar.overlaysWebView: true   // Full-screen layout
 plugins.StatusBar.style: 'LIGHT'          // White status bar icons
 plugins.StatusBar.backgroundColor: '#081225'
 plugins.SplashScreen.backgroundColor: '#0f172a'
-ios.infoPlistValues.NSContactsUsageDescription: '...'  // Written to Info.plist by cap sync
 ```
 
 ---
