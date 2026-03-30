@@ -1,0 +1,52 @@
+Fix the iOS app layout regression now.
+
+Current bug:
+In the native iPhone app through TestFlight, the original full screen star background is gone or cut off, a dark stripe appears at the top, the bottom tab bar is floating instead of being anchored to the bottom edge, and the page content is not filling the real iPhone viewport height.
+
+This is not a design request. It is a layout bug. I need one final structural fix across the entire app.
+
+Make these exact changes everywhere in the app shell, not page by page:
+
+1. The app must use one full screen background layer for the entire viewport.
+The original star background should be fixed behind all screens and fill the full visible screen.
+It must cover the whole app from top to bottom including behind the safe areas.
+
+2. Remove any separate top strip or header background layer that is causing the dark band at the top.
+Nothing should paint a different color behind the iOS status bar.
+The status bar area must visually blend into the same app background.
+
+3. The main app shell must fill the real iPhone viewport height.
+Use modern iOS viewport sizing and safe area handling.
+Set the root app container to fill the full visible height.
+Do not use any wrapper that ends before the bottom safe area.
+
+4. The bottom navigation must be anchored to the bottom edge of the screen at all times.
+It should not float above empty space.
+It should respect the iPhone bottom safe area and include padding for it, while still visually touching the bottom of the screen.
+
+5. Audit all parent wrappers for these problems and remove them:
+any max height
+any overflow structure causing background clipping
+any separate background color on nested wrappers
+any min height less than full viewport
+any absolute or fixed layer creating a top stripe
+any container that is centering the app inside a shorter box
+
+6. Apply the structure globally:
+html, body, #root, the Capacitor app root, the main app shell, the routed page container, and the bottom nav container must all use the same full height strategy and dark base fallback color.
+
+7. The page background and tab bar background must be visually integrated again like before.
+Restore the original beautiful star background look across the app, including Audio Bible and Today’s Reading.
+
+8. After the fix, verify on native iPhone that:
+there is no top stripe
+there is no bottom gap
+the tab bar is locked to the bottom
+the star background is visible again across the full screen
+scrolling content does not reveal any wrong background color
+
+Important:
+Do not make random cosmetic edits.
+Do not partially patch one page.
+Find the app shell level cause and fix it globally.
+Then tell me exactly which files were changed and why the bug happened.

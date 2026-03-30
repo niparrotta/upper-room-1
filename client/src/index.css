@@ -252,19 +252,17 @@ html {
 }
 
 body {
-  /* Solid dark background so no white shows in safe-area bands before React
-     mounts. The starfield fixed divs in App.tsx sit at z-index 1 (above this
-     background) so the stars are still visible once JS executes. */
   background: #081225;
   min-height: 100dvh;
 }
 
 #root {
-  background: #081225;
+  background: transparent;
   min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
 }
 
-/* App shell and main content fill the dynamic viewport height */
 .app-shell,
 main {
   min-height: 100vh;

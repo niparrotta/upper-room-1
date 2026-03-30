@@ -187,35 +187,13 @@ function AppLayout({ children }: { children: ReactNode }) {
         style={{
           backgroundImage: `url(${bgStars})`,
           backgroundSize: "cover",
-          backgroundPosition: "bottom center",
-          backgroundAttachment: "scroll",
+          backgroundPosition: "center center",
         }}
       />
       <div
         className="fixed inset-0 -z-10"
         style={{
-          background: 'hsl(220 35% 9% / 0.72)',
-        }}
-      />
-      {/* Safe-area dark caps — paint the status-bar and home-indicator bands
-          with the app's dark navy so nothing bleeds white on iPhone.
-          Body already has background:#081225 applied inline in index.html
-          (before any CSS/JS loads), but these fixed divs reinforce it after
-          React mounts and ensure the exact nav color is used at all times. */}
-      <div
-        className="fixed top-0 left-0 right-0 md:hidden pointer-events-none"
-        style={{
-          height: 'env(safe-area-inset-top, 0px)',
-          background: DARK_NAV,
-          zIndex: 1,
-        }}
-      />
-      <div
-        className="fixed bottom-0 left-0 right-0 md:hidden pointer-events-none"
-        style={{
-          height: 'max(env(safe-area-inset-bottom, 16px), 16px)',
-          background: DARK_NAV,
-          zIndex: 1,
+          background: 'hsl(220 35% 9% / 0.55)',
         }}
       />
       <Navigation />
