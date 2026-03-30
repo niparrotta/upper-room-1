@@ -252,23 +252,16 @@ main {
   background: transparent;
 }
 
-/* Mobile: flex column filling the full viewport so the nav anchors
-   at the bottom without using position:fixed. Only the content area
-   (main.app-content) scrolls; the outer shell is overflow:hidden. */
+/* Mobile: natural document scroll. Bottom nav is position:fixed so the
+   shell needs no height constraint or overflow:hidden (which breaks fixed
+   children on iOS). Content gets bottom padding to clear the fixed nav. */
 @media (max-width: 767px) {
   .app-shell {
-    display: flex;
-    flex-direction: column;
-    height: 100dvh;
-    overflow: hidden;
+    min-height: 100dvh;
   }
 
   .app-shell .app-content {
-    flex: 1;
-    min-height: 0;
-    overflow-y: auto;
     overscroll-behavior: contain;
-    -webkit-overflow-scrolling: touch;
   }
 }
 

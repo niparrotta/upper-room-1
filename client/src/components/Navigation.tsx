@@ -163,8 +163,18 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="md:hidden bg-sidebar/95 backdrop-blur-xl border-t border-sidebar-border px-1 flex-shrink-0 shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
+      className="md:hidden backdrop-blur-xl border-t border-sidebar-border px-1 shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
       data-testid="nav-mobile"
+      style={{
+        position: 'fixed',
+        left: 0,
+        right: 0,
+        bottom: 0,
+        width: '100%',
+        zIndex: 50,
+        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
+        backgroundColor: 'hsl(220, 35%, 10%)',
+      }}
     >
       <div className="flex justify-around items-center py-2">
         <Link href="/" className={cn(
@@ -232,7 +242,6 @@ export function MobileBottomNav() {
           </a>
         )}
       </div>
-      <div style={{ height: 'env(safe-area-inset-bottom, 20px)' }} />
     </nav>
   );
 }
