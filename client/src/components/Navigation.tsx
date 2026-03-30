@@ -18,6 +18,13 @@ export function Navigation() {
   const { user, logout, isAuthenticated } = useAuth();
   const { t } = useTranslation();
 
+  const { data: notifData } = useQuery<{ unreadCount: number }>({
+    queryKey: ['/api/social/notifications'],
+    enabled: isAuthenticated,
+    refetchInterval: 60000,
+  });
+  const unreadCount = notifData?.unreadCount || 0;
+
   const { data: profile } = useQuery<Profile>({
     queryKey: ['/api/profiles/me'],
     enabled: isAuthenticated,
@@ -26,10 +33,10 @@ export function Navigation() {
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
   const navLinks = [
-    { href: "/", label: t('nav.todaysReading'), icon: Play },
-    { href: "/library", label: t('nav.audioBible'), icon: Library },
-    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe },
-    { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users },
+    { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
+    { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
+    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
+    { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
   ];
 
   return (
@@ -56,7 +63,14 @@ export function Navigation() {
                   ? "bg-primary text-primary-foreground shadow-md shadow-primary/20 font-medium"
                   : "text-sidebar-foreground hover:bg-sidebar-accent hover:text-sidebar-accent-foreground"
               )} data-testid={`nav-link-${link.label.toLowerCase().replace(/\s/g, '-')}`}>
-                <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive && "animate-pulse")} />
+                <div className="relative">
+                  <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive && "animate-pulse")} />
+                  {link.badge ? (
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                      {link.badge > 9 ? '9+' : link.badge}
+                    </span>
+                  ) : null}
+                </div>
                 <span>{link.label}</span>
               </Link>
             );
