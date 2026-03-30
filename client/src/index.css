@@ -229,11 +229,17 @@ html {
 }
 
 body {
-  background: transparent;
+  /* Solid fallback so iOS overscroll bounce at top/bottom shows the same
+     deep navy as the app rather than white or a mismatched shade. */
+  background: #081225;
   min-height: 100dvh;
 }
 
 #root {
+  /* position:relative + z-index:1 places all app content above the fixed
+     background layers (z-index:0) so they show through the transparent root. */
+  position: relative;
+  z-index: 1;
   background: transparent;
   min-height: 100dvh;
   display: flex;

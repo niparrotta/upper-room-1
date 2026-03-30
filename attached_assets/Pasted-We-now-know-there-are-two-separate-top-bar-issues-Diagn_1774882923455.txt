@@ -1,0 +1,67 @@
+We now know there are two separate top bar issues.
+Diagnosis:
+In Safari, the navy strip at the top stays fixed even before scrolling. That indicates the top browser chrome color or root page background is wrong.
+In the iOS wrapper, the navy strip is not visible until scrolling starts. That indicates the page background and scroll container are exposing a top layer during scroll, meaning the web app root is not truly full bleed and is revealing a top background while content moves.
+Fix both issues separately.
+Part 1. Safari top chrome fix
+Set the page theme color to match the true dark background.
+Ensure the root page background is the same dark color as the intended top area.
+Required:
+Add or verify in head:
+<meta name="theme-color" content="#081225">
+Also make sure:
+html, body, #root {
+margin: 0;
+padding: 0;
+background: #081225;
+min-height: 100dvh;
+}
+Part 2. iOS scroll reveal fix
+The fact that the navy strip only appears when scrolling means the star background is not attached correctly to the root viewport, or the scroll container is exposing a top layer during movement.
+Required architecture:
+The star background must be one global fixed background layer attached to the viewport, not inside any page content, not inside the scrollable content container.
+Use this structure:
+One root app shell
+One fixed background layer with position fixed and inset 0
+One foreground content layer above it
+Safe area padding only on foreground content, never on background
+No solid top background on main, header, first section, or any scroll wrapper
+Implement:
+.app-background {
+position: fixed;
+inset: 0;
+width: 100vw;
+height: 100dvh;
+min-height: 100dvh;
+z-index: 0;
+background-size: cover;
+background-position: center top;
+pointer-events: none;
+}
+.app-content {
+position: relative;
+z-index: 1;
+min-height: 100dvh;
+padding-top: env(safe-area-inset-top);
+padding-bottom: env(safe-area-inset-bottom);
+background: transparent;
+}
+Audit and remove any of these from the top layout chain:
+padding-top on outer app wrapper
+margin-top on first page section
+background color on top wrapper
+overflow clipping that exposes a fallback layer
+scroll container background different from root background
+stacking context issues from transform, filter, will-change, perspective, or z-index on root containers
+Important:
+If the navy strip appears only during scroll, inspect the element becoming visible behind the content while scrolling. Find the exact layer showing through. It is likely one of:
+body background
+root app wrapper background
+main layout background
+scroll container background
+safe area spacer
+Goal:
+In Safari, the top bar color must match the app.
+In the iOS wrapper, scrolling must never reveal a navy strip at the top.
+The star background must visually begin at the absolute top edge and remain there while content scrolls.
+Also verify with momentum scrolling on iPhone, not just static load.
