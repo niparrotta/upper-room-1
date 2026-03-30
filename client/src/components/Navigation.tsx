@@ -163,7 +163,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="md:hidden backdrop-blur-xl border-t border-sidebar-border px-1 shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
+      className="md:hidden backdrop-blur-xl px-1"
       data-testid="nav-mobile"
       style={{
         position: 'fixed',
