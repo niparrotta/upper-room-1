@@ -1,0 +1,39 @@
+The recent player UI changes appear to have been reverted on Replit. Please restore the newer player design globally and make sure the restored version becomes the single source of truth across web and wrapper.
+Restore these exact design changes:
+Remove all text from the book artwork cards.
+Do not show book title, chapter title, or progress text inside the image.
+Only the playback controls should appear over the artwork.
+Restore the updated artwork presentation:
+Show more of the image.
+Reduce the dark overlay so the artwork is more visible.
+Keep the artwork cleaner and more prominent.
+Make the card slightly smaller and more polished, with the updated proportions used before.
+Keep rounded corners and spacing consistent.
+Restore the updated play button style:
+Use the newer cleaner center play button.
+Make it less visually heavy so it does not block the artwork.
+Keep it readable but let the image breathe more.
+Apply this everywhere the shared player art appears:
+Today’s Reading
+Audio Bible
+mini player if applicable
+any shared player or chapter art component across the app
+Important:
+Do not patch individual screens separately.
+Find the shared component or shared styling that was reverted and restore it there.
+Make web and wrapper use the exact same shared component and styles so this cannot drift again.
+Please audit for:
+older component version accidentally restored
+stale branch merged over new UI
+wrapper still pointing to outdated build or outdated shared styles
+cached styling or duplicated player component causing mismatch
+Also verify that the restored design is the one with:
+no text on the image
+only controls on the artwork
+cleaner play button
+more visible artwork
+slightly smaller but more prominent card across the app
+Goal:
+Bring back the newer player design exactly as it was before the reversion, and make that version the permanent shared version for both website and wrapper.
+You can also send this one right after it if you want to make sure they understand the root issue:
+This should not be fixed screen by screen. Please identify where the revert happened and restore the shared source component or styling so the updated player UI is truly global and cannot fall back to the older version again.
