@@ -10,6 +10,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/u
 import { Link, useSearch } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
+import { queryClient } from "@/lib/queryClient";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -94,11 +95,12 @@ function SingleChapterPlayer({
     []
   );
   const currentBookIndex = allBooksFlat.findIndex(b => b.name === bookName);
+  // Always compute the next book so nextBookChapter1Data is pre-fetched well before
+  // we reach the last chapter — eliminates the book-boundary stall.
   const nextBookEntry = useMemo(() => {
-    if (chapter !== totalChapters) return null;
     if (currentBookIndex < 0 || currentBookIndex >= allBooksFlat.length - 1) return null;
     return allBooksFlat[currentBookIndex + 1];
-  }, [chapter, totalChapters, currentBookIndex, allBooksFlat]);
+  }, [currentBookIndex, allBooksFlat]);
 
   const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
@@ -303,6 +305,27 @@ function SingleChapterPlayer({
       globalAudio.setAutoAdvanceTrack(null);
     }
   }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, nextBookEntry, nextBookChapter1Data?.audioUrl, bookName, globalAudio, t]);
+
+  // Pre-fetch the next 2 chapters' audio data as soon as the current chapter starts
+  // playing. This gives a large enough buffer that the auto-advance URL is always
+  // in the TanStack Query cache when the current chapter ends.
+  useEffect(() => {
+    if (!continuousPlay || !isPlaying) return;
+    for (let lookahead = 1; lookahead <= 2; lookahead++) {
+      const nextCh = chapter + lookahead;
+      if (nextCh <= totalChapters) {
+        queryClient.prefetchQuery({
+          queryKey: ['/api/bible/chapter', bookName, nextCh, language],
+          queryFn: async () => {
+            const res = await fetch(`/api/bible/chapter/${encodeURIComponent(bookName)}/${nextCh}?language=${language}`);
+            if (!res.ok) throw new Error('Failed to fetch chapter');
+            return res.json();
+          },
+          staleTime: 1000 * 60 * 60,
+        });
+      }
+    }
+  }, [continuousPlay, isPlaying, bookName, chapter, totalChapters, language]);
 
   const togglePlay = async () => {
     if (!chapterData?.audioUrl) return;

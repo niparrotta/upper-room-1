@@ -1,0 +1,65 @@
+The autoplay fix must be site wide, not just inside Today’s Reading.
+Problem:
+Autoplay is still unreliable when moving from one chapter to the next, especially when crossing from one book into another. Today’s Reading exposes the bug clearly, but the root issue is broader. The playback engine should handle continuous next chapter behavior everywhere in the app, not only on the Today’s Reading page.
+Required rule:
+If autoplay is enabled and there is a valid next chapter in the active queue or sequence, the player should automatically continue without requiring another tap, regardless of whether the next chapter is in the same book or a different book.
+This must work everywhere:
+Today’s Reading
+Audio Bible
+personal plans
+community plans
+custom plans
+manual chapter playback flows
+any future listen together or shared listening flow that uses the same player
+Architecture fix:
+Move autoplay and next chapter resolution into one shared global player flow.
+Do not let each page implement its own next chapter behavior.
+The player should always advance based on a normalized active queue, not page specific logic or same book chapter assumptions.
+Implement this:
+Create one shared queue model for playback.
+Each listening context should provide the queue to the global player.
+Examples:
+Today’s Reading provides that day’s chapter list
+Audio Bible provides the current listening sequence
+Custom plans provide that plan’s ordered list
+The player should only care about:
+current queue
+current index
+autoplay enabled or disabled
+current audio state
+next playable item
+Fix the transition logic:
+When a chapter ends, resolve the next item from the active queue index.
+If a next item exists, load it and continue playback automatically.
+Do not stop just because the next chapter belongs to a different book.
+Do not require a second tap after a book ends.
+Do not reset playback intent during transitions.
+Prevent race conditions from duplicate ended events, async state updates, or source swap timing.
+UI sync requirements:
+On autoplay transition, update all dependent UI correctly:
+current chapter title
+book name
+chapter pill selection
+read along text
+progress bar
+duration
+lock screen metadata if supported
+mini player state if present
+Important:
+Today’s Reading should use this shared autoplay engine, not its own special case logic.
+Audio Bible should use the same engine too.
+All chapter to chapter continuation behavior should come from one source of truth.
+Test all of this:
+same book chapter to chapter
+end of book into next book
+multi book daily queue
+Today’s Reading
+Audio Bible
+community plans
+personal plans
+custom plans
+manual chapter selection then continue forward
+read along on and off
+background playback continuity if supported
+Expected result:
+Press play once and playback continues through the active queue until the user pauses or the queue ends.

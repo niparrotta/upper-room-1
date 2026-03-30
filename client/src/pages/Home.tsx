@@ -2,7 +2,7 @@ import { useState, useEffect, useRef, useCallback, useMemo } from "react";
 import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
-import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
+import { useGlobalAudio, AudioTrack } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useTranslation } from "react-i18next";
@@ -416,6 +416,13 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
+  // Stable refs so the queue-building cache subscriber always reads current values
+  // without needing globalAudio in its closure (globalAudio is a new object every render).
+  const gAudioIsPlayingRef = useRef(globalAudio.isPlaying);
+  const gAudioCurrentTrackRef = useRef(globalAudio.currentTrack);
+  gAudioIsPlayingRef.current = globalAudio.isPlaying;
+  gAudioCurrentTrackRef.current = globalAudio.currentTrack;
+  const setChapterQueueStable = globalAudio.setChapterQueue;
   const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
   const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
 
@@ -643,46 +650,75 @@ export default function Home() {
   });
   const textForReadAlong = activeChapterQueryData?.textContent || currentTextContent || '';
 
-  const nextInlineChapter: ChapterInfo | null = (viewMode === 'personal' && personalInlineChapters.length > 0)
-    ? (personalInlineChapters[currentChapterIndex + 1] || null)
-    : (inlineChapters[currentChapterIndex + 1] || null);
-
-  const { data: nextChapterQueryData } = useQuery<ChapterData>({
-    queryKey: ['/api/bible/chapter', nextInlineChapter?.bookName, nextInlineChapter?.chapter, audioBibleLanguage],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextInlineChapter!.bookName)}/${nextInlineChapter!.chapter}?language=${audioBibleLanguage}`);
-      if (!res.ok) throw new Error('Failed to fetch chapter');
-      return res.json();
-    },
-    enabled: !!nextInlineChapter && hasStartedPlaying,
-    staleTime: 1000 * 60 * 60,
-  });
-
+  // Pre-fetch audio data for all remaining chapters in the day's list as soon as
+  // play starts. This ensures chapter URLs are in the TanStack Query cache before
+  // the current chapter ends, eliminating the race condition where a chapter ends
+  // before the next URL has loaded.
   useEffect(() => {
-    if (!hasStartedPlaying || !globalAudio.isPlaying) return;
-    const track = globalAudio.currentTrack;
-    if (!track || track.sourceRoute !== '/') return;
-    if (nextInlineChapter && nextChapterQueryData?.audioUrl) {
-      globalAudio.setAutoAdvanceTrack({
-        type: 'scripture',
-        audioUrl: nextChapterQueryData.audioUrl,
-        title: nextInlineChapter.title,
-        subtitle: t('bible.audioNarration', 'Audio Bible'),
-        bookName: nextInlineChapter.bookName,
-        chapter: nextInlineChapter.chapter,
-        sourceRoute: '/',
+    if (!hasStartedPlaying) return;
+    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+      ? personalInlineChapters : inlineChapters;
+    chapters.slice(currentChapterIndex + 1).forEach(ch => {
+      queryClient.prefetchQuery({
+        queryKey: ['/api/bible/chapter', ch.bookName, ch.chapter, audioBibleLanguage],
+        queryFn: async () => {
+          const res = await fetch(`/api/bible/chapter/${encodeURIComponent(ch.bookName)}/${ch.chapter}?language=${audioBibleLanguage}`);
+          if (!res.ok) throw new Error('Failed to fetch chapter');
+          return res.json();
+        },
+        staleTime: 1000 * 60 * 60,
       });
-    } else if (!nextInlineChapter) {
-      globalAudio.setAutoAdvanceTrack(null);
-    }
+    });
+  }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage]);
+
+  // Build and maintain the full chapter queue from pre-fetched cache data.
+  // Subscribes to the query cache so the queue updates the moment any chapter
+  // URL becomes available — the player never waits on a single next-chapter fetch.
+  // Uses refs for volatile values (isPlaying, currentTrack) so the long-lived cache
+  // subscriber always reads the current value without creating a stale closure.
+  useEffect(() => {
+    if (!hasStartedPlaying) return;
+
+    const buildQueue = () => {
+      if (!gAudioIsPlayingRef.current) return;
+      const track = gAudioCurrentTrackRef.current;
+      if (!track || track.sourceRoute !== '/') return;
+      const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+        ? personalInlineChapters : inlineChapters;
+      const remaining = chapters.slice(currentChapterIndex + 1);
+      const queue: AudioTrack[] = [];
+      for (const ch of remaining) {
+        const data = queryClient.getQueryData<ChapterData>(['/api/bible/chapter', ch.bookName, ch.chapter, audioBibleLanguage]);
+        if (data?.audioUrl) {
+          queue.push({
+            type: 'scripture',
+            audioUrl: data.audioUrl,
+            title: ch.title,
+            subtitle: t('bible.audioNarration', 'Audio Bible'),
+            bookName: ch.bookName,
+            chapter: ch.chapter,
+            sourceRoute: '/',
+          });
+        } else {
+          break;
+        }
+      }
+      setChapterQueueStable(queue);
+    };
+
+    buildQueue();
+    const unsubscribe = queryClient.getQueryCache().subscribe(buildQueue);
+    return () => { unsubscribe(); };
   }, [
     hasStartedPlaying,
+    currentChapterIndex,
     globalAudio.isPlaying,
     globalAudio.currentTrack,
-    nextInlineChapter?.bookName,
-    nextInlineChapter?.chapter,
-    nextChapterQueryData?.audioUrl,
-    globalAudio,
+    viewMode,
+    personalInlineChapters,
+    inlineChapters,
+    audioBibleLanguage,
+    setChapterQueueStable,
     t,
   ]);
 
