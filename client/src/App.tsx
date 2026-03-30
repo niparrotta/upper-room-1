@@ -45,7 +45,7 @@ function GlobalBackground() {
         style={{
           backgroundImage: `url(${bgStars})`,
           backgroundSize: "cover",
-          backgroundPosition: "center center",
+          backgroundPosition: "center bottom",
         }}
       />
       <div
