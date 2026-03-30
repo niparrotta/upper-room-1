@@ -1790,6 +1790,26 @@ export default function Home() {
             </div>
           )}
 
+          {/* Now-playing label — shown during playback below the artwork */}
+          {hasStartedPlaying && activeInlineChapter && !(todayCompleted && isViewingCurrentContent) && (
+            <div style={{ margin: '14px 16px 0 16px' }}>
+              <h2
+                className="text-foreground"
+                style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
+                data-testid="text-now-playing-title"
+              >
+                {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
+              </h2>
+              <p
+                className="text-foreground"
+                style={{ fontSize: '13px', fontWeight: 400, opacity: 0.6, marginTop: '4px' }}
+                data-testid="text-now-playing-meta"
+              >
+                {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
+              </p>
+            </div>
+          )}
+
           {/* Below-image hierarchy — only shown before playback starts */}
           {!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) && (
             <div style={{ margin: '16px 16px 0 16px' }}>

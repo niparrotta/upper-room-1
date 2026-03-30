@@ -505,6 +505,43 @@ function SingleChapterPlayer({
         )}
       </div>
 
+      {/* Book + chapter label — always visible below the artwork */}
+      {chapterData?.audioUrl && !error && (
+        <div className="flex items-center justify-between px-1 pt-3 pb-0">
+          <div>
+            <h2
+              className="text-foreground"
+              style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
+              data-testid="text-library-book-title"
+            >
+              {translatedBook}
+            </h2>
+            <p
+              className="text-primary"
+              style={{ fontSize: '13px', fontWeight: 500, marginTop: '3px' }}
+              data-testid="text-library-chapter"
+            >
+              {t('bible.chapter', 'Chapter')} {chapter}
+              {duration > 0 && (
+                <span className="text-muted-foreground font-normal ml-2">
+                  &bull; {Math.round(progress)}%
+                </span>
+              )}
+            </p>
+          </div>
+          {isLongBook && (
+            <button
+              onClick={() => setShowChapterNav(true)}
+              className="flex items-center gap-1 text-xs text-primary/70 hover:text-primary transition-colors px-2 py-1"
+              data-testid="button-change-chapter"
+            >
+              {t('bible.change', 'Change')}
+              <ChevronDown className="w-3.5 h-3.5" />
+            </button>
+          )}
+        </div>
+      )}
+
       {/* Seek Bar — always occupies space to prevent layout shift */}
       <div className="space-y-1.5 px-1 -mt-1">
         {chapterData?.audioUrl && !error ? (
