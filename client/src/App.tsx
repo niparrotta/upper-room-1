@@ -31,30 +31,11 @@ import i18n from "@/lib/i18n";
 import { useTranslation } from "react-i18next";
 import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
-import bgStars from "@assets/bible-stars.jpg";
 import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
 
-function GlobalBackground() {
-  return (
-    <>
-      <div
-        className="fixed inset-0 -z-10"
-        style={{
-          backgroundImage: `url(${bgStars})`,
-          backgroundSize: "cover",
-          backgroundPosition: "center bottom",
-        }}
-      />
-      <div
-        className="fixed inset-0 -z-10"
-        style={{ background: 'hsl(220 35% 9% / 0.20)' }}
-      />
-    </>
-  );
-}
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -373,7 +354,6 @@ function App() {
           <ListeningSessionProvider>
             <MilestoneProvider>
               <TooltipProvider>
-                <GlobalBackground />
                 <Toaster />
                 <Router />
                 <GlobalMiniPlayer />

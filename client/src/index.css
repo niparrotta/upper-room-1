@@ -116,27 +116,23 @@
   }
 }
 
-/* Starry background effect */
-.starry-bg {
-  background: linear-gradient(to bottom, hsl(220 35% 8%), hsl(220 35% 14%));
-  position: relative;
+/* Background image via fixed pseudo-element so it doesn't scroll on iOS */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  background: url('/bible-stars.jpg') no-repeat center bottom / cover;
+  z-index: -2;
+  pointer-events: none;
 }
 
-.starry-bg::before {
+/* Global dark overlay — softens the stars without washing them out */
+body::after {
   content: '';
-  position: absolute;
+  position: fixed;
   inset: 0;
-  background-image: 
-    radial-gradient(2px 2px at 20px 30px, rgba(255,255,255,0.3), transparent),
-    radial-gradient(2px 2px at 40px 70px, rgba(255,255,255,0.2), transparent),
-    radial-gradient(1px 1px at 90px 40px, rgba(255,255,255,0.4), transparent),
-    radial-gradient(2px 2px at 130px 80px, rgba(255,255,255,0.2), transparent),
-    radial-gradient(1px 1px at 160px 120px, rgba(255,255,255,0.3), transparent),
-    radial-gradient(1.5px 1.5px at 200px 60px, rgba(255,255,255,0.25), transparent),
-    radial-gradient(1px 1px at 250px 150px, rgba(255,255,255,0.35), transparent),
-    radial-gradient(2px 2px at 300px 100px, rgba(255,255,255,0.2), transparent);
-  background-repeat: repeat;
-  background-size: 350px 200px;
+  background: rgba(8, 18, 37, 0.32);
+  z-index: -1;
   pointer-events: none;
 }
 
@@ -254,6 +250,7 @@ html {
 body {
   background: transparent;
   min-height: 100dvh;
+  position: relative;
 }
 
 #root {
@@ -261,6 +258,13 @@ body {
   min-height: 100dvh;
   display: flex;
   flex-direction: column;
+  position: relative;
+  z-index: 1;
+}
+
+main {
+  position: relative;
+  z-index: 1;
 }
 
 .app-shell {
