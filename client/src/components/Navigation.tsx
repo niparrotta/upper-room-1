@@ -148,8 +148,9 @@ export function Navigation() {
       </nav>
 
       {/* Mobile Bottom Bar */}
-      <nav 
-        className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar/95 backdrop-blur-xl border-t border-sidebar-border z-40 px-1 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]" 
+      <nav
+        className="md:hidden fixed bottom-0 left-0 right-0 bg-sidebar/95 backdrop-blur-xl border-t border-sidebar-border z-40 px-1 py-2 pb-safe shadow-[0_-5px_20px_-10px_rgba(0,0,0,0.3)]"
+        style={{ WebkitTransform: 'translate3d(0,0,0)', transform: 'translate3d(0,0,0)', willChange: 'transform' }}
         data-testid="nav-mobile"
       >
         <div className="flex justify-around items-center">

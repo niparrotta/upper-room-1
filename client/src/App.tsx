@@ -187,13 +187,14 @@ function AppLayout({ children }: { children: ReactNode }) {
         style={{
           backgroundImage: `url(${bgStars})`,
           backgroundSize: "cover",
-          backgroundPosition: "center",
+          backgroundPosition: "bottom center",
+          backgroundAttachment: "scroll",
         }}
       />
       <div
         className="fixed inset-0 -z-10"
         style={{
-          background: 'hsl(220 35% 9% / 0.88)',
+          background: 'hsl(220 35% 9% / 0.72)',
         }}
       />
       {/* Safe-area dark caps — paint the status-bar and home-indicator bands
