@@ -51,7 +51,7 @@ function GlobalBackground() {
   return (
     <>
       <div style={{ ...bgStyle, backgroundImage: `url(${bgStars})`, backgroundSize: "cover", backgroundPosition: "center bottom" }} />
-      <div style={{ ...bgStyle, background: "rgba(8, 18, 37, 0.52)" }} />
+      <div style={{ ...bgStyle, background: "rgba(8, 18, 37, 0.58)" }} />
     </>
   );
 }
