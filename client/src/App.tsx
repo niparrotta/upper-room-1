@@ -354,6 +354,36 @@ function App() {
             <MilestoneProvider>
               <TooltipProvider>
                 <Toaster />
+                {/* Safe-area caps: fill the status-bar zone (top) and home-indicator
+                    zone (bottom) with the app's base navy so no white or mismatched
+                    colour bleeds through on iOS devices with notches / Dynamic Island.
+                    env(…, 0px) means these are invisible on non-iOS platforms. */}
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'fixed',
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: 'env(safe-area-inset-top, 0px)',
+                    background: '#081225',
+                    zIndex: 9999,
+                    pointerEvents: 'none',
+                  }}
+                />
+                <div
+                  aria-hidden="true"
+                  style={{
+                    position: 'fixed',
+                    bottom: 0,
+                    left: 0,
+                    right: 0,
+                    height: 'env(safe-area-inset-bottom, 0px)',
+                    background: 'hsl(220, 35%, 10%)',
+                    zIndex: 9999,
+                    pointerEvents: 'none',
+                  }}
+                />
                 <Router />
                 <GlobalMiniPlayer />
                 <ChapterTracker />
