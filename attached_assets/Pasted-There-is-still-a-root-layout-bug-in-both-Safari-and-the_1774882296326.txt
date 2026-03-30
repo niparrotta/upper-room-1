@@ -1,0 +1,47 @@
+There is still a root layout bug in both Safari and the iOS wrapper. The star background does not fill all the way to the top of the screen. Instead, there is a flat navy box under the status bar and Dynamic Island, which means the full screen background is starting too low or is being covered by a top container.
+This must be fixed at the app root level, not page by page.
+What is wrong:
+The global background image is not truly full bleed from the very top of the viewport.
+There is a visible navy rectangle under the top system area before the star background begins.
+This happens in Safari and in the iPhone app wrapper, so the root layout is wrong.
+The background should begin at the absolute top edge of the device and continue behind the safe area, with no boxed strip at the top.
+What to fix:
+Move the global star background layer to the root app shell so it is outside all page containers.
+Do not place the background inside individual pages or inside a content wrapper.
+The background layer must be fixed or absolute to the viewport and cover the entire screen from top 0 left 0 right 0 bottom 0.
+Use full viewport sizing with modern iOS units:
+position fixed
+inset 0
+width 100vw
+height 100dvh
+min-height 100dvh
+Make sure html, body, #root, and the app shell all have no white or navy fallback strip at the top and all use transparent backgrounds where needed.
+Remove any top spacer, padding-top, margin-top, safe area push, or header container background that is creating the navy box under the status bar.
+If safe area padding is needed for content, apply it to the foreground content only, not to the background layer.
+The background must sit behind the safe area, not below it.
+Audit these likely problem areas:
+html, body, #root backgrounds
+app shell wrapper
+main layout container
+safe area top padding
+header container background
+any top margin on the first page section
+any overflow hidden or stacking context that clips the background
+meta theme color interaction with iOS Safari top chrome
+Capacitor root view background color on iOS
+Required structure:
+One global background layer attached to the root viewport
+One foreground content layer that can use safe area padding
+No per-page top background handling
+No top strip from any wrapper
+Goal:
+The star background must visually start at the absolute top of the iPhone screen in Safari and in the wrapper, with no navy box under the Dynamic Island and no break between system area and page background.
+Also verify:
+Today’s Reading
+Audio Bible
+Community
+Friends
+Profile
+signed in and signed out states
+Safari and Capacitor wrapper
+This must be solved in the shared root layout. Do not patch individual screens.
