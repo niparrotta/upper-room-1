@@ -1,0 +1,84 @@
+Fix the iPhone full screen layout issue across the entire app.
+
+Problem:
+When the user scrolls, the bottom tab bar moves too high and exposes a blue bar underneath.
+At the top, the background also shifts and does not fully cover the screen.
+The app must feel locked to the phone screen with no exposed bars at top or bottom.
+
+This is NOT a partial page fix.
+Audit the entire app shell, root layout, viewport sizing, safe area handling, fixed background layer, and bottom navigation container.
+
+Make these exact corrections:
+
+1. Ensure the root fills the full visible iPhone screen
+Set html, body, #root to:
+height: 100%;
+min-height: 100%;
+margin: 0;
+padding: 0;
+background: #081225;
+overflow-x: hidden;
+
+2. The main app shell must use the real mobile viewport height
+Use min-height: 100dvh on the top level app container.
+Also add a fallback for older iOS if needed.
+Do NOT rely only on 100vh.
+
+3. Lock the global background so it always covers the full screen
+The star background must be attached to a fixed full screen layer, not a scrolling content wrapper.
+Use a dedicated background element with:
+position: fixed;
+inset: 0;
+width: 100%;
+height: 100dvh;
+background-size: cover;
+background-position: center;
+background-repeat: no-repeat;
+z-index behind content;
+pointer-events: none;
+
+4. Bottom navigation must stay anchored to the screen
+The bottom nav must be fixed to the viewport, not relative or sticky inside a scrolling container.
+Use:
+position: fixed;
+left: 0;
+right: 0;
+bottom: 0;
+width: 100%;
+padding-bottom: env(safe-area-inset-bottom);
+background matching the app dark navy;
+z-index high enough above page content;
+
+5. Add enough bottom padding to the scrollable page content
+Every main page content wrapper must include bottom padding equal to the nav height plus safe area so content can scroll behind safely without exposing empty color bars.
+
+6. Prevent any blue fallback layer from showing
+Remove any extra background color, gradient, or container underneath the tab bar that can appear during scroll.
+There should be only one consistent dark background across the whole app.
+
+7. Audit for any parent container causing this
+Check for any parent wrappers using:
+overflow: auto
+overflow: scroll
+transform
+translate
+min-height: auto
+height: auto
+position: relative
+These can break fixed positioning on iPhone.
+Fix any container that causes the bottom nav or background to move with scroll.
+
+8. Make this global across the app
+Apply the fix to the shared app layout, not just Today’s Reading.
+It must work on every screen in iPhone web, TestFlight, and Capacitor.
+
+9. Verify final result
+After the fix:
+the background fully fills the phone at top and bottom
+the bottom nav never lifts when scrolling
+no blue bar shows under the tab bar
+no gap appears at the top
+the layout stays locked and clean on iPhone
+
+Do not give me a theory.
+Find the exact containers causing it and fix them in code now.

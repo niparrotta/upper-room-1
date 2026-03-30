@@ -35,26 +35,6 @@ import { initPushNotifications, recheckPushRegistration, setPushNavigate } from 
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
-import bgStars from "@assets/bible-stars.jpg";
-
-const bgStyle: React.CSSProperties = {
-  position: "fixed",
-  top: "calc(-1 * env(safe-area-inset-top, 60px))",
-  left: 0,
-  right: 0,
-  bottom: "calc(-1 * env(safe-area-inset-bottom, 20px))",
-  zIndex: -10,
-  pointerEvents: "none",
-};
-
-function GlobalBackground() {
-  return (
-    <>
-      <div style={{ ...bgStyle, backgroundImage: `url(${bgStars})`, backgroundSize: "cover", backgroundPosition: "center bottom" }} />
-      <div style={{ ...bgStyle, background: "rgba(8, 18, 37, 0.58)" }} />
-    </>
-  );
-}
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -373,7 +353,6 @@ function App() {
           <ListeningSessionProvider>
             <MilestoneProvider>
               <TooltipProvider>
-                <GlobalBackground />
                 <Toaster />
                 <Router />
                 <GlobalMiniPlayer />
