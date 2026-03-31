@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-const CACHE_BUST_VERSION = 'v25';
+const CACHE_BUST_VERSION = 'v26';
 
 function safeLocalStorage(action: 'get' | 'set', key: string, value?: string): string | null {
   try {
