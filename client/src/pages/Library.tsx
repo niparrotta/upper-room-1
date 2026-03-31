@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio, BookMarked } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio, BookMarked, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -21,6 +21,111 @@ import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
+const BOOK_ALIASES: Record<string, string> = {
+  'ge': 'Genesis', 'gen': 'Genesis',
+  'ex': 'Exodus', 'exo': 'Exodus', 'exod': 'Exodus',
+  'lev': 'Leviticus', 'lv': 'Leviticus',
+  'num': 'Numbers', 'nm': 'Numbers', 'nb': 'Numbers',
+  'deut': 'Deuteronomy', 'dt': 'Deuteronomy', 'deu': 'Deuteronomy',
+  'josh': 'Joshua', 'jos': 'Joshua', 'jsh': 'Joshua',
+  'jdg': 'Judges', 'judg': 'Judges', 'jg': 'Judges',
+  'rth': 'Ruth', 'ru': 'Ruth',
+  '1sa': '1 Samuel', '1sam': '1 Samuel', '1sm': '1 Samuel',
+  '2sa': '2 Samuel', '2sam': '2 Samuel', '2sm': '2 Samuel',
+  '1ki': '1 Kings', '1kgs': '1 Kings', '1kin': '1 Kings',
+  '2ki': '2 Kings', '2kgs': '2 Kings', '2kin': '2 Kings',
+  '1ch': '1 Chronicles', '1chr': '1 Chronicles', '1chron': '1 Chronicles',
+  '2ch': '2 Chronicles', '2chr': '2 Chronicles', '2chron': '2 Chronicles',
+  'ezra': 'Ezra', 'ezr': 'Ezra',
+  'neh': 'Nehemiah', 'ne': 'Nehemiah',
+  'esth': 'Esther', 'est': 'Esther',
+  'job': 'Job', 'jb': 'Job',
+  'ps': 'Psalms', 'psa': 'Psalms', 'psalm': 'Psalms', 'pss': 'Psalms', 'psm': 'Psalms',
+  'prov': 'Proverbs', 'pro': 'Proverbs', 'prv': 'Proverbs', 'pr': 'Proverbs',
+  'eccl': 'Ecclesiastes', 'ecc': 'Ecclesiastes', 'qoh': 'Ecclesiastes',
+  'song': 'Song of Solomon', 'sos': 'Song of Solomon', 'sg': 'Song of Solomon', 'sol': 'Song of Solomon', 'ss': 'Song of Solomon',
+  'isa': 'Isaiah', 'is': 'Isaiah',
+  'jer': 'Jeremiah', 'je': 'Jeremiah',
+  'lam': 'Lamentations', 'la': 'Lamentations',
+  'ezek': 'Ezekiel', 'eze': 'Ezekiel', 'ezk': 'Ezekiel',
+  'dan': 'Daniel', 'dn': 'Daniel',
+  'hos': 'Hosea', 'ho': 'Hosea',
+  'joel': 'Joel', 'jl': 'Joel',
+  'amos': 'Amos', 'am': 'Amos',
+  'obad': 'Obadiah', 'ob': 'Obadiah',
+  'jon': 'Jonah',
+  'mic': 'Micah', 'mi': 'Micah',
+  'nah': 'Nahum', 'na': 'Nahum',
+  'hab': 'Habakkuk',
+  'zeph': 'Zephaniah', 'zep': 'Zephaniah', 'zph': 'Zephaniah',
+  'hag': 'Haggai', 'hg': 'Haggai',
+  'zech': 'Zechariah', 'zec': 'Zechariah', 'zch': 'Zechariah',
+  'mal': 'Malachi', 'ml': 'Malachi',
+  'matt': 'Matthew', 'mt': 'Matthew',
+  'mk': 'Mark', 'mrk': 'Mark',
+  'lk': 'Luke', 'lke': 'Luke',
+  'jn': 'John', 'joh': 'John',
+  'acts': 'Acts', 'ac': 'Acts',
+  'rom': 'Romans', 'rm': 'Romans',
+  '1cor': '1 Corinthians', '1co': '1 Corinthians',
+  '2cor': '2 Corinthians', '2co': '2 Corinthians',
+  'gal': 'Galatians', 'ga': 'Galatians',
+  'eph': 'Ephesians',
+  'phil': 'Philippians', 'php': 'Philippians',
+  'col': 'Colossians',
+  '1thess': '1 Thessalonians', '1th': '1 Thessalonians', '1ths': '1 Thessalonians',
+  '2thess': '2 Thessalonians', '2th': '2 Thessalonians', '2ths': '2 Thessalonians',
+  '1tim': '1 Timothy', '1ti': '1 Timothy',
+  '2tim': '2 Timothy', '2ti': '2 Timothy',
+  'tit': 'Titus', 'ti': 'Titus',
+  'phm': 'Philemon', 'phlm': 'Philemon',
+  'heb': 'Hebrews',
+  'jas': 'James', 'jam': 'James', 'jm': 'James',
+  '1pet': '1 Peter', '1pe': '1 Peter',
+  '2pet': '2 Peter', '2pe': '2 Peter',
+  '1jn': '1 John', '1jo': '1 John',
+  '2jn': '2 John', '2jo': '2 John',
+  '3jn': '3 John', '3jo': '3 John',
+  'jude': 'Jude', 'jud': 'Jude',
+  'rev': 'Revelation', 'revel': 'Revelation', 'rv': 'Revelation',
+};
+
+function resolveBookByAlias(input: string, allBooks: BookCurriculum[]): BookCurriculum | null {
+  const noSpaces = input.trim().toLowerCase().replace(/\s+/g, '');
+  if (BOOK_ALIASES[noSpaces]) {
+    const target = BOOK_ALIASES[noSpaces];
+    return allBooks.find(b => b.name === target) ?? null;
+  }
+  const withSpaces = input.trim().toLowerCase();
+  for (const [alias, fullName] of Object.entries(BOOK_ALIASES)) {
+    if (alias === withSpaces.replace(/\s+/g, '')) {
+      return allBooks.find(b => b.name === fullName) ?? null;
+    }
+  }
+  const exact = allBooks.find(b => b.name.toLowerCase() === input.trim().toLowerCase());
+  if (exact) return exact;
+  const prefix = allBooks.find(b => b.name.toLowerCase().startsWith(input.trim().toLowerCase()));
+  return prefix ?? null;
+}
+
+function parseReference(query: string, allBooks: BookCurriculum[]): { book: BookCurriculum; chapter: number; verse?: number } | null {
+  const m = query.trim().match(/^((?:[123]\s+)?[a-zA-Z]+(?:\s+[a-zA-Z]+){0,2})\s+(\d+)(?::(\d+))?$/i);
+  if (!m) return null;
+  const chapter = parseInt(m[2]);
+  const verse = m[3] ? parseInt(m[3]) : undefined;
+  if (isNaN(chapter) || chapter < 1) return null;
+  const book = resolveBookByAlias(m[1], allBooks);
+  if (!book) return null;
+  if (chapter > book.totalChapters) return null;
+  return { book, chapter, verse };
+}
+
+interface VerseSearchResult {
+  id: string;
+  reference: string;
+  text: string;
+  bookId?: string;
+}
 
 interface ChapterData {
   audioUrl: string | null;
@@ -981,9 +1086,10 @@ function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapt
 type Testament = "Old Testament" | "New Testament";
 
 export default function Library() {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
@@ -1028,6 +1134,35 @@ export default function Library() {
     return map;
   }, [bookProgressData]);
 
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(searchQuery), 450);
+    return () => clearTimeout(id);
+  }, [searchQuery]);
+
+  const allBooksFlat = useMemo(() =>
+    [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
+    []
+  );
+
+  const parsedRef = useMemo(() =>
+    searchQuery.trim().length >= 2 ? parseReference(searchQuery, allBooksFlat) : null,
+    [searchQuery, allBooksFlat]
+  );
+
+  const isLikelyReference = parsedRef !== null;
+  const verseSearchEnabled = !isLikelyReference && debouncedQuery.trim().length >= 3;
+
+  const { data: verseResults, isFetching: verseSearchLoading } = useQuery<{ verses?: VerseSearchResult[] }>({
+    queryKey: ['/api/bible/search', debouncedQuery, i18n.language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/search?q=${encodeURIComponent(debouncedQuery)}&language=${i18n.language}`);
+      if (!res.ok) return { verses: [] };
+      return res.json();
+    },
+    enabled: verseSearchEnabled,
+    staleTime: 30000,
+  });
+
   const getCompletedChaptersSet = (bookName: string): Set<number> => {
     const bp = bookProgressMap.get(bookName);
     return bp ? new Set(bp.completedChapters) : new Set();
@@ -1066,21 +1201,19 @@ export default function Library() {
   const filteredBooks = (testament: string) => {
     const books = BIBLE_CURRICULUM[testament as keyof typeof BIBLE_CURRICULUM];
     if (!searchQuery) return books;
-    return books.filter(book =>
-      book.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const q = searchQuery.toLowerCase();
+    return books.filter(book => book.name.toLowerCase().includes(q));
   };
 
-  const allBooksFlat = useMemo(() =>
-    [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
-    []
-  );
-
-  const searchResults = useMemo(() => {
+  const bookSearchResults = useMemo(() => {
     if (!searchQuery) return null;
-    return allBooksFlat.filter(book =>
-      book.name.toLowerCase().includes(searchQuery.toLowerCase())
-    );
+    const q = searchQuery.toLowerCase();
+    const nameMatches = allBooksFlat.filter(b => b.name.toLowerCase().includes(q));
+    const aliasResolved = resolveBookByAlias(searchQuery, allBooksFlat);
+    if (aliasResolved && !nameMatches.find(b => b.name === aliasResolved.name)) {
+      return [aliasResolved, ...nameMatches];
+    }
+    return nameMatches.length > 0 ? nameMatches : null;
   }, [searchQuery, allBooksFlat]);
 
   if (selectedBook && selectedChapter) {
@@ -1176,24 +1309,146 @@ export default function Library() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
         <Input
           type="text"
-          placeholder={t('bible.searchBooks')}
+          placeholder="Book, abbreviation, reference (John 3:16), or keyword..."
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
-          className="pl-9 h-11 text-sm bg-card/90 border-border/70 placeholder:text-muted-foreground/50 focus:border-primary/50 focus:bg-card"
+          className="pl-9 pr-9 h-11 text-sm bg-card/90 border-border/70 placeholder:text-muted-foreground/40 focus:border-primary/50 focus:bg-card"
           data-testid="input-search-books"
         />
+        {searchQuery && (
+          <button
+            onClick={() => setSearchQuery("")}
+            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted-foreground/40 hover:text-muted-foreground/70 transition-colors"
+            data-testid="button-clear-search"
+          >
+            <span className="text-base leading-none">&times;</span>
+          </button>
+        )}
       </div>
 
-      {/* Books Grid */}
-      <section>
+      {/* Smart Search Results */}
+      {searchQuery && (
+        <div className="space-y-3">
+          {/* Jump to Reference */}
+          {parsedRef && (
+            <button
+              onClick={() => {
+                userNavigatedBack.current = false;
+                setSelectedBook(parsedRef.book);
+                setSelectedChapter(parsedRef.chapter);
+                setSearchQuery("");
+              }}
+              className="w-full text-left"
+              data-testid="button-jump-to-reference"
+            >
+              <div className="flex items-center gap-3 px-4 py-3 rounded-xl border border-primary/40 bg-primary/8 hover:bg-primary/14 hover:border-primary/60 transition-all duration-150 shadow-sm">
+                <div className="w-8 h-8 rounded-lg bg-primary/20 flex items-center justify-center flex-shrink-0">
+                  <ArrowUpRight className="w-4 h-4 text-primary" />
+                </div>
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-0.5">Jump to</p>
+                  <p className="text-sm font-semibold text-foreground/90">
+                    {t(`bibleBooks.${parsedRef.book.name}`, parsedRef.book.name)} {parsedRef.chapter}{parsedRef.verse ? `:${parsedRef.verse}` : ""}
+                  </p>
+                </div>
+                <span className="text-xs text-muted-foreground/40 flex-shrink-0">
+                  {parsedRef.book.totalChapters} ch
+                </span>
+              </div>
+            </button>
+          )}
+
+          {/* Matching Books */}
+          {bookSearchResults && bookSearchResults.length > 0 && (
+            <div>
+              <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-0.5">
+                Books
+              </p>
+              <div className="space-y-1.5">
+                {bookSearchResults.slice(0, 5).map(book => {
+                  const bp = bookProgressMap.get(book.name);
+                  const completed = bp ? bp.completedChapters.length : 0;
+                  const pct = bp ? bp.percentComplete : 0;
+                  return (
+                    <button
+                      key={book.name}
+                      onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); setSearchQuery(""); }}
+                      className="w-full text-left flex items-center gap-3 px-3.5 py-2.5 rounded-lg bg-card/60 border border-border/30 hover:border-primary/35 hover:bg-card/90 transition-all duration-150"
+                      data-testid={`button-search-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
+                    >
+                      <BookOpen className="w-4 h-4 text-primary/60 flex-shrink-0" />
+                      <span className="flex-1 text-sm font-medium text-foreground/85">
+                        {t(`bibleBooks.${book.name}`, book.name)}
+                      </span>
+                      <span className="text-xs text-muted-foreground/45">{book.totalChapters} ch</span>
+                      {completed > 0 && (
+                        <span className="text-[10px] font-semibold text-primary/60">{Math.round(pct)}%</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
+          {/* Verse text search results */}
+          {verseSearchEnabled && (
+            <div>
+              <div className="flex items-center gap-2 mb-2 px-0.5">
+                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+                  Verses
+                </p>
+                {verseSearchLoading && (
+                  <Loader2 className="w-3 h-3 text-primary/50 animate-spin" />
+                )}
+              </div>
+              {!verseSearchLoading && verseResults?.verses && verseResults.verses.length > 0 ? (
+                <div className="space-y-1.5">
+                  {verseResults.verses.slice(0, 8).map(verse => {
+                    const refParsed = parseReference(verse.reference, allBooksFlat);
+                    return (
+                      <button
+                        key={verse.id}
+                        onClick={() => {
+                          if (refParsed) {
+                            userNavigatedBack.current = false;
+                            setSelectedBook(refParsed.book);
+                            setSelectedChapter(refParsed.chapter);
+                            setSearchQuery("");
+                          }
+                        }}
+                        className="w-full text-left px-3.5 py-2.5 rounded-lg bg-card/60 border border-border/30 hover:border-primary/35 hover:bg-card/90 transition-all duration-150 space-y-1"
+                        data-testid={`button-verse-${verse.id}`}
+                      >
+                        <p className="text-[10px] font-semibold text-primary/70">{verse.reference}</p>
+                        <p className="text-xs text-foreground/70 leading-relaxed line-clamp-2"
+                          dangerouslySetInnerHTML={{ __html: verse.text }} />
+                      </button>
+                    );
+                  })}
+                </div>
+              ) : !verseSearchLoading && debouncedQuery === searchQuery && debouncedQuery.length >= 3 ? (
+                <p className="text-xs text-muted-foreground/40 px-0.5">No verses found for "{searchQuery}"</p>
+              ) : null}
+            </div>
+          )}
+
+          {/* Nothing matched at all */}
+          {!parsedRef && !bookSearchResults?.length && !verseSearchEnabled && (
+            <p className="text-xs text-muted-foreground/40 px-0.5">
+              Try a book name, abbreviation (e.g. "Ps"), or a reference like "John 3:16"
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Books Grid (only when no search active) */}
+      {!searchQuery && <section>
         <h2 className="text-xs font-semibold text-muted-foreground/60 mb-3 uppercase tracking-wider">
-          {searchResults
-            ? `${t('bible.searchResults', 'Results')} \u00b7 ${searchResults.length} ${t('bible.books')}`
-            : `${activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} \u00b7 ${filteredBooks(activeTestament).length} ${t('bible.books')}`
-          }
+          {`${activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} \u00b7 ${filteredBooks(activeTestament).length} ${t('bible.books')}`}
         </h2>
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-          {(searchResults ?? filteredBooks(activeTestament)).map((book, idx) => {
+          {filteredBooks(activeTestament).map((book, idx) => {
             const bp = bookProgressMap.get(book.name);
             const completed = bp ? bp.completedChapters.length : 0;
             const pct = bp ? bp.percentComplete : 0;
@@ -1274,7 +1529,7 @@ export default function Library() {
             );
           })}
         </div>
-      </section>
+      </section>}
 
     </div>
   );
