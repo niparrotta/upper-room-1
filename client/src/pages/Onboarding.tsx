@@ -147,7 +147,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
   const handleInstitutionContinue = () => {
     if (!instName.trim()) {
-      toast({ title: "Please enter your institution name", variant: "destructive" });
+      toast({ title: t("onboarding.institutionNameLabel", "Institution name") + " is required", variant: "destructive" });
       return;
     }
     institutionMutation.mutate({
@@ -324,7 +324,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           >
             <ChevronLeft className="w-5 h-5" />
           </button>
-          <span className="text-sm text-muted-foreground">Institution setup</span>
+          <span className="text-sm text-muted-foreground">{t("onboarding.institutionSetupSubtitle", "Institution setup")}</span>
         </div>
 
         <div className="flex-1 overflow-y-auto px-5 pt-6 pb-6 space-y-8">
@@ -337,10 +337,10 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </div>
             <div>
               <h2 className="text-2xl font-display font-bold text-foreground leading-tight">
-                Register your institution
+                {t("onboarding.institutionSetupTitle", "Register your institution")}
               </h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Set up your church, school, or ministry
+                {t("onboarding.institutionSetupDesc", "Set up your church, school, or ministry")}
               </p>
             </div>
           </div>
@@ -348,12 +348,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
           <div className="space-y-4">
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                Institution name
+                {t("onboarding.institutionNameLabel", "Institution name")}
               </label>
               <Input
                 value={instName}
                 onChange={e => setInstName(e.target.value)}
-                placeholder="e.g. Grace Community Church"
+                placeholder={t("onboarding.institutionNamePlaceholder", "e.g. Grace Community Church")}
                 className="h-12 text-base rounded-xl"
                 style={{ background: "hsl(220 30% 12%)", border: "1px solid hsl(45 40% 35% / 0.3)" }}
                 data-testid="input-institution-name"
@@ -363,22 +363,22 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                Type
+                {t("onboarding.institutionTypeLabel", "Type")}
               </label>
               <div className="flex flex-wrap gap-2">
-                {INSTITUTION_TYPES.map(t => (
+                {INSTITUTION_TYPES.map(typeOpt => (
                   <button
-                    key={t.value}
-                    onClick={() => setInstType(t.value)}
+                    key={typeOpt.value}
+                    onClick={() => setInstType(typeOpt.value)}
                     className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
                     style={{
-                      background: instType === t.value ? "hsl(44 65% 42% / 0.18)" : "hsl(220 30% 12%)",
-                      border: `1px solid ${instType === t.value ? "hsl(44 65% 42% / 0.5)" : "hsl(45 40% 35% / 0.25)"}`,
-                      color: instType === t.value ? "hsl(44 65% 60%)" : "hsl(var(--muted-foreground) / 0.7)",
+                      background: instType === typeOpt.value ? "hsl(44 65% 42% / 0.18)" : "hsl(220 30% 12%)",
+                      border: `1px solid ${instType === typeOpt.value ? "hsl(44 65% 42% / 0.5)" : "hsl(45 40% 35% / 0.25)"}`,
+                      color: instType === typeOpt.value ? "hsl(44 65% 60%)" : "hsl(var(--muted-foreground) / 0.7)",
                     }}
-                    data-testid={`button-inst-type-${t.value}`}
+                    data-testid={`button-inst-type-${typeOpt.value}`}
                   >
-                    {t.label}
+                    {t(`onboarding.instType_${typeOpt.value}`, typeOpt.label)}
                   </button>
                 ))}
               </div>
@@ -386,12 +386,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
 
             <div className="space-y-1.5">
               <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                Location <span className="font-normal normal-case">(optional)</span>
+                {t("onboarding.institutionLocationLabel", "Location")}{" "}
+                <span className="font-normal normal-case">{t("onboarding.institutionLocationOptional", "(optional)")}</span>
               </label>
               <Input
                 value={instLocation}
                 onChange={e => setInstLocation(e.target.value)}
-                placeholder="e.g. New York, NY"
+                placeholder={t("onboarding.institutionLocationPlaceholder", "e.g. New York, NY")}
                 className="h-12 text-base rounded-xl"
                 style={{ background: "hsl(220 30% 12%)", border: "1px solid hsl(45 40% 35% / 0.3)" }}
                 data-testid="input-institution-location"
@@ -411,7 +412,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             {institutionMutation.isPending ? (
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
-              "Create Institution"
+              t("onboarding.institutionCreateBtn", "Create Institution")
             )}
           </Button>
         </div>
@@ -488,13 +489,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             data-testid="card-institution-path"
           >
             <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">
-              Institution
+              {t("onboarding.institutionLabel", "Institution")}
             </p>
             <p className="text-lg font-display font-bold text-foreground">
-              Register your church or school
+              {t("onboarding.institutionTagline", "Register your church or school")}
             </p>
             <p className="text-sm text-muted-foreground mt-1.5">
-              Create a community space for your congregation or group
+              {t("onboarding.institutionDesc", "Create a community space for your congregation or group")}
             </p>
           </button>
         </div>
