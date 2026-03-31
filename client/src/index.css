@@ -220,13 +220,14 @@ html, body, #root {
 }
 
 html {
-  /* Star background on the html element so it covers the entire initial
-     containing block including the status bar zone. 100% auto + repeat-y
-     tiles the image vertically so no navy shows through at any scroll depth.
-     The linear-gradient is a flat solid so it repeats seamlessly. */
+  /* Star background on the html element with background-attachment:fixed so
+     the image is viewport-locked. It always covers the full screen (cover),
+     the same stars are visible regardless of scroll depth, and no plain navy
+     is ever exposed — even on overscroll bounce. */
   background:
     linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
-    url('/bible-stars.jpg') top center / 100% auto repeat-y;
+    url('/bible-stars.jpg') center center / cover no-repeat;
+  background-attachment: fixed;
   min-height: 100dvh;
   color-scheme: dark;
 }
