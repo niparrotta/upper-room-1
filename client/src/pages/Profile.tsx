@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, Heart } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, Heart, BookMarked, ChevronDown, ChevronUp } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -52,6 +52,26 @@ export default function Profile() {
   const { data: achievements, isLoading: achievementsLoading } = useQuery<AchievementsResponse>({
     queryKey: ['/api/achievements'],
     enabled: isAuthenticated,
+  });
+
+  const { data: verseCollections } = useQuery<Array<{ id: number; name: string; verseCount: number }>>({
+    queryKey: ['/api/verse-collections'],
+    enabled: isAuthenticated,
+  });
+
+  const [expandedCollection, setExpandedCollection] = useState<number | null>(null);
+
+  const { data: expandedVerses } = useQuery<Array<{ id: number; verseText: string; verseReference: string; savedAt: string }>>({
+    queryKey: ['/api/saved-verses', expandedCollection],
+    enabled: isAuthenticated && expandedCollection !== null,
+  });
+
+  const deleteVerseMutation = useMutation({
+    mutationFn: (verseId: number) => apiRequest('DELETE', `/api/saved-verses/${verseId}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/saved-verses', expandedCollection] });
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
+    },
   });
 
   if (!isAuthenticated) {
@@ -613,6 +633,52 @@ export default function Profile() {
                 </div>
               )}
             </div>
+          </CardContent>
+        </Card>
+      )}
+
+      {/* ── My Verses ────────────────────────────────────────────────────────── */}
+      {verseCollections && verseCollections.some(c => c.verseCount > 0) && (
+        <Card className="bg-card/30 border-border/20 backdrop-blur-sm">
+          <CardContent className="p-4 space-y-2">
+            <div className="flex items-center gap-2 mb-3">
+              <BookMarked className="w-4 h-4 text-primary/60" />
+              <h3 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{t('profile.myVerses', 'My Verses')}</h3>
+            </div>
+            {verseCollections.filter(c => c.verseCount > 0).map(col => (
+              <div key={col.id} className="border border-border/20 rounded-lg overflow-hidden">
+                <button
+                  className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors"
+                  onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
+                  data-testid={`button-verse-collection-${col.id}`}
+                >
+                  <span className="text-sm font-medium text-foreground/80">{col.name}</span>
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs text-muted-foreground/50">{col.verseCount}</span>
+                    {expandedCollection === col.id ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/40" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40" />}
+                  </div>
+                </button>
+                {expandedCollection === col.id && (
+                  <div className="px-3 pb-3 space-y-2 border-t border-border/15 pt-2">
+                    {(expandedVerses || []).map(v => (
+                      <div key={v.id} className="flex items-start gap-2 group">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[11px] text-muted-foreground/50 font-medium mb-0.5">{v.verseReference}</p>
+                          <p className="text-xs text-foreground/80 leading-relaxed italic">{v.verseText}</p>
+                        </div>
+                        <button
+                          onClick={() => deleteVerseMutation.mutate(v.id)}
+                          className="flex-shrink-0 mt-1 text-muted-foreground/20 hover:text-destructive/50 transition-colors opacity-0 group-hover:opacity-100"
+                          data-testid={`button-delete-verse-${v.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            ))}
           </CardContent>
         </Card>
       )}

@@ -2734,6 +2734,133 @@ export function registerBibleApiRoutes(app: Express) {
 
   // ===================== END SOCIAL ROUTES =====================
 
+  // ===================== VERSE COLLECTIONS & SAVED VERSES =====================
+
+  app.get('/api/verse-collections', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const collections = await storage.getOrCreateDefaultCollections(userId);
+      // Attach verse counts
+      const withCounts = await Promise.all(collections.map(async (c) => {
+        const verses = await storage.getVersesByCollection(userId, c.id);
+        return { ...c, verseCount: verses.length };
+      }));
+      res.json(withCounts);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/saved-verses', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { collectionId, verseText, bookName, chapter, verseReference } = req.body;
+    if (!collectionId || !verseText || !bookName || !chapter || !verseReference) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    try {
+      const verse = await storage.saveVerse(userId, Number(collectionId), String(verseText), String(bookName), Number(chapter), String(verseReference));
+      res.json(verse);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/saved-verses/:collectionId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const verses = await storage.getVersesByCollection(userId, Number(req.params.collectionId));
+      res.json(verses);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/saved-verses/:verseId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.deleteVerse(userId, Number(req.params.verseId));
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/verse-messages', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const fromUserId = (req.user as any).claims.sub;
+    const { toUserId, verseText, bookName, chapter, verseReference } = req.body;
+    if (!toUserId || !verseText || !bookName || !chapter || !verseReference) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    try {
+      const msg = await storage.sendVerseMessage(fromUserId, String(toUserId), String(verseText), String(bookName), Number(chapter), String(verseReference));
+      res.json(msg);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/verse-messages', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const result = await storage.getVerseMessages(userId);
+      res.json(result);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/verse-messages/read', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.markVerseMessagesRead(userId);
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/verse-messages/received', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const messages = await storage.getReceivedVerseMessages(userId);
+      res.json(messages);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.patch('/api/verse-messages/:id/read', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.markSingleVerseMessageRead(userId, Number(req.params.id));
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/verse-messages/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      await storage.deleteVerseMessage(userId, Number(req.params.id));
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ===================== END VERSE ROUTES =====================
+
   // Audio proxy endpoint - streams external audio to avoid CORS issues
   app.get('/api/audio-proxy', async (req, res) => {
     try {

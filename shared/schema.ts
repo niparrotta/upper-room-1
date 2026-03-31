@@ -500,6 +500,42 @@ export const insertDeviceTokenSchema = createInsertSchema(deviceTokens).omit({ i
 export type InsertDeviceToken = z.infer<typeof insertDeviceTokenSchema>;
 export type DeviceToken = typeof deviceTokens.$inferSelect;
 
+// Verse Collections (saved verse folders)
+export const verseCollections = pgTable("verse_collections", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  name: text("name").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export type VerseCollection = typeof verseCollections.$inferSelect;
+
+// Saved Verses
+export const savedVerses = pgTable("saved_verses", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  collectionId: integer("collection_id").notNull(),
+  verseText: text("verse_text").notNull(),
+  bookName: text("book_name").notNull(),
+  chapter: integer("chapter").notNull(),
+  verseReference: text("verse_reference").notNull(),
+  savedAt: timestamp("saved_at").defaultNow(),
+});
+export type SavedVerse = typeof savedVerses.$inferSelect;
+
+// Verse Messages (shared between friends)
+export const verseMessages = pgTable("verse_messages", {
+  id: serial("id").primaryKey(),
+  fromUserId: text("from_user_id").notNull(),
+  toUserId: text("to_user_id").notNull(),
+  verseText: text("verse_text").notNull(),
+  bookName: text("book_name").notNull(),
+  chapter: integer("chapter").notNull(),
+  verseReference: text("verse_reference").notNull(),
+  isRead: boolean("is_read").default(false).notNull(),
+  sentAt: timestamp("sent_at").defaultNow(),
+});
+export type VerseMessage = typeof verseMessages.$inferSelect;
+
 export type UserProgress = {
   totalScriptureTime: number;
   todayScriptureTime: number;

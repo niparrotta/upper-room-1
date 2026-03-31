@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio, BookMarked } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -19,6 +19,7 @@ import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
 
 interface ChapterData {
@@ -78,6 +79,9 @@ function SingleChapterPlayer({
   });
   const [showChapterNav, setShowChapterNav] = useState(false);
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
+  const [selectedVerse, setSelectedVerse] = useState('');
+  const [showSaveSheet, setShowSaveSheet] = useState(false);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
   const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
@@ -819,40 +823,80 @@ function SingleChapterPlayer({
 
       {/* Read Along Text — prefer fresh chapter data, fall back to previous text while loading */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
-        <div className="max-h-[420px] overflow-y-auto px-1">
-          <div className="flex items-center justify-between mb-3">
-            <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
+        <>
+          <div className="max-h-[420px] overflow-y-auto px-1">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
+            </div>
+            {isAuthenticated && (
+              <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
+            )}
+            <div>
+              {readAlongParagraphs.map((paragraph, i) => {
+                const isActive = i === activeReadAlongIdx;
+                return (
+                  <p
+                    key={i}
+                    ref={isActive ? activeReadAlongRef : null}
+                    className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+                    style={{
+                      color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+                      WebkitUserSelect: 'none',
+                      userSelect: 'none',
+                    }}
+                    onMouseDown={() => {
+                      if (!isAuthenticated) return;
+                      longPressTimer.current = setTimeout(() => {
+                        globalAudio.pause();
+                        setSelectedVerse(paragraph);
+                        setShowSaveSheet(true);
+                      }, 500);
+                    }}
+                    onMouseUp={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                    onMouseLeave={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                    onTouchStart={() => {
+                      if (!isAuthenticated) return;
+                      longPressTimer.current = setTimeout(() => {
+                        globalAudio.pause();
+                        setSelectedVerse(paragraph);
+                        setShowSaveSheet(true);
+                      }, 500);
+                    }}
+                    onTouchEnd={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                    onTouchMove={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                    onContextMenu={(e) => e.preventDefault()}
+                    data-testid={`text-verse-${i}`}
+                  >
+                    {isActive && (
+                      <Volume2
+                        aria-hidden="true"
+                        style={{
+                          position: 'absolute',
+                          left: 0,
+                          top: '0.55em',
+                          width: '12px',
+                          height: '12px',
+                          color: 'hsl(var(--primary))',
+                        }}
+                      />
+                    )}
+                    {paragraph}
+                  </p>
+                );
+              })}
+            </div>
           </div>
-          <div>
-            {readAlongParagraphs.map((paragraph, i) => {
-              const isActive = i === activeReadAlongIdx;
-              return (
-                <p
-                  key={i}
-                  ref={isActive ? activeReadAlongRef : null}
-                  className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
-                  style={{ color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)' }}
-                  data-testid={`text-verse-${i}`}
-                >
-                  {isActive && (
-                    <Volume2
-                      aria-hidden="true"
-                      style={{
-                        position: 'absolute',
-                        left: 0,
-                        top: '0.55em',
-                        width: '12px',
-                        height: '12px',
-                        color: 'hsl(var(--primary))',
-                      }}
-                    />
-                  )}
-                  {paragraph}
-                </p>
-              );
-            })}
-          </div>
-        </div>
+          {showSaveSheet && book && chapter && (
+            <SaveVerseSheet
+              open={showSaveSheet}
+              onClose={() => setShowSaveSheet(false)}
+              verseText={selectedVerse}
+              bookName={book}
+              chapter={chapter}
+              verseReference={`${translatedBook} ${chapter}`}
+            />
+          )}
+        </>
       )}
 
     </div>

@@ -8,6 +8,7 @@ import {
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
   listeningSessions, sessionParticipants,
+  verseCollections, savedVerses, verseMessages,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -16,7 +17,8 @@ import {
   type EmailSubscriber, type LeaderboardSettings, type LeaderboardEntry, type GlobalListenerStats,
   type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
   type Friend, type Encouragement, type Notification,
-  type ListeningSession, type SessionParticipant
+  type ListeningSession, type SessionParticipant,
+  type VerseCollection, type SavedVerse, type VerseMessage
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
@@ -267,6 +269,21 @@ export interface IStorage {
   pingSessionParticipant(sessionId: number, userId: string | null, guestToken?: string): Promise<void>;
   getSessionParticipantCount(sessionId: number): Promise<number>;
   cleanupExpiredSessions(): Promise<void>;
+
+  // Verse Collections & Saved Verses
+  getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]>;
+  getVerseCollections(userId: string): Promise<VerseCollection[]>;
+  saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse>;
+  getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]>;
+  deleteVerse(userId: string, verseId: number): Promise<void>;
+
+  // Verse Messages
+  sendVerseMessage(fromUserId: string, toUserId: string, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<VerseMessage>;
+  getVerseMessages(userId: string): Promise<{ messages: VerseMessage[]; unreadCount: number }>;
+  getReceivedVerseMessages(userId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>>;
+  markVerseMessagesRead(userId: string): Promise<void>;
+  markSingleVerseMessageRead(userId: string, messageId: number): Promise<void>;
+  deleteVerseMessage(userId: string, messageId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2507,6 +2524,74 @@ export class DatabaseStorage implements IStorage {
       await db.delete(sessionParticipants).where(eq(sessionParticipants.sessionId, s.id));
     }
     await db.delete(listeningSessions).where(lt(listeningSessions.expiresAt, new Date()));
+  }
+
+  async getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]> {
+    const existing = await db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
+    if (existing.length >= 2) return existing;
+    const defaults = ['Questions for the Holy Spirit', 'His Messages to Me'];
+    for (const name of defaults) {
+      const has = existing.find(c => c.name === name);
+      if (!has) {
+        await db.insert(verseCollections).values({ userId, name });
+      }
+    }
+    return db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
+  }
+
+  async getVerseCollections(userId: string): Promise<VerseCollection[]> {
+    return db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
+  }
+
+  async saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse> {
+    const [row] = await db.insert(savedVerses).values({ userId, collectionId, verseText, bookName, chapter, verseReference }).returning();
+    return row;
+  }
+
+  async getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]> {
+    return db.select().from(savedVerses)
+      .where(and(eq(savedVerses.userId, userId), eq(savedVerses.collectionId, collectionId)))
+      .orderBy(desc(savedVerses.savedAt));
+  }
+
+  async deleteVerse(userId: string, verseId: number): Promise<void> {
+    await db.delete(savedVerses).where(and(eq(savedVerses.id, verseId), eq(savedVerses.userId, userId)));
+  }
+
+  async sendVerseMessage(fromUserId: string, toUserId: string, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<VerseMessage> {
+    const [row] = await db.insert(verseMessages).values({ fromUserId, toUserId, verseText, bookName, chapter, verseReference }).returning();
+    return row;
+  }
+
+  async getVerseMessages(userId: string): Promise<{ messages: VerseMessage[]; unreadCount: number }> {
+    const messages = await db.select().from(verseMessages).where(eq(verseMessages.toUserId, userId)).orderBy(desc(verseMessages.sentAt));
+    const unreadCount = messages.filter(m => !m.isRead).length;
+    return { messages, unreadCount };
+  }
+
+  async getReceivedVerseMessages(userId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>> {
+    const msgs = await db.select().from(verseMessages).where(eq(verseMessages.toUserId, userId)).orderBy(desc(verseMessages.sentAt));
+    const senderIds = [...new Set(msgs.map(m => m.fromUserId))];
+    const profileRows = senderIds.length
+      ? await db.select({ userId: profiles.userId, displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl }).from(profiles).where(inArray(profiles.userId, senderIds))
+      : [];
+    const profileMap = new Map(profileRows.map(p => [p.userId, p]));
+    return msgs.map(m => {
+      const p = profileMap.get(m.fromUserId);
+      return { ...m, senderName: p?.displayName ?? null, senderImage: p?.profileImageUrl ?? null };
+    });
+  }
+
+  async markVerseMessagesRead(userId: string): Promise<void> {
+    await db.update(verseMessages).set({ isRead: true }).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.isRead, false)));
+  }
+
+  async markSingleVerseMessageRead(userId: string, messageId: number): Promise<void> {
+    await db.update(verseMessages).set({ isRead: true }).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
+  }
+
+  async deleteVerseMessage(userId: string, messageId: number): Promise<void> {
+    await db.delete(verseMessages).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
   }
 }
 

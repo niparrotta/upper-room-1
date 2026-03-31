@@ -30,6 +30,7 @@ import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
 import { DayCompleteModal } from "@/components/DayCompleteModal";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
 import { saveListeningProgress, getListeningProgress, clearListeningProgress, markSessionRestored } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -51,11 +52,15 @@ function formatTime(seconds: number): string {
 }
 
 
-function FollowAlongText({ textContent, title }: { textContent: string; title: string }) {
+function FollowAlongText({ textContent, title, bookName, chapter }: { textContent: string; title: string; bookName?: string; chapter?: number }) {
   const globalAudio = useGlobalAudio();
+  const { isAuthenticated } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const activeParaRef = useRef<HTMLParagraphElement | null>(null);
   const prevActiveRef = useRef(-1);
+  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [selectedVerse, setSelectedVerse] = useState('');
+  const [showSaveSheet, setShowSaveSheet] = useState(false);
 
   const paragraphs = useMemo(
     () => textContent.split('\n').filter(p => p.trim()),
@@ -63,10 +68,10 @@ function FollowAlongText({ textContent, title }: { textContent: string; title: s
   );
 
   const activeIdx = useMemo(() => {
-    const t = globalAudio.currentTime;
+    const ct = globalAudio.currentTime;
     const d = globalAudio.duration;
     if (!d || d <= 0 || paragraphs.length === 0) return -1;
-    return Math.min(Math.floor((t / d) * paragraphs.length), paragraphs.length - 1);
+    return Math.min(Math.floor((ct / d) * paragraphs.length), paragraphs.length - 1);
   }, [globalAudio.currentTime, globalAudio.duration, paragraphs.length]);
 
   useEffect(() => {
@@ -76,42 +81,81 @@ function FollowAlongText({ textContent, title }: { textContent: string; title: s
     }
   }, [activeIdx]);
 
+  const startLongPress = (text: string) => {
+    longPressTimer.current = setTimeout(() => {
+      globalAudio.pause();
+      setSelectedVerse(text);
+      setShowSaveSheet(true);
+    }, 500);
+  };
+
+  const cancelLongPress = () => {
+    if (longPressTimer.current) {
+      clearTimeout(longPressTimer.current);
+      longPressTimer.current = null;
+    }
+  };
+
   return (
-    <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
-      <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
-      <div>
-        {paragraphs.map((paragraph, i) => {
-          const isActive = i === activeIdx;
-          return (
-            <p
-              key={i}
-              ref={isActive ? activeParaRef : null}
-              className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
-              style={{
-                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
-              }}
-              data-testid={`text-verse-${i}`}
-            >
-              {isActive && (
-                <Volume2
-                  aria-hidden="true"
-                  style={{
-                    position: 'absolute',
-                    left: 0,
-                    top: '0.55em',
-                    width: '12px',
-                    height: '12px',
-                    color: 'hsl(var(--primary))',
-                    flexShrink: 0,
-                  }}
-                />
-              )}
-              {paragraph}
-            </p>
-          );
-        })}
+    <>
+      <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
+        <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
+        {isAuthenticated && (
+          <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
+        )}
+        <div>
+          {paragraphs.map((paragraph, i) => {
+            const isActive = i === activeIdx;
+            return (
+              <p
+                key={i}
+                ref={isActive ? activeParaRef : null}
+                className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+                style={{
+                  color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+                  WebkitUserSelect: 'none',
+                  userSelect: 'none',
+                }}
+                onMouseDown={() => isAuthenticated && startLongPress(paragraph)}
+                onMouseUp={cancelLongPress}
+                onMouseLeave={cancelLongPress}
+                onTouchStart={() => isAuthenticated && startLongPress(paragraph)}
+                onTouchEnd={cancelLongPress}
+                onTouchMove={cancelLongPress}
+                onContextMenu={(e) => e.preventDefault()}
+                data-testid={`text-verse-${i}`}
+              >
+                {isActive && (
+                  <Volume2
+                    aria-hidden="true"
+                    style={{
+                      position: 'absolute',
+                      left: 0,
+                      top: '0.55em',
+                      width: '12px',
+                      height: '12px',
+                      color: 'hsl(var(--primary))',
+                      flexShrink: 0,
+                    }}
+                  />
+                )}
+                {paragraph}
+              </p>
+            );
+          })}
+        </div>
       </div>
-    </div>
+      {showSaveSheet && bookName && chapter !== undefined && (
+        <SaveVerseSheet
+          open={showSaveSheet}
+          onClose={() => setShowSaveSheet(false)}
+          verseText={selectedVerse}
+          bookName={bookName}
+          chapter={chapter}
+          verseReference={title}
+        />
+      )}
+    </>
   );
 }
 
@@ -2025,6 +2069,8 @@ export default function Home() {
           <FollowAlongText
             textContent={textForReadAlong}
             title={`${translateBook(activeInlineChapter.bookName)} ${activeInlineChapter.chapter}`}
+            bookName={activeInlineChapter.bookName}
+            chapter={activeInlineChapter.chapter}
           />
         </div>
       )}

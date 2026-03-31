@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight, BookMarked, Trash2 } from "lucide-react";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -420,7 +420,7 @@ export default function Friends() {
   const { toast } = useToast();
   const { t } = useTranslation();
   const [searchQuery, setSearchQuery] = useState("");
-  const [activeTab, setActiveTab] = useState<'friends' | 'notifications'>('friends');
+  const [activeTab, setActiveTab] = useState<'friends' | 'notifications' | 'messages'>('friends');
 
   const { data: friends, isLoading: friendsLoading } = useQuery<FriendProgress[]>({
     queryKey: ['/api/social/friends'],
@@ -440,6 +440,32 @@ export default function Friends() {
     queryKey: ['/api/social/notifications'],
     enabled: isAuthenticated,
     refetchInterval: 60_000,
+  });
+
+  const { data: verseMessages } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    senderName: string | null;
+    senderImage: string | null;
+    verseText: string;
+    verseReference: string;
+    sentAt: string;
+    isRead: boolean;
+  }>>({
+    queryKey: ['/api/verse-messages/received'],
+    enabled: isAuthenticated,
+  });
+
+  const unreadVerseCount = (verseMessages || []).filter(m => !m.isRead).length;
+
+  const deleteVerseMsgMutation = useMutation({
+    mutationFn: (id: number) => apiRequest('DELETE', `/api/verse-messages/${id}`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
+  });
+
+  const markVerseReadMutation = useMutation({
+    mutationFn: (id: number) => apiRequest('PATCH', `/api/verse-messages/${id}/read`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
   });
 
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
@@ -535,6 +561,7 @@ export default function Friends() {
         {[
           { key: 'friends', label: t('friends.tabFriends', 'Friends'), badge: pending?.length || 0 },
           { key: 'notifications', label: t('friends.tabNotifications', 'Notifications'), badge: notifData?.unreadCount || 0 },
+          { key: 'messages', label: t('friends.tabMessages', 'Messages'), badge: unreadVerseCount },
         ].map(({ key, label, badge }) => (
           <button
             key={key}
@@ -703,6 +730,56 @@ export default function Friends() {
 
       {activeTab === 'notifications' && (
         <NotificationsSection />
+      )}
+
+      {activeTab === 'messages' && (
+        <div className="space-y-3">
+          {(verseMessages || []).length === 0 ? (
+            <div className="text-center py-10">
+              <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+              <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
+              <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
+            </div>
+          ) : (
+            (verseMessages || []).map(msg => (
+              <div
+                key={msg.id}
+                className={`bg-card/40 border rounded-xl p-3 backdrop-blur-sm space-y-2 transition-colors ${msg.isRead ? 'border-border/20' : 'border-primary/30'}`}
+                onMouseEnter={() => { if (!msg.isRead) markVerseReadMutation.mutate(msg.id); }}
+                onTouchStart={() => { if (!msg.isRead) markVerseReadMutation.mutate(msg.id); }}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    {msg.senderImage ? (
+                      <img src={msg.senderImage} className="w-7 h-7 rounded-full object-cover flex-shrink-0" alt="" />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">
+                        {(msg.senderName || '?').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <div>
+                      <p className="text-xs font-semibold text-foreground/80">{msg.senderName || t('friends.aFriend', 'A friend')}</p>
+                      <p className="text-[10px] text-muted-foreground/50">{msg.verseReference}</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
+                    className="text-muted-foreground/30 hover:text-destructive/60 transition-colors flex-shrink-0 mt-0.5"
+                    data-testid={`button-delete-verse-msg-${msg.id}`}
+                  >
+                    <X className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+                <blockquote className="text-sm text-foreground/85 leading-relaxed pl-2 border-l-2 border-primary/30 italic">
+                  {msg.verseText}
+                </blockquote>
+                {!msg.isRead && (
+                  <span className="inline-block px-2 py-0.5 text-[10px] bg-primary/15 text-primary rounded-full font-medium">New</span>
+                )}
+              </div>
+            ))
+          )}
+        </div>
       )}
     </div>
   );
