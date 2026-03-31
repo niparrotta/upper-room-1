@@ -1135,7 +1135,6 @@ export default function Library() {
                 onClick={() => {
                   userNavigatedBack.current = false;
                   setSelectedBook(book);
-                  if (lastCh !== null) setSelectedChapter(lastCh);
                 }}
                 className="text-left active:scale-[0.96] active:opacity-90 transition-all duration-100"
                 style={{ animationDelay: `${Math.min(idx * 18, 300)}ms` }}
