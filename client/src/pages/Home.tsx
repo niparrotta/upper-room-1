@@ -347,6 +347,7 @@ export default function Home() {
   const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
   const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
+  const [hadCompletedBeforeReplay, setHadCompletedBeforeReplay] = useState(false);
   const [genuineCompletedIndices, setGenuineCompletedIndices] = useState<Set<number>>(new Set());
   const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
     try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
@@ -932,6 +933,8 @@ export default function Home() {
     try {
       if (localStorage.getItem(dayCompleteKey) === 'true') setTodayCompleted(true);
     } catch {}
+    // When the day key changes (new day / plan change), clear the replay badge
+    setHadCompletedBeforeReplay(false);
   }, [dayCompleteKey]);
 
   useEffect(() => {
@@ -1132,7 +1135,7 @@ export default function Home() {
     hasRequestedReplayRef.current = true;
     setShowDayCompleteModal(false);
     setTodayCompleted(false);
-    try { localStorage.removeItem(dayCompleteKey); } catch {}
+    setHadCompletedBeforeReplay(true);
     setCurrentChapterIndex(0);
     setIsAutoPlaying(false);
     setHasStartedPlaying(false);
@@ -1141,8 +1144,8 @@ export default function Home() {
 
   const handleReplayStart = useCallback(() => {
     hasRequestedReplayRef.current = true;
-    try { localStorage.removeItem(dayCompleteKey); } catch {}
     setTodayCompleted(false);
+    setHadCompletedBeforeReplay(true);
     setCurrentChapterIndex(0);
     hasShownModalRef.current = true;
     setHasStartedPlaying(true);
@@ -1809,13 +1812,36 @@ export default function Home() {
               >
                 {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
               </h2>
-              <p
-                className="text-foreground"
-                style={{ fontSize: '13px', fontWeight: 400, opacity: 0.6, marginTop: '4px' }}
-                data-testid="text-now-playing-meta"
-              >
-                {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
-              </p>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px', flexWrap: 'wrap' }}>
+                <p
+                  className="text-foreground"
+                  style={{ fontSize: '13px', fontWeight: 400, opacity: 0.6, margin: 0 }}
+                  data-testid="text-now-playing-meta"
+                >
+                  {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
+                </p>
+                {hadCompletedBeforeReplay && isViewingCurrentContent && (
+                  <span
+                    data-testid="badge-day-completed"
+                    style={{
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      gap: '4px',
+                      fontSize: '11px',
+                      fontWeight: 600,
+                      color: 'hsl(142 71% 55%)',
+                      background: 'hsl(142 71% 55% / 0.12)',
+                      border: '1px solid hsl(142 71% 55% / 0.3)',
+                      borderRadius: '999px',
+                      padding: '2px 8px',
+                      letterSpacing: '0.02em',
+                    }}
+                  >
+                    <CheckCircle style={{ width: '10px', height: '10px', flexShrink: 0 }} />
+                    {t('home.dayComplete', 'Day complete')}
+                  </span>
+                )}
+              </div>
             </div>
           )}
 
