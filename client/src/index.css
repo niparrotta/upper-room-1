@@ -221,14 +221,14 @@ html, body, #root {
 }
 
 html {
-  /* Star background on the html element — covers the full initial containing
-     block including the status bar zone. background-attachment:scroll (default)
-     is used for WKWebView compatibility; fixed is broken on iOS WebViews.
-     cover + no-repeat fills the full viewport. The html element's background
-     canvas extends to the full document height so no navy shows on scroll. */
+  /* Star background at natural scale. 100% auto scales the image to full
+     viewport width while preserving aspect ratio so stars appear at their
+     true size (not zoomed in). repeat-y tiles vertically so no plain color
+     is ever exposed at any scroll depth. Flat linear-gradient overlay tiles
+     seamlessly. background-attachment:scroll (default) keeps WKWebView safe. */
   background:
     linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
-    url('/bible-stars.jpg') center center / cover no-repeat;
+    url('/bible-stars.jpg') top center / 100% auto repeat-y;
   min-height: 100dvh;
   color-scheme: dark;
 }
