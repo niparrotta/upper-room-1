@@ -20,10 +20,10 @@ const PARTICLE_COUNT = 10;
 
 const particles = Array.from({ length: PARTICLE_COUNT }, (_, i) => ({
   id: i,
-  angle: (i / PARTICLE_COUNT) * 360,
-  distance: 36 + Math.random() * 28,
-  delay: 0.65 + i * 0.045,
-  size: 3 + Math.random() * 3,
+  angle: -150 + (i / (PARTICLE_COUNT - 1)) * 120,
+  distance: 36 + (i % 3) * 14,
+  delay: 0.65 + i * 0.042,
+  size: 3 + (i % 3),
 }));
 
 export function DayCompleteModal({

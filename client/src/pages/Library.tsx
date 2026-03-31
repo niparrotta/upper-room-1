@@ -838,7 +838,7 @@ function SingleChapterPlayer({
                   <p
                     key={i}
                     ref={isActive ? activeReadAlongRef : null}
-                    className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+                    className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
                     style={{
                       color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
                       WebkitUserSelect: 'none',
@@ -881,6 +881,7 @@ function SingleChapterPlayer({
                       />
                     )}
                     {paragraph}
+                    {isActive && <span key={`ul-lib-${i}`} className="verse-active-underline" aria-hidden="true" />}
                   </p>
                 );
               })}
