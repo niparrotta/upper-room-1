@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { LeaderboardEntry } from "@shared/schema";
 import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
-import { notifications as notificationsTable } from "@shared/schema";
+import { notifications as notificationsTable, institutions as institutionsTable, institutionMemberships as institutionMembershipsTable } from "@shared/schema";
 import { db } from "./db";
 import { sql, eq } from "drizzle-orm";
 import { users } from "@shared/models/auth";
@@ -3095,23 +3095,33 @@ export function registerBibleApiRoutes(app: Express) {
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
         return res.status(400).json({ error: 'Institution name is required' });
       }
-      if (!type) return res.status(400).json({ error: 'Institution type is required' });
+      const VALID_TYPES = ['church', 'school', 'ministry', 'retreat', 'organization'];
+      if (!type || !VALID_TYPES.includes(type)) {
+        return res.status(400).json({ error: `Institution type must be one of: ${VALID_TYPES.join(', ')}` });
+      }
       let slug = slugify(name.trim());
       if (!slug) slug = 'institution-' + Date.now().toString(36);
       const existing = await storage.getInstitutionBySlug(slug);
       if (existing) slug = slug + '-' + Date.now().toString(36);
-      const inst = await storage.createInstitution({
-        name: name.trim(),
-        slug,
-        type,
-        location: location || undefined,
-        createdByUserId: userId,
+
+      // Run all mutations in a single transaction for atomicity
+      let instId: number;
+      await db.transaction(async (tx) => {
+        const [inst] = await tx.insert(institutionsTable).values({
+          name: name.trim(),
+          slug,
+          type,
+          location: location?.trim() || null,
+          createdByUserId: userId,
+        }).returning();
+        instId = inst.id;
+        await tx.insert(institutionMembershipsTable).values({ institutionId: inst.id, userId, role: 'owner' });
+        await tx.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
       });
-      // Mark user as institutional
-      await db.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
-      // Mark onboarding complete
+
+      // Mark onboarding complete (outside tx — user_settings upsert handled separately)
       await storage.updateUserSettings(userId, { onboardingComplete: true });
-      const withStats = await storage.getInstitutionById(inst.id, userId);
+      const withStats = await storage.getInstitutionById(instId!, userId);
       res.status(201).json(withStats);
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
