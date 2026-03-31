@@ -37,6 +37,7 @@ Preferred communication style: Simple, everyday language.
 - **Friend Profile Page**: Public profile for friends, showing stats and interaction options.
 - **Save Verse Feature**: Allows users to save verses to custom collections or share them with friends.
 - **Institution Profiles**: Dedicated profiles for churches, schools, and groups with membership management, live rooms, and institution-specific listening time tracking.
+- **Treasures Tab (Profile)**: Restructured into two sections: "Questions for the Holy Spirit" (scripture questions submitted while listening, with status badges and inline answer recording) and "What God Showed Me" (saved verse insights organized by collection). Questions stored in `scripture_questions` table; insights auto-route to the "His Messages to Me" saved-verse collection.
 
 ### Backend Features
 - **API**: RESTful API design with a modular integration system.

@@ -1,17 +1,10 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { BookMarked, Send, X, Check, Loader2, BookOpen, MessageSquare } from "lucide-react";
+import { BookMarked, Send, X, Check, Loader2, MessageCircleQuestion, Sparkles } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
-import { format } from "date-fns";
-
-interface VerseCollection {
-  id: number;
-  name: string;
-  verseCount: number;
-}
 
 interface Friend {
   userId: string;
@@ -27,23 +20,26 @@ interface SaveVerseSheetProps {
   bookName: string;
   chapter: number;
   verseReference: string;
-  initialView?: 'main' | 'save' | 'send';
 }
 
-type View = 'main' | 'save' | 'send';
+type View = 'main' | 'question' | 'send';
+type DoneState = 'saved-insight' | 'saved-question' | 'sent' | null;
 
-export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView = 'main' }: SaveVerseSheetProps) {
+export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference }: SaveVerseSheetProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [view, setView] = useState<View>(initialView);
-  const [done, setDone] = useState<'saved' | 'sent' | null>(null);
+  const [view, setView] = useState<View>('main');
+  const [done, setDone] = useState<DoneState>(null);
+  const [questionText, setQuestionText] = useState('');
   const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(new Set());
   const [isSending, setIsSending] = useState(false);
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (open) {
-      setView(initialView);
+      setView('main');
       setDone(null);
+      setQuestionText('');
       setSelectedFriendIds(new Set());
       setIsSending(false);
       document.body.style.overflow = 'hidden';
@@ -51,37 +47,52 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
-  }, [open, initialView]);
+  }, [open]);
 
-  const { data: collections, isLoading: collectionsLoading } = useQuery<VerseCollection[]>({
-    queryKey: ['/api/verse-collections'],
-    enabled: open && view === 'save',
-  });
+  useEffect(() => {
+    if (view === 'question' && textareaRef.current) {
+      setTimeout(() => textareaRef.current?.focus(), 150);
+    }
+  }, [view]);
 
   const { data: friends, isLoading: friendsLoading } = useQuery<Friend[]>({
     queryKey: ['/api/social/friends'],
     enabled: open && view === 'send',
   });
 
-  const saveMutation = useMutation({
-    mutationFn: (collectionId: number) =>
-      apiRequest('POST', '/api/saved-verses', { collectionId, verseText, bookName, chapter, verseReference }),
+  const insightMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('POST', '/api/saved-verses/insight', { verseText, bookName, chapter, verseReference }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
-      setDone('saved');
-      setTimeout(onClose, 1200);
+      queryClient.invalidateQueries({ queryKey: ['/api/saved-verses'] });
+      setDone('saved-insight');
+      setTimeout(onClose, 1300);
     },
-    onError: () => toast({ description: 'Could not save verse. Try again.' }),
+    onError: () => toast({ description: t('treasures.saveError', 'Could not save. Try again.') }),
+  });
+
+  const questionMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('POST', '/api/scripture-questions', {
+        scriptureReference: verseReference,
+        bookName,
+        chapter,
+        questionText: questionText.trim(),
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+      setDone('saved-question');
+      setTimeout(onClose, 1300);
+    },
+    onError: () => toast({ description: t('treasures.saveError', 'Could not save. Try again.') }),
   });
 
   const toggleFriend = (userId: string) => {
     setSelectedFriendIds(prev => {
       const next = new Set(prev);
-      if (next.has(userId)) {
-        next.delete(userId);
-      } else {
-        next.add(userId);
-      }
+      if (next.has(userId)) next.delete(userId);
+      else next.add(userId);
       return next;
     });
   };
@@ -96,9 +107,9 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
         )
       );
       setDone('sent');
-      setTimeout(onClose, 1200);
+      setTimeout(onClose, 1300);
     } catch {
-      toast({ description: 'Could not send verse to one or more friends. Try again.' });
+      toast({ description: t('treasures.sendError', 'Could not send to one or more friends. Try again.') });
       setIsSending(false);
     }
   };
@@ -149,90 +160,141 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
 
         <div className="w-full h-px bg-border/15 mx-0 mb-3" />
 
-        {done === 'saved' && (
-          <div className="px-5 py-4 flex flex-col items-center gap-2">
+        {done === 'saved-insight' && (
+          <div className="px-5 py-5 flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center">
               <Check className="w-5 h-5 text-primary" />
             </div>
-            <p className="text-sm font-medium text-foreground">Verse saved</p>
+            <p className="text-sm font-medium text-foreground">{t('treasures.insightSaved', 'Saved to "What God Showed Me"')}</p>
+          </div>
+        )}
+
+        {done === 'saved-question' && (
+          <div className="px-5 py-5 flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center">
+              <Check className="w-5 h-5 text-primary" />
+            </div>
+            <p className="text-sm font-medium text-foreground">{t('treasures.questionSaved', 'Question saved')}</p>
+            <p className="text-xs text-muted-foreground/50 text-center">{t('treasures.questionSavedDesc', 'You can return anytime to add an answer.')}</p>
           </div>
         )}
 
         {done === 'sent' && (
-          <div className="px-5 py-4 flex flex-col items-center gap-2">
+          <div className="px-5 py-5 flex flex-col items-center gap-2">
             <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center">
               <Check className="w-5 h-5 text-primary" />
             </div>
             <p className="text-sm font-medium text-foreground">
-              {selectedCount > 1 ? `Verse sent to ${selectedCount} friends` : 'Verse sent'}
+              {selectedCount > 1 ? `Verse sent to ${selectedCount} friends` : t('treasures.verseSent', 'Verse sent')}
             </p>
           </div>
         )}
 
         {!done && view === 'main' && (
-          <div className="px-4 pb-1 space-y-2">
+          <div className="px-4 pb-2 space-y-2">
             <button
-              onClick={() => setView('save')}
-              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-colors active:bg-primary/10"
-              style={{ border: '1px solid hsl(var(--border) / 0.25)', background: 'hsl(var(--primary) / 0.04)' }}
-              data-testid="button-save-to-folder"
+              onClick={() => insightMutation.mutate()}
+              disabled={insightMutation.isPending}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98] disabled:opacity-60"
+              style={{ border: '1px solid hsl(45 55% 45% / 0.25)', background: 'hsl(45 55% 45% / 0.05)' }}
+              data-testid="button-save-insight"
             >
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <BookMarked className="w-4 h-4 text-primary/70" />
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(45 55% 45% / 0.15)' }}>
+                {insightMutation.isPending
+                  ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'hsl(45 65% 62%)' }} />
+                  : <Sparkles className="w-4 h-4" style={{ color: 'hsl(45 65% 62%)' }} />
+                }
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">Save to Folder</p>
-                <p className="text-xs text-muted-foreground/55 mt-0.5">Questions or Messages from FATHER</p>
+                <p className="text-sm font-semibold text-foreground">{t('treasures.godShowedMe', 'God showed me something')}</p>
+                <p className="text-xs text-muted-foreground/55 mt-0.5">{t('treasures.godShowedMeDesc', 'Save this verse as a message received')}</p>
+              </div>
+            </button>
+
+            <button
+              onClick={() => setView('question')}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98]"
+              style={{ border: '1px solid hsl(var(--border) / 0.25)', background: 'hsl(var(--primary) / 0.04)' }}
+              data-testid="button-ask-question"
+            >
+              <div className="w-9 h-9 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                <MessageCircleQuestion className="w-4 h-4 text-primary/70" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t('treasures.askQuestion', 'Ask a Question')}</p>
+                <p className="text-xs text-muted-foreground/55 mt-0.5">{t('treasures.askQuestionDesc', 'Something you don\'t understand — ask the Holy Spirit')}</p>
               </div>
             </button>
 
             <button
               onClick={() => setView('send')}
-              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-colors active:bg-primary/10"
-              style={{ border: '1px solid hsl(var(--border) / 0.25)', background: 'hsl(var(--primary) / 0.04)' }}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98]"
+              style={{ border: '1px solid hsl(var(--border) / 0.20)', background: 'transparent' }}
               data-testid="button-send-to-friend"
             >
-              <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                <Send className="w-4 h-4 text-primary/70" />
+              <div className="w-9 h-9 rounded-xl bg-muted/20 flex items-center justify-center flex-shrink-0">
+                <Send className="w-4 h-4 text-muted-foreground/60" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">Send to Friends</p>
-                <p className="text-xs text-muted-foreground/55 mt-0.5">Share this verse in Messages</p>
+                <p className="text-sm font-semibold text-foreground/80">{t('treasures.sendToFriend', 'Send to a Friend')}</p>
+                <p className="text-xs text-muted-foreground/45 mt-0.5">{t('treasures.sendToFriendDesc', 'Share this verse in Messages')}</p>
               </div>
             </button>
           </div>
         )}
 
-        {!done && view === 'save' && (
-          <div className="px-4 pb-1">
+        {!done && view === 'question' && (
+          <div className="px-4 pb-2">
             <button
               onClick={() => setView('main')}
-              className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-3 px-1 transition-colors"
+              className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-4 px-1 transition-colors"
             >
-              <X className="w-3 h-3" /> Back
+              <X className="w-3 h-3" /> {t('common.back', 'Back')}
             </button>
-            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3 px-1">Choose a folder</p>
-            {collectionsLoading && (
-              <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary/50" /></div>
-            )}
-            {(collections || []).map((col) => (
-              <button
-                key={col.id}
-                onClick={() => { if (!saveMutation.isPending) saveMutation.mutate(col.id); }}
-                disabled={saveMutation.isPending}
-                className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left mb-2 transition-colors active:bg-primary/10 disabled:opacity-50"
-                style={{ border: '1px solid hsl(var(--border) / 0.25)', background: 'hsl(var(--primary) / 0.04)' }}
-                data-testid={`button-collection-${col.id}`}
-              >
-                <div className="w-8 h-8 rounded-lg bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin text-primary/60" /> : <BookOpen className="w-4 h-4 text-primary/70" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{col.name}</p>
-                  <p className="text-xs text-muted-foreground/50 mt-0.5">{col.verseCount} {col.verseCount === 1 ? 'verse' : 'verses'}</p>
-                </div>
-              </button>
-            ))}
+
+            <div className="mb-3">
+              <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-1 px-1">
+                {t('treasures.yourQuestion', 'Your Question')}
+              </p>
+              <p className="text-[11px] px-1 mb-3" style={{ color: 'hsl(var(--muted-foreground) / 0.40)' }}>
+                {t('treasures.questionHint', 'What don\'t you understand? Ask the Holy Spirit and return when He answers.')}
+              </p>
+              <textarea
+                ref={textareaRef}
+                value={questionText}
+                onChange={e => setQuestionText(e.target.value)}
+                placeholder={t('treasures.questionPlaceholder', 'What does this mean? Why did this happen?...')}
+                rows={4}
+                className="w-full rounded-xl px-4 py-3 text-sm text-foreground resize-none outline-none transition-colors"
+                style={{
+                  background: 'hsl(var(--muted) / 0.15)',
+                  border: '1px solid hsl(var(--border) / 0.30)',
+                  lineHeight: '1.6',
+                  caretColor: 'hsl(var(--primary))',
+                }}
+                data-testid="textarea-question"
+              />
+            </div>
+
+            <button
+              onClick={() => { if (questionText.trim()) questionMutation.mutate(); }}
+              disabled={!questionText.trim() || questionMutation.isPending}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-40"
+              style={{
+                background: questionText.trim() ? 'hsl(var(--primary))' : 'hsl(var(--muted) / 0.3)',
+                color: questionText.trim() ? 'hsl(var(--primary-foreground))' : 'hsl(var(--muted-foreground))',
+              }}
+              data-testid="button-submit-question"
+            >
+              {questionMutation.isPending
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <MessageCircleQuestion className="w-4 h-4" />
+              }
+              {questionMutation.isPending
+                ? t('common.saving', 'Saving...')
+                : t('treasures.saveQuestion', 'Save My Question')
+              }
+            </button>
           </div>
         )}
 
@@ -242,11 +304,11 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
               onClick={() => setView('main')}
               className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-3 px-1 transition-colors"
             >
-              <X className="w-3 h-3" /> Back
+              <X className="w-3 h-3" /> {t('common.back', 'Back')}
             </button>
 
             <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3 px-1">
-              Select friends to send to
+              {t('treasures.selectFriends', 'Select friends to send to')}
             </p>
 
             {friendsLoading && (
@@ -254,7 +316,9 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
             )}
 
             {(friends || []).length === 0 && !friendsLoading && (
-              <p className="text-sm text-muted-foreground/50 text-center py-4">No friends yet. Add friends from the Friends page.</p>
+              <p className="text-sm text-muted-foreground/50 text-center py-4">
+                {t('treasures.noFriends', 'No friends yet. Add friends from the Friends page.')}
+              </p>
             )}
 
             <div className="space-y-2 mb-4">
@@ -314,18 +378,14 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
                 }}
                 data-testid="button-send-verse-confirm"
               >
-                {isSending ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <Send className="w-4 h-4" />
-                )}
+                {isSending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
                 {isSending
-                  ? 'Sending...'
+                  ? t('common.sending', 'Sending...')
                   : selectedCount === 0
-                  ? 'Select friends above'
+                  ? t('treasures.selectFriendsAbove', 'Select friends above')
                   : selectedCount === 1
-                  ? 'Send to 1 friend'
-                  : `Send to ${selectedCount} friends`
+                  ? t('treasures.sendTo1', 'Send to 1 friend')
+                  : t('treasures.sendToN', `Send to ${selectedCount} friends`)
                 }
               </button>
             )}

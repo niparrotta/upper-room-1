@@ -536,6 +536,23 @@ export const verseMessages = pgTable("verse_messages", {
 });
 export type VerseMessage = typeof verseMessages.$inferSelect;
 
+// Scripture Questions ("Questions for the Holy Spirit")
+export const scriptureQuestions = pgTable("scripture_questions", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  scriptureReference: text("scripture_reference").notNull(),
+  bookName: text("book_name").notNull(),
+  chapter: integer("chapter").notNull(),
+  questionText: text("question_text").notNull(),
+  status: text("status").notNull().default("waiting"), // 'waiting' | 'answered'
+  answerText: text("answer_text"),
+  createdAt: timestamp("created_at").defaultNow(),
+  answeredAt: timestamp("answered_at"),
+});
+export type ScriptureQuestion = typeof scriptureQuestions.$inferSelect;
+export const insertScriptureQuestionSchema = createInsertSchema(scriptureQuestions).omit({ id: true, createdAt: true, answeredAt: true });
+export type InsertScriptureQuestion = z.infer<typeof insertScriptureQuestionSchema>;
+
 // ─── Institution Profiles ────────────────────────────────────────────────────
 
 export const institutions = pgTable("institutions", {

@@ -2792,6 +2792,23 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  app.post('/api/saved-verses/insight', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { verseText, bookName, chapter, verseReference } = req.body;
+    if (!verseText || !bookName || !chapter || !verseReference) {
+      return res.status(400).json({ error: 'Missing required fields' });
+    }
+    try {
+      const collections = await storage.getOrCreateDefaultCollections(userId);
+      const insightCol = collections.find(c => c.name === 'His Messages to Me') ?? collections[collections.length - 1];
+      const verse = await storage.saveVerse(userId, insightCol.id, String(verseText), String(bookName), Number(chapter), String(verseReference));
+      res.json(verse);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   app.get('/api/saved-verses/:collectionId', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
@@ -2878,6 +2895,58 @@ export function registerBibleApiRoutes(app: Express) {
     const userId = (req.user as any).claims.sub;
     try {
       await storage.deleteVerseMessage(userId, Number(req.params.id));
+      res.json({ success: true });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // ===================== SCRIPTURE QUESTIONS =====================
+
+  app.get('/api/scripture-questions', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = req.user.claims.sub;
+    try {
+      const questions = await storage.getScriptureQuestions(userId);
+      res.json(questions);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.post('/api/scripture-questions', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = req.user.claims.sub;
+    const { scriptureReference, bookName, chapter, questionText } = req.body;
+    if (!scriptureReference || !questionText || !bookName || !chapter) {
+      return res.status(400).json({ error: 'scriptureReference, bookName, chapter, questionText required' });
+    }
+    try {
+      const q = await storage.createScriptureQuestion(userId, { scriptureReference, bookName, chapter: Number(chapter), questionText });
+      res.json(q);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.patch('/api/scripture-questions/:id', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = req.user.claims.sub;
+    const { answerText, status } = req.body;
+    try {
+      const q = await storage.updateScriptureQuestion(userId, Number(req.params.id), { answerText, status });
+      if (!q) return res.status(404).json({ error: 'Not found' });
+      res.json(q);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.delete('/api/scripture-questions/:id', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = req.user.claims.sub;
+    try {
+      await storage.deleteScriptureQuestion(userId, Number(req.params.id));
       res.json({ success: true });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

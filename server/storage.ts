@@ -8,7 +8,7 @@ import {
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
   listeningSessions, sessionParticipants,
-  verseCollections, savedVerses, verseMessages,
+  verseCollections, savedVerses, verseMessages, scriptureQuestions,
   institutions, institutionMemberships, institutionRooms, institutionRoomParticipants, institutionListeningSessions,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
@@ -20,6 +20,7 @@ import {
   type Friend, type Encouragement, type Notification,
   type ListeningSession, type SessionParticipant,
   type VerseCollection, type SavedVerse, type VerseMessage,
+  type ScriptureQuestion,
   type Institution, type InstitutionMembership, type InstitutionRoom, type InstitutionRoomParticipant, type InstitutionListeningSession, type InstitutionWithStats,
   type SessionTrack
 } from "@shared/schema";
@@ -287,6 +288,12 @@ export interface IStorage {
   markVerseMessagesRead(userId: string): Promise<void>;
   markSingleVerseMessageRead(userId: string, messageId: number): Promise<void>;
   deleteVerseMessage(userId: string, messageId: number): Promise<void>;
+
+  // Scripture Questions
+  getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]>;
+  createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; questionText: string }): Promise<ScriptureQuestion>;
+  updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string; status?: string }): Promise<ScriptureQuestion | null>;
+  deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
 
   // Institutions
   createInstitution(data: { name: string; slug: string; type: string; bio?: string; location?: string; profileImageUrl?: string; coverImageUrl?: string; createdByUserId: string }): Promise<Institution>;
@@ -2623,6 +2630,43 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVerseMessage(userId: string, messageId: number): Promise<void> {
     await db.delete(verseMessages).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
+  }
+
+  // ─── Scripture Questions ───────────────────────────────────────────────────
+
+  async getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]> {
+    return db.select().from(scriptureQuestions)
+      .where(eq(scriptureQuestions.userId, userId))
+      .orderBy(desc(scriptureQuestions.createdAt));
+  }
+
+  async createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; questionText: string }): Promise<ScriptureQuestion> {
+    const [row] = await db.insert(scriptureQuestions).values({
+      userId,
+      scriptureReference: data.scriptureReference,
+      bookName: data.bookName,
+      chapter: data.chapter,
+      questionText: data.questionText,
+      status: 'waiting',
+    }).returning();
+    return row;
+  }
+
+  async updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string; status?: string }): Promise<ScriptureQuestion | null> {
+    const updates: Record<string, unknown> = {};
+    if (data.answerText !== undefined) updates.answerText = data.answerText;
+    if (data.status !== undefined) updates.status = data.status;
+    if (data.answerText && !data.status) updates.status = 'answered';
+    if (data.answerText) updates.answeredAt = new Date();
+    const [row] = await db.update(scriptureQuestions)
+      .set(updates)
+      .where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)))
+      .returning();
+    return row ?? null;
+  }
+
+  async deleteScriptureQuestion(userId: string, questionId: number): Promise<void> {
+    await db.delete(scriptureQuestions).where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)));
   }
 
   // ─── Institutions ─────────────────────────────────────────────────────────
