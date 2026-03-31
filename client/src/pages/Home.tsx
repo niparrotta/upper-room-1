@@ -6,7 +6,7 @@ import { useGlobalAudio, AudioTrack } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2 } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -52,17 +52,64 @@ function formatTime(seconds: number): string {
 
 
 function FollowAlongText({ textContent, title }: { textContent: string; title: string }) {
+  const globalAudio = useGlobalAudio();
+  const containerRef = useRef<HTMLDivElement>(null);
+  const activeParaRef = useRef<HTMLParagraphElement | null>(null);
+  const prevActiveRef = useRef(-1);
+
+  const paragraphs = useMemo(
+    () => textContent.split('\n').filter(p => p.trim()),
+    [textContent]
+  );
+
+  const activeIdx = useMemo(() => {
+    const t = globalAudio.currentTime;
+    const d = globalAudio.duration;
+    if (!d || d <= 0 || paragraphs.length === 0) return -1;
+    return Math.min(Math.floor((t / d) * paragraphs.length), paragraphs.length - 1);
+  }, [globalAudio.currentTime, globalAudio.duration, paragraphs.length]);
+
+  useEffect(() => {
+    if (activeIdx !== prevActiveRef.current && activeParaRef.current) {
+      activeParaRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      prevActiveRef.current = activeIdx;
+    }
+  }, [activeIdx]);
+
   return (
-    <div className="max-h-[420px] overflow-y-auto px-1">
+    <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
       <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
       <div>
-        {textContent.split('\n').map((paragraph, i) =>
-          paragraph.trim() ? (
-            <p key={i} className="text-foreground/90 leading-8 mb-4 text-sm">
+        {paragraphs.map((paragraph, i) => {
+          const isActive = i === activeIdx;
+          return (
+            <p
+              key={i}
+              ref={isActive ? activeParaRef : null}
+              className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+              style={{
+                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+              }}
+              data-testid={`text-verse-${i}`}
+            >
+              {isActive && (
+                <Volume2
+                  aria-hidden="true"
+                  style={{
+                    position: 'absolute',
+                    left: 0,
+                    top: '0.55em',
+                    width: '12px',
+                    height: '12px',
+                    color: 'hsl(var(--primary))',
+                    flexShrink: 0,
+                  }}
+                />
+              )}
               {paragraph}
             </p>
-          ) : null
-        )}
+          );
+        })}
       </div>
     </div>
   );

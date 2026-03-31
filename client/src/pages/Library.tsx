@@ -89,6 +89,8 @@ function SingleChapterPlayer({
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
   const chipScrollRef = useRef<HTMLDivElement>(null);
+  const activeReadAlongRef = useRef<HTMLParagraphElement | null>(null);
+  const prevReadAlongIdx = useRef(-1);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -173,6 +175,26 @@ function SingleChapterPlayer({
   useEffect(() => {
     try { localStorage.setItem('readAlong', readAlongEnabled ? 'true' : 'false'); } catch {}
   }, [readAlongEnabled]);
+
+  const readAlongText = (chapterData?.textContent || currentTextContent) ?? '';
+  const readAlongParagraphs = useMemo(
+    () => readAlongText.split('\n').filter(p => p.trim()),
+    [readAlongText]
+  );
+  const activeReadAlongIdx = useMemo(() => {
+    if (!isThisChapterPlaying || duration <= 0 || readAlongParagraphs.length === 0) return -1;
+    return Math.min(
+      Math.floor((currentTime / duration) * readAlongParagraphs.length),
+      readAlongParagraphs.length - 1
+    );
+  }, [isThisChapterPlaying, currentTime, duration, readAlongParagraphs.length]);
+
+  useEffect(() => {
+    if (activeReadAlongIdx !== prevReadAlongIdx.current && activeReadAlongRef.current) {
+      activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      prevReadAlongIdx.current = activeReadAlongIdx;
+    }
+  }, [activeReadAlongIdx]);
 
   useEffect(() => {
     if (showChapterNav) {
@@ -796,23 +818,39 @@ function SingleChapterPlayer({
       )}
 
       {/* Read Along Text — prefer fresh chapter data, fall back to previous text while loading */}
-      {(chapterData?.textContent || currentTextContent) && readAlongEnabled && (
+      {readAlongParagraphs.length > 0 && readAlongEnabled && (
         <div className="max-h-[420px] overflow-y-auto px-1">
           <div className="flex items-center justify-between mb-3">
             <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
           </div>
           <div>
-            {(chapterData?.textContent || currentTextContent).split('\n').map((paragraph, i) =>
-              paragraph.trim() ? (
+            {readAlongParagraphs.map((paragraph, i) => {
+              const isActive = i === activeReadAlongIdx;
+              return (
                 <p
                   key={i}
-                  className="text-foreground/90 leading-8 mb-4 text-sm"
+                  ref={isActive ? activeReadAlongRef : null}
+                  className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+                  style={{ color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)' }}
                   data-testid={`text-verse-${i}`}
                 >
+                  {isActive && (
+                    <Volume2
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: '0.55em',
+                        width: '12px',
+                        height: '12px',
+                        color: 'hsl(var(--primary))',
+                      }}
+                    />
+                  )}
                   {paragraph}
                 </p>
-              ) : null
-            )}
+              );
+            })}
           </div>
         </div>
       )}
