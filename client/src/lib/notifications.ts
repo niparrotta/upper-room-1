@@ -23,7 +23,7 @@ export async function registerServiceWorker(): Promise<ServiceWorkerRegistration
   }
 
   try {
-    const registration = await navigator.serviceWorker.register('/sw.js?v=12');
+    const registration = await navigator.serviceWorker.register('/sw.js?v=13');
     console.log('Service worker registered:', registration);
     return registration;
   } catch (error) {
