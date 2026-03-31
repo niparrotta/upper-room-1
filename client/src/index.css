@@ -213,7 +213,6 @@
    WKWebView canvas (status bar, notch, Dynamic Island, home indicator) is
    never white regardless of when CSS or JS finishes loading. */
 html, body, #root {
-  height: 100%;
   min-height: 100%;
   margin: 0;
   padding: 0;
@@ -221,14 +220,13 @@ html, body, #root {
 }
 
 html {
-  /* Star background applied directly to the html element so it fills the
-     entire initial containing block — including the status bar and safe-area
-     zones that fixed-positioned children cannot reach in regular Safari.
-     The linear-gradient acts as the dark overlay on top of the image. */
+  /* Star background on the html element so it covers the entire initial
+     containing block including the status bar zone. 100% auto + repeat-y
+     tiles the image vertically so no navy shows through at any scroll depth.
+     The linear-gradient is a flat solid so it repeats seamlessly. */
   background:
     linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
-    url('/bible-stars.jpg') no-repeat center top / cover;
-  background-color: #081225;
+    url('/bible-stars.jpg') top center / 100% auto repeat-y;
   min-height: 100dvh;
   color-scheme: dark;
 }
