@@ -36,11 +36,15 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   const { toast } = useToast();
   const [view, setView] = useState<View>('main');
   const [done, setDone] = useState<'saved' | 'sent' | null>(null);
+  const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(new Set());
+  const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (open) {
       setView('main');
       setDone(null);
+      setSelectedFriendIds(new Set());
+      setIsSending(false);
       document.body.style.overflow = 'hidden';
     } else {
       document.body.style.overflow = '';
@@ -69,17 +73,38 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
     onError: () => toast({ description: 'Could not save verse. Try again.' }),
   });
 
-  const sendMutation = useMutation({
-    mutationFn: (toUserId: string) =>
-      apiRequest('POST', '/api/verse-messages', { toUserId, verseText, bookName, chapter, verseReference }),
-    onSuccess: () => {
+  const toggleFriend = (userId: string) => {
+    setSelectedFriendIds(prev => {
+      const next = new Set(prev);
+      if (next.has(userId)) {
+        next.delete(userId);
+      } else {
+        next.add(userId);
+      }
+      return next;
+    });
+  };
+
+  const handleSendToSelected = async () => {
+    if (selectedFriendIds.size === 0 || isSending) return;
+    setIsSending(true);
+    try {
+      await Promise.all(
+        Array.from(selectedFriendIds).map(toUserId =>
+          apiRequest('POST', '/api/verse-messages', { toUserId, verseText, bookName, chapter, verseReference })
+        )
+      );
       setDone('sent');
       setTimeout(onClose, 1200);
-    },
-    onError: () => toast({ description: 'Could not send verse. Try again.' }),
-  });
+    } catch {
+      toast({ description: 'Could not send verse to one or more friends. Try again.' });
+      setIsSending(false);
+    }
+  };
 
   if (!open) return null;
+
+  const selectedCount = selectedFriendIds.size;
 
   return createPortal(
     <>
@@ -137,7 +162,9 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
             <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center">
               <Check className="w-5 h-5 text-primary" />
             </div>
-            <p className="text-sm font-medium text-foreground">Verse sent</p>
+            <p className="text-sm font-medium text-foreground">
+              {selectedCount > 1 ? `Verse sent to ${selectedCount} friends` : 'Verse sent'}
+            </p>
           </div>
         )}
 
@@ -168,7 +195,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
                 <Send className="w-4 h-4 text-primary/70" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground">Send to a Friend</p>
+                <p className="text-sm font-semibold text-foreground">Send to Friends</p>
                 <p className="text-xs text-muted-foreground/55 mt-0.5">Share this verse in Messages</p>
               </div>
             </button>
@@ -209,45 +236,98 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
         )}
 
         {!done && view === 'send' && (
-          <div className="px-4 pb-1">
+          <div className="px-4 pb-2">
             <button
               onClick={() => setView('main')}
               className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-3 px-1 transition-colors"
             >
               <X className="w-3 h-3" /> Back
             </button>
-            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3 px-1">Send to a friend</p>
+
+            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3 px-1">
+              Select friends to send to
+            </p>
+
             {friendsLoading && (
               <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary/50" /></div>
             )}
+
             {(friends || []).length === 0 && !friendsLoading && (
               <p className="text-sm text-muted-foreground/50 text-center py-4">No friends yet. Add friends from the Friends page.</p>
             )}
-            {(friends || []).map((friend) => (
+
+            <div className="space-y-2 mb-4">
+              {(friends || []).map((friend) => {
+                const isSelected = selectedFriendIds.has(friend.userId);
+                return (
+                  <button
+                    key={friend.userId}
+                    onClick={() => toggleFriend(friend.userId)}
+                    disabled={isSending}
+                    className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left transition-all active:scale-[0.98] disabled:opacity-50"
+                    style={{
+                      border: isSelected
+                        ? '1px solid hsl(var(--primary) / 0.50)'
+                        : '1px solid hsl(var(--border) / 0.25)',
+                      background: isSelected
+                        ? 'hsl(var(--primary) / 0.08)'
+                        : 'hsl(var(--primary) / 0.02)',
+                    }}
+                    data-testid={`button-send-friend-${friend.userId}`}
+                  >
+                    {friend.profileImage ? (
+                      <img src={friend.profileImage} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
+                        <span className="text-xs font-bold text-primary/70">
+                          {(friend.displayName || friend.username || '?')[0].toUpperCase()}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="text-sm font-semibold text-foreground truncate">{friend.displayName || friend.username}</p>
+                      {friend.displayName && <p className="text-xs text-muted-foreground/50">@{friend.username}</p>}
+                    </div>
+                    <div
+                      className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center transition-all"
+                      style={{
+                        border: isSelected ? 'none' : '1.5px solid hsl(var(--border) / 0.35)',
+                        background: isSelected ? 'hsl(var(--primary))' : 'transparent',
+                      }}
+                    >
+                      {isSelected && <Check className="w-3 h-3 text-primary-foreground" strokeWidth={3} />}
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+
+            {(friends || []).length > 0 && (
               <button
-                key={friend.userId}
-                onClick={() => { if (!sendMutation.isPending) sendMutation.mutate(friend.userId); }}
-                disabled={sendMutation.isPending}
-                className="w-full flex items-center gap-3 px-4 py-3 rounded-xl text-left mb-2 transition-colors active:bg-primary/10 disabled:opacity-50"
-                style={{ border: '1px solid hsl(var(--border) / 0.25)', background: 'hsl(var(--primary) / 0.04)' }}
-                data-testid={`button-send-friend-${friend.userId}`}
+                onClick={handleSendToSelected}
+                disabled={selectedCount === 0 || isSending}
+                className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-40"
+                style={{
+                  background: selectedCount > 0 ? 'hsl(var(--primary))' : 'hsl(var(--muted) / 0.3)',
+                  color: selectedCount > 0 ? 'hsl(var(--primary-foreground))' : 'hsl(var(--muted-foreground))',
+                }}
+                data-testid="button-send-verse-confirm"
               >
-                {friend.profileImage ? (
-                  <img src={friend.profileImage} alt="" className="w-8 h-8 rounded-full object-cover flex-shrink-0" />
+                {isSending ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
                 ) : (
-                  <div className="w-8 h-8 rounded-full bg-primary/15 flex items-center justify-center flex-shrink-0">
-                    <span className="text-xs font-bold text-primary/70">
-                      {(friend.displayName || friend.username || '?')[0].toUpperCase()}
-                    </span>
-                  </div>
+                  <Send className="w-4 h-4" />
                 )}
-                <div className="flex-1 min-w-0">
-                  <p className="text-sm font-semibold text-foreground truncate">{friend.displayName || friend.username}</p>
-                  {friend.displayName && <p className="text-xs text-muted-foreground/50">@{friend.username}</p>}
-                </div>
-                {sendMutation.isPending && <Loader2 className="w-4 h-4 animate-spin text-primary/50 flex-shrink-0" />}
+                {isSending
+                  ? 'Sending...'
+                  : selectedCount === 0
+                  ? 'Select friends above'
+                  : selectedCount === 1
+                  ? 'Send to 1 friend'
+                  : `Send to ${selectedCount} friends`
+                }
               </button>
-            ))}
+            )}
           </div>
         )}
       </div>
