@@ -6,8 +6,9 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight, BookMarked, Trash2, Radio } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight, BookMarked, Trash2, Radio, Share2 } from "lucide-react";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useLocation } from "wouter";
@@ -495,6 +496,24 @@ export default function Friends() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
   });
 
+  const markAllVerseReadMutation = useMutation({
+    mutationFn: () => apiRequest('POST', '/api/verse-messages/read', {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
+  });
+
+  const [forwardVerse, setForwardVerse] = useState<{
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+  } | null>(null);
+
+  useEffect(() => {
+    if (activeTab === 'messages' && unreadVerseCount > 0 && !markAllVerseReadMutation.isPending) {
+      markAllVerseReadMutation.mutate();
+    }
+  }, [activeTab]);
+
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
 
@@ -772,8 +791,6 @@ export default function Friends() {
               <div
                 key={msg.id}
                 className={`bg-card/40 border rounded-xl p-3 backdrop-blur-sm space-y-2 transition-colors ${msg.isRead ? 'border-border/20' : 'border-primary/30'}`}
-                onMouseEnter={() => { if (!msg.isRead) markVerseReadMutation.mutate(msg.id); }}
-                onTouchStart={() => { if (!msg.isRead) markVerseReadMutation.mutate(msg.id); }}
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="flex items-center gap-2">
@@ -789,24 +806,51 @@ export default function Friends() {
                       <p className="text-[10px] text-muted-foreground/50">{msg.verseReference}</p>
                     </div>
                   </div>
-                  <button
-                    onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
-                    className="text-muted-foreground/30 hover:text-destructive/60 transition-colors flex-shrink-0 mt-0.5"
-                    data-testid={`button-delete-verse-msg-${msg.id}`}
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </button>
+                  <div className="flex items-center gap-1.5 flex-shrink-0">
+                    {!msg.isRead && (
+                      <span className="px-2 py-0.5 text-[10px] bg-primary/15 text-primary rounded-full font-medium">New</span>
+                    )}
+                    <button
+                      onClick={() => setForwardVerse({
+                        verseText: msg.verseText,
+                        verseReference: msg.verseReference,
+                        bookName: '',
+                        chapter: 0,
+                      })}
+                      className="p-1.5 rounded-lg text-muted-foreground/40 hover:text-primary/70 hover:bg-primary/10 transition-colors"
+                      title="Forward to friends"
+                      data-testid={`button-forward-verse-${msg.id}`}
+                    >
+                      <Share2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
+                      className="p-1.5 rounded-lg text-muted-foreground/30 hover:text-destructive/60 hover:bg-destructive/5 transition-colors"
+                      data-testid={`button-delete-verse-msg-${msg.id}`}
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
                 </div>
                 <blockquote className="text-sm text-foreground/85 leading-relaxed pl-2 border-l-2 border-primary/30 italic">
                   {msg.verseText}
                 </blockquote>
-                {!msg.isRead && (
-                  <span className="inline-block px-2 py-0.5 text-[10px] bg-primary/15 text-primary rounded-full font-medium">New</span>
-                )}
               </div>
             ))
           )}
         </div>
+      )}
+
+      {forwardVerse && (
+        <SaveVerseSheet
+          open={!!forwardVerse}
+          onClose={() => setForwardVerse(null)}
+          verseText={forwardVerse.verseText}
+          verseReference={forwardVerse.verseReference}
+          bookName={forwardVerse.bookName}
+          chapter={forwardVerse.chapter}
+          initialView="send"
+        />
       )}
     </div>
   );

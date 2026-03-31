@@ -27,21 +27,22 @@ interface SaveVerseSheetProps {
   bookName: string;
   chapter: number;
   verseReference: string;
+  initialView?: 'main' | 'save' | 'send';
 }
 
 type View = 'main' | 'save' | 'send';
 
-export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference }: SaveVerseSheetProps) {
+export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView = 'main' }: SaveVerseSheetProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [view, setView] = useState<View>('main');
+  const [view, setView] = useState<View>(initialView);
   const [done, setDone] = useState<'saved' | 'sent' | null>(null);
   const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(new Set());
   const [isSending, setIsSending] = useState(false);
 
   useEffect(() => {
     if (open) {
-      setView('main');
+      setView(initialView);
       setDone(null);
       setSelectedFriendIds(new Set());
       setIsSending(false);
@@ -50,7 +51,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
       document.body.style.overflow = '';
     }
     return () => { document.body.style.overflow = ''; };
-  }, [open]);
+  }, [open, initialView]);
 
   const { data: collections, isLoading: collectionsLoading } = useQuery<VerseCollection[]>({
     queryKey: ['/api/verse-collections'],
