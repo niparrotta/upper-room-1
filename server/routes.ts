@@ -5,7 +5,7 @@ import type { LeaderboardEntry } from "@shared/schema";
 import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
 import { notifications as notificationsTable, institutions as institutionsTable, institutionMemberships as institutionMembershipsTable, userSettings as userSettingsTable } from "@shared/schema";
 import { db } from "./db";
-import { sql, eq } from "drizzle-orm";
+import { sql, eq, and } from "drizzle-orm";
 import { users } from "@shared/models/auth";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
@@ -3086,11 +3086,6 @@ export function registerBibleApiRoutes(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const userId = req.user.claims.sub;
-      // Block if user already owns any institution via active membership role
-      const myInsts = await storage.getMyInstitutions(userId);
-      if (myInsts.some(i => i.userRole === 'owner')) {
-        return res.status(409).json({ error: 'You already own an institution.' });
-      }
       const { name, type, location } = req.body;
       if (!name || typeof name !== 'string' || name.trim().length === 0) {
         return res.status(400).json({ error: 'Institution name is required' });
@@ -3101,29 +3096,50 @@ export function registerBibleApiRoutes(app: Express) {
       }
       let slug = slugify(name.trim());
       if (!slug) slug = 'institution-' + Date.now().toString(36);
-      const existing = await storage.getInstitutionBySlug(slug);
-      if (existing) slug = slug + '-' + Date.now().toString(36);
+      const existingSlug = await storage.getInstitutionBySlug(slug);
+      if (existingSlug) slug = slug + '-' + Date.now().toString(36);
 
-      // Run all mutations in a single transaction for atomicity
+      // All mutations including the ownership guard run inside a single transaction
+      // so concurrent requests cannot race past the check.
       let instId: number;
-      await db.transaction(async (tx) => {
-        const [inst] = await tx.insert(institutionsTable).values({
-          name: name.trim(),
-          slug,
-          type,
-          location: location?.trim() || null,
-          createdByUserId: userId,
-        }).returning();
-        instId = inst.id;
-        await tx.insert(institutionMembershipsTable).values({ institutionId: inst.id, userId, role: 'owner' });
-        await tx.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
-        await tx.update(userSettingsTable)
-          .set({ onboardingComplete: true, updatedAt: new Date() })
-          .where(eq(userSettingsTable.userId, userId));
-      });
+      try {
+        await db.transaction(async (tx) => {
+          // Authoritative ownership check inside the transaction
+          const ownerRows = await tx.select({ id: institutionMembershipsTable.id })
+            .from(institutionMembershipsTable)
+            .where(and(
+              eq(institutionMembershipsTable.userId, userId),
+              eq(institutionMembershipsTable.role, 'owner')
+            ));
+          if (ownerRows.length > 0) throw Object.assign(new Error('ALREADY_OWNER'), { status: 409 });
+
+          const [inst] = await tx.insert(institutionsTable).values({
+            name: name.trim(),
+            slug,
+            type,
+            location: location?.trim() || null,
+            createdByUserId: userId,
+          }).returning();
+          instId = inst.id;
+          await tx.insert(institutionMembershipsTable).values({ institutionId: inst.id, userId, role: 'owner' });
+          await tx.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
+          // Upsert user_settings so onboardingComplete is set even for users without a settings row
+          await tx.insert(userSettingsTable)
+            .values({ userId, onboardingComplete: true })
+            .onConflictDoUpdate({
+              target: userSettingsTable.userId,
+              set: { onboardingComplete: true, updatedAt: new Date() },
+            });
+        });
+      } catch (txErr: any) {
+        if (txErr.status === 409 || txErr.message === 'ALREADY_OWNER') {
+          return res.status(409).json({ error: 'You already own an institution.' });
+        }
+        throw txErr;
+      }
 
       const withStats = await storage.getInstitutionById(instId!, userId);
-      res.status(201).json(withStats);
+      res.status(201).json({ slug: withStats?.slug, ...withStats });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
 

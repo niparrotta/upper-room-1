@@ -1,0 +1,69 @@
+The duplicate wording issue in the Profile > Treasures section has come back after publish.
+
+Problem:
+We previously fixed the duplicate labels, but now both are showing again:
+• His Message to Me
+• His Messages to Me
+
+This should never happen. Only ONE version should exist across the entire app.
+
+Fix this at the root so it cannot regress again.
+
+Make these exact changes:
+
+1. Standardize the label everywhere to exactly:
+   HIS MESSAGE TO ME
+
+2. Remove every old or alternate variant from the codebase, including:
+   • His Messages to Me
+   • What God Showed Me
+   • any plural or legacy variation
+   • any fallback text using old naming
+
+3. Audit all sources of this label across the full app:
+   • section headers
+   • tab labels
+   • cards
+   • empty states
+   • modal titles
+   • form labels
+   • constants
+   • enums
+   • translation files
+   • seed data
+   • database mapped labels
+   • legacy migration mapping
+   • cached frontend display mapping
+
+4. Check whether the UI label is being generated from multiple places.
+   There should be one single source of truth for this section name.
+   Create one shared constant or mapping so the label cannot drift or reappear differently after publish.
+
+5. If old saved data uses legacy values like:
+   • whatGodShowedMe
+   • hisMessagesToMe
+   • plural variants
+   map all of them internally to the single current type:
+   HIS MESSAGE TO ME
+
+6. Make sure the UI displays only one section.
+   Do not allow duplicate sections to render because of old data categories or merged arrays.
+
+7. Search the full Treasures/Profile rendering flow for any condition that could create both labels at once.
+   For example:
+   • separate arrays being rendered
+   • grouped data by old type names
+   • old translation keys
+   • duplicate section builders
+   • stale mock data
+
+8. Verify this in the actual published app state, not just local preview.
+   Confirm that after publish the Profile > Treasures area shows only:
+   • Questions for the Holy Spirit
+   • HIS MESSAGE TO ME
+
+9. Global wording rule:
+   Any reference to OUR FATHER must always be written in ALL CAPS.
+   Also, any reference to HIS in section titles or sacred labels should remain capitalized exactly as approved.
+
+Please fix the regression at the source so this cannot come back after future publishes.
