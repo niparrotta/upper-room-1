@@ -221,20 +221,22 @@ html, body, #root {
 }
 
 html {
-  /* Star background at natural scale. 100% auto scales the image to full
-     viewport width while preserving aspect ratio so stars appear at their
-     true size (not zoomed in). repeat-y tiles vertically so no plain color
-     is ever exposed at any scroll depth. Flat linear-gradient overlay tiles
-     seamlessly. background-attachment:scroll (default) keeps WKWebView safe. */
-  background:
-    linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
-    url('/bible-stars.jpg') top center / 100% auto repeat-y;
+  /* Solid fallback for the status bar zone and first paint before CSS loads. */
+  background: #0c1528;
   min-height: 100dvh;
   color-scheme: dark;
 }
 
 body {
-  background: transparent;
+  /* Star background lives on body so it scrolls with the page as one single
+     image. background-attachment:scroll (default) means the image moves with
+     the content — no tiling, no fixed viewport lock. 100% auto preserves
+     natural star proportions. Below the image the background-color fallback
+     (#081225) fills seamlessly since it matches the overlay tint. */
+  background:
+    linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
+    url('/bible-stars.jpg') top center / 100% auto no-repeat;
+  background-color: #081225;
   min-height: 100dvh;
 }
 
