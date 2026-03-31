@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users, Building2 } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -37,7 +37,6 @@ export function Navigation() {
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
     { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
-    { href: "/institutions", label: t('nav.institutions', 'Institutions'), icon: Building2, badge: null },
   ];
 
   return (
@@ -58,7 +57,7 @@ export function Navigation() {
             const Icon = link.icon;
             const isActive = link.href === '/'
             ? location === '/'
-            : location === link.href || (link.href === '/institutions' && location.startsWith('/institution'));
+            : location === link.href;
             return (
               <Link key={link.href} href={link.href} className={cn(
                 "flex items-center gap-3 px-4 py-3 rounded-xl transition-all duration-200 group",
