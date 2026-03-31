@@ -3086,12 +3086,7 @@ export function registerBibleApiRoutes(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const userId = req.user.claims.sub;
-      // Persistent guard: isInstitutional flag survives ownership transfers
-      const [existingUser] = await db.select({ isInstitutional: users.isInstitutional }).from(users).where(eq(users.id, userId));
-      if (existingUser?.isInstitutional) {
-        return res.status(409).json({ error: 'You already own an institution.' });
-      }
-      // Secondary guard: ensure no active owner role exists
+      // Block if user already owns any institution via active membership role
       const myInsts = await storage.getMyInstitutions(userId);
       if (myInsts.some(i => i.userRole === 'owner')) {
         return res.status(409).json({ error: 'You already own an institution.' });
