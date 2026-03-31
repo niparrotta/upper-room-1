@@ -59,6 +59,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
   const activeParaRef = useRef<HTMLParagraphElement | null>(null);
   const prevActiveRef = useRef(-1);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasPlayingRef = useRef(false);
   const [selectedVerse, setSelectedVerse] = useState('');
   const [showSaveSheet, setShowSaveSheet] = useState(false);
 
@@ -83,6 +84,10 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
 
   const startLongPress = (text: string) => {
     longPressTimer.current = setTimeout(() => {
+      if (globalAudio.isPlaying) {
+        wasPlayingRef.current = true;
+        globalAudio.pause();
+      }
       setSelectedVerse(text);
       setShowSaveSheet(true);
     }, 500);
@@ -148,7 +153,13 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
       {showSaveSheet && bookName && chapter !== undefined && (
         <SaveVerseSheet
           open={showSaveSheet}
-          onClose={() => setShowSaveSheet(false)}
+          onClose={() => {
+            setShowSaveSheet(false);
+            if (wasPlayingRef.current) {
+              wasPlayingRef.current = false;
+              globalAudio.resume();
+            }
+          }}
           verseText={selectedVerse}
           bookName={bookName}
           chapter={chapter}

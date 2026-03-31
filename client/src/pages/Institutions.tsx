@@ -5,7 +5,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Building2, Search, Users, Clock, Radio, MapPin, ChevronRight, X } from "lucide-react";
+import { Building2, Search, Users, Clock, Radio, MapPin, ChevronRight, X, Loader2 } from "lucide-react";
 import type { InstitutionWithStats } from "@shared/schema";
 
 

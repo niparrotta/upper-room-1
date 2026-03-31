@@ -187,6 +187,7 @@ function SingleChapterPlayer({
   const [selectedVerse, setSelectedVerse] = useState('');
   const [showSaveSheet, setShowSaveSheet] = useState(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const wasPlayingRef = useRef(false);
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
   const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
@@ -516,7 +517,7 @@ function SingleChapterPlayer({
   const bookImage = getBookImage(bookName);
 
   return (
-    <div className="space-y-4 max-w-4xl mx-auto">
+    <div className="space-y-4 w-full px-4 md:px-6">
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -751,12 +752,12 @@ function SingleChapterPlayer({
       {/* Chapter Chips - short books only (≤20 chapters) */}
       {!isLongBook && (
         <div
-          className="overflow-x-auto flex justify-center scrollbar-none"
+          className="overflow-x-auto w-full scrollbar-none"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div
             ref={chipScrollRef}
-            className="flex gap-2 pb-1 px-3 shrink-0"
+            className="flex gap-2 pb-1 shrink-0"
             data-testid="row-chapter-scroll"
           >
             {Array.from({ length: totalChapters }, (_, i) => i + 1).map((ch) => {
@@ -952,6 +953,7 @@ function SingleChapterPlayer({
                     onMouseDown={() => {
                       if (!isAuthenticated) return;
                       longPressTimer.current = setTimeout(() => {
+                        if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
                         setSelectedVerse(paragraph);
                         setShowSaveSheet(true);
                       }, 500);
@@ -961,6 +963,7 @@ function SingleChapterPlayer({
                     onTouchStart={() => {
                       if (!isAuthenticated) return;
                       longPressTimer.current = setTimeout(() => {
+                        if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
                         setSelectedVerse(paragraph);
                         setShowSaveSheet(true);
                       }, 500);
@@ -993,7 +996,13 @@ function SingleChapterPlayer({
           {showSaveSheet && bookName && chapter && (
             <SaveVerseSheet
               open={showSaveSheet}
-              onClose={() => setShowSaveSheet(false)}
+              onClose={() => {
+                setShowSaveSheet(false);
+                if (wasPlayingRef.current) {
+                  wasPlayingRef.current = false;
+                  globalAudio.resume();
+                }
+              }}
               verseText={selectedVerse}
               bookName={bookName}
               chapter={chapter}
