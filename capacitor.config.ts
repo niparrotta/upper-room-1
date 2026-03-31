@@ -10,7 +10,7 @@ const config: CapacitorConfig = {
     androidScheme: 'https',
   },
   ios: {
-    backgroundColor: '#081225',
+    backgroundColor: '#0c1528',
     infoPlistValues: {
       NSContactsUsageDescription: 'The Upper Room uses your contacts to find friends who are also on the app.',
     },
