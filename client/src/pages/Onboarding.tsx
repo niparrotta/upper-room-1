@@ -81,9 +81,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   });
 
   const institutionMutation = useMutation({
-    mutationFn: async (data: { name: string; type: string; location?: string }) =>
-      apiRequest("POST", "/api/institutions/self-serve", data),
-    onSuccess: (data: any) => {
+    mutationFn: async (data: { name: string; type: string; location?: string }) => {
+      const res = await apiRequest("POST", "/api/institutions/self-serve", data);
+      return res.json() as Promise<{ slug: string; [key: string]: any }>;
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
       queryClient.invalidateQueries({ queryKey: ["/api/institutions"] });
