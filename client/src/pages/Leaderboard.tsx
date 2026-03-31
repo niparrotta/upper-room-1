@@ -64,10 +64,12 @@ function GlobalPresenceMap({
   useEffect(() => {
     if (!mapRef.current || mapInstance.current) return;
     const map = L.map(mapRef.current, {
-      center: [20, -20],
-      zoom: 2,
+      center: [18, 10],
+      zoom: 1.5,
       minZoom: 1,
       maxZoom: 8,
+      zoomSnap: 0,
+      zoomDelta: 0.5,
       scrollWheelZoom: false,
       zoomControl: false,
       attributionControl: false,
@@ -76,10 +78,11 @@ function GlobalPresenceMap({
       boxZoom: false,
       keyboard: false,
       touchZoom: true,
+      worldCopyJump: false,
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.55 }
+      { attribution: "", opacity: 0.42 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
@@ -153,14 +156,14 @@ function GlobalPresenceMap({
   }, [locations]);
 
   const resetView = () => {
-    mapInstance.current?.setView([20, -20], 2, { animate: true });
+    mapInstance.current?.setView([18, 10], 1.5, { animate: true });
   };
 
   return (
     <>
       <style>{`
         .leaflet-container { background: transparent !important; }
-        .leaflet-tile-pane { filter: brightness(0.92) contrast(1.18) saturate(0.42); }
+        .leaflet-tile-pane { filter: brightness(0.78) contrast(1.10) saturate(0.32); }
         .leaflet-marker-icon { background: transparent !important; border: none !important; }
 
         .map-cluster-icon {
@@ -247,7 +250,7 @@ function GlobalPresenceMap({
         </div>
 
         {/* Map */}
-        <div className="relative" style={{ height: "clamp(180px, 38vw, 240px)" }}>
+        <div className="relative" style={{ height: "clamp(240px, 52vw, 340px)" }}>
           <div
             ref={mapRef}
             className="w-full h-full"
@@ -256,8 +259,8 @@ function GlobalPresenceMap({
           {/* Edge gradient masks — pointer-events-none so touch passes through to map */}
           <div className="absolute inset-0 z-10 pointer-events-none" style={{
             background: `
-              linear-gradient(to bottom, hsl(220 28% 10% / 0.85) 0%, transparent 22%, transparent 72%, hsl(220 22% 8% / 0.92) 100%),
-              linear-gradient(to right,  hsl(220 28% 10% / 0.70) 0%, transparent 14%, transparent 86%, hsl(220 22% 8% / 0.70) 100%)
+              linear-gradient(to bottom, hsl(220 28% 10% / 0.96) 0%, transparent 18%, transparent 75%, hsl(220 22% 8% / 0.97) 100%),
+              linear-gradient(to right,  hsl(220 28% 10% / 0.88) 0%, transparent 12%, transparent 88%, hsl(220 22% 8% / 0.88) 100%)
             `,
           }} />
           {/* Reset view button */}
