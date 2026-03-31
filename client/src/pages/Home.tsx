@@ -710,6 +710,10 @@ export default function Home() {
 
   const isListeningMode = hasStartedPlaying && globalAudio.isPlaying && !todayCompleted;
 
+  const dayWasCompletedInStorage = (() => {
+    try { return localStorage.getItem(dayCompleteKey) === 'true'; } catch { return false; }
+  })();
+
   const isLoading = legacyLoading || planLoading;
   const staticReading = READING_PLAN.find(r => r.day === displayDay) || null;
   const translateBook = (book: string) => t(`bibleBooks.${book}`, { defaultValue: book });
@@ -1911,7 +1915,7 @@ export default function Home() {
                 >
                   {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
                 </p>
-                {hadCompletedBeforeReplay && isViewingCurrentContent && !todayCompleted && (
+                {dayWasCompletedInStorage && isViewingCurrentContent && !todayCompleted && (
                   <span
                     data-testid="badge-day-completed"
                     style={{
