@@ -529,16 +529,6 @@ function SingleChapterPlayer({
               )}
             </p>
           </div>
-          {isLongBook && (
-            <button
-              onClick={() => setShowChapterNav(true)}
-              className="flex items-center gap-1 text-xs text-primary/70 hover:text-primary transition-colors px-2 py-1"
-              data-testid="button-change-chapter"
-            >
-              {t('bible.change', 'Change')}
-              <ChevronDown className="w-3.5 h-3.5" />
-            </button>
-          )}
         </div>
       )}
 
