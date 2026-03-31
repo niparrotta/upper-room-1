@@ -280,11 +280,11 @@ export default function Profile() {
                 <p
                   className="text-center mb-3"
                   style={{
-                    fontSize: '9px',
+                    fontSize: '9.5px',
                     fontWeight: 600,
                     letterSpacing: '0.20em',
                     textTransform: 'uppercase',
-                    color: 'hsl(var(--muted-foreground) / 0.30)',
+                    color: 'hsl(var(--muted-foreground) / 0.55)',
                   }}
                 >
                   {t('profile.yourJourney', 'Your Journey')}
@@ -424,16 +424,16 @@ export default function Profile() {
                 setActiveTab(tab);
                 try { localStorage.setItem('profile_tab', tab); } catch {}
               }}
-              className="flex-1 py-3.5 relative transition-all duration-200"
+              className="flex-1 py-4 relative transition-all duration-200"
               style={{
-                fontSize: isActive ? 15 : 14,
+                fontSize: isActive ? 16 : 15,
                 fontWeight: isActive ? 700 : 500,
                 letterSpacing: isActive ? '-0.01em' : '0',
                 color: isActive
                   ? 'hsl(var(--primary))'
-                  : 'hsl(var(--muted-foreground) / 0.60)',
+                  : 'hsl(var(--muted-foreground) / 0.72)',
                 textShadow: isActive
-                  ? '0 0 16px hsl(var(--primary) / 0.55)'
+                  ? '0 0 18px hsl(var(--primary) / 0.60)'
                   : 'none',
               }}
               data-testid={`tab-${tab}`}
@@ -475,83 +475,83 @@ export default function Profile() {
           ) : (
             <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
               <CardContent className="py-5 px-5 space-y-4">
-                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-widest" data-testid="text-my-progress-label">
+                <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-widest" data-testid="text-my-progress-label">
                   {t('profile.myProgress', 'My Progress')}
                 </p>
 
-                <div className="grid grid-cols-2 gap-3 text-center">
+                <div className="grid grid-cols-2 gap-3.5 text-center">
                   <div
-                    className="py-4 px-2 rounded-xl"
+                    className="py-5 px-3 rounded-xl"
                     style={{
                       background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)',
-                      border: '1px solid rgba(255,140,60,0.18)',
+                      border: '1px solid rgba(255,140,60,0.14)',
                     }}
                     data-testid="stat-current-streak"
                   >
                     <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,1.0)' }}>
                       {currentStreak}
                     </p>
-                    <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>
                       {t('profile.currentStreak', 'Current Path')}
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>
                       {t('profile.currentPathHelper', 'Consecutive days in the Word')}
                     </p>
                   </div>
 
                   <div
-                    className="py-4 px-2 rounded-xl"
+                    className="py-5 px-3 rounded-xl"
                     style={{
                       background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)',
-                      border: '1px solid rgba(212,175,55,0.18)',
+                      border: '1px solid rgba(212,175,55,0.14)',
                     }}
                     data-testid="stat-time-in-word"
                   >
                     <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,1.0)' }}>
                       {formatTimeInWord(totalSeconds)}
                     </p>
-                    <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>
                       {t('profile.timeWithGod', 'Time in the Word')}
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>
                       {t('profile.timeHelper', 'Lifetime listening')}
                     </p>
                   </div>
 
                   <div
-                    className="py-4 px-2 rounded-xl"
+                    className="py-5 px-3 rounded-xl"
                     style={{
                       background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)',
-                      border: '1px solid rgba(100,210,140,0.15)',
+                      border: '1px solid rgba(100,210,140,0.12)',
                     }}
                     data-testid="stat-journey-score"
                   >
                     <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,1.0)' }}>
                       {journeyScore.toLocaleString()}
                     </p>
-                    <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                      {t('profile.journeyScore', 'Journey Score')}
+                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>
+                      {t('profile.stepsWalked', 'Steps Walked')}
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>
                       &nbsp;
                     </p>
                   </div>
 
                   <div
-                    className="py-4 px-2 rounded-xl"
+                    className="py-5 px-3 rounded-xl"
                     style={{
                       background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)',
-                      border: '1px solid rgba(100,160,255,0.16)',
+                      border: '1px solid rgba(100,160,255,0.12)',
                     }}
                     data-testid="stat-active-days"
                   >
                     <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,1.0)' }}>
                       {activeDays}
                     </p>
-                    <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>
                       {t('profile.activeDays', 'Days Active')}
                     </p>
-                    <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.16)' }}>
+                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>
                       {t('profile.activeDaysHelper', 'Total days walked')}
                     </p>
                   </div>
@@ -592,12 +592,12 @@ export default function Profile() {
               >
                 <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.05) 0%, transparent 40%)' }} />
                 <CardContent className="relative py-6 px-5">
-                  <p className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-5" style={{ color: 'rgba(212,175,55,0.65)' }}>
+                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-5" style={{ color: 'rgba(212,175,55,0.80)' }}>
                     {t('profile.milestones', 'Milestones')}
                   </p>
-                  <div className="flex justify-center gap-3">
+                  <div className="flex justify-center gap-4">
                     {summaryBadges.map(({ def, category, catLabel, achievementValue }) => (
-                      <div key={category} className="flex flex-col items-center gap-2" style={{ width: 74 }} data-testid={`milestone-best-${category}`}>
+                      <div key={category} className="flex flex-col items-center gap-2" style={{ width: 76 }} data-testid={`milestone-best-${category}`}>
                         <div className="relative w-[64px] h-[64px] flex items-center justify-center flex-shrink-0">
                           <div
                             className="absolute inset-0 rounded-full pointer-events-none"
@@ -610,11 +610,11 @@ export default function Profile() {
                           {def.imagePath && <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />}
                         </div>
                         <div className="text-center space-y-0.5 w-full">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none" style={{ color: 'rgba(212,175,55,0.72)' }}>
+                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none" style={{ color: 'rgba(212,175,55,0.85)' }}>
                             {catLabel}
                           </p>
                           {achievementValue ? (
-                            <p className="text-[11px] font-semibold text-foreground/80 leading-tight tabular-nums">
+                            <p className="text-[11px] font-semibold text-foreground/90 leading-tight tabular-nums">
                               {achievementValue}
                             </p>
                           ) : null}

@@ -332,7 +332,8 @@ const resources = {
         somethingWentWrong: "Something went wrong. Try again.",
         tabMyWalk: "My Walk",
         tabTreasures: "Treasures",
-        noVersesSaved: "Hold any verse while listening to add it to your Treasures."
+        noVersesSaved: "Hold any verse while listening to add it to your Treasures.",
+        stepsWalked: "Steps Walked"
       },
       titles: {
         seeker:    "Seeker",
@@ -1359,7 +1360,8 @@ const resources = {
         somethingWentWrong: "Algo sali\u00f3 mal. Int\u00e9ntalo de nuevo.",
         tabMyWalk: "Mi Camino",
         tabTreasures: "Tesoros",
-        noVersesSaved: "Mantén presionado cualquier vers\u00edculo mientras escuchas para añadirlo a tus Tesoros."
+        noVersesSaved: "Mantén presionado cualquier vers\u00edculo mientras escuchas para añadirlo a tus Tesoros.",
+        stepsWalked: "Pasos Caminados"
       },
       titles: {
         seeker:    "Buscador",
@@ -2382,7 +2384,8 @@ const resources = {
         somethingWentWrong: "Qualcosa è andato storto. Riprova.",
         tabMyWalk: "Il Mio Cammino",
         tabTreasures: "Tesori",
-        noVersesSaved: "Tieni premuto qualsiasi versetto durante l'ascolto per aggiungerlo ai tuoi Tesori."
+        noVersesSaved: "Tieni premuto qualsiasi versetto durante l'ascolto per aggiungerlo ai tuoi Tesori.",
+        stepsWalked: "Passi Percorsi"
       },
       titles: {
         seeker:    "Cercatore",
