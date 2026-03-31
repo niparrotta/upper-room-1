@@ -278,6 +278,7 @@ export interface IStorage {
 
   // Verse Collections & Saved Verses
   getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]>;
+  migrateVerseCollectionNames(): Promise<{ renamed: number; merged: number }>;
   getVerseCollections(userId: string): Promise<VerseCollection[]>;
   saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse>;
   getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]>;
@@ -2573,17 +2574,61 @@ export class DatabaseStorage implements IStorage {
     await db.delete(listeningSessions).where(lt(listeningSessions.expiresAt, new Date()));
   }
 
+  // All known legacy names for the insight collection — mapped to the single canonical name.
+  static readonly INSIGHT_COLLECTION_NAME = 'HIS MESSAGE TO ME';
+  static readonly INSIGHT_COLLECTION_LEGACY = [
+    'His Messages to Me',
+    'His Message to Me',
+    'What God Showed Me',
+  ];
+  static readonly QUESTIONS_COLLECTION_NAME = 'Questions for the Holy Spirit';
+
   async getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]> {
     const existing = await db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
-    if (existing.length >= 2) return existing;
-    const defaults = ['Questions for the Holy Spirit', 'His Messages to Me'];
-    for (const name of defaults) {
-      const has = existing.find(c => c.name === name);
-      if (!has) {
-        await db.insert(verseCollections).values({ userId, name });
-      }
+    const allInsightNames = [DatabaseStorage.INSIGHT_COLLECTION_NAME, ...DatabaseStorage.INSIGHT_COLLECTION_LEGACY];
+    const hasQuestions = existing.some(c => c.name === DatabaseStorage.QUESTIONS_COLLECTION_NAME);
+    const hasInsight = existing.some(c => allInsightNames.includes(c.name));
+    if (!hasQuestions) {
+      await db.insert(verseCollections).values({ userId, name: DatabaseStorage.QUESTIONS_COLLECTION_NAME });
+    }
+    if (!hasInsight) {
+      await db.insert(verseCollections).values({ userId, name: DatabaseStorage.INSIGHT_COLLECTION_NAME });
     }
     return db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
+  }
+
+  async migrateVerseCollectionNames(): Promise<{ renamed: number; merged: number }> {
+    const CANONICAL = DatabaseStorage.INSIGHT_COLLECTION_NAME;
+    const LEGACY = DatabaseStorage.INSIGHT_COLLECTION_LEGACY;
+    let renamed = 0;
+    let merged = 0;
+    const allCols = await db.select().from(verseCollections).orderBy(asc(verseCollections.createdAt));
+    const byUser = new Map<string, typeof allCols>();
+    for (const col of allCols) {
+      if (!byUser.has(col.userId)) byUser.set(col.userId, []);
+      byUser.get(col.userId)!.push(col);
+    }
+    for (const cols of byUser.values()) {
+      const insightCols = cols.filter(c => c.name === CANONICAL || LEGACY.includes(c.name));
+      if (insightCols.length === 0) continue;
+      const target = insightCols.find(c => c.name === CANONICAL) ?? insightCols[0];
+      for (const col of insightCols) {
+        if (col.id === target.id) {
+          if (col.name !== CANONICAL) {
+            await db.update(verseCollections).set({ name: CANONICAL }).where(eq(verseCollections.id, col.id));
+            renamed++;
+          }
+        } else {
+          await db.update(savedVerses).set({ collectionId: target.id }).where(eq(savedVerses.collectionId, col.id));
+          await db.delete(verseCollections).where(eq(verseCollections.id, col.id));
+          merged++;
+        }
+      }
+      if (target.name !== CANONICAL) {
+        await db.update(verseCollections).set({ name: CANONICAL }).where(eq(verseCollections.id, target.id));
+      }
+    }
+    return { renamed, merged };
   }
 
   async getVerseCollections(userId: string): Promise<VerseCollection[]> {

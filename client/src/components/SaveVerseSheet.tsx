@@ -191,7 +191,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
             <div className="w-10 h-10 rounded-full bg-primary/15 flex items-center justify-center">
               <Check className="w-5 h-5 text-primary" />
             </div>
-            <p className="text-sm font-medium text-foreground">{t('treasures.insightSaved', 'Saved to "What God Showed Me"')}</p>
+            <p className="text-sm font-medium text-foreground">{t('treasures.insightSaved', 'Saved to HIS MESSAGE TO ME')}</p>
           </div>
         )}
 

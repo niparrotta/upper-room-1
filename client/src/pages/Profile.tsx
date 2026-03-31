@@ -868,12 +868,12 @@ export default function Profile() {
             )}
           </div>
 
-          {/* ── Section 2: His Message to Me ── */}
+          {/* ── Section 2: HIS MESSAGE TO ME ── */}
           <div>
             <div className="flex items-center gap-2 mb-4">
               <Sparkles className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.85)' }} />
               <span className="text-[11.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'rgba(212,175,55,0.85)' }}>
-                {t('profile.hisMessageSection', 'His Message to Me')}
+                {t('profile.hisMessageSection', 'HIS MESSAGE TO ME')}
               </span>
               {verseCollections && verseCollections.reduce((s, c) => s + c.verseCount, 0) > 0 && (
                 <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.45)' }}>
@@ -1013,7 +1013,7 @@ export default function Profile() {
               <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.055)' }}>
                 <Sparkles className="w-6 h-6" style={{ color: 'rgba(212,175,55,0.22)' }} />
                 <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.35)' }}>
-                  {t('profile.noInsights', 'Hold any verse while listening to save it as His Message to Me.')}
+                  {t('profile.noInsights', 'Hold any verse while listening to save it to HIS MESSAGE TO ME.')}
                 </p>
               </div>
             )}

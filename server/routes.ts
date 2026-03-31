@@ -285,6 +285,11 @@ export async function registerRoutes(
     if (count > 0) console.log(`[startup] Marked ${count} existing users as onboarded`);
   }).catch(() => {});
 
+  // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
+  storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
+    if (renamed > 0 || merged > 0) console.log(`[startup] Verse collections: renamed ${renamed}, merged ${merged} legacy collections to "HIS MESSAGE TO ME"`);
+  }).catch(err => console.error('[startup] Verse collection migration error:', err));
+
   // Backfill leaderboard settings for existing users
   storage.backfillLeaderboardSettings().then(async count => {
     if (count > 0) console.log(`[startup] Backfilled leaderboard settings for ${count} users`);
@@ -2802,7 +2807,8 @@ export function registerBibleApiRoutes(app: Express) {
     }
     try {
       const collections = await storage.getOrCreateDefaultCollections(userId);
-      const insightCol = collections.find(c => c.name === 'His Messages to Me') ?? collections[collections.length - 1];
+      const insightNames = ['HIS MESSAGE TO ME', 'His Messages to Me', 'His Message to Me', 'What God Showed Me'];
+      const insightCol = collections.find(c => insightNames.includes(c.name)) ?? collections[collections.length - 1];
       const verse = await storage.saveVerse(userId, insightCol.id, String(verseText), String(bookName), Number(chapter), String(verseReference));
       res.json(verse);
     } catch (err: any) {

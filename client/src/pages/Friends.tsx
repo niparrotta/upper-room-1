@@ -898,7 +898,7 @@ export default function Friends() {
                             }
                             <div>
                               <p className="text-[12px] font-semibold">{t('friends.fathersWords', "FATHER's Words")}</p>
-                              <p className="text-[10px] opacity-60">{t('friends.fathersWordsHint', 'What God showed me through this verse')}</p>
+                              <p className="text-[10px] opacity-60">{t('friends.fathersWordsHint', 'HIS MESSAGE TO ME — a verse insight')}</p>
                             </div>
                           </button>
 
