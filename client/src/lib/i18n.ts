@@ -352,6 +352,11 @@ const resources = {
         notePlaceholder: "Write a personal note...",
         askQuestion: "Ask a question",
         newQuestionPlaceholder: "What are you asking the Holy Spirit?...",
+        answerWithScripture: "Answer a question with this verse",
+        answerWithScriptureDesc: "Use this scripture as the Holy Spirit's answer",
+        pickQuestion: "Which question does this answer?",
+        noWaitingQuestions: "No open questions. Ask one by holding any verse.",
+        questionAnsweredWithVerse: "Question answered with scripture",
         stepsWalked: "Steps Walked"
       },
       titles: {
@@ -1416,6 +1421,11 @@ const resources = {
         notePlaceholder: "Escribe una nota personal...",
         askQuestion: "Hacer una pregunta",
         newQuestionPlaceholder: "¿Qué le preguntas al Espíritu Santo?...",
+        answerWithScripture: "Responder una pregunta con este versículo",
+        answerWithScriptureDesc: "Usa esta escritura como respuesta del Espíritu Santo",
+        pickQuestion: "¿Qué pregunta responde esto?",
+        noWaitingQuestions: "Sin preguntas abiertas. Haz una manteniendo presionado cualquier versículo.",
+        questionAnsweredWithVerse: "Pregunta respondida con la Escritura",
         stepsWalked: "Pasos Caminados"
       },
       titles: {
@@ -2476,6 +2486,11 @@ const resources = {
         notePlaceholder: "Scrivi una nota personale...",
         askQuestion: "Fai una domanda",
         newQuestionPlaceholder: "Cosa stai chiedendo allo Spirito Santo?...",
+        answerWithScripture: "Rispondi a una domanda con questo versetto",
+        answerWithScriptureDesc: "Usa questa scrittura come risposta dello Spirito Santo",
+        pickQuestion: "A quale domanda risponde questo?",
+        noWaitingQuestions: "Nessuna domanda aperta. Fanne una tenendo premuto qualsiasi versetto.",
+        questionAnsweredWithVerse: "Domanda risposta con la Scrittura",
         stepsWalked: "Passi Percorsi"
       },
       titles: {

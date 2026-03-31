@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
-import { BookMarked, Send, X, Check, Loader2, MessageCircleQuestion, Sparkles } from "lucide-react";
+import { BookMarked, Send, X, Check, Loader2, MessageCircleQuestion, Sparkles, Reply } from "lucide-react";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
@@ -22,8 +22,15 @@ interface SaveVerseSheetProps {
   verseReference: string;
 }
 
-type View = 'main' | 'question' | 'send';
-type DoneState = 'saved-insight' | 'saved-question' | 'sent' | null;
+interface ScriptureQuestion {
+  id: number;
+  questionText: string;
+  scriptureReference: string | null;
+  status: string;
+}
+
+type View = 'main' | 'question' | 'send' | 'answer';
+type DoneState = 'saved-insight' | 'saved-question' | 'sent' | 'answered-question' | null;
 
 export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference }: SaveVerseSheetProps) {
   const { t } = useTranslation();
@@ -58,6 +65,25 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   const { data: friends, isLoading: friendsLoading } = useQuery<Friend[]>({
     queryKey: ['/api/social/friends'],
     enabled: open && view === 'send',
+  });
+
+  const { data: questions, isLoading: questionsLoading } = useQuery<ScriptureQuestion[]>({
+    queryKey: ['/api/scripture-questions'],
+    enabled: open && view === 'answer',
+  });
+
+  const answerMutation = useMutation({
+    mutationFn: (questionId: number) =>
+      apiRequest('PATCH', `/api/scripture-questions/${questionId}`, {
+        answerText: `${verseReference}\n\n${verseText}`,
+        status: 'answered',
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+      setDone('answered-question');
+      setTimeout(onClose, 1300);
+    },
+    onError: () => toast({ description: t('treasures.saveError', 'Could not save. Try again.') }),
   });
 
   const insightMutation = useMutation({
@@ -190,6 +216,15 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
           </div>
         )}
 
+        {done === 'answered-question' && (
+          <div className="px-5 py-5 flex flex-col items-center gap-2">
+            <div className="w-10 h-10 rounded-full flex items-center justify-center" style={{ background: 'hsl(220 70% 55% / 0.15)' }}>
+              <Check className="w-5 h-5" style={{ color: 'hsl(220 70% 65%)' }} />
+            </div>
+            <p className="text-sm font-medium text-foreground">{t('treasures.questionAnsweredWithVerse', 'Question answered with scripture')}</p>
+          </div>
+        )}
+
         {!done && view === 'main' && (
           <div className="px-4 pb-2 space-y-2">
             <button
@@ -238,6 +273,21 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
               <div>
                 <p className="text-sm font-semibold text-foreground/80">{t('treasures.sendToFriend', 'Send to a Friend')}</p>
                 <p className="text-xs text-muted-foreground/45 mt-0.5">{t('treasures.sendToFriendDesc', 'Share this verse in Messages')}</p>
+              </div>
+            </button>
+
+            <button
+              onClick={() => setView('answer')}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98]"
+              style={{ border: '1px solid hsl(220 70% 55% / 0.22)', background: 'hsl(220 70% 55% / 0.05)' }}
+              data-testid="button-answer-question"
+            >
+              <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(220 70% 55% / 0.12)' }}>
+                <Reply className="w-4 h-4" style={{ color: 'hsl(220 70% 65%)' }} />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-foreground">{t('treasures.answerWithScripture', 'Answer a question with this verse')}</p>
+                <p className="text-xs text-muted-foreground/55 mt-0.5">{t('treasures.answerWithScriptureDesc', "Use this scripture as the Holy Spirit's answer")}</p>
               </div>
             </button>
           </div>
@@ -295,6 +345,59 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
                 : t('treasures.saveQuestion', 'Save My Question')
               }
             </button>
+          </div>
+        )}
+
+        {!done && view === 'answer' && (
+          <div className="px-4 pb-2">
+            <button
+              onClick={() => setView('main')}
+              className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-4 px-1 transition-colors"
+            >
+              <X className="w-3 h-3" /> {t('common.back', 'Back')}
+            </button>
+
+            <p className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-widest mb-3 px-1">
+              {t('treasures.pickQuestion', 'Which question does this answer?')}
+            </p>
+
+            {questionsLoading && (
+              <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-primary/50" /></div>
+            )}
+
+            {!questionsLoading && (questions || []).filter(q => q.status === 'waiting').length === 0 && (
+              <p className="text-sm text-muted-foreground/50 text-center py-4">
+                {t('treasures.noWaitingQuestions', 'No open questions. Ask one by holding any verse.')}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              {(questions || []).filter(q => q.status === 'waiting').map((question) => (
+                <button
+                  key={question.id}
+                  onClick={() => { if (!answerMutation.isPending) answerMutation.mutate(question.id); }}
+                  disabled={answerMutation.isPending}
+                  className="w-full flex items-start gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98] disabled:opacity-50"
+                  style={{ border: '1px solid hsl(220 70% 55% / 0.20)', background: 'hsl(220 70% 55% / 0.04)' }}
+                  data-testid={`button-pick-question-${question.id}`}
+                >
+                  <div className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5" style={{ background: 'hsl(220 70% 55% / 0.12)' }}>
+                    {answerMutation.isPending
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: 'hsl(220 70% 65%)' }} />
+                      : <MessageCircleQuestion className="w-3.5 h-3.5" style={{ color: 'hsl(220 70% 65%)' }} />
+                    }
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    {question.scriptureReference && (
+                      <p className="text-[10px] font-semibold uppercase tracking-widest mb-0.5" style={{ color: 'hsl(220 70% 65% / 0.7)' }}>
+                        {question.scriptureReference}
+                      </p>
+                    )}
+                    <p className="text-sm text-foreground/85 leading-snug line-clamp-3">{question.questionText}</p>
+                  </div>
+                </button>
+              ))}
+            </div>
           </div>
         )}
 
