@@ -221,25 +221,25 @@ html, body, #root {
 }
 
 html {
-  /* Inline style on <html> covers the very first paint; this is the CSS
-     fallback for browsers that strip inline styles (PWA, older WebViews). */
-  background: #081225;
+  /* Star background applied directly to the html element so it fills the
+     entire initial containing block — including the status bar and safe-area
+     zones that fixed-positioned children cannot reach in regular Safari.
+     The linear-gradient acts as the dark overlay on top of the image. */
+  background:
+    linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
+    url('/bible-stars.jpg') no-repeat center top / cover;
+  background-color: #081225;
   min-height: 100dvh;
   color-scheme: dark;
 }
 
 body {
-  /* Solid fallback so iOS overscroll bounce at top/bottom shows the same
-     deep navy as the app rather than white or a mismatched shade. */
-  background: #081225;
+  background: transparent;
   min-height: 100dvh;
 }
 
 #root {
-  /* position:relative + z-index:1 places all app content above the fixed
-     background layers (z-index:0) so they show through the transparent root. */
   position: relative;
-  z-index: 1;
   background: transparent;
   min-height: 100dvh;
   display: flex;
