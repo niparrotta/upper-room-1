@@ -23,6 +23,7 @@ export const users = pgTable("users", {
   profileImageUrl: varchar("profile_image_url"),
   phoneNumber: varchar("phone_number"),
   isAdmin: boolean("is_admin").default(false),
+  isInstitutional: boolean("is_institutional").default(false),
   passwordHash: varchar("password_hash"),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),

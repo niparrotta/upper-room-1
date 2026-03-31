@@ -175,10 +175,11 @@ function CreateInstitutionModal({ open, onClose }: { open: boolean; onClose: () 
 }
 
 export default function Institutions() {
-  const { isAuthenticated } = useAuth();
+  const { isAuthenticated, user } = useAuth();
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
   const [showCreate, setShowCreate] = useState(false);
+  const canCreateInstitution = isAuthenticated && (user?.isInstitutional || user?.isAdmin);
 
   const { data: allInstitutions = [], isLoading } = useQuery<InstitutionWithStats[]>({
     queryKey: ['/api/institutions', search],
@@ -205,7 +206,7 @@ export default function Institutions() {
           <h1 className="text-xl font-bold font-display" style={{ color: 'hsl(45 65% 62%)' }}>Institutions</h1>
           <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>Churches, schools, ministries &amp; more</p>
         </div>
-        {isAuthenticated ? (
+        {canCreateInstitution ? (
           <Button
             size="sm"
             onClick={() => setShowCreate(true)}
@@ -214,11 +215,11 @@ export default function Institutions() {
           >
             <Plus className="w-4 h-4 mr-1" /> New
           </Button>
-        ) : (
+        ) : !isAuthenticated ? (
           <a href={getLoginUrl()}>
             <Button size="sm" variant="outline" data-testid="button-signin-institutions">Sign In</Button>
           </a>
-        )}
+        ) : null}
       </div>
 
       <div className="relative">
