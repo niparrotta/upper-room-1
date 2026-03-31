@@ -887,12 +887,12 @@ function SingleChapterPlayer({
               })}
             </div>
           </div>
-          {showSaveSheet && book && chapter && (
+          {showSaveSheet && bookName && chapter && (
             <SaveVerseSheet
               open={showSaveSheet}
               onClose={() => setShowSaveSheet(false)}
               verseText={selectedVerse}
-              bookName={book}
+              bookName={bookName}
               chapter={chapter}
               verseReference={`${translatedBook} ${chapter}`}
             />
