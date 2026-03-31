@@ -17,6 +17,8 @@ import Onboarding from "@/pages/Onboarding";
 import Friends from "@/pages/Friends";
 import UserProfile from "@/pages/UserProfile";
 import Join from "@/pages/Join";
+import Institutions from "@/pages/Institutions";
+import InstitutionProfile from "@/pages/InstitutionProfile";
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -290,6 +292,12 @@ function Router() {
       </Route>
       <Route path="/user/:userId">
         <AppLayout><UserProfile /></AppLayout>
+      </Route>
+      <Route path="/institutions">
+        <AppLayout><Institutions /></AppLayout>
+      </Route>
+      <Route path="/institution/:slug">
+        <AppLayout><InstitutionProfile /></AppLayout>
       </Route>
       <Route path="/landing">
         <Redirect to="/start" />

@@ -21,7 +21,8 @@ const resources = {
         settings: "Settings",
         signIn: "Sign In",
         home: "Home",
-        aboutUs: "About Us"
+        aboutUs: "About Us",
+        institutions: "Institutions"
       },
       home: {
         title: "Today's Scripture",
@@ -657,7 +658,9 @@ const resources = {
         inWord: "in the Word",
         walkingToday: "walking today",
         world: "World",
-        now: "now"
+        now: "now",
+        institutions: "Institutions",
+        institutionsDesc: "Churches, schools, ministries & groups"
       },
       friends: {
         title: "Friends",
@@ -1049,7 +1052,8 @@ const resources = {
         settings: "Configuración",
         signIn: "Iniciar Sesión",
         home: "Inicio",
-        aboutUs: "Sobre Nosotros"
+        aboutUs: "Sobre Nosotros",
+        institutions: "Instituciones"
       },
       home: {
         title: "Escritura de Hoy",
@@ -1685,7 +1689,9 @@ const resources = {
         inWord: "en la Palabra",
         walkingToday: "caminando hoy",
         world: "Mundo",
-        now: "ahora"
+        now: "ahora",
+        institutions: "Instituciones",
+        institutionsDesc: "Iglesias, escuelas, ministerios y grupos"
       },
       friends: {
         title: "Amigos",
@@ -2073,7 +2079,8 @@ const resources = {
         settings: "Impostazioni",
         signIn: "Accedi",
         home: "Home",
-        aboutUs: "Chi Siamo"
+        aboutUs: "Chi Siamo",
+        institutions: "Istituzioni"
       },
       home: {
         title: "Scrittura di Oggi",
@@ -2709,7 +2716,9 @@ const resources = {
         inWord: "nella Parola",
         walkingToday: "camminando oggi",
         world: "Mondo",
-        now: "ora"
+        now: "ora",
+        institutions: "Istituzioni",
+        institutionsDesc: "Chiese, scuole, ministeri e gruppi"
       },
       friends: {
         title: "Amici",

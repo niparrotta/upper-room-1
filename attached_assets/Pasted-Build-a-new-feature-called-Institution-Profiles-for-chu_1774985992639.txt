@@ -1,0 +1,124 @@
+Build a new feature called Institution Profiles for churches, schools, ministries, retreat groups, and organizations.
+
+Goal:
+Allow an institution to have its own profile, members, live Scripture room, and shared listening presence without mixing personal progress data with institution data.
+
+Core feature requirements:
+	1.	Institution Profiles
+Create a new entity type called Institution.
+Each Institution should have:
+name
+username or slug
+profile image
+cover image if supported
+type field such as church, school, ministry, retreat, organization
+bio or description
+location
+member count
+total institution listening hours
+currently listening count
+institution leaderboard or stats section if appropriate
+	2.	Join Institution
+Users should be able to join an institution from its profile.
+Users should also be able to leave an institution.
+Joining an institution must not reset or alter any personal data.
+A user can be a member of an institution and still keep all of their own listening history, milestones, streak, and stats.
+	3.	Institution Listening Room
+Each institution can have a live listening room or continuous Scripture broadcast.
+Institution admins can start a room that plays:
+today’s reading
+or a full Bible listening stream starting from any point
+or scheduled scripture broadcasts
+Members can enter and leave freely.
+	4.	Personal hours and institution hours must stay separate
+This is critical.
+Do not merge personal listening time with institution time in storage.
+Each listening session should support separate attribution:
+personal user listening time
+institution aggregated listening time
+When a member listens inside the institution room:
+the user gets full personal credit
+the institution gets aggregated institution credit
+These must be tracked independently in the database and UI.
+A user leaving the institution later must not remove or rewrite previous personal progress.
+Institution totals should remain based on listening that occurred while the user was a member and present in the institution room.
+	5.	Membership logic
+Only active members of an institution should contribute to institution stats while they are members.
+If a user leaves the institution:
+their personal hours remain untouched
+their past personal sessions remain untouched
+their future listening no longer counts toward that institution unless they rejoin
+Do not retroactively delete institution history unless explicitly designed for moderation or fraud prevention.
+	6.	Roles and permissions
+Add institution roles:
+owner
+admin
+member
+Only owners and admins can:
+edit institution profile
+start or manage institution broadcast
+set scheduled listening sessions
+approve members if approval mode is enabled
+regular members can:
+join
+leave
+listen
+view institution profile and stats
+	7.	Institution stats
+Institution profile should display:
+total listening hours
+active listeners now
+member count
+countries represented if available
+today’s listening total
+optional milestones or achievements for the institution
+These stats must be institution specific and not pulled from individual profile totals.
+	8.	Broadcast behavior
+Institution broadcast can run continuously or on a schedule.
+Members can tap to join live.
+If the institution is live, show a clear badge like:
+Live in the Word
+Listening now
+Open room
+Users joining the live room should hear the current shared stream position, not start from the beginning unless they choose a personal mode.
+	9.	Data model and tracking
+Design clean backend models for:
+institutions
+institution_memberships
+institution_rooms
+institution_listening_sessions
+Keep institution analytics separate from user analytics.
+Do not reuse personal profile totals for institution totals.
+Make sure individual user progression, milestones, and hours are always calculated from personal listening records only.
+	10.	UX requirements
+Institution profile should feel distinct from a normal user profile.
+It should clearly communicate:
+who the institution is
+whether it is live now
+how many members it has
+how many are listening now
+how much time the institution has in the Word
+Make the design feel premium and aligned with the current dark and gold Upper Room aesthetic.
+	11.	Edge cases
+A user can join or leave without losing personal progress.
+A user listening in an institution room must still receive personal credit.
+Institution totals must not be affected by users simply opening the page without actually listening.
+If a user is in multiple institutions in the future, attribution logic must remain clean and scoped to the active room they are listening in.
+Avoid double counting if the same session is being tracked by personal player and institution room presence at the same time.
+Make sure session logging is accurate and isolated.
+	12.	Future ready architecture
+Build this feature in a way that can later support:
+church leader dashboards
+school cohorts
+private institutions
+institution invites by code or link
+institution specific reading plans
+institution announcements
+institution leaderboards
+institution milestones
+institution only rooms and events
+
+Important:
+Do not break any existing personal listening, profile, room, milestone, or stats logic.
+This feature must extend the current system cleanly.
+Personal progress and institution progress must always remain separate, even when both are increasing during the same listening session

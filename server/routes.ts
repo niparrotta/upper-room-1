@@ -2938,4 +2938,283 @@ export function registerBibleApiRoutes(app: Express) {
       res.status(500).json({ error: 'Failed to stream audio' });
     }
   });
+
+  // ─── Institution Routes ────────────────────────────────────────────────────
+
+  const institutionRoomClients = new Map<number, Set<any>>(); // roomId -> SSE clients
+
+  function broadcastToRoom(roomId: number, data: object) {
+    const clients = institutionRoomClients.get(roomId);
+    if (!clients) return;
+    const payload = `data: ${JSON.stringify(data)}\n\n`;
+    clients.forEach(res => { try { res.write(payload); } catch {} });
+  }
+
+  function slugify(name: string): string {
+    return name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 60);
+  }
+
+  // List / search institutions
+  app.get('/api/institutions', async (req, res) => {
+    try {
+      const search = typeof req.query.search === 'string' ? req.query.search : undefined;
+      const list = await storage.listInstitutions(search, 40);
+      res.json(list);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // My institutions
+  app.get('/api/institutions/my', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const list = await storage.getMyInstitutions(userId);
+      res.json(list);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Create institution
+  app.post('/api/institutions', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const { name, type, bio, location } = req.body;
+      if (!name || !type) return res.status(400).json({ error: 'name and type are required' });
+      let slug = slugify(name);
+      const existing = await storage.getInstitutionBySlug(slug);
+      if (existing) slug = slug + '-' + Date.now().toString(36);
+      const inst = await storage.createInstitution({ name, slug, type, bio, location, createdByUserId: userId });
+      const withStats = await storage.getInstitutionById(inst.id, userId);
+      res.status(201).json(withStats);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Get institution by slug
+  app.get('/api/institutions/:slug', async (req: any, res) => {
+    try {
+      const userId = req.isAuthenticated() ? req.user.claims.sub : undefined;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Institution not found' });
+      res.json(inst);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Update institution
+  app.patch('/api/institutions/:slug', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole !== 'owner' && inst.userRole !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+      const { name, bio, location, type, profileImageUrl, coverImageUrl } = req.body;
+      const updated = await storage.updateInstitution(inst.id, { name, bio, location, type, profileImageUrl, coverImageUrl });
+      res.json(updated);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Join institution
+  app.post('/api/institutions/:slug/join', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const membership = await storage.joinInstitution(inst.id, userId);
+      res.json(membership);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Leave institution
+  app.post('/api/institutions/:slug/leave', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole === 'owner') return res.status(400).json({ error: 'Owner cannot leave. Transfer ownership first.' });
+      await storage.leaveInstitution(inst.id, userId);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Get members
+  app.get('/api/institutions/:slug/members', async (req: any, res) => {
+    try {
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const members = await storage.getMembers(inst.id);
+      res.json(members);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Update member role (owner/admin only)
+  app.patch('/api/institutions/:slug/members/:targetUserId/role', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole !== 'owner' && inst.userRole !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+      const { role } = req.body;
+      if (!['admin', 'member'].includes(role)) return res.status(400).json({ error: 'Invalid role' });
+      await storage.updateMemberRole(inst.id, req.params.targetUserId, role);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // ── Institution Room routes ────────────────────────────────────────────────
+
+  // Get active room
+  app.get('/api/institutions/:slug/room', async (req: any, res) => {
+    try {
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      res.json(room ?? null);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Start a room (admin/owner only)
+  app.post('/api/institutions/:slug/room', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole !== 'owner' && inst.userRole !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+      const { streamType, track } = req.body;
+      const room = await storage.startRoom(inst.id, userId, streamType ?? 'today', track ?? null);
+      broadcastToRoom(room.id, { type: 'started', room });
+      res.status(201).json(room);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // End a room
+  app.delete('/api/institutions/:slug/room', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole !== 'owner' && inst.userRole !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (!room) return res.status(404).json({ error: 'No active room' });
+      await storage.endRoom(room.id, inst.id);
+      broadcastToRoom(room.id, { type: 'ended' });
+      institutionRoomClients.delete(room.id);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Join the live room
+  app.post('/api/institutions/:slug/room/join', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (!room) return res.status(404).json({ error: 'No active room' });
+      await storage.joinRoom(room.id, userId);
+      const participants = await storage.getActiveParticipants(room.id);
+      broadcastToRoom(room.id, { type: 'participants', count: participants.length });
+      res.json({ room, participantCount: participants.length });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Leave the live room
+  app.post('/api/institutions/:slug/room/leave', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (room) {
+        await storage.leaveRoom(room.id, userId);
+        const participants = await storage.getActiveParticipants(room.id);
+        broadcastToRoom(room.id, { type: 'participants', count: participants.length });
+      }
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Update room state (admin/owner only)
+  app.post('/api/institutions/:slug/room/state', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      if (inst.userRole !== 'owner' && inst.userRole !== 'admin') return res.status(403).json({ error: 'Forbidden' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (!room) return res.status(404).json({ error: 'No active room' });
+      const { track, isPlaying, positionSeconds } = req.body;
+      const updated = await storage.updateRoomState(room.id, track ?? null, !!isPlaying, positionSeconds ?? 0);
+      broadcastToRoom(room.id, { type: 'state', track, isPlaying, positionSeconds });
+      res.json(updated);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Ping (heartbeat to maintain presence)
+  app.post('/api/institutions/:slug/room/ping', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (room) await storage.pingRoom(room.id, userId);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // SSE stream for room sync
+  app.get('/api/institutions/:slug/room/stream', async (req: any, res) => {
+    try {
+      const userId = req.isAuthenticated() ? req.user.claims.sub : null;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      if (!room) return res.status(404).json({ error: 'No active room' });
+
+      res.writeHead(200, {
+        'Content-Type': 'text/event-stream',
+        'Cache-Control': 'no-cache',
+        'Connection': 'keep-alive',
+        'X-Accel-Buffering': 'no',
+      });
+
+      if (!institutionRoomClients.has(room.id)) institutionRoomClients.set(room.id, new Set());
+      institutionRoomClients.get(room.id)!.add(res);
+
+      // Send current state immediately
+      res.write(`data: ${JSON.stringify({ type: 'state', track: room.currentTrack, isPlaying: room.isPlaying, positionSeconds: room.positionSeconds })}\n\n`);
+
+      const keepAlive = setInterval(() => { try { res.write(': ping\n\n'); } catch {} }, 25_000);
+
+      req.on('close', () => {
+        clearInterval(keepAlive);
+        const clients = institutionRoomClients.get(room.id);
+        if (clients) { clients.delete(res); if (clients.size === 0) institutionRoomClients.delete(room.id); }
+        if (userId) storage.leaveRoom(room.id, userId).catch(() => {});
+      });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Log institution listening time (separate from personal)
+  app.post('/api/institutions/:slug/room/listening', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const room = await storage.getActiveRoom(inst.id);
+      const { durationSeconds } = req.body;
+      if (typeof durationSeconds !== 'number' || durationSeconds < 10) return res.json({ ok: true });
+      await storage.logInstitutionListening(inst.id, room?.id ?? 0, userId, durationSeconds);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
 }

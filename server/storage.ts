@@ -9,6 +9,7 @@ import {
   friends, encouragements, notifications, deviceTokens,
   listeningSessions, sessionParticipants,
   verseCollections, savedVerses, verseMessages,
+  institutions, institutionMemberships, institutionRooms, institutionRoomParticipants, institutionListeningSessions,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -18,7 +19,9 @@ import {
   type ChapterCompletion, type UserJourney, type PlaybackState, type BookProgress,
   type Friend, type Encouragement, type Notification,
   type ListeningSession, type SessionParticipant,
-  type VerseCollection, type SavedVerse, type VerseMessage
+  type VerseCollection, type SavedVerse, type VerseMessage,
+  type Institution, type InstitutionMembership, type InstitutionRoom, type InstitutionRoomParticipant, type InstitutionListeningSession, type InstitutionWithStats,
+  type SessionTrack
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
@@ -284,6 +287,34 @@ export interface IStorage {
   markVerseMessagesRead(userId: string): Promise<void>;
   markSingleVerseMessageRead(userId: string, messageId: number): Promise<void>;
   deleteVerseMessage(userId: string, messageId: number): Promise<void>;
+
+  // Institutions
+  createInstitution(data: { name: string; slug: string; type: string; bio?: string; location?: string; profileImageUrl?: string; coverImageUrl?: string; createdByUserId: string }): Promise<Institution>;
+  getInstitutionBySlug(slug: string, requestingUserId?: string): Promise<InstitutionWithStats | null>;
+  getInstitutionById(id: number, requestingUserId?: string): Promise<InstitutionWithStats | null>;
+  updateInstitution(id: number, data: Partial<Pick<Institution, 'name' | 'bio' | 'location' | 'profileImageUrl' | 'coverImageUrl' | 'type'>>): Promise<Institution>;
+  listInstitutions(search?: string, limit?: number): Promise<InstitutionWithStats[]>;
+  getMyInstitutions(userId: string): Promise<InstitutionWithStats[]>;
+  joinInstitution(institutionId: number, userId: string): Promise<InstitutionMembership>;
+  leaveInstitution(institutionId: number, userId: string): Promise<void>;
+  getMembership(institutionId: number, userId: string): Promise<InstitutionMembership | null>;
+  getMembers(institutionId: number): Promise<Array<InstitutionMembership & { displayName: string | null; profileImageUrl: string | null; username: string | null }>>;
+  updateMemberRole(institutionId: number, userId: string, role: string): Promise<void>;
+
+  // Institution Rooms
+  startRoom(institutionId: number, startedByUserId: string, streamType: string, track?: SessionTrack | null): Promise<InstitutionRoom>;
+  getActiveRoom(institutionId: number): Promise<InstitutionRoom | null>;
+  updateRoomState(roomId: number, track: SessionTrack | null, isPlaying: boolean, positionSeconds: number): Promise<InstitutionRoom>;
+  endRoom(roomId: number, institutionId: number): Promise<void>;
+  joinRoom(roomId: number, userId: string): Promise<void>;
+  leaveRoom(roomId: number, userId: string): Promise<void>;
+  pingRoom(roomId: number, userId: string): Promise<void>;
+  getActiveParticipants(roomId: number): Promise<InstitutionRoomParticipant[]>;
+
+  // Institution Listening Time (separate from personal)
+  logInstitutionListening(institutionId: number, roomId: number, userId: string, durationSeconds: number): Promise<void>;
+  getInstitutionTotalSeconds(institutionId: number): Promise<number>;
+  getInstitutionTodaySeconds(institutionId: number): Promise<number>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2592,6 +2623,179 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVerseMessage(userId: string, messageId: number): Promise<void> {
     await db.delete(verseMessages).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
+  }
+
+  // ─── Institutions ─────────────────────────────────────────────────────────
+
+  private async _buildInstitutionWithStats(inst: Institution, requestingUserId?: string): Promise<InstitutionWithStats> {
+    const [memberCountRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(institutionMemberships)
+      .where(eq(institutionMemberships.institutionId, inst.id));
+    const memberCount = memberCountRow?.count ?? 0;
+
+    const activeRoom = await this.getActiveRoom(inst.id);
+    let activeNow = 0;
+    if (activeRoom) {
+      const participants = await this.getActiveParticipants(activeRoom.id);
+      activeNow = participants.length;
+    }
+
+    const todaySeconds = await this.getInstitutionTodaySeconds(inst.id);
+
+    let userRole: string | null = null;
+    if (requestingUserId) {
+      const membership = await this.getMembership(inst.id, requestingUserId);
+      userRole = membership?.role ?? null;
+    }
+
+    return { ...inst, memberCount, activeNow, countriesCount: 0, todayListeningSeconds: todaySeconds, userRole, activeRoom };
+  }
+
+  async createInstitution(data: { name: string; slug: string; type: string; bio?: string; location?: string; profileImageUrl?: string; coverImageUrl?: string; createdByUserId: string }): Promise<Institution> {
+    const [inst] = await db.insert(institutions).values(data).returning();
+    await db.insert(institutionMemberships).values({ institutionId: inst.id, userId: data.createdByUserId, role: 'owner' });
+    return inst;
+  }
+
+  async getInstitutionBySlug(slug: string, requestingUserId?: string): Promise<InstitutionWithStats | null> {
+    const [inst] = await db.select().from(institutions).where(eq(institutions.slug, slug));
+    if (!inst) return null;
+    return this._buildInstitutionWithStats(inst, requestingUserId);
+  }
+
+  async getInstitutionById(id: number, requestingUserId?: string): Promise<InstitutionWithStats | null> {
+    const [inst] = await db.select().from(institutions).where(eq(institutions.id, id));
+    if (!inst) return null;
+    return this._buildInstitutionWithStats(inst, requestingUserId);
+  }
+
+  async updateInstitution(id: number, data: Partial<Pick<Institution, 'name' | 'bio' | 'location' | 'profileImageUrl' | 'coverImageUrl' | 'type'>>): Promise<Institution> {
+    const [updated] = await db.update(institutions).set(data).where(eq(institutions.id, id)).returning();
+    return updated;
+  }
+
+  async listInstitutions(search?: string, limit = 30): Promise<InstitutionWithStats[]> {
+    let rows: Institution[];
+    if (search) {
+      rows = await db.select().from(institutions)
+        .where(sql`lower(${institutions.name}) like ${'%' + search.toLowerCase() + '%'}`)
+        .orderBy(desc(institutions.totalListeningSeconds))
+        .limit(limit);
+    } else {
+      rows = await db.select().from(institutions)
+        .orderBy(desc(institutions.totalListeningSeconds))
+        .limit(limit);
+    }
+    return Promise.all(rows.map(i => this._buildInstitutionWithStats(i)));
+  }
+
+  async getMyInstitutions(userId: string): Promise<InstitutionWithStats[]> {
+    const memberships = await db.select().from(institutionMemberships).where(eq(institutionMemberships.userId, userId));
+    if (memberships.length === 0) return [];
+    const ids = memberships.map(m => m.institutionId);
+    const rows = await db.select().from(institutions).where(inArray(institutions.id, ids));
+    return Promise.all(rows.map(i => this._buildInstitutionWithStats(i, userId)));
+  }
+
+  async joinInstitution(institutionId: number, userId: string): Promise<InstitutionMembership> {
+    const existing = await this.getMembership(institutionId, userId);
+    if (existing) return existing;
+    const [m] = await db.insert(institutionMemberships).values({ institutionId, userId, role: 'member' }).returning();
+    return m;
+  }
+
+  async leaveInstitution(institutionId: number, userId: string): Promise<void> {
+    await db.delete(institutionMemberships).where(and(eq(institutionMemberships.institutionId, institutionId), eq(institutionMemberships.userId, userId)));
+  }
+
+  async getMembership(institutionId: number, userId: string): Promise<InstitutionMembership | null> {
+    const [m] = await db.select().from(institutionMemberships).where(and(eq(institutionMemberships.institutionId, institutionId), eq(institutionMemberships.userId, userId)));
+    return m ?? null;
+  }
+
+  async getMembers(institutionId: number): Promise<Array<InstitutionMembership & { displayName: string | null; profileImageUrl: string | null; username: string | null }>> {
+    const members = await db.select().from(institutionMemberships).where(eq(institutionMemberships.institutionId, institutionId)).orderBy(asc(institutionMemberships.joinedAt));
+    if (members.length === 0) return [];
+    const userIds = members.map(m => m.userId);
+    const profileRows = await db.select({ userId: profiles.userId, displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl, username: profiles.username }).from(profiles).where(inArray(profiles.userId, userIds));
+    const profileMap = new Map(profileRows.map(p => [p.userId, p]));
+    return members.map(m => {
+      const p = profileMap.get(m.userId);
+      return { ...m, displayName: p?.displayName ?? null, profileImageUrl: p?.profileImageUrl ?? null, username: p?.username ?? null };
+    });
+  }
+
+  async updateMemberRole(institutionId: number, userId: string, role: string): Promise<void> {
+    await db.update(institutionMemberships).set({ role }).where(and(eq(institutionMemberships.institutionId, institutionId), eq(institutionMemberships.userId, userId)));
+  }
+
+  // Institution Rooms
+
+  async startRoom(institutionId: number, startedByUserId: string, streamType: string, track?: SessionTrack | null): Promise<InstitutionRoom> {
+    await db.update(institutionRooms).set({ status: 'ended', endedAt: new Date() }).where(and(eq(institutionRooms.institutionId, institutionId), eq(institutionRooms.status, 'live')));
+    const [room] = await db.insert(institutionRooms).values({ institutionId, startedByUserId, streamType, currentTrack: track ?? null, isPlaying: false, positionSeconds: 0 }).returning();
+    await this.joinRoom(room.id, startedByUserId);
+    return room;
+  }
+
+  async getActiveRoom(institutionId: number): Promise<InstitutionRoom | null> {
+    const [room] = await db.select().from(institutionRooms).where(and(eq(institutionRooms.institutionId, institutionId), eq(institutionRooms.status, 'live'))).orderBy(desc(institutionRooms.startedAt)).limit(1);
+    return room ?? null;
+  }
+
+  async updateRoomState(roomId: number, track: SessionTrack | null, isPlaying: boolean, positionSeconds: number): Promise<InstitutionRoom> {
+    const [updated] = await db.update(institutionRooms).set({ currentTrack: track, isPlaying, positionSeconds }).where(eq(institutionRooms.id, roomId)).returning();
+    return updated;
+  }
+
+  async endRoom(roomId: number, institutionId: number): Promise<void> {
+    await db.update(institutionRooms).set({ status: 'ended', endedAt: new Date() }).where(and(eq(institutionRooms.id, roomId), eq(institutionRooms.institutionId, institutionId)));
+    await db.delete(institutionRoomParticipants).where(eq(institutionRoomParticipants.roomId, roomId));
+  }
+
+  async joinRoom(roomId: number, userId: string): Promise<void> {
+    const existing = await db.select().from(institutionRoomParticipants).where(and(eq(institutionRoomParticipants.roomId, roomId), eq(institutionRoomParticipants.userId, userId)));
+    if (existing.length > 0) {
+      await db.update(institutionRoomParticipants).set({ lastPingAt: new Date() }).where(and(eq(institutionRoomParticipants.roomId, roomId), eq(institutionRoomParticipants.userId, userId)));
+    } else {
+      await db.insert(institutionRoomParticipants).values({ roomId, userId });
+    }
+  }
+
+  async leaveRoom(roomId: number, userId: string): Promise<void> {
+    await db.delete(institutionRoomParticipants).where(and(eq(institutionRoomParticipants.roomId, roomId), eq(institutionRoomParticipants.userId, userId)));
+  }
+
+  async pingRoom(roomId: number, userId: string): Promise<void> {
+    await db.update(institutionRoomParticipants).set({ lastPingAt: new Date() }).where(and(eq(institutionRoomParticipants.roomId, roomId), eq(institutionRoomParticipants.userId, userId)));
+  }
+
+  async getActiveParticipants(roomId: number): Promise<InstitutionRoomParticipant[]> {
+    const threshold = new Date(Date.now() - 60_000);
+    return db.select().from(institutionRoomParticipants).where(and(eq(institutionRoomParticipants.roomId, roomId), gte(institutionRoomParticipants.lastPingAt, threshold)));
+  }
+
+  // Institution Listening Time
+
+  async logInstitutionListening(institutionId: number, roomId: number, userId: string, durationSeconds: number): Promise<void> {
+    if (durationSeconds < 10) return;
+    const capped = Math.min(durationSeconds, 3600);
+    await db.insert(institutionListeningSessions).values({ institutionId, roomId, userId, durationSeconds: capped });
+    const [totalRow] = await db.select({ total: sql<number>`coalesce(sum(least(duration_seconds,3600)),0)::int` }).from(institutionListeningSessions).where(eq(institutionListeningSessions.institutionId, institutionId));
+    await db.update(institutions).set({ totalListeningSeconds: totalRow?.total ?? 0 }).where(eq(institutions.id, institutionId));
+  }
+
+  async getInstitutionTotalSeconds(institutionId: number): Promise<number> {
+    const [row] = await db.select({ total: sql<number>`coalesce(sum(least(duration_seconds,3600)),0)::int` }).from(institutionListeningSessions).where(eq(institutionListeningSessions.institutionId, institutionId));
+    return row?.total ?? 0;
+  }
+
+  async getInstitutionTodaySeconds(institutionId: number): Promise<number> {
+    const midnight = new Date();
+    midnight.setHours(0, 0, 0, 0);
+    const [row] = await db.select({ total: sql<number>`coalesce(sum(least(duration_seconds,3600)),0)::int` }).from(institutionListeningSessions).where(and(eq(institutionListeningSessions.institutionId, institutionId), gte(institutionListeningSessions.loggedAt, midnight)));
+    return row?.total ?? 0;
   }
 }
 
