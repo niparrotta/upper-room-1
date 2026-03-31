@@ -3,7 +3,7 @@ import { createServer, type Server } from "http";
 import { storage } from "./storage";
 import type { LeaderboardEntry } from "@shared/schema";
 import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
-import { notifications as notificationsTable, institutions as institutionsTable, institutionMemberships as institutionMembershipsTable } from "@shared/schema";
+import { notifications as notificationsTable, institutions as institutionsTable, institutionMemberships as institutionMembershipsTable, userSettings as userSettingsTable } from "@shared/schema";
 import { db } from "./db";
 import { sql, eq } from "drizzle-orm";
 import { users } from "@shared/models/auth";
@@ -3086,7 +3086,12 @@ export function registerBibleApiRoutes(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     try {
       const userId = req.user.claims.sub;
-      // Block if user already owns an institution
+      // Persistent guard: isInstitutional flag survives ownership transfers
+      const [existingUser] = await db.select({ isInstitutional: users.isInstitutional }).from(users).where(eq(users.id, userId));
+      if (existingUser?.isInstitutional) {
+        return res.status(409).json({ error: 'You already own an institution.' });
+      }
+      // Secondary guard: ensure no active owner role exists
       const myInsts = await storage.getMyInstitutions(userId);
       if (myInsts.some(i => i.userRole === 'owner')) {
         return res.status(409).json({ error: 'You already own an institution.' });
@@ -3117,10 +3122,11 @@ export function registerBibleApiRoutes(app: Express) {
         instId = inst.id;
         await tx.insert(institutionMembershipsTable).values({ institutionId: inst.id, userId, role: 'owner' });
         await tx.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
+        await tx.update(userSettingsTable)
+          .set({ onboardingComplete: true, updatedAt: new Date() })
+          .where(eq(userSettingsTable.userId, userId));
       });
 
-      // Mark onboarding complete (outside tx — user_settings upsert handled separately)
-      await storage.updateUserSettings(userId, { onboardingComplete: true });
       const withStats = await storage.getInstitutionById(instId!, userId);
       res.status(201).json(withStats);
     } catch (e: any) { res.status(500).json({ error: e.message }); }
