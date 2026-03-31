@@ -10,6 +10,7 @@ import {
   listeningSessions, sessionParticipants,
   verseCollections, savedVerses, verseMessages, scriptureQuestions,
   institutions, institutionMemberships, institutionRooms, institutionRoomParticipants, institutionListeningSessions,
+  institutionPosts, institutionPostAmens,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -22,6 +23,7 @@ import {
   type VerseCollection, type SavedVerse, type VerseMessage,
   type ScriptureQuestion,
   type Institution, type InstitutionMembership, type InstitutionRoom, type InstitutionRoomParticipant, type InstitutionListeningSession, type InstitutionWithStats,
+  type InstitutionPost,
   type SessionTrack
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
@@ -323,6 +325,12 @@ export interface IStorage {
   logInstitutionListening(institutionId: number, roomId: number, userId: string, durationSeconds: number): Promise<void>;
   getInstitutionTotalSeconds(institutionId: number): Promise<number>;
   getInstitutionTodaySeconds(institutionId: number): Promise<number>;
+
+  // Institution Community Board
+  createInstitutionPost(data: { institutionId: number; authorUserId: string; type: string; text: string; scriptureReference?: string; scriptureText?: string }): Promise<InstitutionPost>;
+  getInstitutionPosts(institutionId: number, requestingUserId?: string): Promise<Array<InstitutionPost & { authorName: string | null; authorImage: string | null; userAmened: boolean }>>;
+  deleteInstitutionPost(postId: number): Promise<void>;
+  toggleInstitutionPostAmen(postId: number, userId: string): Promise<{ amenCount: number; userAmened: boolean }>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2850,6 +2858,65 @@ export class DatabaseStorage implements IStorage {
     midnight.setHours(0, 0, 0, 0);
     const [row] = await db.select({ total: sql<number>`coalesce(sum(least(duration_seconds,3600)),0)::int` }).from(institutionListeningSessions).where(and(eq(institutionListeningSessions.institutionId, institutionId), gte(institutionListeningSessions.loggedAt, midnight)));
     return row?.total ?? 0;
+  }
+
+  async createInstitutionPost(data: { institutionId: number; authorUserId: string; type: string; text: string; scriptureReference?: string; scriptureText?: string }): Promise<InstitutionPost> {
+    const [post] = await db.insert(institutionPosts).values({
+      institutionId: data.institutionId,
+      authorUserId: data.authorUserId,
+      type: data.type,
+      text: data.text,
+      scriptureReference: data.scriptureReference ?? null,
+      scriptureText: data.scriptureText ?? null,
+    }).returning();
+    return post;
+  }
+
+  async getInstitutionPosts(institutionId: number, requestingUserId?: string): Promise<Array<InstitutionPost & { authorName: string | null; authorImage: string | null; userAmened: boolean }>> {
+    const rows = await db.select({
+      post: institutionPosts,
+      authorName: users.displayName,
+      authorImage: users.profileImageUrl,
+    })
+      .from(institutionPosts)
+      .leftJoin(users, eq(users.id, institutionPosts.authorUserId))
+      .where(eq(institutionPosts.institutionId, institutionId))
+      .orderBy(desc(institutionPosts.createdAt))
+      .limit(50);
+
+    const postIds = rows.map(r => r.post.id);
+    let amenedSet = new Set<number>();
+    if (requestingUserId && postIds.length > 0) {
+      const amens = await db.select({ postId: institutionPostAmens.postId }).from(institutionPostAmens).where(and(inArray(institutionPostAmens.postId, postIds), eq(institutionPostAmens.userId, requestingUserId)));
+      amenedSet = new Set(amens.map(a => a.postId));
+    }
+
+    return rows.map(r => ({
+      ...r.post,
+      authorName: r.authorName ?? null,
+      authorImage: r.authorImage ?? null,
+      userAmened: amenedSet.has(r.post.id),
+    }));
+  }
+
+  async deleteInstitutionPost(postId: number): Promise<void> {
+    await db.delete(institutionPostAmens).where(eq(institutionPostAmens.postId, postId));
+    await db.delete(institutionPosts).where(eq(institutionPosts.id, postId));
+  }
+
+  async toggleInstitutionPostAmen(postId: number, userId: string): Promise<{ amenCount: number; userAmened: boolean }> {
+    const [existing] = await db.select().from(institutionPostAmens).where(and(eq(institutionPostAmens.postId, postId), eq(institutionPostAmens.userId, userId)));
+    let userAmened: boolean;
+    if (existing) {
+      await db.delete(institutionPostAmens).where(and(eq(institutionPostAmens.postId, postId), eq(institutionPostAmens.userId, userId)));
+      userAmened = false;
+    } else {
+      await db.insert(institutionPostAmens).values({ postId, userId });
+      userAmened = true;
+    }
+    const count = await db.$count(institutionPostAmens, eq(institutionPostAmens.postId, postId));
+    await db.update(institutionPosts).set({ amenCount: count }).where(eq(institutionPosts.id, postId));
+    return { amenCount: count, userAmened };
   }
 }
 

@@ -641,3 +641,26 @@ export type UserProgress = {
   streak: number;
   lastListenedDate: string | null;
 };
+
+export const institutionPosts = pgTable("institution_posts", {
+  id: serial("id").primaryKey(),
+  institutionId: integer("institution_id").notNull(),
+  authorUserId: text("author_user_id").notNull(),
+  type: text("type").notNull().default("encouragement"), // announcement | scripture | encouragement
+  text: text("text").notNull(),
+  scriptureReference: text("scripture_reference"),
+  scriptureText: text("scripture_text"),
+  amenCount: integer("amen_count").notNull().default(0),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export const insertInstitutionPostSchema = createInsertSchema(institutionPosts).omit({ id: true, createdAt: true, amenCount: true });
+export type InsertInstitutionPost = z.infer<typeof insertInstitutionPostSchema>;
+export type InstitutionPost = typeof institutionPosts.$inferSelect;
+
+export const institutionPostAmens = pgTable("institution_post_amens", {
+  id: serial("id").primaryKey(),
+  postId: integer("post_id").notNull(),
+  userId: text("user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export type InstitutionPostAmen = typeof institutionPostAmens.$inferSelect;

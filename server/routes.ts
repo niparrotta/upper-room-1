@@ -3308,4 +3308,69 @@ export function registerBibleApiRoutes(app: Express) {
       res.json({ ok: true });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
+
+  // Community Board — list posts
+  app.get('/api/institutions/:slug/posts', async (req: any, res) => {
+    try {
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const userId = req.isAuthenticated() ? req.user?.claims?.sub : undefined;
+      const posts = await (storage as any).getInstitutionPosts(inst.id, userId);
+      res.json(posts);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Community Board — create post
+  app.post('/api/institutions/:slug/posts', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const membership = await storage.getMembership(inst.id, userId);
+      if (!membership) return res.status(403).json({ error: 'Must be a member to post' });
+      const { type, text, scriptureReference, scriptureText } = req.body;
+      if (!text || typeof text !== 'string' || text.trim().length === 0) return res.status(400).json({ error: 'Text required' });
+      // Only admins/owners can post announcements
+      if (type === 'announcement' && membership.role !== 'owner' && membership.role !== 'admin') {
+        return res.status(403).json({ error: 'Only admins can post announcements' });
+      }
+      const validTypes = ['announcement', 'scripture', 'encouragement'];
+      const postType = validTypes.includes(type) ? type : 'encouragement';
+      const post = await (storage as any).createInstitutionPost({ institutionId: inst.id, authorUserId: userId, type: postType, text: text.trim(), scriptureReference, scriptureText });
+      res.json(post);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Community Board — delete post
+  app.delete('/api/institutions/:slug/posts/:postId', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug, userId);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const postId = parseInt(req.params.postId);
+      const isAdminOrOwner = inst.userRole === 'owner' || inst.userRole === 'admin';
+      // Fetch post to check ownership
+      const posts = await (storage as any).getInstitutionPosts(inst.id, userId);
+      const post = posts.find((p: any) => p.id === postId);
+      if (!post) return res.status(404).json({ error: 'Post not found' });
+      if (post.authorUserId !== userId && !isAdminOrOwner) return res.status(403).json({ error: 'Not allowed' });
+      await (storage as any).deleteInstitutionPost(postId);
+      res.json({ ok: true });
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Community Board — amen toggle
+  app.post('/api/institutions/:slug/posts/:postId/amen', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      const inst = await storage.getInstitutionBySlug(req.params.slug);
+      if (!inst) return res.status(404).json({ error: 'Not found' });
+      const postId = parseInt(req.params.postId);
+      const result = await (storage as any).toggleInstitutionPostAmen(postId, userId);
+      res.json(result);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
 }
