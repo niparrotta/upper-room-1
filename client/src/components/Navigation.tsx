@@ -163,7 +163,7 @@ export function MobileBottomNav() {
 
   return (
     <nav
-      className="md:hidden px-1"
+      className="md:hidden px-1 backdrop-blur-xl"
       data-testid="nav-mobile"
       style={{
         position: 'fixed',
@@ -173,10 +173,10 @@ export function MobileBottomNav() {
         width: '100%',
         zIndex: 50,
         paddingBottom: 'env(safe-area-inset-bottom, 34px)',
-        backgroundColor: 'transparent',
+        backgroundColor: 'hsl(220, 35%, 10%)',
       }}
     >
-      <div className="flex justify-around items-center py-2 backdrop-blur-xl" style={{ backgroundColor: 'hsl(220, 35%, 10%)' }}>
+      <div className="flex justify-around items-center py-2">
         <Link href="/" className={cn(
           "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
           location === "/" ? "text-primary" : "text-muted-foreground"
