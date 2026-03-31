@@ -21,7 +21,6 @@ import { useToast } from "@/hooks/use-toast";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { APP_LOGO } from "@/lib/logo";
 import type { GlobalListenerStats } from "@shared/schema";
-import { Switch } from "@/components/ui/switch";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
 import { formatChapterRange, ChapterRef, getPersonalPlanCycleTotalDays, getPersonalPlanCycleDayChapters, getPersonalPlanCycleDayStart, findPersonalPlanCycleDayNumber } from "@/lib/bibleOrder";
@@ -110,7 +109,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
               <p
                 key={i}
                 ref={isActive ? activeParaRef : null}
-                className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500"
+                className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
                 style={{
                   color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
                   WebkitUserSelect: 'none',
@@ -140,6 +139,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
                   />
                 )}
                 {paragraph}
+                {isActive && <span key={`ul-${i}`} className="verse-active-underline" aria-hidden="true" />}
               </p>
             );
           })}
@@ -1831,6 +1831,24 @@ export default function Home() {
               <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-black/20 to-transparent" />
             )}
 
+            {/* Breathing beam glow + rising particles during playback */}
+            {hasStartedPlaying && globalAudio.isPlaying && !todayCompleted && (
+              <div className="absolute inset-0 pointer-events-none overflow-hidden">
+                <div className="absolute bottom-6 left-1/2 -translate-x-1/2 w-36 h-36 rounded-full bg-primary/30 blur-3xl animate-beam-breathe" />
+                {[0, 1, 2, 3, 4].map((idx) => (
+                  <div
+                    key={idx}
+                    className="absolute w-1 h-1 rounded-full bg-primary/65"
+                    style={{
+                      bottom: '18%',
+                      left: `${28 + idx * 11}%`,
+                      animation: `particle-drift ${2.2 + idx * 0.35}s ease-in-out ${idx * 0.55}s infinite`,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
             {/* Completed overlay */}
             {todayCompleted && isViewingCurrentContent ? (
               <div className="absolute inset-0 flex flex-col items-center justify-center px-6 animate-in fade-in duration-300">
@@ -1900,13 +1918,43 @@ export default function Home() {
           {/* Now-playing label — shown during playback below the artwork */}
           {hasStartedPlaying && activeInlineChapter && !(todayCompleted && isViewingCurrentContent) && (
             <div style={{ margin: '14px 16px 0 16px' }}>
-              <h2
-                className="text-foreground"
-                style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
-                data-testid="text-now-playing-title"
-              >
-                {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
-              </h2>
+              <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between' }}>
+                <h2
+                  className="text-foreground"
+                  style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
+                  data-testid="text-now-playing-title"
+                >
+                  {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
+                </h2>
+                {/* Follow Along toggle — moved here from below */}
+                <button
+                  onClick={() => setFollowAlongEnabled(v => !v)}
+                  title={t('home.followAlong', 'Follow Along')}
+                  data-testid="button-follow-along-toggle"
+                  style={{
+                    flexShrink: 0,
+                    width: '32px',
+                    height: '32px',
+                    borderRadius: '8px',
+                    border: followAlongEnabled ? '1px solid hsl(var(--primary) / 0.45)' : '1px solid rgba(255,255,255,0.08)',
+                    background: followAlongEnabled ? 'hsl(var(--primary) / 0.1)' : 'rgba(255,255,255,0.03)',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    transition: 'all 0.2s',
+                  }}
+                >
+                  <BookOpen
+                    style={{
+                      width: '14px',
+                      height: '14px',
+                      color: followAlongEnabled ? 'hsl(var(--primary))' : 'rgba(255,255,255,0.35)',
+                      transition: 'color 0.2s',
+                    }}
+                  />
+                </button>
+              </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px', flexWrap: 'wrap' }}>
                 <p
                   className="text-foreground"
@@ -2054,19 +2102,6 @@ export default function Home() {
       )}
 
 
-      {hasStartedPlaying && activeInlineChapter && !todayCompleted && (
-        <div className="flex flex-col items-center gap-2 pt-1">
-          <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
-            {t('home.followAlong', 'Follow Along')}
-          </span>
-          <Switch
-            id="follow-along-toggle"
-            checked={followAlongEnabled}
-            onCheckedChange={setFollowAlongEnabled}
-            data-testid="switch-follow-along"
-          />
-        </div>
-      )}
 
       {hasStartedPlaying && activeInlineChapter && !todayCompleted && followAlongEnabled && textForReadAlong && (
         <div key={`scripture-${currentChapterIndex}`} className="animate-scripture-in">
@@ -2088,6 +2123,7 @@ export default function Home() {
         bookImagePosition={activeBookImagePosition}
         dayNumber={unifiedDayNum}
         streak={journeyData?.currentStreak}
+        minutesToday={cumulativeListenTime > 0 ? Math.round(cumulativeListenTime) : undefined}
       />
 
       <ListeningCompleteModal

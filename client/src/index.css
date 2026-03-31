@@ -209,6 +209,39 @@
   animation: completion-glow 2.5s ease-in-out infinite;
 }
 
+/* Beam glow breathe — used during active audio playback */
+@keyframes beam-breathe {
+  0%, 100% { opacity: 0.45; transform: scale(1); }
+  50%       { opacity: 0.8;  transform: scale(1.18); }
+}
+.animate-beam-breathe {
+  animation: beam-breathe 2.8s ease-in-out infinite;
+}
+
+/* Particle drift — golden dots rising from the beam */
+@keyframes particle-drift {
+  0%   { opacity: 0;   transform: translateY(0)    scale(1);   }
+  20%  { opacity: 0.75; }
+  100% { opacity: 0;   transform: translateY(-56px) scale(0.3); }
+}
+
+/* Verse active underline — expands left-to-right when a paragraph becomes active */
+@keyframes underline-grow {
+  from { width: 0; }
+  to   { width: calc(100% - 20px); }
+}
+.verse-active-underline {
+  position: absolute;
+  bottom: 0;
+  left: 20px;
+  height: 1.5px;
+  width: 0;
+  background: hsl(var(--primary) / 0.55);
+  animation: underline-grow 0.4s ease-out forwards;
+  border-radius: 2px;
+  pointer-events: none;
+}
+
 /* Full-bleed root layout — every layer carries the dark background so the
    WKWebView canvas (status bar, notch, Dynamic Island, home indicator) is
    never white regardless of when CSS or JS finishes loading. */
