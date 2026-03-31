@@ -83,7 +83,6 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
 
   const startLongPress = (text: string) => {
     longPressTimer.current = setTimeout(() => {
-      globalAudio.pause();
       setSelectedVerse(text);
       setShowSaveSheet(true);
     }, 500);

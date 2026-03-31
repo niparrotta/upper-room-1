@@ -952,7 +952,6 @@ function SingleChapterPlayer({
                     onMouseDown={() => {
                       if (!isAuthenticated) return;
                       longPressTimer.current = setTimeout(() => {
-                        globalAudio.pause();
                         setSelectedVerse(paragraph);
                         setShowSaveSheet(true);
                       }, 500);
@@ -962,7 +961,6 @@ function SingleChapterPlayer({
                     onTouchStart={() => {
                       if (!isAuthenticated) return;
                       longPressTimer.current = setTimeout(() => {
-                        globalAudio.pause();
                         setSelectedVerse(paragraph);
                         setShowSaveSheet(true);
                       }, 500);
