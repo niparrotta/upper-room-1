@@ -5,6 +5,7 @@ import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio, AudioTrack } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
+import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -517,6 +518,7 @@ export default function Home() {
   const setChapterQueueStable = globalAudio.setChapterQueue;
   const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
   const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
+  const [showOpenMyRoom, setShowOpenMyRoom] = useState(false);
 
   const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
   const personalPlanStartChapter = userSettings?.personalPlanStartChapter || 1;
@@ -1896,22 +1898,26 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
-              <button
-                disabled={!isAdmin}
-                onClick={isAdmin ? () => setShowListenTogetherModal(true) : undefined}
-                className={`font-medium text-sm flex items-center justify-center gap-1.5 ${isAdmin ? 'transition-all active:bg-[rgba(212,175,55,0.08)]' : 'cursor-not-allowed opacity-30'}`}
-                style={{
-                  padding: '14px 14px',
-                  borderRadius: '16px',
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(212,175,55,0.15)',
-                  color: isAdmin ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.5)',
-                  flexShrink: 0,
-                }}
-                data-testid="button-listen-together-replay"
-              >
-                <Radio className="w-4 h-4" />
-              </button>
+              {isAuthenticated && (
+                <button
+                  onClick={() => setShowOpenMyRoom(true)}
+                  className="font-medium text-sm flex items-center justify-center gap-1.5 transition-all active:bg-[rgba(212,175,55,0.08)]"
+                  style={{
+                    padding: '14px 14px',
+                    borderRadius: '16px',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: sessionRole === 'host' ? '1px solid rgba(74,222,128,0.35)' : '1px solid rgba(212,175,55,0.15)',
+                    color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.85)',
+                    flexShrink: 0,
+                  }}
+                  data-testid="button-open-my-room-replay"
+                >
+                  {sessionRole === 'host'
+                    ? <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                    : <Radio className="w-4 h-4" />
+                  }
+                </button>
+              )}
             </div>
           )}
 
@@ -2025,24 +2031,34 @@ export default function Home() {
               >
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
               </button>
-              <button
-                disabled={!isAdmin}
-                onClick={isAdmin ? () => setShowListenTogetherModal(true) : undefined}
-                className={`w-full font-medium text-sm flex items-center justify-center gap-2 ${isAdmin ? 'transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]' : 'cursor-not-allowed opacity-30'}`}
-                style={{
-                  padding: '11px 16px',
-                  borderRadius: '16px',
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(212,175,55,0.15)',
-                  color: isAdmin ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.55)',
-                  textAlign: 'center',
-                  marginTop: 8,
-                }}
-                data-testid="button-listen-together-home"
-              >
-                <Radio className="w-3.5 h-3.5" />
-                {t('home.listenTogether', 'Listen Together')}
-              </button>
+              {isAuthenticated && (
+                <button
+                  onClick={() => setShowOpenMyRoom(true)}
+                  className="w-full font-medium text-sm flex items-center justify-center gap-2 transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
+                  style={{
+                    padding: '11px 16px',
+                    borderRadius: '16px',
+                    background: 'rgba(255,255,255,0.02)',
+                    border: sessionRole === 'host' ? '1px solid rgba(74,222,128,0.30)' : '1px solid rgba(212,175,55,0.15)',
+                    color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.85)',
+                    textAlign: 'center',
+                    marginTop: 8,
+                  }}
+                  data-testid="button-open-my-room-home"
+                >
+                  {sessionRole === 'host' ? (
+                    <>
+                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
+                      {t('room.listeningNow', 'Listening now')}
+                    </>
+                  ) : (
+                    <>
+                      <Radio className="w-3.5 h-3.5" />
+                      {t('room.openMyRoom', 'Open My Room')}
+                    </>
+                  )}
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -2182,6 +2198,11 @@ export default function Home() {
       <ListenTogetherModal
         isOpen={showListenTogetherModal}
         onClose={() => setShowListenTogetherModal(false)}
+      />
+
+      <OpenMyRoomModal
+        isOpen={showOpenMyRoom}
+        onClose={() => setShowOpenMyRoom(false)}
       />
     </div>
   );

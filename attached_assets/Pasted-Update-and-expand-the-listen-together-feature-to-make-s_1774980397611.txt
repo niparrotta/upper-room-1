@@ -1,0 +1,168 @@
+Update and expand the “listen together” feature to make shared listening instant, simple, and frictionless, while keeping each user’s data fully independent.
+
+Very important:
+- Do NOT place anything inside the audio player image area
+- Do NOT cover or overlay the artwork
+- Keep the player visually clean
+
+Goal:
+Users can listen together in real time, but ALL progress, time, milestones, and stats remain separate per user.
+
+Core idea:
+“I’m listening. Come join me.”
+Everyone shares the moment, not the data.
+
+----------------------------------------
+1. Primary trigger (Profile page)
+
+Add a button in the profile header under the user’s name/level:
+
+Inactive:
+Open My Room
+
+When tapped:
+Open a simple modal with 2 options:
+
+Option 1:
+Today’s Reading
+
+Option 2:
+Continue My Path
+
+----------------------------------------
+2. Room start behavior (NO extra play step)
+
+If user selects Today’s Reading:
+- Automatically start playing today’s assigned chapters immediately
+
+If user selects Continue My Path:
+- Automatically start from the user’s current or last saved position
+
+Important:
+Opening a room = playback begins instantly
+No extra play button required
+
+----------------------------------------
+3. Live room state (Profile)
+
+Once a room is open:
+Replace button with:
+
+🟢 Listening now
+Join
+
+Visible in profile header
+
+----------------------------------------
+4. Secondary trigger (Today’s Reading page)
+
+Add a clean button outside the player:
+
+Open My Room
+
+Placement:
+- Above or below “Start Listening”
+- Separate row only
+
+----------------------------------------
+5. Friends page integration
+
+- Show green dot + “Live” for users with open room
+- Add Join button
+
+----------------------------------------
+6. Join behavior
+
+When another user taps Join:
+
+- Instantly open same book and chapter
+- Sync to host’s current timestamp (or as close as possible)
+- Automatically begin playback
+
+No setup. No selection. One tap.
+
+----------------------------------------
+7. CRITICAL: Data separation (must be strictly enforced)
+
+Each user must have completely independent:
+
+- Listening time tracking
+- Daily progress
+- Chapter completion
+- Streak / Path
+- Journey score
+- Milestones
+- Achievements
+- History
+
+Rules:
+
+- DO NOT share or copy host progress to joining users
+- DO NOT sync completion status across users
+- DO NOT merge listening time between users
+- DO NOT overwrite a user’s current plan or position unless they chose Continue My Path
+
+When a user joins a room:
+- They are only syncing playback position visually
+- Their time should be tracked separately in their own account
+- Their progress should update ONLY based on what THEY actually listen to
+
+Example:
+If 3 users are in the same room:
+Each one logs their own minutes independently
+Each one unlocks milestones independently
+Each one progresses their own journey independently
+
+----------------------------------------
+8. Room syncing behavior
+
+- Room follows host playback (chapter + timestamp)
+- If host changes chapter → room updates
+- If host continues → room continues
+
+----------------------------------------
+9. Room ending behavior
+
+End room automatically if:
+- Host leaves
+- Host closes room
+- Host is inactive for a set time
+
+----------------------------------------
+10. Keep v1 simple (do NOT add)
+
+- No chat
+- No reactions
+- No voice
+- No permissions system
+
+----------------------------------------
+11. UX requirements
+
+- Clean, minimal, calm
+- No clutter
+- No interference with artwork
+- Feels spiritual, not gamified
+
+----------------------------------------
+12. Labels
+
+Open My Room  
+Today’s Reading  
+Continue My Path  
+
+🟢 Listening now  
+Join  
+
+Live (friends badge)
+
+----------------------------------------
+13. Core intention
+
+This feature should create shared presence without breaking personal journeys.
+
+Users walk together,
+but each one is accountable for their own path.
+
+Listening is shared.
+Growth is personal.

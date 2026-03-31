@@ -1882,6 +1882,31 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
     }
   });
 
+  // GET /api/sessions/friends-live — friends with active listening sessions
+  app.get('/api/sessions/friends-live', async (req, res) => {
+    if (!req.isAuthenticated()) return res.json([]);
+    const userId = (req.user as any).claims.sub as string;
+    try {
+      const friendRows = await storage.getFriends(userId);
+      const liveFriends: { userId: string; code: string; displayName: string }[] = [];
+      for (const row of friendRows) {
+        const friendUserId = row.userId === userId ? row.friendId : row.userId;
+        const session = await storage.getActiveSessionForHost(friendUserId);
+        if (session) {
+          const profile = await storage.getBasicUserInfo(friendUserId);
+          liveFriends.push({
+            userId: friendUserId,
+            code: session.code,
+            displayName: (profile as any)?.displayName || (profile as any)?.username || 'Someone',
+          });
+        }
+      }
+      res.json(liveFriends);
+    } catch {
+      res.json([]);
+    }
+  });
+
   // GET /api/sessions/:code — get session state
   app.get('/api/sessions/:code', async (req, res) => {
     const { code } = req.params;

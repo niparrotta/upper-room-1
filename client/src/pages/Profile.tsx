@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, BookMarked, ChevronDown, ChevronUp, ChevronRight } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -19,6 +19,8 @@ import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER, MILESTONE_SECTIONS, getBadgeDef, type BadgeDef } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 import { StageAvatar } from "@/components/StageAvatar";
+import { useListeningSession } from "@/contexts/ListeningSessionContext";
+import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 
 
 
@@ -63,6 +65,8 @@ export default function Profile() {
   const [activeTab, setActiveTab] = useState<'progress' | 'spiritual'>(() => {
     try { return (localStorage.getItem('profile_tab') as 'progress' | 'spiritual') || 'progress'; } catch { return 'progress'; }
   });
+  const [roomModalOpen, setRoomModalOpen] = useState(false);
+  const { role: sessionRole, participantCount: sessionParticipantCount } = useListeningSession();
 
   const { data: expandedVerses } = useQuery<Array<{ id: number; verseText: string; verseReference: string; savedAt: string }>>({
     queryKey: ['/api/saved-verses', expandedCollection],
@@ -200,6 +204,38 @@ export default function Profile() {
                   )}
                 </div>
               )}
+
+            {/* Open My Room button / Listening now indicator */}
+            {sessionRole !== 'participant' && (
+              <div className="mt-2.5">
+                {sessionRole === 'host' ? (
+                  <button
+                    onClick={() => setRoomModalOpen(true)}
+                    className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 transition-colors hover:bg-muted/20"
+                    style={{ border: '1px solid rgba(74,222,128,0.28)', color: 'rgba(74,222,128,0.85)' }}
+                    data-testid="button-listening-now"
+                  >
+                    <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
+                    {t('room.listeningNow', 'Listening now')}
+                    {sessionParticipantCount > 1 && (
+                      <span style={{ color: 'rgba(74,222,128,0.55)' }}>
+                        · {sessionParticipantCount}
+                      </span>
+                    )}
+                  </button>
+                ) : (
+                  <button
+                    onClick={() => setRoomModalOpen(true)}
+                    className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 transition-colors hover:bg-primary/10"
+                    style={{ border: '1px solid rgba(212,175,55,0.25)', color: 'rgba(212,175,55,0.70)' }}
+                    data-testid="button-open-my-room"
+                  >
+                    <Radio className="w-3 h-3" />
+                    {t('room.openMyRoom', 'Open My Room')}
+                  </button>
+                )}
+              </div>
+            )}
             </div>
             <Button
               variant="ghost"
@@ -672,6 +708,11 @@ export default function Profile() {
         currentProfile={profile}
         currentDisplayName={displayName}
         currentAvatarSrc={avatarSrc}
+      />
+
+      <OpenMyRoomModal
+        isOpen={roomModalOpen}
+        onClose={() => setRoomModalOpen(false)}
       />
     </div>
   );
