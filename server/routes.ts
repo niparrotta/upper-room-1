@@ -3104,7 +3104,11 @@ export function registerBibleApiRoutes(app: Express) {
       let instId: number;
       try {
         await db.transaction(async (tx) => {
-          // Authoritative ownership check inside the transaction
+          // Acquire a row-level lock on this user to serialize concurrent self-serve
+          // creation requests at the DB level — prevents the TOCTOU race.
+          await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
+
+          // Authoritative ownership check inside the locked transaction
           const ownerRows = await tx.select({ id: institutionMembershipsTable.id })
             .from(institutionMembershipsTable)
             .where(and(
