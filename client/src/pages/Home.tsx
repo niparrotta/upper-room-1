@@ -1820,7 +1820,7 @@ export default function Home() {
                 >
                   {t('home.chapterOf', { current: currentChapterIndex + 1, total: activeAllChapters.length })}
                 </p>
-                {hadCompletedBeforeReplay && isViewingCurrentContent && (
+                {hadCompletedBeforeReplay && isViewingCurrentContent && !todayCompleted && (
                   <span
                     data-testid="badge-day-completed"
                     style={{
