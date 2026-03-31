@@ -3066,8 +3066,8 @@ export function registerBibleApiRoutes(app: Express) {
     try {
       const userId = req.user.claims.sub;
       const callingUser = await storage.getUser(userId);
-      if (!callingUser?.isInstitutional && !callingUser?.isAdmin) {
-        return res.status(403).json({ error: 'Only designated institutional accounts can create institutions.' });
+      if (!callingUser?.isAdmin) {
+        return res.status(403).json({ error: 'Institution creation is managed by the platform.' });
       }
       const { name, type, bio, location } = req.body;
       if (!name || !type) return res.status(400).json({ error: 'name and type are required' });

@@ -1,0 +1,157 @@
+Build a high-end “Institution Profile” feature inside the app.
+
+Goal:
+This should feel like a premium Google Business profile combined with a spiritual community hub. It must look elevated, clean, and trustworthy not like a basic group chat.
+
+Core Concept:
+An Institution (church, school, ministry, or organization) has its own profile page where users can join, listen, and engage with Scripture together without affecting personal progress tracking.
+
+---
+
+1. INSTITUTION PROFILE PAGE (HIGH-END DESIGN)
+
+Create a dedicated full-screen profile page with:
+
+• Large hero section (image or subtle gradient)
+• Institution name (bold, clear)
+• Location (optional)
+• Short description / mission
+• “Join Institution” button (primary CTA)
+• Member count
+• Total listening hours (institution-wide)
+• Status indicator (Live / Not Live)
+
+Design should feel premium:
+• Clean spacing
+• Strong typography hierarchy
+• Soft glow or gold accent for important elements
+• No clutter
+
+---
+
+2. LIVE LISTENING (CORE FEATURE)
+
+Institutions can broadcast Scripture listening sessions.
+
+Add:
+• “Start Live Listening” (admin only)
+• “Join Live Session” (members)
+
+Behavior:
+• When a user joins, they automatically listen to the same audio stream
+• No need to press play manually once inside
+• Show “LIVE” indicator with subtle pulse animation
+
+Important:
+• Each user’s listening time is tracked individually
+• Institution also accumulates total listening hours
+• No mixing or overriding personal progress
+
+---
+
+3. MEMBERSHIP SYSTEM
+
+Users can:
+• Join an institution
+• Leave an institution anytime
+
+Rules:
+• While a user is a member and listening inside the institution, BOTH:
+  – User gains personal hours
+  – Institution gains hours
+• Leaving removes access but does NOT remove past contribution
+
+Show on profile:
+• “You are a member”
+• Join / Leave button state clearly
+
+---
+
+4. COMMUNITY BOARD (HIGH-END, NOT CHATTER)
+
+Add a structured board, NOT a messy chat:
+
+Sections:
+• Announcements (admin only)
+• Shared Scripture (members can post verses)
+• Encouragements (short, clean messages)
+
+Each post includes:
+• Verse reference (if applicable)
+• Short text
+• Timestamp
+
+Design:
+• Minimal
+• No clutter
+• No noisy reactions
+• Optional simple “Amen” interaction only
+
+---
+
+5. DISCOVERY (LIKE GOOGLE BUSINESS)
+
+Add a way to explore institutions:
+
+Institution list screen:
+• Search by name
+• Filter by location
+• Show:
+  – Name
+  – Small preview image
+  – Member count
+  – Live indicator if active
+
+Card style:
+• Clean, premium, slightly elevated
+
+---
+
+6. ADMIN CONTROLS
+
+Institution owners/admins can:
+
+• Edit profile (image, name, description)
+• Start / stop live listening
+• Post announcements
+• Moderate posts (delete if needed)
+
+Keep admin tools simple and powerful.
+
+---
+
+7. UX DETAILS THAT MATTER
+
+• Entering a live session should feel instant and smooth
+• No friction, no loading confusion
+• Clear “LIVE” vs “NOT LIVE” states
+• Do NOT interfere with existing audio player globally
+• Keep everything consistent with app styling
+
+---
+
+8. SPIRITUAL INTEGRITY
+
+This is not a social media feature.
+
+It must feel:
+• Reverent
+• Focused
+• Purpose-driven
+
+The structure should guide users toward:
+Listening together
+Sharing Scripture
+Encouraging one another
+
+Not distraction.
+
+---
+
+9. GLOBAL RULE
+
+Any reference to OUR FATHER must always be written in ALL CAPS across the entire app.
+
+---
+
+Build this as a premium, scalable feature that feels like a spiritual home for communities, not just another group function.

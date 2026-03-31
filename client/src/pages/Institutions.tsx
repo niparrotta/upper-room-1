@@ -1,26 +1,13 @@
 import { useState } from "react";
-import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Textarea } from "@/components/ui/textarea";
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
-import { Building2, Search, Plus, Users, Clock, Radio, MapPin, ChevronRight, X, Loader2 } from "lucide-react";
-import { apiRequest } from "@/lib/queryClient";
-import { useToast } from "@/hooks/use-toast";
+import { Building2, Search, Users, Clock, Radio, MapPin, ChevronRight, X } from "lucide-react";
 import type { InstitutionWithStats } from "@shared/schema";
-import { getLoginUrl } from "@/lib/auth-utils";
 
-const INSTITUTION_TYPES = [
-  { value: "church", label: "Church" },
-  { value: "school", label: "School" },
-  { value: "ministry", label: "Ministry" },
-  { value: "retreat", label: "Retreat" },
-  { value: "organization", label: "Organization" },
-];
 
 function formatHours(seconds: number): string {
   const h = Math.round(seconds / 3600);
@@ -100,86 +87,11 @@ function InstitutionCard({ inst }: { inst: InstitutionWithStats }) {
   );
 }
 
-function CreateInstitutionModal({ open, onClose }: { open: boolean; onClose: () => void }) {
-  const [name, setName] = useState("");
-  const [type, setType] = useState("church");
-  const [bio, setBio] = useState("");
-  const [location, setLocation] = useState("");
-  const queryClient = useQueryClient();
-  const { toast } = useToast();
-
-  const createMutation = useMutation({
-    mutationFn: () => apiRequest("POST", "/api/institutions", { name, type, bio, location }),
-    onSuccess: async (res) => {
-      const data = await res.json();
-      queryClient.invalidateQueries({ queryKey: ['/api/institutions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/institutions/my'] });
-      toast({ title: "Institution created" });
-      onClose();
-      window.location.href = `/institution/${data.slug}`;
-    },
-    onError: (e: any) => toast({ title: "Error", description: e.message, variant: "destructive" }),
-  });
-
-  return (
-    <Dialog open={open} onOpenChange={v => { if (!v) onClose(); }}>
-      <DialogContent className="max-w-sm" style={{ background: 'hsl(220 28% 10%)', border: '1px solid hsl(45 40% 35% / 0.3)' }}>
-        <DialogHeader>
-          <DialogTitle style={{ color: 'hsl(45 65% 62%)' }}>Create Institution</DialogTitle>
-        </DialogHeader>
-        <div className="space-y-3 pt-1">
-          <Input
-            placeholder="Institution name *"
-            value={name}
-            onChange={e => setName(e.target.value)}
-            data-testid="input-institution-name"
-            style={{ background: 'hsl(220 30% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)' }}
-          />
-          <select
-            value={type}
-            onChange={e => setType(e.target.value)}
-            className="w-full rounded-md px-3 py-2 text-sm"
-            data-testid="select-institution-type"
-            style={{ background: 'hsl(220 30% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)', color: 'hsl(var(--foreground))' }}
-          >
-            {INSTITUTION_TYPES.map(t => <option key={t.value} value={t.value}>{t.label}</option>)}
-          </select>
-          <Input
-            placeholder="Location (optional)"
-            value={location}
-            onChange={e => setLocation(e.target.value)}
-            data-testid="input-institution-location"
-            style={{ background: 'hsl(220 30% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)' }}
-          />
-          <Textarea
-            placeholder="Bio / description (optional)"
-            value={bio}
-            onChange={e => setBio(e.target.value)}
-            rows={3}
-            data-testid="input-institution-bio"
-            style={{ background: 'hsl(220 30% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)' }}
-          />
-          <Button
-            className="w-full"
-            onClick={() => createMutation.mutate()}
-            disabled={!name.trim() || createMutation.isPending}
-            data-testid="button-create-institution-submit"
-            style={{ background: 'hsl(44 65% 42%)', color: 'hsl(220 30% 10%)' }}
-          >
-            {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Create Institution"}
-          </Button>
-        </div>
-      </DialogContent>
-    </Dialog>
-  );
-}
 
 export default function Institutions() {
-  const { isAuthenticated, user } = useAuth();
+  const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
-  const [showCreate, setShowCreate] = useState(false);
-  const canCreateInstitution = isAuthenticated && (user?.isInstitutional || user?.isAdmin);
 
   const { data: allInstitutions = [], isLoading } = useQuery<InstitutionWithStats[]>({
     queryKey: ['/api/institutions', search],
@@ -201,25 +113,9 @@ export default function Institutions() {
 
   return (
     <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-xl font-bold font-display" style={{ color: 'hsl(45 65% 62%)' }}>Institutions</h1>
-          <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>Churches, schools, ministries &amp; more</p>
-        </div>
-        {canCreateInstitution ? (
-          <Button
-            size="sm"
-            onClick={() => setShowCreate(true)}
-            data-testid="button-create-institution"
-            style={{ background: 'hsl(44 65% 42%)', color: 'hsl(220 30% 10%)' }}
-          >
-            <Plus className="w-4 h-4 mr-1" /> New
-          </Button>
-        ) : !isAuthenticated ? (
-          <a href={getLoginUrl()}>
-            <Button size="sm" variant="outline" data-testid="button-signin-institutions">Sign In</Button>
-          </a>
-        ) : null}
+      <div>
+        <h1 className="text-xl font-bold font-display" style={{ color: 'hsl(45 65% 62%)' }}>Institutions</h1>
+        <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>Churches, schools, ministries &amp; more</p>
       </div>
 
       <div className="relative">
@@ -258,7 +154,7 @@ export default function Institutions() {
           <div className="text-center py-12 space-y-3">
             <Building2 className="w-10 h-10 mx-auto" style={{ color: 'hsl(var(--muted-foreground) / 0.3)' }} />
             <p className="text-sm" style={{ color: 'hsl(var(--muted-foreground) / 0.5)' }}>
-              {search ? "No institutions found." : "No institutions yet. Be the first to create one."}
+              {search ? "No institutions found." : "No institutions yet."}
             </p>
           </div>
         ) : (
@@ -268,7 +164,6 @@ export default function Institutions() {
         )}
       </div>
 
-      <CreateInstitutionModal open={showCreate} onClose={() => setShowCreate(false)} />
     </div>
   );
 }
