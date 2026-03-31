@@ -2123,7 +2123,16 @@ export default function Home() {
         bookImagePosition={activeBookImagePosition}
         dayNumber={unifiedDayNum}
         streak={journeyData?.currentStreak}
-        minutesToday={cumulativeListenTime > 0 ? Math.round(cumulativeListenTime) : undefined}
+        minutesToday={(() => {
+          if (isAuthenticated && (progress?.todayScriptureTime ?? 0) > 0) {
+            const mins = Math.round((progress?.todayScriptureTime ?? 0) / 60);
+            return mins > 0 ? mins : undefined;
+          }
+          if (!isAuthenticated && cumulativeListenTime > 59) {
+            return Math.round(cumulativeListenTime / 60);
+          }
+          return undefined;
+        })()}
       />
 
       <ListeningCompleteModal
