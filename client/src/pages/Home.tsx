@@ -685,7 +685,16 @@ export default function Home() {
       if (!track || track.sourceRoute !== '/') return;
       const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
         ? personalInlineChapters : inlineChapters;
-      const remaining = chapters.slice(currentChapterIndex + 1);
+      // Derive the slice position from the *actual* playing track, not from
+      // currentChapterIndex which is React state and can be stale right after
+      // the queue auto-advances (the sync effect runs after this one).
+      // Using the stale index caused the queue to include the just-started
+      // chapter, so it would replay instead of advancing on a 16-chapter plan.
+      const trackIdx = chapters.findIndex(
+        ch => ch.bookName === track.bookName && ch.chapter === track.chapter
+      );
+      const sliceFrom = trackIdx >= 0 ? trackIdx : currentChapterIndex;
+      const remaining = chapters.slice(sliceFrom + 1);
       const queue: AudioTrack[] = [];
       for (const ch of remaining) {
         const data = queryClient.getQueryData<ChapterData>(['/api/bible/chapter', ch.bookName, ch.chapter, audioBibleLanguage]);
