@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, Users, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -62,8 +62,11 @@ export default function Profile() {
   });
 
   const [expandedCollection, setExpandedCollection] = useState<number | null>(null);
-  const [activeTab, setActiveTab] = useState<'progress' | 'spiritual'>(() => {
-    try { return (localStorage.getItem('profile_tab') as 'progress' | 'spiritual') || 'progress'; } catch { return 'progress'; }
+  const [activeTab, setActiveTab] = useState<'progress' | 'walk'>(() => {
+    const stored = (() => { try { return localStorage.getItem('profile_tab'); } catch { return null; } })();
+    if (stored === 'spiritual') return 'walk';
+    if (stored === 'walk' || stored === 'progress') return stored as 'progress' | 'walk';
+    return 'progress';
   });
   const [roomModalOpen, setRoomModalOpen] = useState(false);
   const { role: sessionRole, participantCount: sessionParticipantCount } = useListeningSession();
@@ -410,28 +413,39 @@ export default function Profile() {
 
       {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
       <div className="flex border-b border-border/20" role="tablist">
-        {(['progress', 'spiritual'] as const).map(tab => (
-          <button
-            key={tab}
-            role="tab"
-            aria-selected={activeTab === tab}
-            onClick={() => {
-              setActiveTab(tab);
-              try { localStorage.setItem('profile_tab', tab); } catch {}
-            }}
-            className="flex-1 py-3 text-sm font-medium relative transition-colors"
-            style={{ color: activeTab === tab ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.55)' }}
-            data-testid={`tab-${tab}`}
-          >
-            {tab === 'progress' ? t('profile.tabProgress', 'Progress') : t('profile.tabSpiritual', 'Spiritual')}
-            {activeTab === tab && (
-              <span
-                className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
-                style={{ width: 40, height: 2, background: 'hsl(var(--primary))' }}
-              />
-            )}
-          </button>
-        ))}
+        {(['progress', 'walk'] as const).map(tab => {
+          const isActive = activeTab === tab;
+          return (
+            <button
+              key={tab}
+              role="tab"
+              aria-selected={isActive}
+              onClick={() => {
+                setActiveTab(tab);
+                try { localStorage.setItem('profile_tab', tab); } catch {}
+              }}
+              className="flex-1 py-4 text-[15px] font-semibold relative transition-all"
+              style={{
+                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.45)',
+                textShadow: isActive ? '0 0 18px hsl(var(--primary) / 0.45)' : 'none',
+              }}
+              data-testid={`tab-${tab}`}
+            >
+              {tab === 'progress' ? t('profile.tabProgress', 'Progress') : t('profile.tabWalk', 'My Walk')}
+              {isActive && (
+                <span
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
+                  style={{
+                    width: 48,
+                    height: 3,
+                    background: 'hsl(var(--primary))',
+                    boxShadow: '0 0 10px hsl(var(--primary) / 0.55)',
+                  }}
+                />
+              )}
+            </button>
+          );
+        })}
       </div>
 
       {/* ── Progress tab ────────────────────────────────────────────────────── */}
@@ -465,7 +479,7 @@ export default function Profile() {
                     }}
                     data-testid="stat-current-streak"
                   >
-                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,0.92)' }}>
+                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,1.0)' }}>
                       {currentStreak}
                     </p>
                     <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
@@ -484,7 +498,7 @@ export default function Profile() {
                     }}
                     data-testid="stat-time-in-word"
                   >
-                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,0.92)' }}>
+                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,1.0)' }}>
                       {formatTimeInWord(totalSeconds)}
                     </p>
                     <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
@@ -503,7 +517,7 @@ export default function Profile() {
                     }}
                     data-testid="stat-journey-score"
                   >
-                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,0.88)' }}>
+                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,1.0)' }}>
                       {journeyScore.toLocaleString()}
                     </p>
                     <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
@@ -522,7 +536,7 @@ export default function Profile() {
                     }}
                     data-testid="stat-active-days"
                   >
-                    <p className="text-2xl font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,0.88)' }}>
+                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,1.0)' }}>
                       {activeDays}
                     </p>
                     <p className="text-[10px] mt-1 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.28)' }}>
@@ -579,7 +593,7 @@ export default function Profile() {
                           <div
                             className="absolute inset-0 rounded-full pointer-events-none"
                             style={{
-                              background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.26) 0%, rgba(212,175,55,0.05) 45%, transparent 70%)',
+                              background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.18) 0%, rgba(212,175,55,0.04) 45%, transparent 70%)',
                               transform: 'scale(1.55)',
                               animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate',
                             }}
@@ -606,75 +620,93 @@ export default function Profile() {
         </div>
       )}
 
-      {/* ── Spiritual tab ───────────────────────────────────────────────────── */}
-      {activeTab === 'spiritual' && (
-        <div className="space-y-4">
+      {/* ── My Walk tab ─────────────────────────────────────────────────────── */}
+      {activeTab === 'walk' && (
+        <div className="space-y-5">
           {verseCollections && verseCollections.some(c => c.verseCount > 0) ? (
-            <Card className="bg-card/30 border-border/20 backdrop-blur-sm">
-              <CardContent className="p-4 space-y-2">
-                <div className="flex items-center gap-2 mb-3">
-                  <BookMarked className="w-4 h-4 text-primary/60" />
-                  <h3 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{t('profile.myVerses', 'My Verses')}</h3>
-                </div>
-                {verseCollections.filter(c => c.verseCount > 0).map(col => (
-                  <div key={col.id} className="border border-border/20 rounded-lg overflow-hidden">
-                    <button
-                      className="w-full flex items-center justify-between px-3 py-2.5 hover:bg-muted/20 transition-colors"
-                      onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
-                      data-testid={`button-verse-collection-${col.id}`}
-                    >
-                      <span className="text-sm font-medium text-foreground/80">{col.name}</span>
-                      <div className="flex items-center gap-2">
-                        <span className="text-xs text-muted-foreground/50">{col.verseCount}</span>
-                        {expandedCollection === col.id ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/40" /> : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/40" />}
-                      </div>
-                    </button>
-                    {expandedCollection === col.id && (
-                      <div className="px-3 pb-3 space-y-2 border-t border-border/15 pt-2">
-                        {(expandedVerses || []).map(v => (
-                          <div key={v.id} className="flex items-start gap-2 group">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[11px] text-muted-foreground/50 font-medium mb-0.5">{v.verseReference}</p>
-                              <p className="text-xs text-foreground/80 leading-relaxed italic">{v.verseText}</p>
-                            </div>
-                            <button
-                              onClick={() => deleteVerseMutation.mutate(v.id)}
-                              className="flex-shrink-0 mt-1 text-muted-foreground/20 hover:text-destructive/50 transition-colors opacity-0 group-hover:opacity-100"
-                              data-testid={`button-delete-verse-${v.id}`}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                            </button>
-                          </div>
-                        ))}
-                      </div>
-                    )}
+            verseCollections.filter(c => c.verseCount > 0).map(col => (
+              <div key={col.id}>
+                <button
+                  className="w-full flex items-center justify-between px-1 pb-2 group"
+                  onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
+                  data-testid={`button-verse-collection-${col.id}`}
+                >
+                  <div className="flex items-center gap-2">
+                    <BookMarked className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                    <span className="text-[11px] font-semibold uppercase tracking-[0.16em]" style={{ color: 'rgba(212,175,55,0.60)' }}>
+                      {col.name}
+                    </span>
+                    <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.20)' }}>{col.verseCount}</span>
                   </div>
-                ))}
-              </CardContent>
-            </Card>
+                  {expandedCollection === col.id
+                    ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/30" />
+                    : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/30" />
+                  }
+                </button>
+
+                {expandedCollection === col.id && (
+                  <div className="space-y-3">
+                    {(expandedVerses || [])
+                      .slice()
+                      .sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime())
+                      .map(v => {
+                        const dateStr = (() => {
+                          try {
+                            return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(v.savedAt));
+                          } catch { return ''; }
+                        })();
+                        return (
+                          <div
+                            key={v.id}
+                            className="group relative rounded-xl px-4 py-3.5"
+                            style={{
+                              background: 'rgba(255,255,255,0.024)',
+                              border: '1px solid rgba(255,255,255,0.07)',
+                            }}
+                          >
+                            <div className="flex items-start justify-between gap-2">
+                              <div className="flex-1 min-w-0">
+                                <p className="text-[10.5px] font-semibold mb-1.5" style={{ color: 'rgba(212,175,55,0.60)' }}>
+                                  {v.verseReference}
+                                </p>
+                                <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.78)', fontStyle: 'italic', lineHeight: 1.6 }}>
+                                  {v.verseText}
+                                </p>
+                                {dateStr && (
+                                  <p className="text-[10px] mt-2" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                                    {dateStr}
+                                  </p>
+                                )}
+                              </div>
+                              <button
+                                onClick={() => deleteVerseMutation.mutate(v.id)}
+                                className="flex-shrink-0 mt-0.5 transition-colors opacity-0 group-hover:opacity-100"
+                                style={{ color: 'rgba(255,255,255,0.18)' }}
+                                onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.55)')}
+                                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.18)')}
+                                data-testid={`button-delete-verse-${v.id}`}
+                              >
+                                <Trash2 className="w-3 h-3" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })
+                    }
+                  </div>
+                )}
+              </div>
+            ))
           ) : (
-            <div className="py-10 flex flex-col items-center gap-3 text-center">
-              <BookMarked className="w-8 h-8 text-primary/20" />
-              <p className="text-sm text-muted-foreground/50">{t('profile.noVersesSaved', 'Hold any verse while listening to save it here.')}</p>
+            <div className="py-14 flex flex-col items-center gap-3 text-center">
+              <BookMarked className="w-7 h-7" style={{ color: 'rgba(212,175,55,0.20)' }} />
+              <p className="text-sm" style={{ color: 'rgba(255,255,255,0.32)' }}>
+                {t('profile.noVersesSaved', 'Hold any verse while listening to save it here.')}
+              </p>
             </div>
           )}
         </div>
       )}
-
-      {/* ── View Community link ─────────────────────────────────────────────── */}
-      <Link href="/friends" className="block">
-        <div
-          className="flex items-center justify-between px-3 py-3 rounded-xl transition-colors hover:bg-muted/20"
-          style={{ border: '1px solid rgba(255,255,255,0.06)' }}
-          data-testid="link-view-community"
-        >
-          <div className="flex items-center gap-2.5">
-            <Users className="w-4 h-4 text-primary/45" />
-            <span className="text-sm text-muted-foreground/65">{t('profile.viewCommunity', 'View Community')}</span>
-          </div>
-          <ChevronRight className="w-4 h-4 text-muted-foreground/30" />
-        </div>
-      </Link>
 
       {/* ── Section 5: Settings ─────────────────────────────────────────────── */}
       <div className="mt-1 pt-3 border-t border-border/15 space-y-0.5">
