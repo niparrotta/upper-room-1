@@ -3094,55 +3094,55 @@ export function registerBibleApiRoutes(app: Express) {
       if (!type || !VALID_TYPES.includes(type)) {
         return res.status(400).json({ error: `Institution type must be one of: ${VALID_TYPES.join(', ')}` });
       }
-      let slug = slugify(name.trim());
-      if (!slug) slug = 'institution-' + Date.now().toString(36);
-      const existingSlug = await storage.getInstitutionBySlug(slug);
-      if (existingSlug) slug = slug + '-' + Date.now().toString(36);
 
-      // All mutations including the ownership guard run inside a single transaction
-      // so concurrent requests cannot race past the check.
-      let instId: number;
-      try {
+      // Build initial slug; append timestamp if already taken
+      let slug = slugify(name.trim()) || 'institution-' + Date.now().toString(36);
+      if (await storage.getInstitutionBySlug(slug)) slug = slug + '-' + Date.now().toString(36);
+
+      // Helper: run the full creation inside a DB transaction.
+      // SELECT...FOR UPDATE on the user row serializes concurrent requests at the DB level.
+      // Returns the new institution id.
+      const runCreationTx = async (txSlug: string): Promise<number> => {
+        let newInstId = 0;
         await db.transaction(async (tx) => {
-          // Acquire a row-level lock on this user to serialize concurrent self-serve
-          // creation requests at the DB level — prevents the TOCTOU race.
+          // Row-level lock — prevents TOCTOU race for same user
           await tx.execute(sql`SELECT id FROM users WHERE id = ${userId} FOR UPDATE`);
-
           // Authoritative ownership check inside the locked transaction
           const ownerRows = await tx.select({ id: institutionMembershipsTable.id })
             .from(institutionMembershipsTable)
-            .where(and(
-              eq(institutionMembershipsTable.userId, userId),
-              eq(institutionMembershipsTable.role, 'owner')
-            ));
+            .where(and(eq(institutionMembershipsTable.userId, userId), eq(institutionMembershipsTable.role, 'owner')));
           if (ownerRows.length > 0) throw Object.assign(new Error('ALREADY_OWNER'), { status: 409 });
-
           const [inst] = await tx.insert(institutionsTable).values({
-            name: name.trim(),
-            slug,
-            type,
-            location: location?.trim() || null,
-            createdByUserId: userId,
+            name: name.trim(), slug: txSlug, type,
+            location: location?.trim() || null, createdByUserId: userId,
           }).returning();
-          instId = inst.id;
+          newInstId = inst.id;
           await tx.insert(institutionMembershipsTable).values({ institutionId: inst.id, userId, role: 'owner' });
           await tx.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
-          // Upsert user_settings so onboardingComplete is set even for users without a settings row
-          await tx.insert(userSettingsTable)
-            .values({ userId, onboardingComplete: true })
-            .onConflictDoUpdate({
-              target: userSettingsTable.userId,
-              set: { onboardingComplete: true, updatedAt: new Date() },
-            });
+          // Upsert user_settings — creates the row if it doesn't exist yet
+          await tx.insert(userSettingsTable).values({ userId, onboardingComplete: true })
+            .onConflictDoUpdate({ target: userSettingsTable.userId, set: { onboardingComplete: true, updatedAt: new Date() } });
         });
+        return newInstId;
+      };
+
+      let instId: number;
+      try {
+        instId = await runCreationTx(slug);
       } catch (txErr: any) {
         if (txErr.status === 409 || txErr.message === 'ALREADY_OWNER') {
           return res.status(409).json({ error: 'You already own an institution.' });
         }
-        throw txErr;
+        // Unique slug constraint violation — retry once with a new suffix
+        if (txErr.code === '23505') {
+          slug = slug + '-' + Date.now().toString(36);
+          instId = await runCreationTx(slug);
+        } else {
+          throw txErr;
+        }
       }
 
-      const withStats = await storage.getInstitutionById(instId!, userId);
+      const withStats = await storage.getInstitutionById(instId, userId);
       res.status(201).json({ slug: withStats?.slug, ...withStats });
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });

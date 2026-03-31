@@ -96,7 +96,13 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       }
     },
     onError: (e: any) => {
-      toast({ title: e?.message ?? "Could not create institution", variant: "destructive" });
+      let msg = "Could not create institution. Please try again.";
+      const raw = e?.message ?? "";
+      const jsonStart = raw.indexOf('{');
+      if (jsonStart !== -1) {
+        try { msg = JSON.parse(raw.slice(jsonStart)).error ?? msg; } catch {}
+      }
+      toast({ title: msg, variant: "destructive" });
     },
   });
 
