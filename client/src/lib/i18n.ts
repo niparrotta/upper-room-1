@@ -580,6 +580,7 @@ const resources = {
         error: "An error occurred",
         success: "Success!",
         ready: "Ready",
+        back: "Back",
         appName: "The Upper Room",
         appTagline: "Building strong relationships with God, ourselves, and others through daily time in the Word",
         appMotto: "The Upper Room"
@@ -748,7 +749,21 @@ const resources = {
         messageStayFaithful: "Stay faithful",
         messageReturnToWord: "Return to the Word",
         messageDoingWell: "You are doing well",
-        messageReadingWaiting: "Today's reading is waiting for you"
+        messageReadingWaiting: "Today's reading is waiting for you",
+        noVerseMessages: "No verse messages yet",
+        noVerseMessagesHint: "When a friend shares scripture with you, it will appear here.",
+        aFriend: "A friend",
+        saveVerse: "Save this verse",
+        forwardVerse: "Forward to friends",
+        saveWhere: "Save to...",
+        fathersWords: "FATHER's Words",
+        fathersWordsHint: "What God showed me through this verse",
+        holySpirit: "Holy Spirit Question",
+        holySpiritHint: "Ask the Holy Spirit about this verse",
+        questionPlaceholder: "What do you want to ask the Holy Spirit about this verse?...",
+        saveQuestion: "Save Question",
+        savedToFathersWords: "Saved to FATHER's Words",
+        savedToHolySpirit: "Saved to Questions for the Holy Spirit"
       },
       userProfile: {
         currentlyListening: "Currently in",
@@ -1624,6 +1639,7 @@ const resources = {
         error: "Ocurrió un error",
         success: "¡Éxito!",
         ready: "Listo",
+        back: "Atr\u00e1s",
         appName: "The Upper Room",
         appTagline: "Construyendo relaciones fuertes con Dios, nosotros mismos y los demas a traves del tiempo diario en la Palabra",
         appMotto: "The Upper Room"
@@ -1792,7 +1808,21 @@ const resources = {
         messageStayFaithful: "Permanece fiel",
         messageReturnToWord: "Regresa a la Palabra",
         messageDoingWell: "Lo est\u00e1s haciendo bien",
-        messageReadingWaiting: "La lectura de hoy te est\u00e1 esperando"
+        messageReadingWaiting: "La lectura de hoy te est\u00e1 esperando",
+        noVerseMessages: "Sin mensajes de vers\u00edculos a\u00fan",
+        noVerseMessagesHint: "Cuando un amigo comparta un vers\u00edculo contigo, aparecer\u00e1 aqu\u00ed.",
+        aFriend: "Un amigo",
+        saveVerse: "Guardar este vers\u00edculo",
+        forwardVerse: "Reenviar a amigos",
+        saveWhere: "Guardar en...",
+        fathersWords: "Palabras del PADRE",
+        fathersWordsHint: "Lo que Dios me mostr\u00f3 a trav\u00e9s de este vers\u00edculo",
+        holySpirit: "Pregunta al Esp\u00edritu Santo",
+        holySpiritHint: "Hazle una pregunta al Esp\u00edritu Santo sobre este vers\u00edculo",
+        questionPlaceholder: "\u00bfQu\u00e9 quieres preguntarle al Esp\u00edritu Santo sobre este vers\u00edculo?...",
+        saveQuestion: "Guardar Pregunta",
+        savedToFathersWords: "Guardado en Palabras del PADRE",
+        savedToHolySpirit: "Guardado en Preguntas para el Esp\u00edritu Santo"
       },
       userProfile: {
         currentlyListening: "Actualmente en",
@@ -2664,6 +2694,7 @@ const resources = {
         error: "Si è verificato un errore",
         success: "Successo!",
         ready: "Pronto",
+        back: "Indietro",
         appName: "The Upper Room",
         appTagline: "Costruire relazioni forti con Dio, noi stessi e gli altri attraverso il tempo quotidiano nella Parola",
         appMotto: "The Upper Room"
@@ -2832,7 +2863,21 @@ const resources = {
         messageStayFaithful: "Rimani fedele",
         messageReturnToWord: "Torna alla Parola",
         messageDoingWell: "Stai andando bene",
-        messageReadingWaiting: "La lettura di oggi ti sta aspettando"
+        messageReadingWaiting: "La lettura di oggi ti sta aspettando",
+        noVerseMessages: "Nessun versetto ricevuto ancora",
+        noVerseMessagesHint: "Quando un amico condivider\u00e0 un versetto con te, apparir\u00e0 qui.",
+        aFriend: "Un amico",
+        saveVerse: "Salva questo versetto",
+        forwardVerse: "Inoltra agli amici",
+        saveWhere: "Salva in...",
+        fathersWords: "Parole del PADRE",
+        fathersWordsHint: "Ci\u00f2 che Dio mi ha mostrato attraverso questo versetto",
+        holySpirit: "Domanda allo Spirito Santo",
+        holySpiritHint: "Fai una domanda allo Spirito Santo su questo versetto",
+        questionPlaceholder: "Cosa vuoi chiedere allo Spirito Santo riguardo a questo versetto?...",
+        saveQuestion: "Salva Domanda",
+        savedToFathersWords: "Salvato in Parole del PADRE",
+        savedToHolySpirit: "Salvato in Domande per lo Spirito Santo"
       },
       userProfile: {
         currentlyListening: "Attualmente in",
