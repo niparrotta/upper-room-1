@@ -424,22 +424,31 @@ export default function Profile() {
                 setActiveTab(tab);
                 try { localStorage.setItem('profile_tab', tab); } catch {}
               }}
-              className="flex-1 py-4 text-[15px] font-semibold relative transition-all"
+              className="flex-1 py-3.5 relative transition-all duration-200"
               style={{
-                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.45)',
-                textShadow: isActive ? '0 0 18px hsl(var(--primary) / 0.45)' : 'none',
+                fontSize: isActive ? 15 : 14,
+                fontWeight: isActive ? 700 : 500,
+                letterSpacing: isActive ? '-0.01em' : '0',
+                color: isActive
+                  ? 'hsl(var(--primary))'
+                  : 'hsl(var(--muted-foreground) / 0.60)',
+                textShadow: isActive
+                  ? '0 0 16px hsl(var(--primary) / 0.55)'
+                  : 'none',
               }}
               data-testid={`tab-${tab}`}
             >
-              {tab === 'progress' ? t('profile.tabProgress', 'Progress') : t('profile.tabWalk', 'My Walk')}
+              {tab === 'progress'
+                ? t('profile.tabMyWalk', 'My Walk')
+                : t('profile.tabTreasures', 'Treasures')}
               {isActive && (
                 <span
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full transition-all duration-200"
                   style={{
-                    width: 48,
+                    width: 60,
                     height: 3,
                     background: 'hsl(var(--primary))',
-                    boxShadow: '0 0 10px hsl(var(--primary) / 0.55)',
+                    boxShadow: '0 0 12px hsl(var(--primary) / 0.65)',
                   }}
                 />
               )}
@@ -620,7 +629,7 @@ export default function Profile() {
         </div>
       )}
 
-      {/* ── My Walk tab ─────────────────────────────────────────────────────── */}
+      {/* ── Treasures tab ───────────────────────────────────────────────────── */}
       {activeTab === 'walk' && (
         <div className="space-y-5">
           {verseCollections && verseCollections.some(c => c.verseCount > 0) ? (
@@ -701,7 +710,7 @@ export default function Profile() {
             <div className="py-14 flex flex-col items-center gap-3 text-center">
               <BookMarked className="w-7 h-7" style={{ color: 'rgba(212,175,55,0.20)' }} />
               <p className="text-sm" style={{ color: 'rgba(255,255,255,0.32)' }}>
-                {t('profile.noVersesSaved', 'Hold any verse while listening to save it here.')}
+                {t('profile.noVersesSaved', 'Hold any verse while listening to add it to your Treasures.')}
               </p>
             </div>
           )}

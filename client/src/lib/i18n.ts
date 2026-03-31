@@ -329,7 +329,10 @@ const resources = {
         photoUploadFailed: "Photo could not be uploaded. Try again.",
         pleaseChooseImage: "Please choose an image file.",
         usernameRules: "Username can be 3 to 30 characters: letters, numbers, and underscores.",
-        somethingWentWrong: "Something went wrong. Try again."
+        somethingWentWrong: "Something went wrong. Try again.",
+        tabMyWalk: "My Walk",
+        tabTreasures: "Treasures",
+        noVersesSaved: "Hold any verse while listening to add it to your Treasures."
       },
       titles: {
         seeker:    "Seeker",
@@ -1353,7 +1356,10 @@ const resources = {
         photoUploadFailed: "No se pudo subir la foto. Int\u00e9ntalo de nuevo.",
         pleaseChooseImage: "Por favor elige un archivo de imagen.",
         usernameRules: "El nombre de usuario puede tener entre 3 y 30 caracteres: letras, n\u00fameros y guiones bajos.",
-        somethingWentWrong: "Algo sali\u00f3 mal. Int\u00e9ntalo de nuevo."
+        somethingWentWrong: "Algo sali\u00f3 mal. Int\u00e9ntalo de nuevo.",
+        tabMyWalk: "Mi Camino",
+        tabTreasures: "Tesoros",
+        noVersesSaved: "Mantén presionado cualquier vers\u00edculo mientras escuchas para añadirlo a tus Tesoros."
       },
       titles: {
         seeker:    "Buscador",
@@ -2373,7 +2379,10 @@ const resources = {
         photoUploadFailed: "Impossibile caricare la foto. Riprova.",
         pleaseChooseImage: "Scegli un file immagine.",
         usernameRules: "Il nome utente può avere da 3 a 30 caratteri: lettere, numeri e underscore.",
-        somethingWentWrong: "Qualcosa è andato storto. Riprova."
+        somethingWentWrong: "Qualcosa è andato storto. Riprova.",
+        tabMyWalk: "Il Mio Cammino",
+        tabTreasures: "Tesori",
+        noVersesSaved: "Tieni premuto qualsiasi versetto durante l'ascolto per aggiungerlo ai tuoi Tesori."
       },
       titles: {
         seeker:    "Cercatore",
