@@ -85,6 +85,14 @@ export default function Profile() {
     if (isInstitutional) setActiveTab('walk');
   }, [isInstitutional]);
 
+  useEffect(() => {
+    if (!verseCollections) return;
+    const withVerses = verseCollections.filter(c => c.verseCount > 0);
+    if (withVerses.length === 1 && expandedCollection !== withVerses[0].id) {
+      setExpandedCollection(withVerses[0].id);
+    }
+  }, [verseCollections]);
+
   const { data: expandedVerses } = useQuery<Array<{ id: number; verseText: string; verseReference: string; savedAt: string }>>({
     queryKey: ['/api/saved-verses', expandedCollection],
     enabled: isAuthenticated && expandedCollection !== null,
@@ -179,6 +187,9 @@ export default function Profile() {
 
   const displayName = profile?.displayName || profile?.username || (user ? [user.firstName, user.lastName].filter(Boolean).join(' ') : '') || t('profile.member', 'Member');
   const avatarSrc   = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
+
+  const collectionsWithVerses = (verseCollections || []).filter(c => c.verseCount > 0);
+  const isSingleCollection = collectionsWithVerses.length === 1;
   const username    = profile?.username || null;
   const bio         = profile?.bio || null;
 
@@ -882,28 +893,30 @@ export default function Profile() {
               )}
             </div>
 
-            {verseCollections && verseCollections.some(c => c.verseCount > 0) ? (
-              verseCollections.filter(c => c.verseCount > 0).map(col => (
+            {collectionsWithVerses.length > 0 ? (
+              collectionsWithVerses.map(col => (
                 <div key={col.id} className="mb-5">
-                  <button
-                    className="w-full flex items-center justify-between px-1 pb-2.5 group"
-                    onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
-                    data-testid={`button-verse-collection-${col.id}`}
-                  >
-                    <div className="flex items-center gap-2">
-                      <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.60)' }} />
-                      <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.70)' }}>
-                        {col.name}
-                      </span>
-                      <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.35)' }}>{col.verseCount}</span>
-                    </div>
-                    {expandedCollection === col.id
-                      ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/25" />
-                      : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/25" />
-                    }
-                  </button>
+                  {!isSingleCollection && (
+                    <button
+                      className="w-full flex items-center justify-between px-1 pb-2.5 group"
+                      onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
+                      data-testid={`button-verse-collection-${col.id}`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.60)' }} />
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.70)' }}>
+                          {col.name}
+                        </span>
+                        <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.35)' }}>{col.verseCount}</span>
+                      </div>
+                      {expandedCollection === col.id
+                        ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/25" />
+                        : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/25" />
+                      }
+                    </button>
+                  )}
 
-                  {expandedCollection === col.id && (
+                  {(isSingleCollection || expandedCollection === col.id) && (
                     <div className="space-y-2.5">
                       {(expandedVerses || [])
                         .slice()

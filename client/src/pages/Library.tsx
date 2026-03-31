@@ -517,7 +517,7 @@ function SingleChapterPlayer({
   const bookImage = getBookImage(bookName);
 
   return (
-    <div className="space-y-4 w-full px-4 md:px-6">
+    <div className="space-y-4 w-full">
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -752,7 +752,7 @@ function SingleChapterPlayer({
       {/* Chapter Chips - short books only (≤20 chapters) */}
       {!isLongBook && (
         <div
-          className="overflow-x-auto w-full scrollbar-none"
+          className="overflow-x-auto w-full -mx-4 px-4 scrollbar-none"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           <div
