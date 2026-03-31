@@ -36,6 +36,7 @@ function formatTimeInWord(seconds: number): string {
 export default function Profile() {
   const { t } = useTranslation();
   const { user, logout, isAuthenticated } = useAuth();
+  const isInstitutional = (user as any)?.isInstitutional === true;
   const { data: userData } = useCurrentUser();
   const { data: progress } = useProgress();
   const [editOpen, setEditOpen] = useState(false);
@@ -81,6 +82,10 @@ export default function Profile() {
   });
   const [roomModalOpen, setRoomModalOpen] = useState(false);
   const { role: sessionRole, participantCount: sessionParticipantCount } = useListeningSession();
+
+  useEffect(() => {
+    if (isInstitutional) setActiveTab('walk');
+  }, [isInstitutional]);
 
   const { data: expandedVerses } = useQuery<Array<{ id: number; verseText: string; verseReference: string; savedAt: string }>>({
     queryKey: ['/api/saved-verses', expandedCollection],
@@ -306,7 +311,7 @@ export default function Profile() {
           </div>
 
           {/* Title progression track — journey nodes with connecting line */}
-          {!achievementsLoading && achievements && (() => {
+          {!isInstitutional && !achievementsLoading && achievements && (() => {
             const titleInfo = getTitleInfo(achievements.currentTitle);
             const NODE_W   = 34;
             const GAP      = 10;
@@ -467,7 +472,7 @@ export default function Profile() {
 
       {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
       <div className="flex border-b border-border/20" role="tablist">
-        {(['progress', 'walk'] as const).map(tab => {
+        {(['progress', 'walk'] as const).filter(tab => !isInstitutional || tab === 'walk').map(tab => {
           const isActive = activeTab === tab;
           return (
             <button

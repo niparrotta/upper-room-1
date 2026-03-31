@@ -794,7 +794,7 @@ export class DatabaseStorage implements IStorage {
         .from(users)
         .innerJoin(leaderboardSettings, eq(users.id, leaderboardSettings.userId))
         .innerJoin(scriptureProgress, eq(users.id, scriptureProgress.userId))
-        .where(eq(leaderboardSettings.showOnLeaderboard, true))
+        .where(and(eq(leaderboardSettings.showOnLeaderboard, true), eq(users.isInstitutional, false)))
         .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
         .having(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) > 0`)
         .orderBy(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) DESC`),
@@ -941,7 +941,7 @@ export class DatabaseStorage implements IStorage {
           eq(users.id, scriptureProgress.userId),
           gte(scriptureProgress.completedAt, cutoff)
         ))
-        .where(eq(leaderboardSettings.showOnLeaderboard, true))
+        .where(and(eq(leaderboardSettings.showOnLeaderboard, true), eq(users.isInstitutional, false)))
         .groupBy(users.id, users.firstName, users.lastName, users.email, leaderboardSettings.displayName, leaderboardSettings.isAnonymous)
         .having(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) > 0`)
         .orderBy(sql`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)) DESC`),

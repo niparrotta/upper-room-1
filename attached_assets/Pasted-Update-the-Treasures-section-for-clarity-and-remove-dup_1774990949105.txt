@@ -1,0 +1,57 @@
+Update the Treasures section for clarity and remove duplicate meaning.
+
+Problem:
+Right now “What God Showed Me” and “His Messages to Me” feel like the same thing. This is confusing and weakens the experience. We only want one section for saved revelations/messages.
+
+Make these exact changes:
+
+1. Delete the entire “What God Showed Me” section everywhere in the Treasures tab UI.
+   Remove the section title, count, cards, and any related empty states or logic tied only to that section.
+
+2. Keep only these 2 sections inside Treasures:
+   A. Questions for the Holy Spirit
+   B. His Message to Me
+
+3. “Questions for the Holy Spirit” should be for things the user does not yet understand in Scripture.
+   Each question should support:
+   • status such as Waiting or Answered
+   • date
+   • when answered, attach only one Bible verse as the answer
+   The answer from the Holy Spirit must be a verse, not a paragraph response.
+
+4. “His Message to Me” should be for moments where the user feels God has spoken to them through Scripture.
+   Each saved entry should show:
+   • Bible reference
+   • verse text
+   • date
+   • optional short personal note or context
+
+5. Improve visual clarity of the Treasures tab.
+   The current section labels and content do not feel fully clear or distinct enough.
+   Make the hierarchy more readable by improving:
+   • section title contrast
+   • spacing between sections
+   • card readability against the background
+   • date visibility
+   • count visibility
+   Keep the existing aesthetic and theme. Do not redesign the page completely. Just make it cleaner and easier to understand.
+
+6. Make sure the wording is consistent everywhere.
+   Only use:
+   • “Questions for the Holy Spirit”
+   • “His Message to Me”
+   Remove any old references to “What God Showed Me” in the UI, code, filters, tabs, empty states, forms, or database mapping shown in the app.
+
+7. Do not break existing saved data.
+   If old entries exist under “What God Showed Me”, migrate or map them into “His Message to Me” so nothing is lost.
+
+8. Global wording rule:
+   Any reference to OUR FATHER must always be written in ALL CAPS across the entire app.
+   This includes labels, descriptions, notes, messages, and any dynamically rendered text where applicable.
+
+9. Keep the experience spiritually intentional and simple.
+   The logic should feel like:
+   • Questions = things I am waiting on clarity for
+   • His Message to Me = verses God used to speak to me
+
+Please implement the full UI and data cleanup so the Treasures tab feels clear, non repetitive, and easy to understand.
