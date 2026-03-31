@@ -221,22 +221,33 @@ html, body, #root {
 }
 
 html {
-  /* Solid fallback for the status bar zone and first paint before CSS loads. */
+  /* Solid fallback colour shown in the status-bar zone and on first paint
+     before the pseudo-element background image loads. */
   background: #0c1528;
   min-height: 100dvh;
   color-scheme: dark;
 }
 
-body {
-  /* Star background lives on body so it scrolls with the page as one single
-     image. background-attachment:scroll (default) means the image moves with
-     the content — no tiling, no fixed viewport lock. 100% auto preserves
-     natural star proportions. Below the image the background-color fallback
-     (#081225) fills seamlessly since it matches the overlay tint. */
+/* Fixed star background via pseudo-element.
+   - position:fixed + inset:0 keeps it pinned to the viewport so it stays
+     perfectly still while content scrolls over it.
+   - Works on WKWebView (unlike background-attachment:fixed which is broken
+     on iOS Safari / Capacitor).
+   - background-size:cover fills the full screen edge-to-edge on every device.
+   - z-index:-1 lets all page content render on top. */
+html::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: -1;
   background:
     linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
-    url('/bible-stars.jpg') top center / 100% auto no-repeat;
-  background-color: #081225;
+    url('/bible-stars.jpg') center / cover no-repeat;
+  pointer-events: none;
+}
+
+body {
+  background: transparent;
   min-height: 100dvh;
 }
 
