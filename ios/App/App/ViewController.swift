@@ -3,8 +3,6 @@ import Capacitor
 
 class ViewController: CAPBridgeViewController {
 
-    private let appBackground = UIColor(red: 8.0/255.0, green: 18.0/255.0, blue: 37.0/255.0, alpha: 1.0)
-
     override func viewDidLoad() {
         super.viewDidLoad()
         applyDarkBackground()
@@ -16,10 +14,10 @@ class ViewController: CAPBridgeViewController {
     }
 
     private func applyDarkBackground() {
-        view.backgroundColor = appBackground
-        webView?.backgroundColor = appBackground
+        view.backgroundColor = UIColor.clear
+        webView?.backgroundColor = UIColor.clear
         webView?.isOpaque = false
-        webView?.scrollView.backgroundColor = appBackground
+        webView?.scrollView.backgroundColor = UIColor.clear
         webView?.scrollView.indicatorStyle = .white
     }
 
