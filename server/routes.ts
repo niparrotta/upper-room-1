@@ -5,7 +5,8 @@ import type { LeaderboardEntry } from "@shared/schema";
 import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
 import { notifications as notificationsTable } from "@shared/schema";
 import { db } from "./db";
-import { sql } from "drizzle-orm";
+import { sql, eq } from "drizzle-orm";
+import { users } from "@shared/models/auth";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
 import { registerChatRoutes } from "./replit_integrations/chat";
@@ -3075,6 +3076,41 @@ export function registerBibleApiRoutes(app: Express) {
       const existing = await storage.getInstitutionBySlug(slug);
       if (existing) slug = slug + '-' + Date.now().toString(36);
       const inst = await storage.createInstitution({ name, slug, type, bio, location, createdByUserId: userId });
+      const withStats = await storage.getInstitutionById(inst.id, userId);
+      res.status(201).json(withStats);
+    } catch (e: any) { res.status(500).json({ error: e.message }); }
+  });
+
+  // Self-serve institution creation (called from onboarding)
+  app.post('/api/institutions/self-serve', async (req: any, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const userId = req.user.claims.sub;
+      // Block if user already owns an institution
+      const myInsts = await storage.getMyInstitutions(userId);
+      if (myInsts.some(i => i.userRole === 'owner')) {
+        return res.status(409).json({ error: 'You already own an institution.' });
+      }
+      const { name, type, location } = req.body;
+      if (!name || typeof name !== 'string' || name.trim().length === 0) {
+        return res.status(400).json({ error: 'Institution name is required' });
+      }
+      if (!type) return res.status(400).json({ error: 'Institution type is required' });
+      let slug = slugify(name.trim());
+      if (!slug) slug = 'institution-' + Date.now().toString(36);
+      const existing = await storage.getInstitutionBySlug(slug);
+      if (existing) slug = slug + '-' + Date.now().toString(36);
+      const inst = await storage.createInstitution({
+        name: name.trim(),
+        slug,
+        type,
+        location: location || undefined,
+        createdByUserId: userId,
+      });
+      // Mark user as institutional
+      await db.update(users).set({ isInstitutional: true }).where(eq(users.id, userId));
+      // Mark onboarding complete
+      await storage.updateUserSettings(userId, { onboardingComplete: true });
       const withStats = await storage.getInstitutionById(inst.id, userId);
       res.status(201).json(withStats);
     } catch (e: any) { res.status(500).json({ error: e.message }); }
