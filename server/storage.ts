@@ -279,6 +279,7 @@ export interface IStorage {
   getVerseCollections(userId: string): Promise<VerseCollection[]>;
   saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse>;
   getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]>;
+  updateVerseNote(userId: string, verseId: number, note: string | null): Promise<SavedVerse | null>;
   deleteVerse(userId: string, verseId: number): Promise<void>;
 
   // Verse Messages
@@ -2590,6 +2591,15 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(savedVerses)
       .where(and(eq(savedVerses.userId, userId), eq(savedVerses.collectionId, collectionId)))
       .orderBy(desc(savedVerses.savedAt));
+  }
+
+  async updateVerseNote(userId: string, verseId: number, note: string | null): Promise<SavedVerse | null> {
+    const [row] = await db
+      .update(savedVerses)
+      .set({ note })
+      .where(and(eq(savedVerses.id, verseId), eq(savedVerses.userId, userId)))
+      .returning();
+    return row ?? null;
   }
 
   async deleteVerse(userId: string, verseId: number): Promise<void> {

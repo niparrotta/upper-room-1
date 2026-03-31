@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio, MessageCircleQuestion, Sparkles } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio, MessageCircleQuestion, Sparkles, Plus, StickyNote } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -110,6 +110,31 @@ export default function Profile() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
       if (expandedQuestionId !== null) setExpandedQuestionId(null);
+    },
+  });
+
+  const [editingNoteVerseId, setEditingNoteVerseId] = useState<number | null>(null);
+  const [noteDraft, setNoteDraft] = useState('');
+  const [showAddQuestion, setShowAddQuestion] = useState(false);
+  const [newQuestionText, setNewQuestionText] = useState('');
+
+  const updateNoteMutation = useMutation({
+    mutationFn: ({ id, note }: { id: number; note: string | null }) =>
+      apiRequest('PATCH', `/api/saved-verses/${id}/note`, { note }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/saved-verses', expandedCollection] });
+      setEditingNoteVerseId(null);
+      setNoteDraft('');
+    },
+  });
+
+  const createQuestionMutation = useMutation({
+    mutationFn: (questionText: string) =>
+      apiRequest('POST', '/api/scripture-questions', { questionText }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+      setShowAddQuestion(false);
+      setNewQuestionText('');
     },
   });
 
@@ -674,7 +699,53 @@ export default function Profile() {
                   {(scriptureQuestions || []).length}
                 </span>
               )}
+              <button
+                className="ml-auto flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-lg transition-all"
+                style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.05)' }}
+                onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
+                data-testid="button-toggle-add-question"
+              >
+                <Plus className="w-3 h-3" />
+                {t('profile.askQuestion', 'Ask a question')}
+              </button>
             </div>
+
+            {showAddQuestion && (
+              <div className="mb-4 rounded-xl overflow-hidden" style={{ background: 'rgba(120,160,255,0.04)', border: '1px solid rgba(120,160,255,0.18)' }}>
+                <div className="p-3.5 space-y-2.5">
+                  <textarea
+                    value={newQuestionText}
+                    onChange={e => setNewQuestionText(e.target.value)}
+                    placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
+                    rows={3}
+                    className="w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground resize-none outline-none"
+                    style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.20)', lineHeight: 1.55 }}
+                    autoFocus
+                    data-testid="textarea-new-question"
+                  />
+                  <div className="flex gap-2">
+                    <button
+                      onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
+                      disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
+                      className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                      style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)', border: '1px solid rgba(120,160,255,0.22)' }}
+                      data-testid="button-submit-new-question"
+                    >
+                      {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                      {t('profile.saveAnswer', 'Save')}
+                    </button>
+                    <button
+                      onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
+                      className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
+                      style={{ color: 'rgba(255,255,255,0.35)' }}
+                      data-testid="button-cancel-new-question"
+                    >
+                      {t('common.cancel', 'Cancel')}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            )}
 
             {(scriptureQuestions || []).length > 0 ? (
               <div className="space-y-3">
@@ -886,6 +957,7 @@ export default function Profile() {
                           const dateStr = (() => {
                             try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(v.savedAt)); } catch { return ''; }
                           })();
+                          const isEditingNote = editingNoteVerseId === v.id;
                           return (
                             <div
                               key={v.id}
@@ -916,6 +988,64 @@ export default function Profile() {
                                   <Trash2 className="w-3 h-3" />
                                 </button>
                               </div>
+
+                              {/* Note display */}
+                              {(v as any).note && !isEditingNote && (
+                                <div className="mt-2.5 rounded-lg px-3 py-2" style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.13)' }}>
+                                  <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)', lineHeight: 1.55 }}>
+                                    {(v as any).note}
+                                  </p>
+                                </div>
+                              )}
+
+                              {/* Note editor */}
+                              {isEditingNote ? (
+                                <div className="mt-2.5 space-y-2">
+                                  <textarea
+                                    value={noteDraft}
+                                    onChange={e => setNoteDraft(e.target.value)}
+                                    placeholder={t('profile.notePlaceholder', 'Write a personal note...')}
+                                    rows={2}
+                                    className="w-full rounded-xl px-3 py-2 text-sm text-foreground resize-none outline-none"
+                                    style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.22)', lineHeight: 1.55 }}
+                                    autoFocus
+                                    data-testid={`textarea-verse-note-${v.id}`}
+                                  />
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
+                                      disabled={updateNoteMutation.isPending}
+                                      className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                                      style={{ background: 'rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)', border: '1px solid rgba(212,175,55,0.22)' }}
+                                      data-testid={`button-save-note-${v.id}`}
+                                    >
+                                      {updateNoteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                                      {t('profile.saveAnswer', 'Save')}
+                                    </button>
+                                    <button
+                                      onClick={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
+                                      className="text-[11px] px-2.5 py-1.5 rounded-lg"
+                                      style={{ color: 'rgba(255,255,255,0.35)' }}
+                                      data-testid={`button-cancel-note-${v.id}`}
+                                    >
+                                      {t('common.cancel', 'Cancel')}
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <button
+                                  onClick={() => { setEditingNoteVerseId(v.id); setNoteDraft((v as any).note ?? ''); }}
+                                  className="flex items-center gap-1.5 mt-2 text-[10.5px] transition-all opacity-0 group-hover:opacity-100"
+                                  style={{ color: 'rgba(212,175,55,0.45)' }}
+                                  data-testid={`button-edit-note-${v.id}`}
+                                >
+                                  <StickyNote className="w-3 h-3" />
+                                  {(v as any).note
+                                    ? t('profile.editNote', 'Edit note')
+                                    : t('profile.addNote', 'Add a note')
+                                  }
+                                </button>
+                              )}
                             </div>
                           );
                         })

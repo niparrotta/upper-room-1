@@ -518,6 +518,7 @@ export const savedVerses = pgTable("saved_verses", {
   bookName: text("book_name").notNull(),
   chapter: integer("chapter").notNull(),
   verseReference: text("verse_reference").notNull(),
+  note: text("note"),
   savedAt: timestamp("saved_at").defaultNow(),
 });
 export type SavedVerse = typeof savedVerses.$inferSelect;

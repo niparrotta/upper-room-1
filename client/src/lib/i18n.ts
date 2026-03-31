@@ -347,6 +347,11 @@ const resources = {
         noQuestions: "Hold any verse while listening, then tap \"Ask a Question\".",
         godShowedSection: "What God Showed Me",
         noInsights: "Hold any verse while listening, then tap \"God showed me something\".",
+        addNote: "Add a note",
+        editNote: "Edit note",
+        notePlaceholder: "Write a personal note...",
+        askQuestion: "Ask a question",
+        newQuestionPlaceholder: "What are you asking the Holy Spirit?...",
         stepsWalked: "Steps Walked"
       },
       titles: {
@@ -1406,6 +1411,11 @@ const resources = {
         noQuestions: "Mantén presionado cualquier versículo mientras escuchas, luego toca \"Hacer una Pregunta\".",
         godShowedSection: "Lo que Dios Me Mostró",
         noInsights: "Mantén presionado cualquier versículo mientras escuchas, luego toca \"Dios me mostró algo\".",
+        addNote: "Agregar una nota",
+        editNote: "Editar nota",
+        notePlaceholder: "Escribe una nota personal...",
+        askQuestion: "Hacer una pregunta",
+        newQuestionPlaceholder: "¿Qué le preguntas al Espíritu Santo?...",
         stepsWalked: "Pasos Caminados"
       },
       titles: {
@@ -2461,6 +2471,11 @@ const resources = {
         noQuestions: "Tieni premuto qualsiasi versetto durante l'ascolto, poi tocca \"Fai una Domanda\".",
         godShowedSection: "Ciò che Dio Mi Ha Mostrato",
         noInsights: "Tieni premuto qualsiasi versetto durante l'ascolto, poi tocca \"Dio mi ha mostrato qualcosa\".",
+        addNote: "Aggiungi una nota",
+        editNote: "Modifica nota",
+        notePlaceholder: "Scrivi una nota personale...",
+        askQuestion: "Fai una domanda",
+        newQuestionPlaceholder: "Cosa stai chiedendo allo Spirito Santo?...",
         stepsWalked: "Passi Percorsi"
       },
       titles: {
