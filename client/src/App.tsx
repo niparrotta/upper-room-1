@@ -343,7 +343,6 @@ function App() {
     if (!isNativeIOS) return;
     StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
     StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-    StatusBar.setBackgroundColor({ color: '#081225' }).catch(() => {});
   }, [isNativeIOS]);
 
   return (

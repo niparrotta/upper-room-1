@@ -18,7 +18,6 @@ const config: CapacitorConfig = {
   plugins: {
     StatusBar: {
       style: 'LIGHT',
-      backgroundColor: '#081225',
       overlaysWebView: true,
     },
     SplashScreen: {
