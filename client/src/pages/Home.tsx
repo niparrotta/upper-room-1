@@ -361,6 +361,31 @@ function HomeAudioBiblePlayer({
     }
   }, [autoPlay, chapterKey, isThisChapterPlaying]);
 
+  const autoSkippedRef = useRef(false);
+
+  useEffect(() => {
+    if (
+      pendingAutoPlay.current &&
+      !isFetching &&
+      chapterData !== undefined &&
+      !chapterData?.audioUrl &&
+      !chapterData?.audioComingSoon &&
+      chapterKey !== lastPlayedChapter.current &&
+      !autoSkippedRef.current
+    ) {
+      autoSkippedRef.current = true;
+      pendingAutoPlay.current = false;
+      lastPlayedChapter.current = chapterKey;
+      console.log('[HomeAudioBiblePlayer] No audio for chapter, auto-skipping:', chapterKey);
+      const timer = setTimeout(() => { onEnded?.(); }, 300);
+      return () => clearTimeout(timer);
+    }
+  }, [chapterData, isFetching, chapterKey, onEnded]);
+
+  useEffect(() => {
+    autoSkippedRef.current = false;
+  }, [chapterKey]);
+
   useEffect(() => {
     if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
       pendingAutoPlay.current = false;

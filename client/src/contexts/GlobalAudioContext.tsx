@@ -250,6 +250,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const doPlay = () => {
         if (playAttempted) return;
         playAttempted = true;
+        clearNextTimeout();
         removeNextListeners();
         console.log('[GlobalAudio] canplay fired — attempting play on next chapter');
         audio.play()
@@ -272,12 +273,14 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       };
 
       const onNextError = () => {
+        clearNextTimeout();
         removeNextListeners();
-        console.error('[GlobalAudio] Error loading next chapter audio');
+        console.error('[GlobalAudio] Error loading next chapter audio — falling back via hasEnded');
+        isTransitioningRef.current = false;
         isAdvancingRef.current = false;
         setIsPlaying(false);
         setIsLoading(false);
-        setError('Unable to load audio. Please try again.');
+        setHasEnded(true);
       };
 
       const removeNextListeners = () => {
@@ -285,8 +288,29 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         audio.removeEventListener('error', onNextError);
       };
 
+      let canplayTimeoutId: ReturnType<typeof setTimeout> | null = null;
+      const clearNextTimeout = () => {
+        if (canplayTimeoutId !== null) {
+          clearTimeout(canplayTimeoutId);
+          canplayTimeoutId = null;
+        }
+      };
+
       audio.addEventListener('canplay', doPlay);
       audio.addEventListener('error', onNextError);
+
+      canplayTimeoutId = setTimeout(() => {
+        if (!playAttempted) {
+          clearNextTimeout();
+          removeNextListeners();
+          console.warn('[GlobalAudio] canplay timeout — audio stalled, advancing via hasEnded');
+          isTransitioningRef.current = false;
+          isAdvancingRef.current = false;
+          setIsPlaying(false);
+          setIsLoading(false);
+          setHasEnded(true);
+        }
+      }, 8000);
 
       // Set src then explicitly call load() — audio.load() is required for Safari/iOS
       // to reset the media element and begin buffering the new source.
