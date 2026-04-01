@@ -2,12 +2,9 @@ import { useState, useEffect, useRef, RefObject } from "react";
 import { createPortal } from "react-dom";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { X, Check, Loader2, ChevronLeft, Sparkles, MessageCircleQuestion, Reply, Share2 } from "lucide-react";
-import { Share } from "@capacitor/share";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
-
-const isNative = () => (window as any).Capacitor?.isNativePlatform?.() === true;
 
 interface Friend {
   userId: string;
@@ -157,38 +154,6 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
     }
   };
 
-  const handleNativeShare = async () => {
-    const shareContent = `${verseReference}\n\n"${verseText}"`;
-    if (isNative()) {
-      try {
-        await Share.share({
-          title: verseReference,
-          text: shareContent,
-          dialogTitle: 'Share this verse',
-        });
-      } catch {
-      }
-    } else if (navigator.share) {
-      try {
-        await navigator.share({ title: verseReference, text: shareContent });
-      } catch {
-        try {
-          await navigator.clipboard.writeText(shareContent);
-          toast({ description: t('treasures.verseCopied', 'Verse copied to clipboard') });
-        } catch {
-          toast({ description: t('treasures.couldNotShare', 'Could not share') });
-        }
-      }
-    } else {
-      try {
-        await navigator.clipboard.writeText(shareContent);
-        toast({ description: t('treasures.verseCopied', 'Verse copied to clipboard') });
-      } catch {
-        toast({ description: t('treasures.couldNotShare', 'Could not share') });
-      }
-    }
-    onClose();
-  };
 
   if (!open) return null;
 
@@ -256,7 +221,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
                 onShowedMe={() => setView('insight-note')}
                 onDontUnderstand={() => setView('question')}
                 onThisIsAnswer={() => setView('answer')}
-                onShare={handleNativeShare}
+                onShare={() => setView('send')}
               />
             )}
 
