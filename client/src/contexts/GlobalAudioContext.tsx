@@ -269,7 +269,19 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.addEventListener('playing', handlePlaying);
     audio.addEventListener('stalled', handleStalled);
     audio.addEventListener('pause', handlePause);
-    audio.addEventListener('ended', handleEnded);
+    // Wrap the native 'ended' event so we can guard against stale events.
+    // When the heartbeat or foreground-sync already called handleEnded and changed
+    // audio.src to the next chapter, the browser immediately sets audio.ended = false.
+    // Any subsequently-dispatched 'ended' event for the old chapter is therefore stale
+    // and must be skipped — otherwise we get the double-advance oscillation bug.
+    const handleEndedWrapper = () => {
+      if (!audio.ended) {
+        console.log('[GlobalAudio] ended event: audio.ended is false — advance already handled by another path, skipping');
+        return;
+      }
+      handleEnded();
+    };
+    audio.addEventListener('ended', handleEndedWrapper);
     audio.addEventListener('error', handleError);
     audio.addEventListener('waiting', handleWaiting);
     audio.addEventListener('loadstart', handleLoadStart);
@@ -291,7 +303,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       audio.removeEventListener('playing', handlePlaying);
       audio.removeEventListener('stalled', handleStalled);
       audio.removeEventListener('pause', handlePause);
-      audio.removeEventListener('ended', handleEnded);
+      audio.removeEventListener('ended', handleEndedWrapper);
       audio.removeEventListener('error', handleError);
       audio.removeEventListener('waiting', handleWaiting);
       audio.removeEventListener('loadstart', handleLoadStart);

@@ -303,8 +303,17 @@ function SingleChapterPlayer({
   );
   const activeReadAlongIdx = useMemo(() => {
     if (!isThisChapterPlaying || duration <= 0 || readAlongParagraphs.length === 0) return -1;
+    // IQ Bible audio has a ~5s narrator intro before the first verse, and a short
+    // outro after the last verse. Subtract the intro from the start and clip the
+    // effective duration so that the text tracks the narration more accurately.
+    const INTRO_SECS = 5;
+    const OUTRO_FRACTION = 0.97; // narration typically ends around 97% of total
+    const effectiveStart = Math.min(INTRO_SECS, duration * 0.05);
+    const effectiveEnd = duration * OUTRO_FRACTION;
+    const effectiveDuration = Math.max(1, effectiveEnd - effectiveStart);
+    const adjustedTime = Math.max(0, Math.min(currentTime - effectiveStart, effectiveDuration));
     return Math.min(
-      Math.floor((currentTime / duration) * readAlongParagraphs.length),
+      Math.floor((adjustedTime / effectiveDuration) * readAlongParagraphs.length),
       readAlongParagraphs.length - 1
     );
   }, [isThisChapterPlaying, currentTime, duration, readAlongParagraphs.length]);
