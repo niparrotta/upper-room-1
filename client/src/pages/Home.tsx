@@ -925,11 +925,25 @@ export default function Home() {
     console.log('[Home] Sync: track changed to', track.bookName, track.chapter, '— updating chapterIndex from', currentChapterIndex, 'to', idx);
     setCurrentChapterIndex(idx);
     setIsAutoPlaying(true);
+    setHasStartedPlaying(true);
     setGenuineCompletedIndices(prev => {
       const next = new Set(prev);
       for (let i = 0; i < idx; i++) next.add(i);
       return next;
     });
+  }, [globalAudio.currentTrack]);
+
+  // When the user navigates away from Home and returns while today's reading is
+  // still active (playing or paused), restore hasStartedPlaying so the in-progress
+  // player is shown instead of the "tap to start" hero screen.
+  // The sync effect above handles chapter-index correction but returns early when
+  // the index already matches (including chapter 0), so this separate effect
+  // covers that gap.
+  useEffect(() => {
+    const track = globalAudio.currentTrack;
+    if (!track || track.sourceRoute !== '/') return;
+    if (hasStartedPlaying) return;
+    setHasStartedPlaying(true);
   }, [globalAudio.currentTrack]);
 
   useEffect(() => {
