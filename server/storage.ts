@@ -87,6 +87,16 @@ function localDateStr(timezone?: string): string {
   }
 }
 
+function localDateOffset(offsetDays: number, timezone?: string): string {
+  const d = new Date(Date.now() + offsetDays * 86400000);
+  if (!timezone) return d.toISOString().split('T')[0];
+  try {
+    return new Intl.DateTimeFormat('en-CA', { timeZone: timezone }).format(d);
+  } catch {
+    return d.toISOString().split('T')[0];
+  }
+}
+
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
@@ -183,8 +193,8 @@ export interface IStorage {
   backfillJourneyScores(): Promise<{ usersUpdated: number }>;
 
   // Journey Tracking
-  getOrCreateJourney(userId: string): Promise<UserJourney>;
-  incrementJourneyDay(userId: string): Promise<UserJourney>;
+  getOrCreateJourney(userId: string, timezone?: string): Promise<UserJourney>;
+  incrementJourneyDay(userId: string, timezone?: string): Promise<UserJourney>;
   checkAndCompleteBibleRun(userId: string): Promise<{ completed: boolean; bibleCompletions: number }>;
   syncCycleStartBook(userId: string, newStartBook: string): Promise<void>;
   startNewCycle(userId: string): Promise<void>;
@@ -1339,7 +1349,7 @@ export class DatabaseStorage implements IStorage {
     return results;
   }
 
-  async getOrCreateJourney(userId: string): Promise<UserJourney> {
+  async getOrCreateJourney(userId: string, timezone?: string): Promise<UserJourney> {
     const [existing] = await db.select().from(userJourney).where(eq(userJourney.userId, userId));
     if (!existing) {
       const [created] = await db.insert(userJourney).values({ userId }).returning();
@@ -1347,12 +1357,13 @@ export class DatabaseStorage implements IStorage {
     }
     if (existing.currentStreak > 0 && existing.lastJourneyDayCompletedAt) {
       const lastDate = existing.lastJourneyDayCompletedAt instanceof Date
-        ? existing.lastJourneyDayCompletedAt.toISOString().split('T')[0]
-        : String(existing.lastJourneyDayCompletedAt).split('T')[0];
-      const yesterdayDate = new Date();
-      yesterdayDate.setDate(yesterdayDate.getDate() - 1);
-      const yesterdayStr = yesterdayDate.toISOString().split('T')[0];
-      if (lastDate < yesterdayStr) {
+        ? existing.lastJourneyDayCompletedAt
+        : new Date(existing.lastJourneyDayCompletedAt);
+      const lastStr = new Intl.DateTimeFormat('en-CA', {
+        timeZone: timezone || 'UTC',
+      }).format(lastDate);
+      const yesterdayStr = localDateOffset(-1, timezone);
+      if (lastStr < yesterdayStr) {
         const [reset] = await db.update(userJourney)
           .set({ currentStreak: 0 })
           .where(eq(userJourney.userId, userId))
@@ -1363,29 +1374,33 @@ export class DatabaseStorage implements IStorage {
     return existing;
   }
 
-  async incrementJourneyDay(userId: string): Promise<UserJourney> {
-    const journey = await this.getOrCreateJourney(userId);
-    const now = new Date();
-    const todayStr = now.toISOString().split('T')[0];
+  async incrementJourneyDay(userId: string, timezone?: string): Promise<UserJourney> {
+    const journey = await this.getOrCreateJourney(userId, timezone);
+    const todayStr = localDateStr(timezone);
+    const tz = timezone || 'UTC';
 
     if (journey.lastJourneyDayCompletedAt) {
-      const lastStr = journey.lastJourneyDayCompletedAt.toISOString().split('T')[0];
+      const lastDate = journey.lastJourneyDayCompletedAt instanceof Date
+        ? journey.lastJourneyDayCompletedAt
+        : new Date(journey.lastJourneyDayCompletedAt);
+      const lastStr = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(lastDate);
       if (lastStr === todayStr) return journey;
     }
 
     let newStreak = 1;
     if (journey.lastJourneyDayCompletedAt) {
-      const lastDate = new Date(journey.lastJourneyDayCompletedAt);
-      const yesterday = new Date(now);
-      yesterday.setDate(yesterday.getDate() - 1);
-      const yesterdayStr = yesterday.toISOString().split('T')[0];
-      const lastStr = lastDate.toISOString().split('T')[0];
+      const lastDate = journey.lastJourneyDayCompletedAt instanceof Date
+        ? journey.lastJourneyDayCompletedAt
+        : new Date(journey.lastJourneyDayCompletedAt);
+      const lastStr = new Intl.DateTimeFormat('en-CA', { timeZone: tz }).format(lastDate);
+      const yesterdayStr = localDateOffset(-1, timezone);
       if (lastStr === yesterdayStr) {
         newStreak = journey.currentStreak + 1;
       }
     }
 
     const newLongest = Math.max(newStreak, journey.longestStreak);
+    const now = new Date();
 
     const updated = await db.update(userJourney)
       .set({
@@ -1396,7 +1411,7 @@ export class DatabaseStorage implements IStorage {
       })
       .where(and(
         eq(userJourney.userId, userId),
-        sql`(last_journey_day_completed_at IS NULL OR DATE(last_journey_day_completed_at) < ${todayStr})`
+        sql`(last_journey_day_completed_at IS NULL OR TO_CHAR(last_journey_day_completed_at AT TIME ZONE ${tz}, 'YYYY-MM-DD') < ${todayStr})`
       ))
       .returning();
     if (updated.length === 0) return journey;
@@ -1566,20 +1581,21 @@ export class DatabaseStorage implements IStorage {
     return Number(result.count) || 0;
   }
 
-  async autoIncrementJourneyIfReady(userId: string, _chaptersPerDay: number = 5): Promise<void> {
+  async autoIncrementJourneyIfReady(userId: string, _chaptersPerDay: number = 5, timezone?: string): Promise<void> {
     // A journey day now counts whenever the user has at least 60 seconds of valid listening today.
     // This makes the streak and active-days stats listening-based rather than chapter-goal-based.
-    const todayStr = new Date().toISOString().split('T')[0];
+    const todayStr = localDateStr(timezone);
+    const tz = timezone || 'UTC';
     const [todayTotal] = await db.select({
       total: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)`,
     }).from(scriptureProgress).where(
       and(
         eq(scriptureProgress.userId, userId),
-        sql`DATE(${scriptureProgress.completedAt}) = ${todayStr}`
+        sql`TO_CHAR(${scriptureProgress.completedAt} AT TIME ZONE ${tz}, 'YYYY-MM-DD') = ${todayStr}`
       )
     );
     if (Number(todayTotal?.total) >= 60) {
-      await this.incrementJourneyDay(userId);
+      await this.incrementJourneyDay(userId, timezone);
     }
   }
 

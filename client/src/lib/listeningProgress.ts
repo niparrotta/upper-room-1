@@ -1,5 +1,10 @@
 const STORAGE_KEY = 'upperroom_listening_progress';
 
+function localYMD(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export interface ListeningProgress {
   readingDate: string;
   chapterIndex: number;
@@ -22,7 +27,7 @@ export function getListeningProgress(): ListeningProgress | null {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as ListeningProgress;
-    const today = new Date().toISOString().split('T')[0];
+    const today = localYMD();
     if (parsed.readingDate !== today) {
       localStorage.removeItem(STORAGE_KEY);
       return null;

@@ -36,6 +36,11 @@ import { saveListeningProgress, getListeningProgress, clearListeningProgress, ma
 import { getLoginUrl } from "@/lib/auth-utils";
 import { sessionCompletedChapters } from "@/hooks/use-chapter-tracking";
 
+function localYMD(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 function getDateFnsLocale(lang: string) {
   if (lang.startsWith('es')) return es;
   if (lang.startsWith('it')) return it;
@@ -672,7 +677,7 @@ export default function Home() {
         // Today's fixed assignment is complete. Record the journey day but
         // do NOT advance the cursor — tomorrow's chapters are determined by
         // the calendar date, not by a cursor stored in the database.
-        apiRequest('POST', '/api/progress/journey/complete-day', {})
+        apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
           .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
           .catch(() => {});
         hasShownModalRef.current = false;
@@ -707,8 +712,7 @@ export default function Home() {
   const [showSignupPill, setShowSignupPill] = useState(false);
   const [signupPillDismissed, setSignupPillDismissed] = useState(() => {
     try {
-      const today = new Date().toISOString().split('T')[0];
-      return sessionStorage.getItem(`signup_pill_dismissed_${today}`) === 'true';
+      return sessionStorage.getItem(`signup_pill_dismissed_${localYMD()}`) === 'true';
     } catch { return false; }
   });
   const listenIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -967,9 +971,8 @@ export default function Home() {
   useEffect(() => {
     if (!isAuthenticated && globalAudio.isPlaying && hasStartedPlaying) {
       const saveProgress = () => {
-        const today = new Date().toISOString().split('T')[0];
         saveListeningProgress({
-          readingDate: today,
+          readingDate: localYMD(),
           chapterIndex: latestChapterRef.current,
           timeSeconds: latestTimeRef.current,
           lastUpdated: Date.now(),
@@ -1049,11 +1052,9 @@ export default function Home() {
     if (hasRequestedReplayRef.current) return;
     if (!journeyData?.lastJourneyDayCompletedAt) return;
     if (todayCompleted) return;
-    const toLocalYMD = (d: Date) =>
-      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-    const completedDate = toLocalYMD(new Date(journeyData.lastJourneyDayCompletedAt));
-    const todayDate = toLocalYMD(new Date());
-    if (completedDate === todayDate) setTodayCompleted(true);
+    const lastDate = new Date(journeyData.lastJourneyDayCompletedAt);
+    const completedDate = `${lastDate.getFullYear()}-${String(lastDate.getMonth() + 1).padStart(2, '0')}-${String(lastDate.getDate()).padStart(2, '0')}`;
+    if (completedDate === localYMD()) setTodayCompleted(true);
   }, [planType, journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
 
   useEffect(() => {
@@ -1154,7 +1155,7 @@ export default function Home() {
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
       if (isAuthenticated && isViewingToday) {
-        apiRequest('POST', '/api/progress/journey/complete-day', {})
+        apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
           .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
           .catch(() => {});
       }
@@ -1341,7 +1342,7 @@ export default function Home() {
     stopAudio();
     clearQueue();
     setIsAutoPlaying(false);
-    apiRequest('POST', '/api/progress/journey/complete-day', {})
+    apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
       .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
       .catch(() => {});
     openModalWithFreshListenTime(displayDayRef.current <= READING_PLAN.length ? displayDayRef.current + 1 : null);
@@ -2182,8 +2183,7 @@ export default function Home() {
                   setSignupPillDismissed(true);
                   setShowSignupPill(false);
                   try {
-                    const today = new Date().toISOString().split('T')[0];
-                    sessionStorage.setItem(`signup_pill_dismissed_${today}`, 'true');
+                    sessionStorage.setItem(`signup_pill_dismissed_${localYMD()}`, 'true');
                   } catch {}
                 }}
                 className="flex-shrink-0 p-0.5 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"

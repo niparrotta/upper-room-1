@@ -307,16 +307,24 @@ function SingleChapterPlayer({
     // outro after the last verse. Subtract the intro from the start and clip the
     // effective duration so that the text tracks the narration more accurately.
     const INTRO_SECS = 5;
-    const OUTRO_FRACTION = 0.97; // narration typically ends around 97% of total
+    const OUTRO_FRACTION = 0.97;
     const effectiveStart = Math.min(INTRO_SECS, duration * 0.05);
     const effectiveEnd = duration * OUTRO_FRACTION;
     const effectiveDuration = Math.max(1, effectiveEnd - effectiveStart);
     const adjustedTime = Math.max(0, Math.min(currentTime - effectiveStart, effectiveDuration));
-    return Math.min(
-      Math.floor((adjustedTime / effectiveDuration) * readAlongParagraphs.length),
-      readAlongParagraphs.length - 1
-    );
-  }, [isThisChapterPlaying, currentTime, duration, readAlongParagraphs.length]);
+    const progress = adjustedTime / effectiveDuration;
+
+    // Word-count weighted interpolation: longer verses take proportionally more
+    // narration time than shorter verses, so weight each paragraph by word count.
+    const wordCounts = readAlongParagraphs.map(p => Math.max(1, p.trim().split(/\s+/).length));
+    const totalWords = wordCounts.reduce((a, b) => a + b, 0);
+    let cumulative = 0;
+    for (let i = 0; i < wordCounts.length; i++) {
+      cumulative += wordCounts[i] / totalWords;
+      if (progress < cumulative) return i;
+    }
+    return readAlongParagraphs.length - 1;
+  }, [isThisChapterPlaying, currentTime, duration, readAlongParagraphs]);
 
   useEffect(() => {
     if (activeReadAlongIdx !== prevReadAlongIdx.current && activeReadAlongRef.current) {

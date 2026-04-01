@@ -5,6 +5,8 @@ import { apiRequest, queryClient } from "@/lib/queryClient";
 import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
 import { useMilestone } from "@/contexts/MilestoneContext";
 
+const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+
 const allBooksFlat = [
   ...BIBLE_CURRICULUM["Old Testament"],
   ...BIBLE_CURRICULUM["New Testament"],
@@ -60,7 +62,7 @@ export function useChapterTracking() {
     completedChaptersRef.current.add(key);
     sessionCompletedChapters.add(key);
     try {
-      const response = await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter });
+      const response = await apiRequest("POST", "/api/progress/chapter-complete", { bookName, chapter, tz: userTz });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });

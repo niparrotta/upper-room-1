@@ -537,9 +537,10 @@ export async function registerRoutes(
         }
         broadcastUpdatedStats();
         if (req.isAuthenticated()) {
+          const tz = typeof (req.body as any).tz === 'string' ? (req.body as any).tz : undefined;
           storage.getUserSettings(userId).then(userSettings => {
             const dailyGoal = userSettings?.dailyGoalChapters ?? 5;
-            storage.autoIncrementJourneyIfReady(userId, dailyGoal).catch(err => {
+            storage.autoIncrementJourneyIfReady(userId, dailyGoal, tz).catch(err => {
               console.error('Auto journey increment error:', err);
             });
           }).catch(err => console.error('Failed to get user settings:', err));
@@ -569,11 +570,12 @@ export async function registerRoutes(
       const user = req.user as any;
       const userId = user.claims.sub;
       const data = api.progress.chapterComplete.input.parse(req.body);
+      const tz = typeof (req.body as any).tz === 'string' ? (req.body as any).tz : undefined;
       await storage.markChapterComplete(userId, data.bookName, data.chapter);
       const bibleCheck = await storage.checkAndCompleteBibleRun(userId);
       storage.getUserSettings(userId).then(userSettings => {
         const dailyGoal = userSettings?.dailyGoalChapters ?? 5;
-        storage.autoIncrementJourneyIfReady(userId, dailyGoal).catch(err => {
+        storage.autoIncrementJourneyIfReady(userId, dailyGoal, tz).catch(err => {
           console.error('Auto journey increment error:', err);
         });
       }).catch(err => console.error('Failed to get user settings:', err));
@@ -641,7 +643,8 @@ export async function registerRoutes(
     try {
       const user = req.user as any;
       const userId = user.claims.sub;
-      const journey = await storage.incrementJourneyDay(userId);
+      const tz = typeof (req.body as any).tz === 'string' ? (req.body as any).tz : undefined;
+      const journey = await storage.incrementJourneyDay(userId, tz);
       const bibleCheck = await storage.checkAndCompleteBibleRun(userId);
       res.json({ journey, bibleCompleted: bibleCheck.completed, bibleCompletions: bibleCheck.bibleCompletions });
     } catch (err) {
