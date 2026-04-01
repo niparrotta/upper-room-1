@@ -1516,6 +1516,14 @@ export default function Home() {
     const allDone = chapters.every(ch => sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`));
     console.log(`[TodayComplete] Check: ${chapters.filter(ch => sessionCompletedChapters.has(`${ch.bookName}-${ch.chapter}`)).length}/${chapters.length} done`);
     if (!allDone) return;
+    // The chapter-completion threshold is 90%, so all chapters can appear "done"
+    // while the last one is still playing its final 10%. If audio is active, defer
+    // to the goToNextChapter path (fired when hasEnded becomes true) so the last
+    // chapter plays fully before the completion screen appears.
+    if ((window as any).__upperRoomIsPlaying) {
+      console.log('[TodayComplete] Audio still playing — deferring to hasEnded path');
+      return;
+    }
     console.log('[TodayComplete] All chapters done, triggering modal');
     setTodayCompleted(true);
     try { localStorage.setItem(dayCompleteKeyRef.current, 'true'); } catch {}
