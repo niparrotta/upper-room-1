@@ -51,7 +51,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const { toast } = useToast();
 
   const [step, setStep] = useState<Step>("path");
-  const [planType, setPlanType] = useState<"community" | "personal" | "institution">("community");
+  const [planType, setPlanType] = useState<"community" | "personal">("community");
 
   const [startingPoint, setStartingPoint] = useState<StartingPoint>("beginning");
   const [selectedBook, setSelectedBook] = useState("Genesis");
@@ -113,7 +113,7 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     } else if (planType === "personal") {
       setStep("personal-setup");
     } else {
-      setStep("institution-setup");
+      saveSettingsMutation.mutate({ planType: "community", onboardingComplete: true });
     }
   };
 
@@ -480,32 +480,12 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
             </p>
           </button>
 
-          <button
-            className={`w-full text-left px-6 py-6 rounded-2xl border-2 transition-all ${
-              planType === "institution"
-                ? "border-primary bg-primary/10"
-                : "border-border/50 bg-card/40 hover:border-border/80"
-            }`}
-            style={planType === "institution" ? selectedCardStyle : {}}
-            onClick={() => setPlanType("institution")}
-            data-testid="card-institution-path"
-          >
-            <p className="text-xs font-semibold uppercase tracking-widest text-muted-foreground/50 mb-1.5">
-              {t("onboarding.institutionLabel", "Institution")}
-            </p>
-            <p className="text-lg font-display font-bold text-foreground">
-              {t("onboarding.institutionTagline", "Register your church or school")}
-            </p>
-            <p className="text-sm text-muted-foreground mt-1.5">
-              {t("onboarding.institutionDesc", "Create a community space for your congregation or group")}
-            </p>
-          </button>
         </div>
 
         <Button
           onClick={handlePathContinue}
           className="w-full h-12 text-base font-semibold rounded-2xl"
-          disabled={saveSettingsMutation.isPending || institutionMutation.isPending}
+          disabled={saveSettingsMutation.isPending}
           data-testid="button-continue-onboarding"
         >
           {saveSettingsMutation.isPending ? (
