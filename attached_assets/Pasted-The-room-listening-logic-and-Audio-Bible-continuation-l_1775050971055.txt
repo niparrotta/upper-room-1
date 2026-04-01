@@ -1,0 +1,62 @@
+The room listening logic and Audio Bible continuation logic need to be fixed so playback follows one clean, authoritative sequence with no context mixing, no skipped chapters, and no dead ends.
+
+Main bug example:
+A room was started with 2 users listening. The host then played Jude from Audio Bible. Jude finished correctly, but instead of continuing to Revelation, the next chapter that played was Today’s Reading. That is wrong.
+
+Required behavior:
+If the host manually starts playback from Audio Bible, the room must immediately switch into Audio Bible sequence mode and continue through the Bible in canonical order from that point forward. Jude must continue into Revelation. It must not fall back to Today’s Reading just because the room was originally opened from the Today’s Reading screen.
+
+Also, in general, whenever anyone reaches the end of Revelation 22 in Audio Bible mode, playback must automatically continue into Genesis 1 and repeat forever.
+
+Please fix this with these exact rules:
+	1.	Create one single authoritative active playback context for every listening session and every room. Example allowed contexts:
+today_reading
+audio_bible
+custom_plan
+	2.	The active playback context must be the only source allowed to determine the next chapter.
+	3.	When the host manually starts any chapter from Audio Bible, immediately promote the room context to audio_bible.
+	4.	Once the room context is audio_bible, fully clear or disable any Today’s Reading fallback, resolver, queue, or hidden state for that live room session.
+	5.	Starting a room from Today’s Reading should define only the initial playback source. It must not permanently lock the room to Today’s Reading if the host later switches to Audio Bible.
+	6.	If the host starts playback anywhere in Audio Bible, continue from that point through the full Bible in canonical order:
+next chapter in same book
+then first chapter of next book
+then after Revelation 22 automatically wrap to Genesis 1
+	7.	Audio Bible mode must never stop at Revelation 22. Revelation 22 must always resolve to Genesis 1.
+	8.	The same canonical wrap rule must work for both solo listening and host controlled room listening.
+	9.	There must be only one next chapter resolver active for live playback. Prevent Today’s Reading resolver and Audio Bible resolver from both running or competing.
+	10.	Remove any fallback logic like “if no next chapter, use Today’s Reading” whenever the active context is audio_bible.
+	11.	The host’s manually selected playback source must always win over the room’s origin screen.
+	12.	Separate these states clearly and do not let them overwrite each other:
+room origin screen
+active playback context
+host selected source
+current visible chapter
+verified playing chapter
+next chapter source
+	13.	If playback context is audio_bible, next chapter resolution must always follow canonical Bible order only. No daily plan logic, today’s reading logic, or custom plan logic may override it.
+	14.	Audit all useEffect hooks, subscriptions, event listeners, and room sync logic that run on:
+room creation
+chapter selection
+chapter completion
+next chapter handoff
+session restore
+host source change
+	15.	Ensure that changing playback source from Today’s Reading to Audio Bible updates both local state and shared room state immediately and atomically, so all listeners follow the same correct sequence.
+	16.	Do not allow stale state from Today’s Reading to remain attached after the host switches to Audio Bible. If needed, explicitly clear prior queue state when context changes.
+	17.	Add targeted logs only around this playback context flow in this exact order:
+room created
+playback context set
+host manually selected chapter
+active resolver chosen
+chapter ended
+next chapter assigned
+audio source updated
+playback started
+	18.	After the fix, test these exact scenarios:
+A. solo user starts Jude in Audio Bible and it continues to Revelation then Genesis
+B. room started from Today’s Reading, then host manually starts Jude in Audio Bible and it continues to Revelation then Genesis
+C. room started from Audio Bible in the middle of any book and continues correctly across books
+D. user reaches Revelation 22 and playback wraps automatically to Genesis 1 without stopping
+E. no Today’s Reading chapter ever interrupts Audio Bible mode unless the host explicitly switches back
+	19.	Do not change the working core Audio Bible player behavior unless required. Focus on fixing playback context ownership, next chapter resolution, and room state synchronization.
+	20.	Goal: one clean playback engine where the current active context fully controls sequencing, Audio Bible always continues canonically, and Revelation 22 always rolls into Genesis 1.

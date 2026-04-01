@@ -57,8 +57,8 @@ function GlobalPresenceMap({
   const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
-    const t = setTimeout(() => setMounted(true), 120);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setMounted(true), 120);
+    return () => clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -82,7 +82,7 @@ function GlobalPresenceMap({
     });
     L.tileLayer(
       "https://{s}.basemaps.cartocdn.com/dark_nolabels/{z}/{x}/{y}{r}.png",
-      { attribution: "", opacity: 0.42 }
+      { attribution: "", opacity: 0.38 }
     ).addTo(map);
     mapInstance.current = map;
     return () => {
@@ -111,6 +111,7 @@ function GlobalPresenceMap({
 
     const maxCount = Math.max(1, ...valid.map(l => l.count));
 
+    // Cluster icon: a pure glow dot scaled by density — no numbers ever shown.
     const clusterGroup = L.markerClusterGroup({
       maxClusterRadius: 50,
       showCoverageOnHover: false,
@@ -120,31 +121,56 @@ function GlobalPresenceMap({
       removeOutsideVisibleBounds: true,
       iconCreateFunction: (cluster) => {
         const count = cluster.getChildCount();
+        // Scale dot and glow with cluster size, capped at ~15 for max intensity.
+        const density = Math.min(1, (count - 1) / 14);
+        const dotSize = 7 + Math.round(density * 7);
+        const outerSize = dotSize + 24;
+        const glowNear = 5 + Math.round(density * 8);
+        const glowFar = glowNear * 2;
+        const alphaNear = (0.45 + density * 0.40).toFixed(2);
+        const alphaFar = (0.18 + density * 0.20).toFixed(2);
         return L.divIcon({
-          html: `<div class="map-cluster-icon"><span>${count}</span></div>`,
+          html: `<div style="width:${outerSize}px;height:${outerSize}px;display:flex;align-items:center;justify-content:center;">
+            <div style="
+              width:${dotSize}px;height:${dotSize}px;
+              border-radius:50%;
+              background:radial-gradient(circle at 36% 30%, rgba(255,252,220,1) 0%, rgba(218,175,90,1) 48%, rgba(155,108,30,0.88) 100%);
+              box-shadow:0 0 ${glowNear}px ${Math.round(glowNear/2)}px rgba(218,175,90,${alphaNear}),0 0 ${glowFar}px ${glowNear}px rgba(218,175,90,${alphaFar});
+              animation:presence-pulse 3.2s ease-in-out infinite;
+            "></div>
+          </div>`,
           className: "",
-          iconSize: [30, 30],
-          iconAnchor: [15, 15],
+          iconSize: [outerSize, outerSize],
+          iconAnchor: [Math.round(outerSize / 2), Math.round(outerSize / 2)],
         });
       },
     });
 
-    valid.forEach((loc) => {
+    // Individual location markers: soft glow dots with staggered pulse animation.
+    valid.forEach((loc, i) => {
       const density = Math.min(1, loc.count / maxCount);
-      const baseSize = 5 + Math.round(density * 3);
-      const glowPx = 2 + Math.round(density * 3);
-      const glowAlpha = (0.12 + density * 0.14).toFixed(2);
-      const shadow = `0 0 ${glowPx}px ${glowPx}px rgba(218,175,90,${glowAlpha})`;
+      const dotSize = 5 + Math.round(density * 4);
+      const outerSize = dotSize + 20;
+      const glowNear = 4 + Math.round(density * 6);
+      const glowFar = glowNear * 2;
+      const alphaNear = (0.38 + density * 0.38).toFixed(2);
+      const alphaFar = (0.14 + density * 0.18).toFixed(2);
+      // Stagger each dot's pulse phase so they don't all breathe in sync.
+      const delay = ((i * 0.43) % 3.5).toFixed(2);
       const icon = L.divIcon({
         className: "",
-        html: `<div style="
-          width:${baseSize}px;height:${baseSize}px;
-          border-radius:50%;
-          background:radial-gradient(circle at 38% 32%, rgba(255,252,220,1) 0%, rgba(218,175,90,1) 50%, rgba(155,108,30,0.9) 100%);
-          box-shadow:${shadow};
-        "></div>`,
-        iconSize: [baseSize, baseSize],
-        iconAnchor: [Math.round(baseSize / 2), Math.round(baseSize / 2)],
+        html: `<div style="width:${outerSize}px;height:${outerSize}px;display:flex;align-items:center;justify-content:center;">
+          <div style="
+            width:${dotSize}px;height:${dotSize}px;
+            border-radius:50%;
+            background:radial-gradient(circle at 36% 30%, rgba(255,252,220,1) 0%, rgba(218,175,90,1) 48%, rgba(155,108,30,0.88) 100%);
+            box-shadow:0 0 ${glowNear}px ${Math.round(glowNear/2)}px rgba(218,175,90,${alphaNear}),0 0 ${glowFar}px ${glowNear}px rgba(218,175,90,${alphaFar});
+            animation:presence-pulse 3.5s ease-in-out infinite;
+            animation-delay:${delay}s;
+          "></div>
+        </div>`,
+        iconSize: [outerSize, outerSize],
+        iconAnchor: [Math.round(outerSize / 2), Math.round(outerSize / 2)],
       });
       clusterGroup.addLayer(
         L.marker([parseFloat(loc.lat), parseFloat(loc.lng)], { icon })
@@ -162,25 +188,14 @@ function GlobalPresenceMap({
   return (
     <>
       <style>{`
-        .leaflet-container { background: transparent !important; }
-        .leaflet-tile-pane { filter: brightness(0.78) contrast(1.10) saturate(0.32); }
-        .leaflet-marker-icon { background: transparent !important; border: none !important; }
+        @keyframes presence-pulse {
+          0%, 100% { transform: scale(1);    opacity: 1;    }
+          50%       { transform: scale(1.22); opacity: 0.68; }
+        }
 
-        .map-cluster-icon {
-          width: 30px; height: 30px;
-          background: hsl(220 30% 9% / 0.93);
-          border: 1.5px solid hsl(45 55% 52% / 0.55);
-          border-radius: 50%;
-          display: flex; align-items: center; justify-content: center;
-          box-shadow: 0 0 6px 1px hsl(45 65% 42% / 0.22);
-        }
-        .map-cluster-icon span {
-          color: hsl(45 62% 70%);
-          font-size: 9px;
-          font-weight: 700;
-          letter-spacing: -0.02em;
-          line-height: 1;
-        }
+        .leaflet-container { background: transparent !important; }
+        .leaflet-tile-pane { filter: brightness(0.60) contrast(1.05) saturate(0.25); }
+        .leaflet-marker-icon { background: transparent !important; border: none !important; }
         .marker-cluster { background: transparent !important; }
         .marker-cluster div { background: transparent !important; }
 
@@ -213,15 +228,15 @@ function GlobalPresenceMap({
           opacity: mounted ? 1 : 0,
           transform: mounted ? "translateY(0)" : "translateY(8px)",
           transition: "opacity 0.7s ease, transform 0.7s ease",
-          background: `linear-gradient(160deg, hsl(220 28% 10% / 0.96) 0%, hsl(220 22% 8% / 0.98) 100%)`,
-          boxShadow: "inset 0 0 60px 0 hsl(220 30% 6% / 0.6)",
+          background: `linear-gradient(160deg, hsl(220 30% 9% / 0.97) 0%, hsl(220 24% 7% / 0.99) 100%)`,
+          boxShadow: "inset 0 0 60px 0 hsl(220 30% 5% / 0.7)",
         }}
       >
-        {/* Heading: total global members */}
+        {/* Heading */}
         <div className="relative z-20 px-5 pt-5 pb-3 text-center">
           <p
             className="text-xs font-medium tracking-widest uppercase mb-2"
-            style={{ color: "hsl(45 60% 62% / 0.65)", letterSpacing: "0.18em" }}
+            style={{ color: "hsl(45 55% 58% / 0.55)", letterSpacing: "0.20em" }}
           >
             {t('community.globalCommunity', 'Global Community')}
           </p>
@@ -234,14 +249,14 @@ function GlobalPresenceMap({
           </p>
           <p
             className="text-xs mt-1"
-            style={{ color: "hsl(45 55% 62% / 0.6)" }}
+            style={{ color: "hsl(45 50% 58% / 0.55)" }}
           >
             {t('community.inWord', 'in the Word')}
           </p>
           {countries > 1 && (
             <p
               className="text-xs mt-1"
-              style={{ color: "hsl(220 15% 52% / 0.55)" }}
+              style={{ color: "hsl(220 15% 48% / 0.48)" }}
               data-testid="text-countries-count"
             >
               {countries} {countries === 1 ? t('community.country', 'country') : t('community.countries', 'countries')}
@@ -256,11 +271,11 @@ function GlobalPresenceMap({
             className="w-full h-full"
             data-testid="map-listeners"
           />
-          {/* Edge gradient masks — pointer-events-none so touch passes through to map */}
+          {/* Edge gradient masks */}
           <div className="absolute inset-0 z-10 pointer-events-none" style={{
             background: `
-              linear-gradient(to bottom, hsl(220 28% 10% / 0.96) 0%, transparent 18%, transparent 75%, hsl(220 22% 8% / 0.97) 100%),
-              linear-gradient(to right,  hsl(220 28% 10% / 0.88) 0%, transparent 12%, transparent 88%, hsl(220 22% 8% / 0.88) 100%)
+              linear-gradient(to bottom, hsl(220 30% 9% / 0.97) 0%, transparent 20%, transparent 72%, hsl(220 24% 7% / 0.98) 100%),
+              linear-gradient(to right,  hsl(220 30% 9% / 0.92) 0%, transparent 14%, transparent 86%, hsl(220 24% 7% / 0.92) 100%)
             `,
           }} />
           {/* Reset view button */}
@@ -274,25 +289,30 @@ function GlobalPresenceMap({
           </button>
         </div>
 
-        {/* Walking today footer */}
+        {/* Footer: living presence text */}
         {walkingToday > 0 && (
           <div
             className="relative z-20 flex items-center justify-center gap-2 px-5 py-3"
-            style={{ borderTop: "1px solid hsl(220 20% 18% / 0.6)" }}
+            style={{ borderTop: "1px solid hsl(220 22% 16% / 0.55)" }}
           >
             <span
-              className="w-1.5 h-1.5 rounded-full animate-pulse flex-shrink-0"
-              style={{ background: "hsl(45 70% 60% / 0.7)" }}
+              className="w-1.5 h-1.5 rounded-full flex-shrink-0"
+              style={{
+                background: "hsl(45 70% 60% / 0.75)",
+                boxShadow: "0 0 5px 2px hsl(45 70% 55% / 0.35)",
+                animation: "presence-pulse 3.5s ease-in-out infinite",
+              }}
             />
             <span
-              className="text-sm font-medium tabular-nums"
-              style={{ color: "hsl(45 60% 68% / 0.8)" }}
+              className="text-sm"
+              style={{ color: "hsl(45 55% 65% / 0.75)" }}
               data-testid="text-walking-today"
             >
-              {walkingToday}
-            </span>
-            <span className="text-xs" style={{ color: "hsl(220 15% 52% / 0.6)" }}>
-              {t('community.walkingToday', 'walking today')}
+              <span className="font-semibold tabular-nums">{walkingToday}</span>
+              {" "}
+              <span style={{ color: "hsl(220 15% 50% / 0.60)" }}>
+                {t('community.walkingInWordNow', 'walking in the Word right now')}
+              </span>
             </span>
           </div>
         )}
