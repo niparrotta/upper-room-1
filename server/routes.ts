@@ -2801,7 +2801,7 @@ export function registerBibleApiRoutes(app: Express) {
   app.post('/api/saved-verses/insight', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
-    const { verseText, bookName, chapter, verseReference } = req.body;
+    const { verseText, bookName, chapter, verseReference, note } = req.body;
     if (!verseText || !bookName || !chapter || !verseReference) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
@@ -2809,7 +2809,7 @@ export function registerBibleApiRoutes(app: Express) {
       const collections = await storage.getOrCreateDefaultCollections(userId);
       const insightNames = ['HIS MESSAGE TO ME', 'His Messages to Me', 'His Message to Me', 'What God Showed Me'];
       const insightCol = collections.find(c => insightNames.includes(c.name)) ?? collections[collections.length - 1];
-      const verse = await storage.saveVerse(userId, insightCol.id, String(verseText), String(bookName), Number(chapter), String(verseReference));
+      const verse = await storage.saveVerse(userId, insightCol.id, String(verseText), String(bookName), Number(chapter), String(verseReference), note ? String(note) : null);
       res.json(verse);
     } catch (err: any) {
       res.status(500).json({ error: err.message });

@@ -280,7 +280,7 @@ export interface IStorage {
   getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]>;
   migrateVerseCollectionNames(): Promise<{ renamed: number; merged: number }>;
   getVerseCollections(userId: string): Promise<VerseCollection[]>;
-  saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse>;
+  saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null): Promise<SavedVerse>;
   getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]>;
   updateVerseNote(userId: string, verseId: number, note: string | null): Promise<SavedVerse | null>;
   deleteVerse(userId: string, verseId: number): Promise<void>;
@@ -2638,8 +2638,8 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
   }
 
-  async saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<SavedVerse> {
-    const [row] = await db.insert(savedVerses).values({ userId, collectionId, verseText, bookName, chapter, verseReference }).returning();
+  async saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null): Promise<SavedVerse> {
+    const [row] = await db.insert(savedVerses).values({ userId, collectionId, verseText, bookName, chapter, verseReference, ...(note ? { note } : {}) }).returning();
     return row;
   }
 

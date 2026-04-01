@@ -499,7 +499,7 @@ export default function Profile() {
             >
               {tab === 'progress'
                 ? t('profile.tabMyWalk', 'My Walk')
-                : t('profile.tabTreasures', 'Treasures')}
+                : t('profile.tabTreasures', 'HIS WORD')}
               {isActive && (
                 <span
                   className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full transition-all duration-200"
@@ -685,199 +685,197 @@ export default function Profile() {
               </Card>
             );
           })()}
-        </div>
-      )}
-
-      {/* ── Treasures tab ───────────────────────────────────────────────────── */}
-      {activeTab === 'walk' && (
-        <div className="space-y-8">
-
-          {/* ── Section 1: Questions for the Holy Spirit ── */}
-          <div>
-            <div className="flex items-center gap-2 mb-4">
-              <MessageCircleQuestion className="w-3.5 h-3.5" style={{ color: 'rgba(120,160,255,0.85)' }} />
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'rgba(120,160,255,0.85)' }}>
-                {t('profile.questionsSection', 'Questions for the Holy Spirit')}
-              </span>
-              {(scriptureQuestions || []).length > 0 && (
-                <span className="text-[10px] font-semibold" style={{ color: 'rgba(120,160,255,0.45)' }}>
-                  {(scriptureQuestions || []).length}
-                </span>
-              )}
-              <button
-                className="ml-auto flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-lg transition-all"
-                style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.05)' }}
-                onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
-                data-testid="button-toggle-add-question"
-              >
-                <Plus className="w-3 h-3" />
-                {t('profile.askQuestion', 'Ask a question')}
-              </button>
-            </div>
-
-            {showAddQuestion && (
-              <div className="mb-4 rounded-xl overflow-hidden" style={{ background: 'rgba(120,160,255,0.04)', border: '1px solid rgba(120,160,255,0.18)' }}>
-                <div className="p-3.5 space-y-2.5">
-                  <textarea
-                    value={newQuestionText}
-                    onChange={e => setNewQuestionText(e.target.value)}
-                    placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
-                    rows={3}
-                    className="w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground resize-none outline-none"
-                    style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.20)', lineHeight: 1.55 }}
-                    autoFocus
-                    data-testid="textarea-new-question"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
-                      disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
-                      className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-                      style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)', border: '1px solid rgba(120,160,255,0.22)' }}
-                      data-testid="button-submit-new-question"
-                    >
-                      {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                      {t('profile.saveAnswer', 'Save')}
-                    </button>
-                    <button
-                      onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
-                      className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
-                      style={{ color: 'rgba(255,255,255,0.35)' }}
-                      data-testid="button-cancel-new-question"
-                    >
-                      {t('common.cancel', 'Cancel')}
-                    </button>
-                  </div>
+          {/* Questions for the HOLY SPIRIT — waiting only */}
+          {(() => {
+            const waitingQuestions = (scriptureQuestions || []).filter(q => q.status !== 'answered');
+            return (
+              <div className="mt-2">
+                <div className="flex items-center gap-2 mb-4">
+                  <MessageCircleQuestion className="w-3.5 h-3.5" style={{ color: 'rgba(120,160,255,0.85)' }} />
+                  <span className="text-[11.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'rgba(120,160,255,0.85)' }}>
+                    {t('profile.questionsSection', 'Questions for the HOLY SPIRIT')}
+                  </span>
+                  {waitingQuestions.length > 0 && (
+                    <span className="text-[10px] font-semibold" style={{ color: 'rgba(120,160,255,0.45)' }}>
+                      {waitingQuestions.length}
+                    </span>
+                  )}
+                  <button
+                    className="ml-auto flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-lg transition-all"
+                    style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.05)' }}
+                    onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
+                    data-testid="button-toggle-add-question"
+                  >
+                    <Plus className="w-3 h-3" />
+                    {t('profile.askQuestion', 'Ask a question')}
+                  </button>
                 </div>
-              </div>
-            )}
 
-            {(scriptureQuestions || []).length > 0 ? (
-              <div className="space-y-3">
-                {(scriptureQuestions || []).map(q => {
-                  const isExpanded = expandedQuestionId === q.id;
-                  const dateStr = (() => {
-                    try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.createdAt)); } catch { return ''; }
-                  })();
-                  const answeredDateStr = q.answeredAt ? (() => {
-                    try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.answeredAt)); } catch { return ''; }
-                  })() : '';
-                  return (
-                    <div
-                      key={q.id}
-                      className="group rounded-xl overflow-hidden"
-                      style={{
-                        background: isExpanded ? 'rgba(120,160,255,0.04)' : 'rgba(255,255,255,0.024)',
-                        border: isExpanded ? '1px solid rgba(120,160,255,0.18)' : '1px solid rgba(255,255,255,0.07)',
-                        transition: 'border-color 0.2s, background 0.2s',
-                      }}
-                      data-testid={`card-question-${q.id}`}
-                    >
-                      <button
-                        className="w-full px-4 py-3.5 text-left"
-                        onClick={() => setExpandedQuestionId(isExpanded ? null : q.id)}
-                        data-testid={`button-expand-question-${q.id}`}
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                              <span className="text-[10.5px] font-semibold" style={{ color: 'rgba(120,160,255,0.70)' }}>
-                                {q.scriptureReference}
-                              </span>
+                {showAddQuestion && (
+                  <div className="mb-4 rounded-xl overflow-hidden" style={{ background: 'rgba(120,160,255,0.04)', border: '1px solid rgba(120,160,255,0.18)' }}>
+                    <div className="p-3.5 space-y-2.5">
+                      <textarea
+                        value={newQuestionText}
+                        onChange={e => setNewQuestionText(e.target.value)}
+                        placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
+                        rows={3}
+                        className="w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground resize-none outline-none"
+                        style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.20)', lineHeight: 1.55 }}
+                        autoFocus
+                        data-testid="textarea-new-question"
+                      />
+                      <div className="flex gap-2">
+                        <button
+                          onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
+                          disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
+                          className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                          style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)', border: '1px solid rgba(120,160,255,0.22)' }}
+                          data-testid="button-submit-new-question"
+                        >
+                          {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                          {t('profile.saveAnswer', 'Save')}
+                        </button>
+                        <button
+                          onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
+                          className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
+                          style={{ color: 'rgba(255,255,255,0.35)' }}
+                          data-testid="button-cancel-new-question"
+                        >
+                          {t('common.cancel', 'Cancel')}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {waitingQuestions.length > 0 ? (
+                  <div className="space-y-2.5">
+                    {waitingQuestions.map(q => {
+                      const dateStr = (() => {
+                        try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.createdAt)); } catch { return ''; }
+                      })();
+                      return (
+                        <div
+                          key={q.id}
+                          className="rounded-xl px-4 py-3.5"
+                          style={{ background: 'rgba(255,255,255,0.024)', border: '1px solid rgba(255,255,255,0.07)' }}
+                          data-testid={`card-question-waiting-${q.id}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
                               <span
-                                className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
-                                style={q.status === 'answered' ? {
-                                  background: 'rgba(100,200,120,0.15)',
-                                  color: 'rgba(100,200,120,0.80)',
-                                  border: '1px solid rgba(100,200,120,0.20)',
-                                } : {
-                                  background: 'rgba(120,160,255,0.10)',
-                                  color: 'rgba(120,160,255,0.55)',
-                                  border: '1px solid rgba(120,160,255,0.15)',
-                                }}
+                                className="inline-block text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full mb-2"
+                                style={{ background: 'rgba(120,160,255,0.10)', color: 'rgba(120,160,255,0.55)', border: '1px solid rgba(120,160,255,0.15)' }}
                               >
-                                {q.status === 'answered'
-                                  ? t('profile.questionAnswered', 'Answered')
-                                  : t('profile.questionWaiting', 'Waiting')
-                                }
+                                {t('profile.questionWaiting', 'Waiting')}
                               </span>
+                              <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.55 }}>
+                                {q.questionText}
+                              </p>
+                              {dateStr && (
+                                <p className="text-[10px] mt-2" style={{ color: 'rgba(255,255,255,0.28)' }}>{dateStr}</p>
+                              )}
                             </div>
-                            <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.55 }}>
-                              {q.questionText}
-                            </p>
-                            {dateStr && !isExpanded && (
-                              <p className="text-[10px] mt-1.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{dateStr}</p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-1.5 flex-shrink-0 mt-0.5">
-                            {isExpanded
-                              ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/30" />
-                              : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/30" />
-                            }
-                          </div>
-                        </div>
-                      </button>
-
-                      {isExpanded && (
-                        <div className="px-4 pb-4 space-y-3 border-t" style={{ borderColor: 'rgba(120,160,255,0.10)' }}>
-                          <div className="pt-3 space-y-1">
-                            {dateStr && <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.38)' }}>{t('profile.asked', 'Asked')} {dateStr}</p>}
-                          </div>
-
-                          {q.answerText && (() => {
-                            const parts = q.answerText.split('\n\n');
-                            const verseRef = parts.length > 1 ? parts[0] : null;
-                            const verseBody = parts.length > 1 ? parts.slice(1).join('\n\n') : q.answerText;
-                            return (
-                              <div className="rounded-xl px-3.5 py-3.5" style={{ background: 'rgba(100,200,120,0.06)', border: '1px solid rgba(100,200,120,0.18)' }}>
-                                <div className="flex items-center gap-2 mb-2">
-                                  <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'rgba(100,200,120,0.75)' }}>
-                                    {t('profile.answerReceived', 'HIS ANSWER')}
-                                  </p>
-                                  {answeredDateStr && (
-                                    <span className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.32)' }}>{answeredDateStr}</span>
-                                  )}
-                                </div>
-                                {verseRef && (
-                                  <p className="text-[10.5px] font-semibold mb-1.5" style={{ color: 'rgba(212,175,55,0.75)' }}>
-                                    {verseRef}
-                                  </p>
-                                )}
-                                <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.80)', fontStyle: 'italic', lineHeight: 1.6 }}>
-                                  {verseBody}
-                                </p>
-                              </div>
-                            );
-                          })()}
-
-                          <div className="flex items-center gap-2">
                             <button
                               onClick={() => deleteQuestionMutation.mutate(q.id)}
                               disabled={deleteQuestionMutation.isPending}
-                              className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
-                              style={{ color: 'rgba(255,80,80,0.40)', border: '1px solid rgba(255,80,80,0.12)' }}
+                              className="flex-shrink-0 mt-0.5 opacity-0 hover:opacity-100 focus:opacity-100 transition-opacity"
+                              style={{ color: 'rgba(255,80,80,0.35)' }}
                               onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.65)')}
-                              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.40)')}
-                              data-testid={`button-delete-question-${q.id}`}
+                              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.35)')}
+                              data-testid={`button-delete-waiting-question-${q.id}`}
                             >
                               <Trash2 className="w-3 h-3" />
                             </button>
                           </div>
                         </div>
-                      )}
-                    </div>
-                  );
-                })}
+                      );
+                    })}
+                  </div>
+                ) : (
+                  <div className="py-7 flex flex-col items-center gap-2 text-center rounded-xl" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.055)' }}>
+                    <MessageCircleQuestion className="w-5 h-5" style={{ color: 'rgba(120,160,255,0.18)' }} />
+                    <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('profile.noWaitingQuestions', 'No open questions. Hold a verse while listening to ask one.')}
+                    </p>
+                  </div>
+                )}
               </div>
-            ) : (
-              <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.055)' }}>
-                <MessageCircleQuestion className="w-6 h-6" style={{ color: 'rgba(120,160,255,0.18)' }} />
-                <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                  {t('profile.noQuestions', 'Hold any verse while listening, then tap "Ask a Question".')}
-                </p>
+            );
+          })()}
+        </div>
+      )}
+
+      {/* ── HIS WORD tab ────────────────────────────────────────────────────── */}
+      {activeTab === 'walk' && (
+        <div className="space-y-8">
+
+          {/* ── Section 1: HIS WORD — answered questions as verse cards ── */}
+          {(() => {
+            const answeredQuestions = (scriptureQuestions || []).filter(q => q.status === 'answered' && q.answerText);
+            if (answeredQuestions.length === 0) return null;
+            return (
+              <div>
+                <div className="flex items-center gap-2 mb-4">
+                  <Sparkles className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.85)' }} />
+                  <span className="text-[11.5px] font-bold uppercase tracking-[0.16em]" style={{ color: 'rgba(212,175,55,0.85)' }}>
+                    {t('profile.hisWordSection', 'HIS WORD')}
+                  </span>
+                  <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.40)' }}>
+                    {answeredQuestions.length}
+                  </span>
+                </div>
+                <div className="space-y-3">
+                  {answeredQuestions.map(q => {
+                    const parts = q.answerText!.split('\n\n');
+                    const verseRef = parts.length > 1 ? parts[0] : null;
+                    const verseBody = parts.length > 1 ? parts.slice(1).join('\n\n') : q.answerText!;
+                    const dateStr = q.answeredAt ? (() => {
+                      try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.answeredAt)); } catch { return ''; }
+                    })() : '';
+                    return (
+                      <div
+                        key={q.id}
+                        className="group relative rounded-xl px-4 py-5"
+                        style={{
+                          background: 'rgba(212,175,55,0.04)',
+                          border: '1px solid rgba(212,175,55,0.22)',
+                          boxShadow: '0 0 18px rgba(212,175,55,0.06)',
+                        }}
+                        data-testid={`card-answered-question-${q.id}`}
+                      >
+                        {verseRef && (
+                          <p className="text-[10.5px] font-bold mb-2" style={{ color: 'rgba(212,175,55,0.80)' }}>
+                            {verseRef}
+                          </p>
+                        )}
+                        <p className="text-[13.5px] leading-relaxed mb-2.5" style={{ color: 'rgba(255,255,255,0.85)', fontStyle: 'italic', lineHeight: 1.65 }}>
+                          {verseBody}
+                        </p>
+                        {dateStr && (
+                          <p className="text-[10px] mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>{dateStr}</p>
+                        )}
+                        <p className="text-[10px] leading-relaxed" style={{ color: 'rgba(212,175,55,0.38)', fontStyle: 'italic' }}>
+                          {t('profile.fromYourQuestion', 'From your question:')} {q.questionText}
+                        </p>
+                        <button
+                          onClick={() => deleteQuestionMutation.mutate(q.id)}
+                          disabled={deleteQuestionMutation.isPending}
+                          className="absolute top-3 right-3 opacity-0 group-hover:opacity-100 transition-opacity"
+                          style={{ color: 'rgba(255,80,80,0.30)' }}
+                          onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.60)')}
+                          onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.30)')}
+                          data-testid={`button-delete-answered-question-${q.id}`}
+                        >
+                          <Trash2 className="w-3 h-3" />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
               </div>
-            )}
-          </div>
+            );
+          })()}
 
           {/* ── Section 2: HIS MESSAGE TO ME ── */}
           <div>

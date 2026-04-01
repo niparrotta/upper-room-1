@@ -31,7 +31,7 @@ interface ScriptureQuestion {
   status: string;
 }
 
-type View = 'main' | 'question' | 'send' | 'answer';
+type View = 'main' | 'insight-note' | 'question' | 'send' | 'answer';
 type DoneState = 'saved-insight' | 'saved-question' | 'sent' | 'answered-question' | null;
 
 export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView, preselectedFriendId }: SaveVerseSheetProps) {
@@ -40,17 +40,20 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   const [view, setView] = useState<View>(initialView || 'main');
   const [done, setDone] = useState<DoneState>(null);
   const [questionText, setQuestionText] = useState('');
+  const [insightNote, setInsightNote] = useState('');
   const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(
     preselectedFriendId ? new Set([preselectedFriendId]) : new Set()
   );
   const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const insightNoteRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (open) {
       setView(initialView || 'main');
       setDone(null);
       setQuestionText('');
+      setInsightNote('');
       setSelectedFriendIds(preselectedFriendId ? new Set([preselectedFriendId]) : new Set());
       setIsSending(false);
       document.body.style.overflow = 'hidden';
@@ -63,6 +66,9 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   useEffect(() => {
     if (view === 'question' && textareaRef.current) {
       setTimeout(() => textareaRef.current?.focus(), 150);
+    }
+    if (view === 'insight-note' && insightNoteRef.current) {
+      setTimeout(() => insightNoteRef.current?.focus(), 150);
     }
   }, [view]);
 
@@ -91,8 +97,8 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   });
 
   const insightMutation = useMutation({
-    mutationFn: () =>
-      apiRequest('POST', '/api/saved-verses/insight', { verseText, bookName, chapter, verseReference }),
+    mutationFn: (note?: string | null) =>
+      apiRequest('POST', '/api/saved-verses/insight', { verseText, bookName, chapter, verseReference, note: note || null }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
       queryClient.invalidateQueries({ queryKey: ['/api/saved-verses'] });
@@ -232,17 +238,13 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
         {!done && view === 'main' && (
           <div className="px-4 pb-2 space-y-2">
             <button
-              onClick={() => insightMutation.mutate()}
-              disabled={insightMutation.isPending}
-              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98] disabled:opacity-60"
+              onClick={() => setView('insight-note')}
+              className="w-full flex items-center gap-3 px-4 py-3.5 rounded-xl text-left transition-all active:scale-[0.98]"
               style={{ border: '1px solid hsl(45 55% 45% / 0.25)', background: 'hsl(45 55% 45% / 0.05)' }}
               data-testid="button-save-insight"
             >
               <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(45 55% 45% / 0.15)' }}>
-                {insightMutation.isPending
-                  ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'hsl(45 65% 62%)' }} />
-                  : <Sparkles className="w-4 h-4" style={{ color: 'hsl(45 65% 62%)' }} />
-                }
+                <Sparkles className="w-4 h-4" style={{ color: 'hsl(45 65% 62%)' }} />
               </div>
               <div>
                 <p className="text-sm font-semibold text-foreground">{t('treasures.godShowedMe', 'God showed me something')}</p>
@@ -349,6 +351,69 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
                 : t('treasures.saveQuestion', 'Save My Question')
               }
             </button>
+          </div>
+        )}
+
+        {!done && view === 'insight-note' && (
+          <div className="px-4 pb-2">
+            <button
+              onClick={() => setView('main')}
+              className="flex items-center gap-1 text-xs text-muted-foreground/60 hover:text-foreground mb-4 px-1 transition-colors"
+            >
+              <X className="w-3 h-3" /> {t('common.back', 'Back')}
+            </button>
+
+            <div className="mb-3">
+              <p className="text-xs font-semibold uppercase tracking-widest mb-1 px-1" style={{ color: 'hsl(45 65% 62% / 0.70)' }}>
+                {t('treasures.whatFatherShowedYou', 'What did FATHER show you?')}
+              </p>
+              <p className="text-[11px] px-1 mb-3" style={{ color: 'hsl(var(--muted-foreground) / 0.40)' }}>
+                {t('treasures.insightNoteHint', 'Write a personal reflection before saving. This is optional.')}
+              </p>
+              <textarea
+                ref={insightNoteRef}
+                value={insightNote}
+                onChange={e => setInsightNote(e.target.value)}
+                placeholder={t('treasures.insightNotePlaceholder', 'What did HE reveal to you through this verse?...')}
+                rows={4}
+                className="w-full rounded-xl px-4 py-3 text-sm text-foreground resize-none outline-none transition-colors"
+                style={{
+                  background: 'hsl(45 30% 45% / 0.06)',
+                  border: '1px solid hsl(45 55% 45% / 0.28)',
+                  lineHeight: '1.6',
+                  caretColor: 'hsl(45 65% 62%)',
+                }}
+                data-testid="textarea-insight-note"
+              />
+            </div>
+
+            <button
+              onClick={() => insightMutation.mutate(insightNote.trim() || null)}
+              disabled={insightMutation.isPending}
+              className="w-full flex items-center justify-center gap-2 py-3 rounded-xl font-semibold text-sm transition-all active:scale-[0.98] disabled:opacity-50 mb-2"
+              style={{ background: 'hsl(45 55% 45% / 0.85)', color: 'hsl(30 20% 10%)' }}
+              data-testid="button-save-insight-with-note"
+            >
+              {insightMutation.isPending
+                ? <Loader2 className="w-4 h-4 animate-spin" />
+                : <Sparkles className="w-4 h-4" />
+              }
+              {insightMutation.isPending
+                ? t('common.saving', 'Saving...')
+                : t('treasures.saveInsight', 'Save to HIS MESSAGE TO ME')
+              }
+            </button>
+
+            {!insightMutation.isPending && (
+              <button
+                onClick={() => insightMutation.mutate(null)}
+                className="w-full text-center py-2 text-xs transition-colors"
+                style={{ color: 'hsl(var(--muted-foreground) / 0.40)' }}
+                data-testid="button-save-insight-skip-note"
+              >
+                {t('treasures.saveWithoutNote', 'Save without a note')}
+              </button>
+            )}
           </div>
         )}
 
