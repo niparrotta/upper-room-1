@@ -246,6 +246,12 @@ export const READING_PLAN: DayReading[] = [
   { day: 234, readings: [{ book: "Revelation", startChapter: 16, endChapter: 22 }] },
 ];
 
+// Returns the user's local date as YYYY-MM-DD (device clock, not server UTC)
+export function localYMD(): string {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
 export function getCurrentReadingDay(): number {
   // Normalize both dates to local midnight to avoid timezone issues
   const today = new Date();

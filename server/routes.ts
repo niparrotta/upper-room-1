@@ -446,7 +446,11 @@ export async function registerRoutes(
 
   // Readings
   app.get(api.readings.today.path, async (req, res) => {
-    const today = format(new Date(), 'yyyy-MM-dd');
+    // Prefer the client-supplied local date; fall back to server UTC
+    const localDate = req.query.localDate as string | undefined;
+    const today = (localDate && /^\d{4}-\d{2}-\d{2}$/.test(localDate))
+      ? localDate
+      : format(new Date(), 'yyyy-MM-dd');
     let reading = await storage.getReadingByDate(today);
     
     if (!reading) {
@@ -1512,8 +1516,12 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
 
       // When the user picks a new personal plan start book, stamp today as the
       // plan start date so the fixed daily schedule resets from today.
+      // Use the client-supplied local date (req.body.localDate) to avoid UTC offset bugs.
       if (validatedData.personalPlanStartBook && !validatedData.personalPlanStartDate) {
-        const today = new Date().toISOString().split('T')[0];
+        const rawLocalDate = (req.body as any).localDate;
+        const today = (rawLocalDate && /^\d{4}-\d{2}-\d{2}$/.test(rawLocalDate))
+          ? rawLocalDate
+          : new Date().toISOString().split('T')[0];
         await storage.updateUserSettings(userId, { personalPlanStartDate: today });
         storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
       } else if (validatedData.personalPlanStartBook) {
@@ -1577,7 +1585,16 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
   // Get today's reading from static plan
   app.get('/api/reading-plan/today', async (req, res) => {
     try {
-      const today = new Date();
+      // Use the client-supplied local date when present; otherwise fall back to server UTC.
+      // This ensures a user in UTC-8 at 11 PM sees their local day, not tomorrow's reading.
+      const localDateParam = req.query.localDate as string | undefined;
+      let today: Date;
+      if (localDateParam && /^\d{4}-\d{2}-\d{2}$/.test(localDateParam)) {
+        const [y, m, d] = localDateParam.split('-').map(Number);
+        today = new Date(y, m - 1, d);
+      } else {
+        today = new Date();
+      }
       const startDate = new Date(READING_PLAN_START_DATE);
       today.setHours(0, 0, 0, 0);
       startDate.setHours(0, 0, 0, 0);

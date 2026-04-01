@@ -6,6 +6,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
 import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
+import { localYMD } from "@/lib/readingPlan";
 import { useTranslation } from "react-i18next";
 import {
   Select,
@@ -142,7 +143,8 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       personalPlanCurrentBook: currentBookSave,
       personalPlanCurrentChapter: currentChapterSave,
       onboardingComplete: true,
-    });
+      localDate: localYMD(),
+    } as any);
   };
 
   const handleInstitutionContinue = () => {

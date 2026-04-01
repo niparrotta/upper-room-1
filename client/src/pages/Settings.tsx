@@ -23,6 +23,7 @@ import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
+import { localYMD } from "@/lib/readingPlan";
 import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
 
 function isNativePlatform(): boolean {
@@ -295,6 +296,8 @@ export default function Settings() {
 
       if (planType === 'personal') {
         payload.personalPlanStartBook = startBook;
+        // Send the user's local date so the server stamps the correct personalPlanStartDate
+        (payload as any).localDate = localYMD();
         // Only reset position if the start book actually changed or plan type changed
         const bookChanged = startBook !== savedStartBook;
         const typeChanged = planType !== savedPlanType;

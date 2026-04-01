@@ -23,7 +23,7 @@ import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { APP_LOGO } from "@/lib/logo";
 import type { GlobalListenerStats } from "@shared/schema";
 import type { ChapterVideo } from "@shared/schema";
-import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE } from "@/lib/readingPlan";
+import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE, localYMD } from "@/lib/readingPlan";
 import { formatChapterRange, ChapterRef, getPersonalPlanCycleTotalDays, getPersonalPlanCycleDayChapters, getPersonalPlanCycleDayStart, findPersonalPlanCycleDayNumber } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
@@ -35,11 +35,6 @@ import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { saveListeningProgress, getListeningProgress, clearListeningProgress, markSessionRestored } from "@/lib/listeningProgress";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { sessionCompletedChapters } from "@/hooks/use-chapter-tracking";
-
-function localYMD(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
 
 function getDateFnsLocale(lang: string) {
   if (lang.startsWith('es')) return es;
@@ -1566,6 +1561,7 @@ export default function Home() {
         personalPlanStartBook: startBook,
         personalPlanStartChapter: 1,
         dailyGoalChapters: completionNewPace,
+        localDate: localYMD(),
       });
       queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
       queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
