@@ -1049,8 +1049,10 @@ export default function Home() {
     if (hasRequestedReplayRef.current) return;
     if (!journeyData?.lastJourneyDayCompletedAt) return;
     if (todayCompleted) return;
-    const completedDate = new Date(journeyData.lastJourneyDayCompletedAt).toISOString().split('T')[0];
-    const todayDate = new Date().toISOString().split('T')[0];
+    const toLocalYMD = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    const completedDate = toLocalYMD(new Date(journeyData.lastJourneyDayCompletedAt));
+    const todayDate = toLocalYMD(new Date());
     if (completedDate === todayDate) setTodayCompleted(true);
   }, [planType, journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
 
