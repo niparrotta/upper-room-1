@@ -1,4 +1,4 @@
-const CACHE_VERSION = 'v37';
+const CACHE_VERSION = 'v38';
 const STATIC_CACHE = 'upper-room-static-' + CACHE_VERSION;
 const DYNAMIC_CACHE = 'upper-room-dynamic-' + CACHE_VERSION;
 const MEDIA_CACHE = 'upper-room-media-v1';
@@ -29,7 +29,6 @@ self.addEventListener('install', (event) => {
       return cache.addAll(STATIC_ASSETS);
     })
   );
-  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

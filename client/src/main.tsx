@@ -2,7 +2,7 @@ import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
 
-const CACHE_BUST_VERSION = 'v27';
+const CACHE_BUST_VERSION = 'v38';
 
 function safeLocalStorage(action: 'get' | 'set', key: string, value?: string): string | null {
   try {
@@ -105,14 +105,6 @@ if (storedVersion !== CACHE_BUST_VERSION) {
     }
   } else {
     safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
-  }
-} else {
-  if ('serviceWorker' in navigator) {
-    try {
-      navigator.serviceWorker.getRegistrations().then(registrations => {
-        registrations.forEach(registration => registration.update());
-      }).catch(() => {});
-    } catch {}
   }
 }
 

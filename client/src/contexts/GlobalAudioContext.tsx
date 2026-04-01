@@ -126,6 +126,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlay = () => {
       console.log('[GlobalAudio] play event');
+      // Synchronously mark audio as playing before React state updates.
+      (window as any).__upperRoomIsPlaying = true;
       // Chapter is starting to play — clear the transition guard.
       isTransitioningRef.current = false;
       // Reset the double-advance guard — new chapter is now playing.
@@ -155,6 +157,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePause = () => {
       console.log('[GlobalAudio] Paused');
+      // Synchronously mark audio as not playing before React state updates.
+      (window as any).__upperRoomIsPlaying = false;
       setIsPlaying(false);
     };
     const handleEnded = () => {
@@ -170,6 +174,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const ctx = playbackContextRef.current;
       console.log('[GlobalAudio] Chapter ended | playback context:', ctx ?? 'none');
 
+      // Synchronously mark audio as not playing before React state updates.
+      (window as any).__upperRoomIsPlaying = false;
       // Mark as not playing immediately — critical for correct UI and timer state
       setIsPlaying(false);
 
@@ -732,10 +738,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     }
   }, [isPlaying, currentTrack, getAnonymousId]);
 
-  // Keep a global window flag so the SW reload logic can check audio state
-  useEffect(() => {
-    (window as any).__upperRoomIsPlaying = isPlaying;
-  }, [isPlaying]);
 
   // Flush untracked time and snapshot state on page hide / unload
   useEffect(() => {

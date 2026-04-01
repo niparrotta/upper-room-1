@@ -20,8 +20,6 @@ function formatBytes(bytes: number): string {
   return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
 }
 
-let isReloading = false;
-
 async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (!('serviceWorker' in navigator)) {
     return null;
@@ -29,7 +27,7 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
 
   try {
     // Add version parameter to force browser to treat as new file (bypasses all caching)
-    const registration = await navigator.serviceWorker.register('/sw.js?v=13', {
+    const registration = await navigator.serviceWorker.register('/sw.js?v=38', {
       updateViaCache: 'none'
     });
     
@@ -47,31 +45,9 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
     });
 
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (isReloading) return;
-      isReloading = true;
-      console.log('[SW] Controller changed, checking audio state before reload...');
-
-      const doReload = () => {
-        console.log('[SW] Reloading for new version.');
-        window.location.reload();
-      };
-
-      if ((window as any).__upperRoomIsPlaying) {
-        console.log('[SW] Audio is active — deferring reload until page hide.');
-        sessionStorage.setItem('pendingSwReload', '1');
-        const onHide = () => {
-          window.removeEventListener('pagehide', onHide);
-          sessionStorage.removeItem('pendingSwReload');
-          doReload();
-        };
-        window.addEventListener('pagehide', onHide);
-      } else {
-        doReload();
-      }
+      console.log('[SW] Controller changed — new service worker now active, no reload needed.');
     });
 
-    await registration.update();
-    
     return registration;
   } catch (error) {
     console.error('[Offline] Service worker registration failed:', error);
