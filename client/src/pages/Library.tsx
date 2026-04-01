@@ -215,6 +215,7 @@ function SingleChapterPlayer({
   const prevReadAlongIdx = useRef(-1);
   const playerControlsRef = useRef<HTMLDivElement | null>(null);
   const prevReadAlongEnabled = useRef(false);
+  const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -358,8 +359,9 @@ function SingleChapterPlayer({
     prevReadAlongEnabled.current = readAlongEnabled;
     if (!readAlongEnabled || wasEnabled) return;
     const raf = requestAnimationFrame(() => {
-      if (activeReadAlongRef.current) {
-        activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      const target = activeReadAlongRef.current ?? firstVerseRef.current;
+      if (target) {
+        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
     });
     return () => cancelAnimationFrame(raf);
@@ -1042,8 +1044,8 @@ function SingleChapterPlayer({
         <>
           <button
             onClick={() => playerControlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl mb-1 transition-colors hover:bg-muted/40 active:bg-muted/60"
-            style={{ background: 'hsl(var(--card) / 0.45)', border: '1px solid hsl(var(--border) / 0.20)' }}
+            className="sticky top-0 z-10 w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl mb-3 transition-colors hover:bg-muted/40 active:bg-muted/60 backdrop-blur-md"
+            style={{ background: 'hsl(var(--card) / 0.80)', border: '1px solid hsl(var(--border) / 0.28)' }}
             data-testid="button-back-to-controls"
             aria-label="Back to player controls"
           >
@@ -1067,7 +1069,10 @@ function SingleChapterPlayer({
                 return (
                   <p
                     key={i}
-                    ref={isActive ? activeReadAlongRef : null}
+                    ref={el => {
+                      if (isActive) activeReadAlongRef.current = el;
+                      if (i === 0) firstVerseRef.current = el;
+                    }}
                     className="leading-9 mb-5 text-[15px] relative pl-5 transition-colors duration-500 pb-1"
                     style={{
                       color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
