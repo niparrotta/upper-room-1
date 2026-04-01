@@ -563,7 +563,8 @@ function SingleChapterPlayer({
   const bookImage = getBookImage(bookName);
 
   return (
-    <div className="space-y-4 w-full">
+    <div className={`w-full ${readAlongEnabled ? 'space-y-2' : 'space-y-4'}`}>
+      {/* Back button — always visible but compact in reading mode */}
       <button
         onClick={onBack}
         className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
@@ -573,20 +574,22 @@ function SingleChapterPlayer({
         {t('bible.backToChapters', 'Back to Chapters')}
       </button>
 
-      {/* Playing elsewhere indicator — reserved slot to prevent layout shift */}
-      <div className="flex items-center justify-center min-h-[28px]">
-        {globalAudio.isPlaying && !isThisChapterPlaying && globalAudio.currentTrack && (
-          <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground/60 bg-muted/30 border border-border/40 rounded-full px-3 py-1">
-            <Volume2 className="w-3 h-3 text-primary/50" />
-            <span>
-              Now playing: {globalAudio.currentTrack.bookName}
-              {globalAudio.currentTrack.chapter ? ` ${globalAudio.currentTrack.chapter}` : ''}
-            </span>
-          </div>
-        )}
-      </div>
+      {/* Playing elsewhere indicator — hidden in reading mode to save space */}
+      {!readAlongEnabled && (
+        <div className="flex items-center justify-center min-h-[28px]">
+          {globalAudio.isPlaying && !isThisChapterPlaying && globalAudio.currentTrack && (
+            <div className="inline-flex items-center gap-2 text-[11px] text-muted-foreground/60 bg-muted/30 border border-border/40 rounded-full px-3 py-1">
+              <Volume2 className="w-3 h-3 text-primary/50" />
+              <span>
+                Now playing: {globalAudio.currentTrack.bookName}
+                {globalAudio.currentTrack.chapter ? ` ${globalAudio.currentTrack.chapter}` : ''}
+              </span>
+            </div>
+          )}
+        </div>
+      )}
 
-      {/* Hero Image Card */}
+      {/* Hero Image Card — full height normally, compact strip in reading mode */}
       <div
         className="relative rounded-2xl overflow-hidden shadow-xl"
         style={(() => {
@@ -595,7 +598,7 @@ function SingleChapterPlayer({
           return { boxShadow: `0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), ${heroTs.boxShadow}` };
         })()}
       >
-        <div className="relative w-full h-52">
+        <div className={`relative w-full ${readAlongEnabled ? 'h-24' : 'h-52'} transition-all duration-300`}>
           <img
             src={bookImage}
             alt={translatedBook}
@@ -683,20 +686,20 @@ function SingleChapterPlayer({
         )}
       </div>
 
-      {/* Book + chapter label — always visible below the artwork */}
+      {/* Book + chapter label — compact in reading mode */}
       {chapterData?.audioUrl && !error && (
-        <div className="flex items-center justify-between px-1 pt-3 pb-0">
+        <div className={`flex items-center justify-between px-1 ${readAlongEnabled ? 'pt-1 pb-0' : 'pt-3 pb-0'}`}>
           <div>
             <h2
               className="text-foreground"
-              style={{ fontSize: '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
+              style={{ fontSize: readAlongEnabled ? '15px' : '19px', fontWeight: 600, lineHeight: 1.2, margin: 0 }}
               data-testid="text-library-book-title"
             >
               {translatedBook}
             </h2>
             <p
               className="text-primary"
-              style={{ fontSize: '13px', fontWeight: 500, marginTop: '3px' }}
+              style={{ fontSize: '13px', fontWeight: 500, marginTop: '2px' }}
               data-testid="text-library-chapter"
             >
               {t('bible.chapter', 'Chapter')} {chapter}
@@ -707,6 +710,20 @@ function SingleChapterPlayer({
               )}
             </p>
           </div>
+          {/* Read Along toggle inline with chapter title in reading mode */}
+          {readAlongEnabled && !isFetching && (
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-medium text-primary/60 tracking-wide uppercase">
+                {t('home.readAlong', 'Read Along')}
+              </span>
+              <Switch
+                id="read-along-toggle-inline"
+                checked={readAlongEnabled}
+                onCheckedChange={setReadAlongEnabled}
+                data-testid="switch-read-along"
+              />
+            </div>
+          )}
         </div>
       )}
 
@@ -733,12 +750,12 @@ function SingleChapterPlayer({
         )}
       </div>
 
-      {/* Prev / Next chapter navigation */}
+      {/* Prev / Next chapter navigation — smaller buttons in reading mode */}
       <div className="flex items-center justify-between gap-3 px-1">
         <button
           onClick={() => chapter > 1 && selectChapterManually(chapter - 1)}
           disabled={chapter <= 1}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className={`flex items-center gap-1.5 rounded-xl font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${readAlongEnabled ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}
           data-testid="button-prev-chapter"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
@@ -750,7 +767,7 @@ function SingleChapterPlayer({
         <button
           onClick={() => chapter < totalChapters && selectChapterManually(chapter + 1)}
           disabled={chapter >= totalChapters}
-          className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-sm font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed"
+          className={`flex items-center gap-1.5 rounded-xl font-medium bg-muted/50 text-muted-foreground hover:bg-muted hover:text-foreground transition-colors disabled:opacity-30 disabled:cursor-not-allowed ${readAlongEnabled ? 'px-3 py-1.5 text-xs' : 'px-4 py-2 text-sm'}`}
           data-testid="button-next-chapter"
         >
           {t('bible.nextChapter', 'Next')}
@@ -795,8 +812,8 @@ function SingleChapterPlayer({
 
       {ENABLE_ROOMS && <OpenMyRoomModal isOpen={showRoomModal} onClose={() => setShowRoomModal(false)} />}
 
-      {/* Chapter Chips - short books only (≤20 chapters) */}
-      {!isLongBook && (
+      {/* Chapter Chips - short books only (≤20 chapters), hidden in reading mode */}
+      {!isLongBook && !readAlongEnabled && (
         <div
           className="overflow-x-auto w-full -mx-4 px-4 scrollbar-none"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
@@ -958,8 +975,9 @@ function SingleChapterPlayer({
         </DialogContent>
       </Dialog>
 
-      {/* Read Along Toggle — always visible once chapter is loaded (not gated by text) */}
-      {!isFetching && (
+      {/* Read Along Toggle — only shown as standalone when read-along is OFF.
+          When ON, the toggle lives inline next to the chapter title above. */}
+      {!isFetching && !readAlongEnabled && (
         <div className="flex flex-col items-center gap-2 pt-1">
           <span className="text-xs font-medium text-muted-foreground/50 tracking-wide uppercase">
             {t('home.readAlong', 'Read Along')}
@@ -973,13 +991,12 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Read Along Text — prefer fresh chapter data, fall back to previous text while loading */}
+      {/* Read Along Text — full-screen, no artificial height cap.
+          The text flows naturally from below the compact controls to
+          the bottom of the page with safe-area padding for the mini player. */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
         <>
-          <div className="max-h-[420px] overflow-y-auto px-1">
-            <div className="flex items-center justify-between mb-3">
-              <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider">{translatedBook} {chapter}</h4>
-            </div>
+          <div className="px-2 pb-32">
             {isAuthenticated && (
               <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
             )}
@@ -990,9 +1007,9 @@ function SingleChapterPlayer({
                   <p
                     key={i}
                     ref={isActive ? activeReadAlongRef : null}
-                    className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
+                    className="leading-9 mb-5 text-[15px] relative pl-5 transition-colors duration-500 pb-1"
                     style={{
-                      color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+                      color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
                       WebkitUserSelect: 'none',
                       userSelect: 'none',
                     }}

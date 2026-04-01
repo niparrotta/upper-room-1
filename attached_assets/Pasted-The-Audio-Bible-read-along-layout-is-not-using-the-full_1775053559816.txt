@@ -1,0 +1,36 @@
+The Audio Bible read along layout is not using the full screen correctly. When a user is actively reading, the text should fill the screen and feel immersive, not constrained inside a boxed or centered layout.
+
+Please update the read along UI with these rules:
+	1.	Remove artificial vertical constraints
+The scripture text should not be limited to a centered narrow block with excessive top and bottom spacing. Allow the text to flow naturally from near the top of the screen down to above the bottom navigation.
+	2.	Expand text container to full usable width
+The text should stretch closer to the screen edges (with proper padding), not sit in a small centered column. Maintain comfortable reading margins but eliminate unnecessary side compression.
+	3.	Reduce top spacing when reading
+When read along is active, reduce the vertical space between:
+chapter title
+progress bar
+read along toggle
+and the beginning of the text
+
+The text should begin higher on the screen.
+	4.	Prioritize text over controls
+When reading, the scripture text is the primary focus. Controls like:
+Open My Room
+Read Along toggle
+Previous and Next Chapter
+should visually step back and not push the text downward excessively.
+	5.	Create a reading mode feel
+When read along is ON:
+tighten layout
+reduce empty space
+increase text prominence
+make the experience feel like a continuous scroll of scripture
+	6.	Improve bottom spacing
+Ensure the text flows naturally down toward the mini player and navigation bar without feeling cut off or floating too far above them. Add proper safe area padding but keep it tight.
+	7.	Optional enhancement
+When read along is active, slightly increase line height and readability of the text for a more comfortable reading experience.
+	8.	Do not break functionality
+Do not affect scrolling, highlighting, or sync behavior. This is purely a layout and visual hierarchy improvement.
+
+Goal:
+The reading experience should feel immersive and full screen. The Word should visually take over the screen, not feel like it is sitting inside a box with empty space around it.
