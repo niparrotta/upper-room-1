@@ -996,12 +996,19 @@ export default function Friends() {
                       )}
                     </div>
 
-                    <p className="text-[10px] font-semibold uppercase tracking-wider px-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
-                      {contactsQuery
-                        ? `${filteredContacts.length} ${t('friends.matchingContacts', 'matching')}`
-                        : t('friends.sendInviteTo', 'Send invite to')
-                      }
-                    </p>
+                    <div className="flex items-baseline gap-2 px-0.5">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
+                        {contactsQuery
+                          ? `${filteredContacts.length} ${t('friends.matchingContacts', 'matching')}`
+                          : t('friends.sendInviteTo', 'Send invite to')
+                        }
+                      </p>
+                      {!contactsQuery && loadedContacts.length > 60 && (
+                        <span className="text-[10px]" style={{ color: 'hsl(var(--muted-foreground) / 0.30)' }}>
+                          {t('friends.typeToSeeMore', 'type to see more')}
+                        </span>
+                      )}
+                    </div>
 
                     <div className="max-h-64 overflow-y-auto space-y-1 pr-0.5" data-testid="contacts-list">
                       {filteredContacts.length === 0 ? (
