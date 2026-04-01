@@ -1,0 +1,117 @@
+The Profile page still has a structural and visual organization problem. Please fix the Profile tab so the content is grouped correctly, the sub tabs behave correctly, and the whole page feels clean, intentional, and premium.
+
+Current bug:
+Questions for the Holy Spirit is still appearing under My Walk. That is wrong. It should live under HIS WORD only.
+
+Please fix the Profile page with these exact rules:
+	1.	Fix the sub tab content mapping
+My Walk should contain only personal progress and journey related content such as:
+journey card
+progress stats
+milestones
+walking history or similar progress items
+
+HIS WORD should contain only saved spiritual content such as:
+Questions for the Holy Spirit
+HIS Message to Me
+saved verses
+spiritual reflections
+related saved scripture items
+	2.	Questions for the Holy Spirit must never appear under My Walk
+Audit the render conditions, tab state, filtering logic, and any fallback rendering that might be leaking HIS WORD content into My Walk.
+	3.	Make the tab switching fully deterministic
+When My Walk is active, show only My Walk sections
+When HIS WORD is active, show only HIS WORD sections
+No overlap
+No shared section leakage
+No stale rendered content from the previous tab
+	4.	Audit whether hidden sections are only visually hidden but still taking layout space or partially rendering
+Unmount or fully exclude inactive tab content from the layout so the page feels clean and not layered incorrectly.
+	5.	Improve the overall information architecture of the Profile page
+The page should feel like two very clear worlds:
+
+My Walk
+personal identity
+journey stage
+progress
+stats
+milestones
+
+HIS WORD
+questions
+saved answers
+messages from God
+saved scripture and notes
+	6.	Tighten vertical spacing and section hierarchy
+Right now the page feels a little floaty and inconsistent.
+Please standardize:
+top spacing between major sections
+internal card padding
+heading spacing
+distance between cards
+bottom spacing above the mini player and nav
+	7.	Improve visual hierarchy
+Make it obvious what is primary and what is secondary.
+Suggested hierarchy:
+profile identity card
+sub tabs
+active tab content
+section headers
+cards within section
+	8.	Clean up the HIS WORD layout
+Questions for the Holy Spirit and HIS Message to Me should feel like elegant content collections, not random stacked boxes.
+Please improve:
+header row balance
+count placement
+expand collapse icon placement
+button placement for Ask a question
+card spacing
+card padding
+note field styling
+date styling
+	9.	Refine the card design for saved spiritual content
+Each item should feel easier to scan.
+Within each card, create a cleaner order:
+scripture reference
+verse text
+date
+note field
+edit note action if present
+	10.	The note field styling currently feels heavy and slightly awkward
+Please make it look more intentional and premium, with better spacing, height, border treatment, and alignment. It should feel like a reflection box, not a random input stuck inside the card.
+	11.	Keep the theological language consistent
+Use:
+HIS WORD
+HIS Message to Me
+Questions for the Holy Spirit
+
+Make sure capitalization and naming stay consistent across the whole profile page.
+	12.	Review the top profile section too
+The journey stage row is good in concept, but the whole page below it should feel more aligned with it visually.
+Unify card radii, borders, spacing, and typography so the profile feels like one system.
+	13.	Make sure the mini player does not visually crowd the lower page content
+Leave enough bottom padding so the last cards, Settings, Admin Panel, and Sign Out do not feel cramped against the player.
+	14.	Audit the entire page for anything that feels duplicated, visually weak, or slightly off
+Examples:
+section headers too close to cards
+misaligned counts
+buttons floating awkwardly
+content blocks that are too wide or too tall
+inconsistent text hierarchy
+cards that feel too empty or too dense
+	15.	Important implementation rule
+Do not just patch the one bug.
+Use this pass to reorganize the full Profile page so it feels finished, premium, calm, and intentional.
+
+Design goal:
+The Profile page should feel spiritually rich but visually disciplined.
+My Walk should feel like journey and progress.
+HIS WORD should feel like sacred saved content.
+The page should be simple, clear, beautiful, and impossible to misunderstand.
+
+If helpful, also do a final polish pass on:
+section spacing
+tab clarity
+card hierarchy
+scroll rhythm
+bottom safe area above player
