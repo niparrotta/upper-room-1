@@ -97,6 +97,24 @@ function localDateOffset(offsetDays: number, timezone?: string): string {
   }
 }
 
+/**
+ * Parse a chapter string like "Genesis 1" or "1 Corinthians 13" into its
+ * components.  The last whitespace-delimited token must be the chapter
+ * number; everything before it is the book name.
+ *
+ * Examples:
+ *   "Genesis 1"          -> { bookName: "Genesis",       chapterNum: 1  }
+ *   "1 Corinthians 13"   -> { bookName: "1 Corinthians", chapterNum: 13 }
+ *   "Song of Solomon 3"  -> { bookName: "Song of Solomon", chapterNum: 3 }
+ */
+function parseChapterString(chapterStr: string): { bookName: string; chapterNum: number } {
+  const lastSpace = chapterStr.lastIndexOf(' ');
+  if (lastSpace === -1) return { bookName: chapterStr, chapterNum: 1 };
+  const numPart = parseInt(chapterStr.slice(lastSpace + 1), 10);
+  if (isNaN(numPart)) return { bookName: chapterStr, chapterNum: 1 };
+  return { bookName: chapterStr.slice(0, lastSpace), chapterNum: numPart };
+}
+
 export interface IStorage {
   // Profiles
   getProfile(userId: string): Promise<Profile | undefined>;
@@ -431,6 +449,12 @@ export class DatabaseStorage implements IStorage {
       ...(lat ? { latitude: lat } : {}),
       ...(lng ? { longitude: lng } : {}),
     }).returning();
+
+    console.log(
+      `[progress] listening event recorded user=${userId} chapter="${chapter}" ` +
+      `durationSeconds=${durationSeconds} completedAt=${progress.completedAt?.toISOString() ?? 'unknown'} ` +
+      `(source: scripture_progress — same table as Community leaderboard)`,
+    );
 
     // Award time-in-Word journey points (1 pt per 5 meaningful minutes, 180 min/day cap)
     this.awardTimePoints(userId, durationSeconds).catch(() => {});
@@ -2036,12 +2060,23 @@ export class DatabaseStorage implements IStorage {
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
     stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
   }> {
-    const [displayInfo, prof, journey, targetSettings, pb, scrTotal] = await Promise.all([
+    const [displayInfo, prof, journey, targetSettings, latestProgress, scrTotal] = await Promise.all([
       this.getUserDisplayInfo(targetId),
       this.getProfile(targetId),
       this.getOrCreateJourney(targetId),
       this.getUserSettings(targetId),
-      this.getPlaybackState(targetId),
+      // Most recent scripture_progress row — same table as the leaderboard.
+      // This guarantees "last listened" on the profile is always consistent
+      // with what the Community board shows as active today.
+      db.select({
+        chapter: scriptureProgress.chapter,
+        completedAt: scriptureProgress.completedAt,
+      })
+        .from(scriptureProgress)
+        .where(eq(scriptureProgress.userId, targetId))
+        .orderBy(desc(scriptureProgress.completedAt))
+        .limit(1)
+        .then(rows => rows[0] ?? null),
       db.select({ total: sql<string>`SUM(LEAST(${scriptureProgress.durationSeconds}, 3600))` })
         .from(scriptureProgress)
         .where(eq(scriptureProgress.userId, targetId))
@@ -2062,11 +2097,23 @@ export class DatabaseStorage implements IStorage {
 
     const showStats = targetSettings?.showProgressToFriends !== false || friendshipStatus === 'friends' || viewerId === targetId;
 
-    const lastListened = pb ? {
-      bookName: pb.bookName,
-      chapter: pb.chapter,
-      updatedAt: pb.updatedAt ? pb.updatedAt.toISOString() : new Date(0).toISOString(),
-    } : null;
+    // Derive "last listened" from scripture_progress (the leaderboard source of truth).
+    // Parse "Genesis 1" → { bookName: "Genesis", chapter: 1 }.
+    let lastListened: { bookName: string; chapter: number; updatedAt: string } | null = null;
+    if (latestProgress) {
+      const parsed = parseChapterString(latestProgress.chapter);
+      const updatedAt = latestProgress.completedAt
+        ? latestProgress.completedAt.toISOString()
+        : new Date(0).toISOString();
+      lastListened = { bookName: parsed.bookName, chapter: parsed.chapterNum, updatedAt };
+      console.log(
+        `[Profile] lastListened source=scripture_progress user=${targetId} ` +
+        `chapter="${latestProgress.chapter}" completedAt=${updatedAt} ` +
+        `(cache miss — fresh query)`,
+      );
+    } else {
+      console.log(`[Profile] lastListened source=scripture_progress user=${targetId} no entries found`);
+    }
 
     const badges = showStats ? ((journey?.badges ?? []) as { id: string; unlockedAt: string }[]) : [];
     return {
@@ -2196,10 +2243,17 @@ export class DatabaseStorage implements IStorage {
     const [user] = await db.select().from(users).where(eq(users.id, friendId));
     if (!user) return null;
 
-    const [info, settings, profileRow] = await Promise.all([
+    const [info, settings, profileRow, latestProgress] = await Promise.all([
       this.getUserDisplayInfo(friendId),
       this.getUserSettings(friendId),
       db.select({ bio: profiles.bio }).from(profiles).where(eq(profiles.userId, friendId)).then(r => r[0] ?? null),
+      // Same source of truth used by the leaderboard for "active today".
+      db.select({ completedAt: scriptureProgress.completedAt })
+        .from(scriptureProgress)
+        .where(eq(scriptureProgress.userId, friendId))
+        .orderBy(desc(scriptureProgress.completedAt))
+        .limit(1)
+        .then(rows => rows[0] ?? null),
     ]);
 
     if (settings?.showProgressToFriends === false) {
@@ -2222,10 +2276,20 @@ export class DatabaseStorage implements IStorage {
 
     const [journey] = await db.select().from(userJourney).where(eq(userJourney.userId, friendId));
 
-    const lastListenedAt = settings?.lastListenedAt ? settings.lastListenedAt.toISOString() : null;
-    const activeToday = settings?.lastListenedAt
-      ? (Date.now() - settings.lastListenedAt.getTime()) < 24 * 60 * 60 * 1000
+    // Derive lastListenedAt and activeToday from scripture_progress,
+    // the same table used for leaderboard totals.
+    const lastListenedAt = latestProgress?.completedAt
+      ? latestProgress.completedAt.toISOString()
+      : null;
+    const activeToday = latestProgress?.completedAt
+      ? (Date.now() - latestProgress.completedAt.getTime()) < 24 * 60 * 60 * 1000
       : false;
+
+    console.log(
+      `[Friends] getFriendProgressView user=${friendId} ` +
+      `lastListenedAt=${lastListenedAt ?? 'null'} ` +
+      `activeToday=${activeToday} source=scripture_progress`,
+    );
 
     return {
       userId: info.userId,

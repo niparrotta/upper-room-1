@@ -1,0 +1,51 @@
+There is a data consistency bug across Community and Profile views.
+
+Bug example:
+On the Community leaderboard, Paul and April Odendahl are shown as listening today with 3h 22m and ranked number 1 for today. But when opening their profile, the profile says “Last listened: Leviticus 11, 2 days ago.” These two states conflict and should never disagree.
+
+Please audit and fix this for all users and all profiles.
+
+Requirements:
+	1.	Make Community leaderboard activity and Profile “last listened” data come from the same authoritative listening history source of truth.
+	2.	If a user is counted as active today on the Community board, their profile must reflect a last listened timestamp and chapter consistent with that activity.
+	3.	Do not allow stale cached profile data to remain visible if newer listening activity exists.
+	4.	Audit whether Community stats are derived from aggregated listening time logs while Profile “last listened” is derived from a separate table, stale field, cached snapshot, or delayed sync. If so, unify them or make the profile field refresh from the same latest listening event source.
+	5.	Define these fields clearly and independently:
+current leaderboard time window
+last listening event timestamp
+last listened chapter
+today listening total
+lifetime listening total
+	6.	The “last listened” field on profile must always be based on the most recent verified listening event, not an old saved chapter reference.
+	7.	If listening time is being credited through background session flushes, autoplay, room sync, or batched logs, make sure the corresponding latest chapter and timestamp are also updated correctly.
+	8.	If a user has listened today, the profile should never still say “2 days ago” unless there is truly no verified listening event today.
+	9.	Audit all places where profile data is loaded:
+community profile tap from leaderboard
+friend profile
+main profile
+cached profile cards
+Make sure all of them refresh correctly and show consistent live data.
+	10.	If profile data is cached for performance, add proper invalidation so any new listening event refreshes:
+last listened chapter
+last listened timestamp
+today totals
+relevant profile stats
+	11.	Add logs for debugging:
+latest listening event recorded
+chapter associated with that event
+timestamp associated with that event
+community today total source
+profile last listened source
+cache hit or cache miss
+profile refresh triggered
+	12.	Test these exact scenarios:
+A. user listens today and appears on leaderboard, then profile shows correct last listened chapter and correct recency
+B. user listens across multiple chapters today and profile updates to the most recent one
+C. user closes and reopens app and profile still matches community data
+D. friend profile and community tapped profile show same latest listening data
+E. no profile shows outdated “last listened” info when newer listening activity exists
+	13.	Important:
+Do not patch this visually. Fix the data model and refresh logic so the inconsistency cannot happen anywhere in the app.
+
+Goal:
+Any user shown as active on Community must have a profile that reflects the same real listening history, with no stale “last listened” chapter or timestamp.

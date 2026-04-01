@@ -113,12 +113,16 @@ export default function UserProfile() {
   const { data: profile, isLoading } = useQuery<PublicProfile>({
     queryKey: ["/api/social/user", userId],
     queryFn: async () => {
+      console.log(`[Profile] fetching /api/social/user/${userId} (profile refresh triggered)`);
       const res = await fetch(`/api/social/user/${userId}`);
       if (!res.ok) throw new Error("Could not load profile");
-      return res.json();
+      const data = await res.json();
+      console.log(`[Profile] received lastListened=${JSON.stringify(data.lastListened)} for user=${userId}`);
+      return data;
     },
     enabled: !!userId,
-    staleTime: 2 * 60 * 1000,
+    staleTime: 30 * 1000,
+    refetchOnMount: 'always',
     refetchOnWindowFocus: true,
   });
 
