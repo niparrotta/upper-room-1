@@ -19,7 +19,12 @@ interface SessionState {
   role: SessionRole;
   participantCount: number;
   hostDisplayName: string | null;
+  hostAvatarUrl: string | null;
   isConnected: boolean;
+  isReconnecting: boolean;
+  hostIsPlaying: boolean;
+  hostBook: string | null;
+  hostChapter: number | null;
 }
 
 interface ListeningSessionContextType extends SessionState {
@@ -51,20 +56,29 @@ function buildTrackPayload(track: AudioTrack | null) {
   };
 }
 
+const EMPTY_STATE: SessionState = {
+  code: null,
+  role: null,
+  participantCount: 1,
+  hostDisplayName: null,
+  hostAvatarUrl: null,
+  isConnected: false,
+  isReconnecting: false,
+  hostIsPlaying: false,
+  hostBook: null,
+  hostChapter: null,
+};
+
 export function ListeningSessionProvider({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
-  const [state, setState] = useState<SessionState>({
-    code: null,
-    role: null,
-    participantCount: 1,
-    hostDisplayName: null,
-    isConnected: false,
-  });
+  const [state, setState] = useState<SessionState>(EMPTY_STATE);
 
   const sseRef = useRef<EventSource | null>(null);
   const heartbeatRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const roleRef = useRef<SessionRole>(null);
   const codeRef = useRef<string | null>(null);
+  const reconnectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const reconnectCountRef = useRef(0);
 
   const audioActionsRef = useRef(globalAudio);
   const isPlayingRef = useRef(globalAudio.isPlaying);
@@ -79,7 +93,6 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
   useEffect(() => { roleRef.current = state.role; }, [state.role]);
   useEffect(() => { codeRef.current = state.code; }, [state.code]);
 
-  // Broadcast helper for host
   const broadcastHostState = useCallback((overrides?: { isPlaying?: boolean; positionSeconds?: number; currentTrack?: AudioTrack | null }) => {
     const code = codeRef.current;
     if (!code || roleRef.current !== 'host') return;
@@ -94,22 +107,17 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     }).catch(() => {});
   }, []);
 
-  // Host: sync on play/pause and track changes
   const lastBroadcastedPlayingRef = useRef<boolean | null>(null);
   const lastBroadcastedTrackRef = useRef<string | null>(null);
 
   useEffect(() => {
     if (state.role !== 'host' || !state.code) return;
-
     const trackUrl = globalAudio.currentTrack?.audioUrl ?? null;
     const playingChanged = lastBroadcastedPlayingRef.current !== globalAudio.isPlaying;
     const trackChanged = lastBroadcastedTrackRef.current !== trackUrl;
-
     if (!playingChanged && !trackChanged) return;
-
     lastBroadcastedPlayingRef.current = globalAudio.isPlaying;
     lastBroadcastedTrackRef.current = trackUrl;
-
     broadcastHostState({
       isPlaying: globalAudio.isPlaying,
       positionSeconds: Math.floor(globalAudio.currentTime),
@@ -117,7 +125,6 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     });
   }, [state.role, state.code, globalAudio.isPlaying, globalAudio.currentTrack, broadcastHostState]);
 
-  // Host: sync position on seek (detect larger-than-natural jumps in currentTime)
   const prevTimeRef = useRef<number>(0);
   useEffect(() => {
     if (state.role !== 'host') {
@@ -127,9 +134,7 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     const diff = Math.abs(globalAudio.currentTime - prevTimeRef.current);
     const isSeeked = diff > 3 && diff < 3600;
     prevTimeRef.current = globalAudio.currentTime;
-    if (isSeeked) {
-      broadcastHostState({ positionSeconds: Math.floor(globalAudio.currentTime) });
-    }
+    if (isSeeked) broadcastHostState({ positionSeconds: Math.floor(globalAudio.currentTime) });
   }, [state.role, globalAudio.currentTime, broadcastHostState]);
 
   const participantPingRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -163,12 +168,17 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     }
   }, []);
 
-  const startHeartbeat = useCallback((code: string) => {
+  const startHeartbeat = useCallback((_code: string) => {
     stopHeartbeat();
-    heartbeatRef.current = setInterval(() => {
-      broadcastHostState();
-    }, 5000);
+    heartbeatRef.current = setInterval(() => { broadcastHostState(); }, 5000);
   }, [stopHeartbeat, broadcastHostState]);
+
+  const clearReconnectTimer = useCallback(() => {
+    if (reconnectTimerRef.current) {
+      clearTimeout(reconnectTimerRef.current);
+      reconnectTimerRef.current = null;
+    }
+  }, []);
 
   const disconnectSSE = useCallback(() => {
     if (sseRef.current) {
@@ -177,13 +187,20 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     }
   }, []);
 
+  const connectSSERef = useRef<(code: string) => void>(() => {});
+
   const connectSSE = useCallback((code: string) => {
     disconnectSSE();
+    clearReconnectTimer();
 
     const es = new EventSource(`/api/sessions/${code}/stream`);
     sseRef.current = es;
 
-    es.onopen = () => setState(prev => ({ ...prev, isConnected: true }));
+    es.onopen = () => {
+      setState(prev => ({ ...prev, isConnected: true, isReconnecting: false }));
+      reconnectCountRef.current = 0;
+      clearReconnectTimer();
+    };
 
     es.onmessage = (event) => {
       try {
@@ -196,9 +213,11 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
         }
 
         if (data.type === 'ended') {
-          setState({ code: null, role: null, participantCount: 1, hostDisplayName: null, isConnected: false });
+          setState({ ...EMPTY_STATE });
           disconnectSSE();
           stopHeartbeat();
+          clearReconnectTimer();
+          reconnectCountRef.current = 0;
           if (role === 'participant') audioActionsRef.current.stop();
           return;
         }
@@ -206,6 +225,15 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
         if (data.type === 'state') {
           if (data.participantCount !== undefined) {
             setState(prev => ({ ...prev, participantCount: data.participantCount }));
+          }
+
+          if (data.currentTrack !== undefined || data.isPlaying !== undefined) {
+            setState(prev => ({
+              ...prev,
+              hostIsPlaying: data.isPlaying ?? prev.hostIsPlaying,
+              hostBook: data.currentTrack?.bookName ?? prev.hostBook,
+              hostChapter: data.currentTrack?.chapter ?? prev.hostChapter,
+            }));
           }
 
           if (role !== 'participant') return;
@@ -238,12 +266,26 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
 
     es.onerror = () => {
       setState(prev => ({ ...prev, isConnected: false }));
+      if (roleRef.current !== null && codeRef.current) {
+        const count = reconnectCountRef.current;
+        if (count < 8) {
+          setState(prev => ({ ...prev, isReconnecting: true }));
+          const delay = Math.min(1000 * Math.pow(2, count), 20000);
+          reconnectTimerRef.current = setTimeout(() => {
+            if (roleRef.current !== null && codeRef.current) {
+              reconnectCountRef.current += 1;
+              connectSSERef.current(codeRef.current);
+            }
+          }, delay);
+        }
+      }
     };
-  }, [disconnectSSE, stopHeartbeat]);
+  }, [disconnectSSE, stopHeartbeat, clearReconnectTimer]);
+
+  useEffect(() => { connectSSERef.current = connectSSE; }, [connectSSE]);
 
   const startSession = useCallback(async () => {
     try {
-      // If currently a participant, leave the previous session first
       if (roleRef.current === 'participant' && codeRef.current) {
         const prevCode = codeRef.current;
         const guestToken = getOrCreateGuestToken();
@@ -272,7 +314,19 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
       const { code } = data;
       lastBroadcastedPlayingRef.current = isPlaying;
       lastBroadcastedTrackRef.current = currentTrack?.audioUrl ?? null;
-      setState({ code, role: 'host', participantCount: 1, hostDisplayName: null, isConnected: true });
+      reconnectCountRef.current = 0;
+      setState({
+        code,
+        role: 'host',
+        participantCount: 1,
+        hostDisplayName: null,
+        hostAvatarUrl: null,
+        isConnected: true,
+        isReconnecting: false,
+        hostIsPlaying: isPlaying,
+        hostBook: currentTrack?.bookName ?? null,
+        hostChapter: currentTrack?.chapter ?? null,
+      });
       connectSSE(code);
       startHeartbeat(code);
       return { code };
@@ -287,8 +341,10 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     await fetch(`/api/sessions/${code}`, { method: 'DELETE', credentials: 'include' }).catch(() => {});
     disconnectSSE();
     stopHeartbeat();
-    setState({ code: null, role: null, participantCount: 1, hostDisplayName: null, isConnected: false });
-  }, [disconnectSSE, stopHeartbeat]);
+    clearReconnectTimer();
+    reconnectCountRef.current = 0;
+    setState({ ...EMPTY_STATE });
+  }, [disconnectSSE, stopHeartbeat, clearReconnectTimer]);
 
   const joinSession = useCallback(async (code: string) => {
     try {
@@ -301,12 +357,18 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
       });
       if (!res.ok) return false;
       const data = await res.json();
+      reconnectCountRef.current = 0;
       setState({
         code: data.code,
         role: 'participant',
         participantCount: data.participantCount || 2,
         hostDisplayName: data.hostDisplayName || 'Someone',
+        hostAvatarUrl: data.hostAvatarUrl || null,
         isConnected: false,
+        isReconnecting: false,
+        hostIsPlaying: data.isPlaying || false,
+        hostBook: data.currentTrack?.bookName || null,
+        hostChapter: data.currentTrack?.chapter || null,
       });
       if (data.currentTrack?.audioUrl) {
         const track: AudioTrack = {
@@ -344,17 +406,20 @@ export function ListeningSessionProvider({ children }: { children: ReactNode }) 
     disconnectSSE();
     stopHeartbeat();
     stopParticipantPing();
-    setState({ code: null, role: null, participantCount: 1, hostDisplayName: null, isConnected: false });
+    clearReconnectTimer();
+    reconnectCountRef.current = 0;
+    setState({ ...EMPTY_STATE });
     audioActionsRef.current.stop();
-  }, [disconnectSSE, stopHeartbeat, stopParticipantPing]);
+  }, [disconnectSSE, stopHeartbeat, stopParticipantPing, clearReconnectTimer]);
 
   useEffect(() => {
     return () => {
       disconnectSSE();
       stopHeartbeat();
       stopParticipantPing();
+      clearReconnectTimer();
     };
-  }, [disconnectSSE, stopHeartbeat, stopParticipantPing]);
+  }, [disconnectSSE, stopHeartbeat, stopParticipantPing, clearReconnectTimer]);
 
   return (
     <ListeningSessionContext.Provider value={{ ...state, startSession, endSession, joinSession, leaveSession }}>

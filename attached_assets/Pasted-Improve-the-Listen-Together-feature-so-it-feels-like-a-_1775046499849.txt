@@ -1,0 +1,52 @@
+Improve the Listen Together feature so it feels like a premium live listening room, not just a sync tool.
+
+Core product changes:
+	1.	Make “Open My Room” the main host entry point from Profile, Today’s Reading, and Audio Bible.
+The host should not need to already be playing audio to start a room.
+	2.	When the host taps Open My Room, show a polished room setup screen with:
+Room title
+Today’s Reading
+Continue where I left off
+Choose any book and chapter
+Private or Public room
+Copy link
+Native share button
+Start Room
+	3.	The host must be able to:
+Start from current playback if audio is already active
+Start fresh from Today’s Reading
+Start from any selected chapter without first pressing play elsewhere
+	4.	Create a dedicated participant room screen that shows:
+Host profile image and name
+Live status such as Listening Now, Paused, Ended, Reconnecting
+Current book and chapter
+Listener count
+Read Along toggle
+Leave Room button
+	5.	Participants must remain follower only for playback control, but they should still have a rich experience:
+They can read along with the active chapter
+They can toggle text on or off
+They can mute locally without affecting sync
+They cannot pause, seek, skip, or change chapter for the room
+	6.	Keep progress fully separate for every user.
+Room listening must never merge or mix host progress with participant progress.
+Each person’s time, milestones, streak, and chapter completion must remain independent.
+	7.	Improve room ending behavior.
+If the host closes the room panel, show a confirmation:
+Keep Room Open
+End Room For Everyone
+Do not leave the room state ambiguous.
+	8.	Improve reconnect logic.
+If host or participant loses connection briefly, automatically reconnect and resync to the latest chapter and position.
+	9.	Add a universal “Join a Room” entry point somewhere obvious in the app so users can join by code or link without confusion.
+	10.	Update product language throughout the feature.
+Replace technical language like session, broadcast, and sync where visible to the user with warmer language such as:
+Room
+Listening Together
+Live Now
+Following
+Join Room
+End Room
+
+Design goal:
+This should feel like entering a sacred live listening room with another person, not like joining a technical audio sync session.

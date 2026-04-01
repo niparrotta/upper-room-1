@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
@@ -8,6 +8,7 @@ import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { getTitleStyle } from "@/lib/badges";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
+import { ParticipantRoomPanel } from "@/components/ParticipantRoomPanel";
 
 export function GlobalMiniPlayer() {
   const { t } = useTranslation();
@@ -27,6 +28,7 @@ export function GlobalMiniPlayer() {
     setSuppressMiniPlayer,
   } = useGlobalAudio();
   const { role, code, participantCount, hostDisplayName, leaveSession } = useListeningSession();
+  const [showRoomPanel, setShowRoomPanel] = useState(false);
   const [location, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
 
@@ -84,33 +86,31 @@ export function GlobalMiniPlayer() {
       }}
       data-testid="global-mini-player"
     >
-      {/* Session banner — participant or host indicator */}
+      {/* Room banner — participant or host indicator */}
       {(isParticipant || isHost) && code && (
         <div
-          className="flex items-center gap-2 px-4 py-1.5 border-b border-primary/10"
+          className={`flex items-center gap-2 px-4 py-1.5 border-b border-primary/10 ${isParticipant ? 'cursor-pointer active:opacity-80' : ''}`}
           style={{ background: 'hsl(var(--primary) / 0.06)' }}
+          onClick={isParticipant ? () => setShowRoomPanel(true) : undefined}
+          data-testid="banner-room-mini"
         >
           <Radio className="w-3 h-3 text-primary flex-shrink-0 animate-pulse" />
           <span className="text-xs text-primary/80 flex-1 truncate">
             {isParticipant
               ? `Listening with ${hostDisplayName || 'someone'}`
-              : `Hosting session ${code}`}
+              : `Hosting room ${code}`}
           </span>
           <span className="flex items-center gap-1 text-xs text-muted-foreground">
             <Users className="w-3 h-3" />
             {participantCount}
           </span>
           {isParticipant && (
-            <button
-              onClick={leaveSession}
-              className="text-xs text-muted-foreground hover:text-red-400 transition-colors ml-1 underline underline-offset-2"
-              data-testid="button-leave-session-mini"
-            >
-              Leave
-            </button>
+            <span className="text-[10px] text-muted-foreground ml-1 opacity-60">tap</span>
           )}
         </div>
       )}
+
+      <ParticipantRoomPanel isOpen={showRoomPanel} onClose={() => setShowRoomPanel(false)} />
 
       {/* Progress line */}
       <div className="relative h-0.5 w-full bg-muted/40 overflow-hidden">

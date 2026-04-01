@@ -15,7 +15,7 @@ import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
-import { ListenTogetherModal } from "@/components/ListenTogetherModal";
+import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -176,7 +176,7 @@ function SingleChapterPlayer({
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
   const { role: sessionRole, code: sessionCode, participantCount, hostDisplayName, leaveSession } = useListeningSession();
-  const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
+  const [showRoomModal, setShowRoomModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
   const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
@@ -750,7 +750,7 @@ function SingleChapterPlayer({
         >
           <Radio className="w-3.5 h-3.5 text-primary flex-shrink-0 animate-pulse" />
           <span className="text-xs text-primary/80 flex-1 truncate">
-            {sessionRole === 'participant' ? `Listening with ${hostDisplayName || 'someone'}` : `Hosting session ${sessionCode}`}
+            {sessionRole === 'participant' ? `Listening with ${hostDisplayName || 'someone'}` : `Hosting room ${sessionCode}`}
           </span>
           <span className="text-xs text-muted-foreground">{participantCount} listening</span>
           {sessionRole === 'participant' && (
@@ -761,24 +761,24 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Listen Together button in Library player */}
-      {chapterData?.audioUrl && (
+      {/* Open My Room button */}
+      {chapterData?.audioUrl && sessionRole !== 'participant' && (
         <button
-          disabled
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium cursor-not-allowed opacity-30"
+          onClick={() => setShowRoomModal(true)}
+          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium transition-all active:scale-[0.98]"
           style={{
-            background: 'rgba(212,175,55,0.04)',
-            border: '1px solid rgba(212,175,55,0.12)',
-            color: 'rgba(212,175,55,0.5)',
+            background: sessionRole === 'host' ? 'rgba(74,222,128,0.06)' : 'rgba(212,175,55,0.05)',
+            border: `1px solid ${sessionRole === 'host' ? 'rgba(74,222,128,0.20)' : 'rgba(212,175,55,0.18)'}`,
+            color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.75)',
           }}
-          data-testid="button-listen-together-library"
+          data-testid="button-open-my-room-library"
         >
-          <Radio className="w-3.5 h-3.5" />
-          Listen Together
+          <Radio className={`w-3.5 h-3.5 ${sessionRole === 'host' ? 'animate-pulse' : ''}`} />
+          {sessionRole === 'host' ? 'My Room' : 'Open My Room'}
         </button>
       )}
 
-      <ListenTogetherModal isOpen={showListenTogetherModal} onClose={() => setShowListenTogetherModal(false)} />
+      <OpenMyRoomModal isOpen={showRoomModal} onClose={() => setShowRoomModal(false)} />
 
       {/* Chapter Chips - short books only (≤20 chapters) */}
       {!isLongBook && (

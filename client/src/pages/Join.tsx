@@ -40,7 +40,7 @@ export default function Join() {
     if (success) {
       navigate('/');
     } else {
-      setError('Session not found or expired. Check the code and try again.');
+      setError('Room not found or expired. Check the code and try again.');
     }
   };
 
@@ -53,24 +53,24 @@ export default function Join() {
           <img src={APP_LOGO} alt="The Upper Room" className="h-14 mb-4 opacity-90" />
           <div className="flex items-center gap-2 mb-2">
             <Radio className="w-5 h-5 text-primary" />
-            <h1 className="text-xl font-bold text-foreground">Listen Together</h1>
+            <h1 className="text-xl font-bold text-foreground">Join a Room</h1>
           </div>
           <p className="text-sm text-muted-foreground text-center">
-            Enter a join code to listen to scripture in sync with someone.
+            Enter a room code to listen to scripture together.
           </p>
         </div>
 
         {autoJoining ? (
           <div className="flex flex-col items-center gap-4 py-8">
             <Loader2 className="w-8 h-8 text-primary animate-spin" />
-            <p className="text-sm text-muted-foreground">Joining session...</p>
+            <p className="text-sm text-muted-foreground">Joining room...</p>
           </div>
         ) : (
           <div className="bg-card/60 border border-border/40 rounded-2xl p-5 shadow-xl"
             style={{ background: 'hsl(220 35% 13%)' }}
           >
             <label className="block text-xs text-muted-foreground mb-2 font-medium uppercase tracking-wide">
-              Join Code
+              Room Code
             </label>
             <input
               type="text"
@@ -99,7 +99,7 @@ export default function Join() {
             >
               {isJoining
                 ? <><Loader2 className="w-4 h-4 animate-spin" /> Joining...</>
-                : <><ArrowRight className="w-4 h-4" /> Join Session</>
+                : <><ArrowRight className="w-4 h-4" /> Join Room</>
               }
             </button>
           </div>
