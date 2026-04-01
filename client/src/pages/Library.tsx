@@ -348,8 +348,12 @@ function SingleChapterPlayer({
       console.log(`[ReadAlong] current highlighted verse: ${activeReadAlongIdx} at t=${currentTime.toFixed(2)}s`);
     }
 
-    if (activeReadAlongIdx !== prevReadAlongIdx.current && activeReadAlongRef.current) {
-      activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (activeReadAlongIdx !== prevReadAlongIdx.current) {
+      if (activeReadAlongIdx === -1) {
+        activeReadAlongRef.current = null;
+      } else if (activeReadAlongRef.current) {
+        activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
       prevReadAlongIdx.current = activeReadAlongIdx;
     }
   }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying]);
