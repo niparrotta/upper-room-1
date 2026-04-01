@@ -1,0 +1,154 @@
+The Profile page feels confusing and overwhelming because it lacks clear structure, hierarchy, and separation between “My Walk” and “HIS WORD”.
+
+Please redesign the Profile page to make it clear, simple, and intentional.
+
+⸻
+
+1. Make the page feel like two distinct worlds
+
+My Walk = personal journey
+HIS WORD = spiritual content
+
+These must feel completely separate, not mixed
+
+⸻
+
+2. Fix the tab experience
+	•	Only show ONE tab’s content at a time
+	•	No leakage between tabs
+	•	When switching tabs:
+fully unmount previous content
+reset scroll to top
+
+⸻
+
+3. Add strong section hierarchy
+
+For BOTH tabs:
+
+Each section should follow:
+
+Header
+→ clear title
+→ count
+→ optional action button
+
+Content
+→ cards
+
+Spacing between sections must be increased so they feel separated
+
+⸻
+
+4. Clean HIS WORD tab (this is the main problem)
+
+Right now it feels like endless stacked cards
+
+Fix it:
+
+A. Questions for the Holy Spirit
+	•	compact
+	•	1–3 visible
+	•	not oversized
+
+B. HIS Message to Me
+	•	make this the primary section
+	•	slightly larger cards
+	•	more breathing room
+
+C. Saved Verses
+	•	consistent card style
+	•	not too tall
+
+⸻
+
+5. Reduce card height everywhere
+
+Cards are too tall → creates fatigue
+	•	tighten vertical padding
+	•	reduce empty space inside cards
+	•	make content denser but still readable
+
+⸻
+
+6. Improve card structure
+
+Each card should follow:
+
+Top:
+Book name
+
+Middle:
+Verse text
+
+Below:
+Date
+
+Bottom:
+Note field
+
+Then:
+Edit note (small, subtle)
+
+Right now spacing feels inconsistent
+
+⸻
+
+7. Fix visual rhythm
+
+Introduce a pattern:
+
+Section
+space
+Section
+space
+
+Instead of:
+everything stacked evenly
+
+⸻
+
+8. Move Settings / Admin / Sign Out
+
+Right now they feel randomly attached
+
+Fix:
+	•	separate them with clear spacing
+	•	place them in a “footer section”
+	•	visually dim them compared to main content
+
+⸻
+
+9. Improve first impression
+
+When user opens Profile:
+
+They should instantly understand:
+
+👉 “This is my journey”
+or
+👉 “This is my saved Word”
+
+Not both at once
+
+⸻
+
+10. Do NOT add features
+
+Only:
+	•	reorganize
+	•	reduce clutter
+	•	improve spacing
+	•	improve hierarchy
+
+⸻
+
+11. Goal
+
+The Profile page should feel:
+
+clear
+peaceful
+intentional
+easy to scan
+not overwhelming

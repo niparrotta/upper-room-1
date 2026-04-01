@@ -1185,6 +1185,23 @@ function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapt
 
 type Testament = "Old Testament" | "New Testament";
 
+const BOOK_SECTIONS: { [testament: string]: { label: string; books: string[] }[] } = {
+  "Old Testament": [
+    { label: "Pentateuch", books: ["Genesis", "Exodus", "Leviticus", "Numbers", "Deuteronomy"] },
+    { label: "Historical", books: ["Joshua", "Judges", "Ruth", "1 Samuel", "2 Samuel", "1 Kings", "2 Kings", "1 Chronicles", "2 Chronicles", "Ezra", "Nehemiah", "Esther"] },
+    { label: "Wisdom", books: ["Job", "Psalms", "Proverbs", "Ecclesiastes", "Song of Solomon"] },
+    { label: "Major Prophets", books: ["Isaiah", "Jeremiah", "Lamentations", "Ezekiel", "Daniel"] },
+    { label: "Minor Prophets", books: ["Hosea", "Joel", "Amos", "Obadiah", "Jonah", "Micah", "Nahum", "Habakkuk", "Zephaniah", "Haggai", "Zechariah", "Malachi"] },
+  ],
+  "New Testament": [
+    { label: "Gospels", books: ["Matthew", "Mark", "Luke", "John"] },
+    { label: "History", books: ["Acts"] },
+    { label: "Paul's Letters", books: ["Romans", "1 Corinthians", "2 Corinthians", "Galatians", "Ephesians", "Philippians", "Colossians", "1 Thessalonians", "2 Thessalonians", "1 Timothy", "2 Timothy", "Titus", "Philemon"] },
+    { label: "General Letters", books: ["Hebrews", "James", "1 Peter", "2 Peter", "1 John", "2 John", "3 John", "Jude"] },
+    { label: "Prophecy", books: ["Revelation"] },
+  ],
+};
+
 export default function Library() {
   const { t, i18n } = useTranslation();
   const searchString = useSearch();
@@ -1276,6 +1293,28 @@ export default function Library() {
     return Math.min(maxCompleted + 1, book.totalChapters);
   };
 
+  const continueReadingBooks = useMemo(() => {
+    const results: { book: BookCurriculum; chapter: number }[] = [];
+    const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
+    if (savedPlaybackState?.bookName) {
+      const book = allBooks.find(b => b.name === savedPlaybackState.bookName);
+      if (book) results.push({ book, chapter: savedPlaybackState.chapter });
+    }
+    if (bookProgressData) {
+      for (const bp of bookProgressData) {
+        if (results.find(r => r.book.name === bp.bookName)) continue;
+        if (bp.completedChapters.length === 0) continue;
+        const book = allBooks.find(b => b.name === bp.bookName);
+        if (!book) continue;
+        if (bp.completedChapters.length >= book.totalChapters) continue;
+        const maxCompleted = Math.max(...bp.completedChapters);
+        results.push({ book, chapter: Math.min(maxCompleted + 1, book.totalChapters) });
+        if (results.length >= 3) break;
+      }
+    }
+    return results;
+  }, [savedPlaybackState, bookProgressData]);
+
   useEffect(() => {
     if (searchString) {
       const params = new URLSearchParams(searchString);
@@ -1350,9 +1389,10 @@ export default function Library() {
   }
 
   return (
-    <div className="space-y-5 max-w-4xl mx-auto animate-fade-in">
-      {/* Header — content reads more important than the label */}
-      <header className="pb-1">
+    <div className="max-w-4xl mx-auto animate-fade-in pb-10">
+
+      {/* Header */}
+      <header className="pt-1 pb-5">
         <p className="text-[10px] font-semibold text-primary/60 uppercase tracking-[0.2em] mb-1">
           {t('bible.audioBible')}
         </p>
@@ -1369,21 +1409,24 @@ export default function Library() {
         <Link
           href="/"
           data-testid="link-back-home"
-          className="inline-flex items-center gap-1 mt-2 text-xs text-muted-foreground/45 hover:text-muted-foreground/75 transition-colors"
+          className="inline-flex items-center gap-1 mt-2.5 text-xs text-muted-foreground/45 hover:text-muted-foreground/75 transition-colors"
         >
           <ArrowLeft className="w-3 h-3" />
           {t('nav.todaysReading')}
         </Link>
       </header>
 
-      {/* Testament Toggle */}
-      <div className="flex gap-2">
+      {/* Testament Toggle — primary nav control */}
+      <div
+        className="flex rounded-xl overflow-hidden p-1 gap-1 mb-6"
+        style={{ background: 'hsl(var(--card) / 0.55)', border: '1px solid hsl(var(--border) / 0.25)' }}
+      >
         <button
           onClick={() => setActiveTestament("Old Testament")}
-          className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium transition-all duration-200 ${
+          className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-lg text-sm font-semibold transition-all duration-200 ${
             activeTestament === "Old Testament"
-              ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-              : "bg-card/60 border border-primary/20 text-muted-foreground/60 hover:border-primary/35 hover:text-foreground/80"
+              ? "bg-primary text-primary-foreground shadow-lg shadow-primary/35"
+              : "text-muted-foreground/50 hover:text-foreground/70"
           }`}
           data-testid="button-old-testament"
         >
@@ -1392,10 +1435,10 @@ export default function Library() {
         </button>
         <button
           onClick={() => setActiveTestament("New Testament")}
-          className={`flex-1 flex items-center justify-center gap-2 h-10 rounded-lg text-sm font-medium transition-all duration-200 ${
+          className={`flex-1 flex items-center justify-center gap-2 h-12 rounded-lg text-sm font-semibold transition-all duration-200 ${
             activeTestament === "New Testament"
-              ? "bg-primary text-primary-foreground shadow-md shadow-primary/30"
-              : "bg-card/60 border border-primary/20 text-muted-foreground/60 hover:border-primary/35 hover:text-foreground/80"
+              ? "bg-primary text-primary-foreground shadow-lg shadow-primary/35"
+              : "text-muted-foreground/50 hover:text-foreground/70"
           }`}
           data-testid="button-new-testament"
         >
@@ -1405,7 +1448,7 @@ export default function Library() {
       </div>
 
       {/* Search */}
-      <div className="relative">
+      <div className="relative mb-6">
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
         <Input
           type="text"
@@ -1429,7 +1472,6 @@ export default function Library() {
       {/* Smart Search Results */}
       {searchQuery && (
         <div className="space-y-3">
-          {/* Jump to Reference */}
           {parsedRef && (
             <button
               onClick={() => {
@@ -1451,19 +1493,14 @@ export default function Library() {
                     {t(`bibleBooks.${parsedRef.book.name}`, parsedRef.book.name)} {parsedRef.chapter}{parsedRef.verse ? `:${parsedRef.verse}` : ""}
                   </p>
                 </div>
-                <span className="text-xs text-muted-foreground/40 flex-shrink-0">
-                  {parsedRef.book.totalChapters} ch
-                </span>
+                <span className="text-xs text-muted-foreground/40 flex-shrink-0">{parsedRef.book.totalChapters} ch</span>
               </div>
             </button>
           )}
 
-          {/* Matching Books */}
           {bookSearchResults && bookSearchResults.length > 0 && (
             <div>
-              <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-0.5">
-                Books
-              </p>
+              <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-0.5">Books</p>
               <div className="space-y-1.5">
                 {bookSearchResults.slice(0, 5).map(book => {
                   const bp = bookProgressMap.get(book.name);
@@ -1477,13 +1514,9 @@ export default function Library() {
                       data-testid={`button-search-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
                     >
                       <BookOpen className="w-4 h-4 text-primary/60 flex-shrink-0" />
-                      <span className="flex-1 text-sm font-medium text-foreground/85">
-                        {t(`bibleBooks.${book.name}`, book.name)}
-                      </span>
+                      <span className="flex-1 text-sm font-medium text-foreground/85">{t(`bibleBooks.${book.name}`, book.name)}</span>
                       <span className="text-xs text-muted-foreground/45">{book.totalChapters} ch</span>
-                      {completed > 0 && (
-                        <span className="text-[10px] font-semibold text-primary/60">{Math.round(pct)}%</span>
-                      )}
+                      {completed > 0 && <span className="text-[10px] font-semibold text-primary/60">{Math.round(pct)}%</span>}
                     </button>
                   );
                 })}
@@ -1491,16 +1524,11 @@ export default function Library() {
             </div>
           )}
 
-          {/* Verse text search results */}
           {verseSearchEnabled && (
             <div>
               <div className="flex items-center gap-2 mb-2 px-0.5">
-                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
-                  Verses
-                </p>
-                {verseSearchLoading && (
-                  <Loader2 className="w-3 h-3 text-primary/50 animate-spin" />
-                )}
+                <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-wider">Verses</p>
+                {verseSearchLoading && <Loader2 className="w-3 h-3 text-primary/50 animate-spin" />}
               </div>
               {!verseSearchLoading && verseResults?.verses && verseResults.verses.length > 0 ? (
                 <div className="space-y-1.5">
@@ -1521,8 +1549,7 @@ export default function Library() {
                         data-testid={`button-verse-${verse.id}`}
                       >
                         <p className="text-[10px] font-semibold text-primary/70">{verse.reference}</p>
-                        <p className="text-xs text-foreground/70 leading-relaxed line-clamp-2"
-                          dangerouslySetInnerHTML={{ __html: verse.text }} />
+                        <p className="text-xs text-foreground/70 leading-relaxed line-clamp-2" dangerouslySetInnerHTML={{ __html: verse.text }} />
                       </button>
                     );
                   })}
@@ -1533,7 +1560,6 @@ export default function Library() {
             </div>
           )}
 
-          {/* Nothing matched at all */}
           {!parsedRef && !bookSearchResults?.length && !verseSearchEnabled && (
             <p className="text-xs text-muted-foreground/40 px-0.5">
               Try a book name, abbreviation (e.g. "Ps"), or a reference like "John 3:16"
@@ -1542,94 +1568,129 @@ export default function Library() {
         </div>
       )}
 
-      {/* Books Grid (only when no search active) */}
-      {!searchQuery && <section>
-        <h2 className="text-xs font-semibold text-muted-foreground/60 mb-3 uppercase tracking-wider">
-          {`${activeTestament === "Old Testament" ? t('bible.oldTestament') : t('bible.newTestament')} \u00b7 ${filteredBooks(activeTestament).length} ${t('bible.books')}`}
-        </h2>
-        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2.5">
-          {filteredBooks(activeTestament).map((book, idx) => {
-            const bp = bookProgressMap.get(book.name);
-            const completed = bp ? bp.completedChapters.length : 0;
-            const pct = bp ? bp.percentComplete : 0;
-            const isComplete = completed >= book.totalChapters && completed > 0;
-            const isCurrent = savedPlaybackState?.bookName === book.name;
-            const inProgress = (completed > 0 || isCurrent) && !isComplete;
-            const lastCh = getLastChapterForBook(book);
+      {/* Continue Reading */}
+      {!searchQuery && continueReadingBooks.length > 0 && (
+        <section className="mb-8">
+          <p className="text-[10px] font-semibold text-muted-foreground/50 uppercase tracking-[0.18em] mb-3">
+            Continue where you left off
+          </p>
+          <div className="flex gap-3 overflow-x-auto pb-1" style={{ scrollbarWidth: 'none' }}>
+            {continueReadingBooks.map(({ book, chapter: ch }) => {
+              const bp = bookProgressMap.get(book.name);
+              const pct = bp?.percentComplete ?? 0;
+              return (
+                <button
+                  key={book.name}
+                  onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); setSelectedChapter(ch); }}
+                  className="flex-shrink-0 w-44 text-left active:scale-[0.97] active:opacity-85 transition-all duration-100"
+                  data-testid={`button-continue-${book.name.toLowerCase().replace(/\s/g, '-')}`}
+                >
+                  <div
+                    className="rounded-xl overflow-hidden shadow-md"
+                    style={{ border: '1px solid hsl(var(--primary) / 0.30)' }}
+                  >
+                    <div className="relative h-[72px] overflow-hidden">
+                      <img
+                        src={getBookImage(book.name)}
+                        alt={book.name}
+                        className="w-full h-full object-cover"
+                        style={{ objectPosition: getBookImagePosition(book.name) }}
+                      />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-black/20 to-transparent" />
+                      <p className="absolute bottom-2 left-3 right-3 text-white text-xs font-bold truncate leading-tight">
+                        {t(`bibleBooks.${book.name}`, book.name)}
+                      </p>
+                    </div>
+                    <div className="px-3 pt-2.5 pb-3" style={{ background: 'hsl(var(--card) / 0.80)' }}>
+                      <div className="flex items-baseline justify-between mb-2">
+                        <span className="text-[11px] font-bold text-primary">Continue</span>
+                        <span className="text-[10px] text-muted-foreground/55 tabular-nums">Ch. {ch}</span>
+                      </div>
+                      <Progress value={pct} className="h-0.5 [&>div]:bg-primary" />
+                      <p className="text-[10px] text-muted-foreground/40 mt-1.5 tabular-nums">{Math.round(pct)}% complete</p>
+                    </div>
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </section>
+      )}
 
-            return (
-              <button
-                key={book.name}
-                onClick={() => {
-                  userNavigatedBack.current = false;
-                  setSelectedBook(book);
-                }}
-                className="text-left active:scale-[0.96] active:opacity-90 transition-all duration-100"
-                style={{ animationDelay: `${Math.min(idx * 18, 300)}ms` }}
-                data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
-              >
-                {/* State: Completed */}
-                {isComplete && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/40 border-border/20 hover:border-border/40 hover:shadow-sm shadow-sm opacity-80">
-                    <CardContent className="p-3.5 flex flex-col gap-1">
-                      <div className="flex items-start justify-between gap-1">
-                        <h3 className="font-semibold text-sm text-foreground/65 truncate leading-snug">
+      {/* Books by Section */}
+      {!searchQuery && BOOK_SECTIONS[activeTestament].map(section => {
+        const booksInSection = BIBLE_CURRICULUM[activeTestament].filter(b => section.books.includes(b.name));
+        if (booksInSection.length === 0) return null;
+        return (
+          <section key={section.label} className="mb-8">
+            <h2 className="text-[11px] font-semibold text-muted-foreground/40 uppercase tracking-[0.2em] mb-3 px-0.5">
+              {section.label}
+            </h2>
+            <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
+              {booksInSection.map(book => {
+                const bp = bookProgressMap.get(book.name);
+                const completed = bp ? bp.completedChapters.length : 0;
+                const pct = bp ? bp.percentComplete : 0;
+                const isComplete = completed >= book.totalChapters && completed > 0;
+                const isCurrent = savedPlaybackState?.bookName === book.name;
+                const inProgress = (completed > 0 || isCurrent) && !isComplete;
+                const lastCh = getLastChapterForBook(book);
+
+                return (
+                  <button
+                    key={book.name}
+                    onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); }}
+                    className="text-left active:scale-[0.96] active:opacity-90 transition-all duration-100"
+                    data-testid={`button-book-${book.name.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    {isComplete && (
+                      <div className="rounded-xl px-3.5 py-4 opacity-55 hover:opacity-70 transition-opacity"
+                        style={{ background: 'hsl(var(--card) / 0.35)', border: '1px solid hsl(var(--border) / 0.15)' }}>
+                        <div className="flex items-start justify-between gap-1 mb-1">
+                          <h3 className="font-semibold text-sm text-foreground/70 leading-snug truncate">
+                            {t(`bibleBooks.${book.name}`, book.name)}
+                          </h3>
+                          <CheckCircle2 className="w-3.5 h-3.5 text-primary/50 flex-shrink-0 mt-0.5" />
+                        </div>
+                        <p className="text-[11px] text-muted-foreground/40">{book.totalChapters} {t('bible.chapters')}</p>
+                      </div>
+                    )}
+
+                    {inProgress && (
+                      <div className="rounded-xl px-3.5 py-4 transition-all duration-200 hover:shadow-md"
+                        style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.35)' }}>
+                        <h3 className="font-semibold text-sm text-foreground truncate leading-snug mb-1">
                           {t(`bibleBooks.${book.name}`, book.name)}
                         </h3>
-                        <CheckCircle2 className="w-4 h-4 text-primary/65 flex-shrink-0 mt-0.5" />
-                      </div>
-                      <p className="text-xs text-muted-foreground/45">{book.totalChapters} {t('bible.chapters')}</p>
-                      <p className="text-[11px] text-primary/55 font-medium mt-0.5">
-                        {t('bible.completed', 'Completed')}
-                      </p>
-                    </CardContent>
-                  </Card>
-                )}
-
-                {/* State: In Progress */}
-                {inProgress && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full border-primary/40 hover:border-primary/65 hover:shadow-lg shadow-md" style={{ background: 'hsl(var(--primary) / 0.09)' }}>
-                    <CardContent className="p-3.5 flex flex-col gap-1.5">
-                      <h3 className="font-semibold text-sm text-foreground truncate leading-snug">
-                        {t(`bibleBooks.${book.name}`, book.name)}
-                      </h3>
-                      <p className="text-xs text-muted-foreground/60">{book.totalChapters} {t('bible.chapters')}</p>
-                      {completed > 0 && <AnimatedProgress value={pct} className="h-1.5 mt-0.5 [&>div]:transition-all [&>div]:duration-700" />}
-                      {lastCh !== null && (
-                        <div className="mt-0.5 flex flex-col gap-0">
-                          <span className="text-xs font-bold text-primary leading-tight tracking-wide">
-                            {t('bible.continue', 'Continue')}
+                        <p className="text-[11px] text-muted-foreground/55 mb-2.5">{book.totalChapters} {t('bible.chapters')}</p>
+                        <Progress value={pct} className="h-0.5 mb-2.5 [&>div]:bg-primary" />
+                        <div className="flex items-center justify-between">
+                          <span className="text-[11px] font-semibold text-primary">
+                            {lastCh !== null ? `Ch. ${lastCh}` : `${Math.round(pct)}%`}
                           </span>
-                          <span className="text-[10px] text-muted-foreground/55 font-medium">
-                            Ch.&nbsp;{lastCh}
+                          <span className="text-[10px] font-semibold text-primary/60 uppercase tracking-wide">
+                            Continue
                           </span>
                         </div>
-                      )}
-                      {isCurrent && (
-                        <p className="text-[10px] text-muted-foreground/40 leading-tight">
-                          {t('bible.lastOpened', 'Last opened recently')}
-                        </p>
-                      )}
-                    </CardContent>
-                  </Card>
-                )}
+                      </div>
+                    )}
 
-                {/* State: Not Started */}
-                {!isComplete && !inProgress && (
-                  <Card className="backdrop-blur-sm transition-all duration-200 h-full bg-card/45 border-border/20 hover:border-primary/25 hover:shadow-md shadow-sm">
-                    <CardContent className="p-3.5 flex flex-col gap-1">
-                      <h3 className="font-semibold text-sm text-foreground/85 truncate leading-snug">
-                        {t(`bibleBooks.${book.name}`, book.name)}
-                      </h3>
-                      <p className="text-xs text-muted-foreground/55">{book.totalChapters} {t('bible.chapters')}</p>
-                    </CardContent>
-                  </Card>
-                )}
-              </button>
-            );
-          })}
-        </div>
-      </section>}
+                    {!isComplete && !inProgress && (
+                      <div className="rounded-xl px-3.5 py-4 transition-all duration-200 hover:border-primary/25"
+                        style={{ background: 'hsl(var(--card) / 0.40)', border: '1px solid hsl(var(--border) / 0.18)' }}>
+                        <h3 className="font-semibold text-sm text-foreground/85 truncate leading-snug mb-1">
+                          {t(`bibleBooks.${book.name}`, book.name)}
+                        </h3>
+                        <p className="text-[11px] text-muted-foreground/45">{book.totalChapters} {t('bible.chapters')}</p>
+                      </div>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        );
+      })}
 
     </div>
   );
