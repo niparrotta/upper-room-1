@@ -71,6 +71,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // isAdvancingRef) before the queued 'ended' event for that same chapter fires, which
   // would otherwise trigger a second advance past the correct next chapter.
   const processedEndedSrcRef = useRef<string | null>(null);
+  // Set to true when audio.src is replaced for the next chapter and cleared when the
+  // new chapter's playing event fires. During this window, timeupdate events are
+  // ignored because iOS/Safari may emit a final timeupdate with the OLD chapter's
+  // currentTime right after audio.src changes, before the element resets to 0.
+  const isTransitioningRef = useRef(false);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -96,6 +101,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const handleTimeUpdate = () => {
       // Skip update while a seek is in-flight; the seeked handler will sync us.
       if (isSeekingRef.current) return;
+      // Skip the brief window right after audio.src is swapped — on iOS/Safari the
+      // element may emit one final timeupdate with the OLD chapter's currentTime.
+      if (isTransitioningRef.current) return;
       setCurrentTime(audio.currentTime || 0);
     };
     const handleSeeked = () => {
@@ -114,6 +122,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlay = () => {
       console.log('[GlobalAudio] play event');
+      // Chapter is starting to play — clear the transition guard.
+      isTransitioningRef.current = false;
       // Reset the double-advance guard — new chapter is now playing.
       isAdvancingRef.current = false;
       setIsPlaying(true);
@@ -125,6 +135,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlaying = () => {
       console.log('[GlobalAudio] playing event — audio outputting');
+      // New chapter is confirmed playing — clear the transition guard so that
+      // timeupdate events are accepted again.
+      isTransitioningRef.current = false;
       // Reset the double-advance guard — new chapter is confirmed playing.
       isAdvancingRef.current = false;
       setIsPlaying(true);
@@ -246,6 +259,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
       // Set src then explicitly call load() — audio.load() is required for Safari/iOS
       // to reset the media element and begin buffering the new source.
+      // Raise the transition guard BEFORE changing src so that any residual timeupdate
+      // events with the old chapter's position are dropped until the new chapter plays.
+      isTransitioningRef.current = true;
       audio.src = nextTrack.audioUrl;
       audio.load();
       console.log('[GlobalAudio] src set and load() called for:', nextTrack.audioUrl);
@@ -358,6 +374,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     
     // Set source and explicitly load before playing — this is required for
     // Safari/iOS to correctly buffer the new source before play() is called.
+    // Raise the transition guard so residual timeupdate events from any previous
+    // track are dropped until this new track's playing event fires.
+    isTransitioningRef.current = true;
     audio.src = track.audioUrl;
     audio.load();
 
@@ -443,6 +462,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
     audio.volume = 1;
     audio.muted = false;
+    isTransitioningRef.current = true;
     audio.src = track.audioUrl;
     audio.preload = 'auto';
 

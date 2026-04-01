@@ -25,6 +25,12 @@ function getCompletionThreshold(bookName: string, chapter: number): number {
   return 0.9;
 }
 
+// Minimum time after a chapter transition before allowing a playback-state save.
+// This guards against iOS/Safari emitting a final timeupdate with the OLD chapter's
+// currentTime right after audio.src is swapped, which would save the new chapter
+// at a stale end-of-previous-chapter position.
+const TRANSITION_GUARD_MS = 2500;
+
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
   const { isAuthenticated } = useAuth();
@@ -35,16 +41,32 @@ export function useChapterTracking() {
   const currentTrackRef = useRef(currentTrack);
   const isPlayingRef = useRef(isPlaying);
   const durationRef = useRef(duration);
+  // Records the timestamp of the most recent chapter transition so saves can be
+  // suppressed during the brief window where audio.currentTime is unstable.
+  const trackChangedAtRef = useRef<number>(0);
 
   currentTimeRef.current = currentTime;
   currentTrackRef.current = currentTrack;
   isPlayingRef.current = isPlaying;
   durationRef.current = duration;
 
+  // Update transition timestamp whenever the playing chapter changes.
+  useEffect(() => {
+    trackChangedAtRef.current = Date.now();
+  }, [currentTrack?.bookName, currentTrack?.chapter]);
+
   const advancePlaybackToNextBook = useCallback(async (bookName: string) => {
     const currentIdx = allBooksFlat.findIndex(b => b.name === bookName);
     if (currentIdx < 0 || currentIdx >= allBooksFlat.length - 1) return;
     const nextBook = allBooksFlat[currentIdx + 1];
+
+    // If the audio has already transitioned to the next book (queue auto-advance),
+    // skip writing the reset marker — savePlaybackNow will record the real position.
+    if (currentTrackRef.current?.bookName === nextBook.name) {
+      console.log('[ChapterTracking] advancePlaybackToNextBook: next book already active, skipping reset save');
+      return;
+    }
+
     try {
       await apiRequest("POST", "/api/progress/playback-state", {
         bookName: nextBook.name,
@@ -100,8 +122,11 @@ export function useChapterTracking() {
       const currentIdx = allBooksFlat.findIndex(b => b.name === bookName);
       if (currentIdx >= 0 && currentIdx < allBooksFlat.length - 1) {
         const nextBook = allBooksFlat[currentIdx + 1];
-        const nextBody = JSON.stringify({ bookName: nextBook.name, chapter: 1, timeSeconds: 0 });
-        navigator.sendBeacon('/api/progress/playback-state', new Blob([nextBody], { type: 'application/json' }));
+        // Only write the reset marker if the audio hasn't already transitioned.
+        if (currentTrackRef.current?.bookName !== nextBook.name) {
+          const nextBody = JSON.stringify({ bookName: nextBook.name, chapter: 1, timeSeconds: 0 });
+          navigator.sendBeacon('/api/progress/playback-state', new Blob([nextBody], { type: 'application/json' }));
+        }
       }
     }
   }, []);
@@ -110,6 +135,11 @@ export function useChapterTracking() {
     const track = currentTrackRef.current;
     const time = currentTimeRef.current;
     if (!track?.bookName || !track?.chapter || time <= 0) return;
+    // Suppress saves for a brief window after a chapter transition. On iOS/Safari,
+    // audio.currentTime may briefly hold the previous chapter's end position after
+    // audio.src is swapped, producing a stale save that makes the next chapter appear
+    // already consumed on restore.
+    if (Date.now() - trackChangedAtRef.current < TRANSITION_GUARD_MS) return;
     const now = Date.now();
     if (now - lastSavedTimeRef.current < 3000) return;
     lastSavedTimeRef.current = now;
@@ -164,6 +194,8 @@ export function useChapterTracking() {
       const time = currentTimeRef.current;
       const dur = durationRef.current;
       if (!track?.bookName || !track?.chapter || time <= 0) return;
+      // Skip saving if still within the post-transition guard window.
+      if (Date.now() - trackChangedAtRef.current < TRANSITION_GUARD_MS) return;
       const body = JSON.stringify({
         bookName: track.bookName,
         chapter: track.chapter,
@@ -181,6 +213,8 @@ export function useChapterTracking() {
         const time = currentTimeRef.current;
         const dur = durationRef.current;
         if (!track?.bookName || !track?.chapter || time <= 0) return;
+        // Skip saving if still within the post-transition guard window.
+        if (Date.now() - trackChangedAtRef.current < TRANSITION_GUARD_MS) return;
         const body = JSON.stringify({
           bookName: track.bookName,
           chapter: track.chapter,

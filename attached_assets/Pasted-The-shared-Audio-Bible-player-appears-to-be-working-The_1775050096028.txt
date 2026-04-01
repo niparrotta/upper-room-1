@@ -1,0 +1,30 @@
+The shared Audio Bible player appears to be working. The bug seems isolated to Today’s Reading autoplay and Today’s Reading session persistence.
+
+Important clue:
+On Today’s Reading, after chapter 56 finished, the handoff glitched before chapter 57 actually played correctly. After closing and reopening the app, the session restored as if chapter 57 had already been consumed. It brought the user to the end of 57 and then into 58, even though 57 was never truly listened to on that account.
+ 
+This means Today’s Reading is likely saving or restoring incorrect progress during the chapter to chapter handoff.
+
+Please audit and fix Today’s Reading specifically with these rules:
+	1.	Do not mark the next chapter as completed, consumed, or resumable at end position until playback of that next chapter has actually started successfully.
+	2.	Do not persist the next chapter’s saved position during auto advance until the new audio source is confirmed loaded and playback has begun.
+	3.	If a handoff fails between chapters, preserve the previous real state. Never save a false state that makes the app think the skipped chapter was already listened to.
+	4.	On app restart, Today’s Reading restore logic must resume from the last verified playback state only, not from optimistic queue advancement.
+	5.	Separate these states clearly:
+current visible chapter
+queued next chapter
+verified playing chapter
+completed chapter
+saved resume position
+	6.	Only promote a chapter to verified playing after the audio source is loaded and playback has actually started.
+	7.	If the transition from 56 to 57 fails, the app must reopen on 57 at 0:00 or at the last true saved position, not at the end of 57 and not on 58.
+	8.	Audit whether Today’s Reading advances daily chapter index or writes completion state too early, before the autoplay handoff is truly successful.
+	9.	Add targeted logs for Today’s Reading only in this order:
+chapter ended
+next chapter selected
+audio source assigned
+audio loaded
+playback started
+resume state saved
+chapter marked complete
+	10.	Reuse the working Audio Bible transition pattern if possible, but make sure Today’s Reading daily progress persistence does not optimistically skip chapters.
