@@ -1,0 +1,123 @@
+The Audio Bible book selection screen feels visually overwhelming and lacks clear hierarchy. There are too many equal weight elements on screen, making it harder than necessary to navigate.
+
+Please redesign and clean up this screen with these rules:
+
+⸻
+
+1. Make Old / New Testament a strong top level switch
+	•	Increase size and prominence of the toggle
+	•	Treat it like a primary navigation control, not a secondary filter
+	•	Add more spacing around it
+	•	Make active state very clear (gold filled or stronger contrast)
+	•	Consider making it full width segmented control
+
+Goal:
+User should immediately understand:
+“I am in Old Testament” or “I am in New Testament”
+
+⸻
+
+2. Introduce a “Continue Reading” section at the top
+
+Before showing all books, add a clear section:
+
+Continue where you left off
+
+Show 1–3 cards:
+	•	last listened book
+	•	current chapter
+	•	progress bar
+
+This becomes the primary action
+
+⸻
+
+3. Reduce visual overload of the grid
+
+Right now:
+Everything is equal → feels heavy
+
+Fix:
+	•	Increase vertical spacing between rows
+	•	Slightly reduce card density
+	•	Make cards breathe more
+
+⸻
+
+4. Create visual hierarchy inside cards
+
+Right now cards feel flat
+
+Improve each card:
+
+Primary:
+Book name
+
+Secondary:
+Chapters count
+
+Action:
+Continue / Completed
+
+Progress:
+Bar
+
+Make these clearly layered, not same weight
+
+⸻
+
+5. Improve “Completed” state
+
+Completed books should:
+	•	feel quieter
+	•	slightly dimmed
+	•	less attention than active books
+
+Active / in progress books should stand out more
+
+⸻
+
+6. Add subtle grouping or flow
+
+Optional but powerful:
+
+Break books into sections:
+Pentateuch
+Historical
+Wisdom
+Prophets
+
+OR
+
+Keep grid but add subtle visual rhythm so it doesn’t feel endless
+
+⸻
+
+7. Clean scroll experience
+	•	Add more top padding before first row
+	•	Add proper bottom spacing above mini player
+	•	Make scroll feel smooth, not cramped
+
+⸻
+
+8. Keep it simple
+
+Do NOT add more features
+
+Only:
+reduce clutter
+increase clarity
+improve spacing
+improve hierarchy
+
+⸻
+
+9. Goal
+
+The page should feel like:
+
+“I know exactly where to go next”
+
+Not:
+
+“Wow that’s a lot”

@@ -58,9 +58,18 @@ export function GlobalMiniPlayer() {
   };
 
   const handleTitleClick = () => {
-    if (currentTrack.sourceRoute) {
-      navigate(currentTrack.sourceRoute);
-    }
+    if (!currentTrack.sourceRoute) return;
+
+    const ctx = currentTrack.sourceRoute === '/'
+      ? 'today_reading'
+      : currentTrack.sourceRoute.startsWith('/library')
+        ? 'audio_bible'
+        : 'other';
+
+    console.log(`[MiniPlayer] Tapped — context=${ctx} sourceRoute=${currentTrack.sourceRoute} book=${currentTrack.bookName} chapter=${currentTrack.chapter} currentTime=${currentTime.toFixed(1)}s`);
+    console.log(`[MiniPlayer] Navigating to: ${currentTrack.sourceRoute}`);
+
+    navigate(currentTrack.sourceRoute);
   };
 
   const displayTitle = (currentTrack.bookName && currentTrack.chapter != null)

@@ -397,8 +397,16 @@ function SingleChapterPlayer({
     if (!chapterData?.audioUrl || isFetching || isThisChapterPlaying) return;
 
     if (pendingAutoPlay.current) {
+      // If the original context was Today's Reading ('/'), keep that route so the mini
+      // player returns there. For Audio Bible context, update to the CURRENT chapter so
+      // the mini player restores the user to the exact chapter that is now playing.
+      const prevRoute = globalAudio.currentTrack?.sourceRoute;
+      const preservedSource = (!prevRoute || prevRoute === '/')
+        ? (prevRoute || '/')
+        : `/library?book=${encodeURIComponent(bookName)}&chapter=${chapter}`;
       pendingAutoPlay.current = false;
       lastPlayedChapter.current = chapterKey;
+      console.log(`[MiniPlayer] Playback started (auto-advance) context=${preservedSource} book=${bookName} chapter=${chapter}`);
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,
@@ -406,7 +414,7 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
-        sourceRoute: window.location.pathname,
+        sourceRoute: preservedSource,
       });
       return;
     }
@@ -414,8 +422,13 @@ function SingleChapterPlayer({
     try {
       const pendingBook = sessionStorage.getItem('__pending_autoplay_book');
       if (pendingBook === bookName && chapter === 1) {
+        const prevRoute = globalAudio.currentTrack?.sourceRoute;
+        const preservedSource = (!prevRoute || prevRoute === '/')
+          ? (prevRoute || '/')
+          : `/library?book=${encodeURIComponent(bookName)}&chapter=${chapter}`;
         sessionStorage.removeItem('__pending_autoplay_book');
         lastPlayedChapter.current = chapterKey;
+        console.log(`[MiniPlayer] Playback started (new book auto-advance) context=${preservedSource} book=${bookName} chapter=${chapter}`);
         globalAudio.play({
           type: 'scripture',
           audioUrl: chapterData.audioUrl,
@@ -423,7 +436,7 @@ function SingleChapterPlayer({
           subtitle: t('bible.audioNarration', 'Audio Bible'),
           bookName: bookName,
           chapter: chapter,
-          sourceRoute: window.location.pathname,
+          sourceRoute: preservedSource,
         });
       }
     } catch {}
@@ -452,10 +465,15 @@ function SingleChapterPlayer({
   });
 
   useEffect(() => {
-    // Preserve the current track's sourceRoute so the mini player always navigates
-    // back to the page where listening started (e.g. Today's Reading = '/'), not Library.
-    const preservedRoute = globalAudio.currentTrack?.sourceRoute || window.location.pathname;
+    // If the original context was Today's Reading ('/'), keep that so the mini player
+    // returns there. For Audio Bible, update to the next chapter's URL so tapping
+    // the mini player restores to the chapter that will be playing.
+    const prevRoute = globalAudio.currentTrack?.sourceRoute;
+    const isTodayReading = !prevRoute || prevRoute === '/';
     if (isPlaying && continuousPlay && chapter < totalChapters && nextChapterData?.audioUrl) {
+      const nextRoute = isTodayReading
+        ? '/'
+        : `/library?book=${encodeURIComponent(bookName)}&chapter=${chapter + 1}`;
       globalAudio.setAutoAdvanceTrack({
         type: 'scripture',
         audioUrl: nextChapterData.audioUrl,
@@ -463,9 +481,12 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName,
         chapter: chapter + 1,
-        sourceRoute: preservedRoute,
+        sourceRoute: nextRoute,
       });
     } else if (isPlaying && continuousPlay && chapter === totalChapters && nextBookEntry && nextBookChapter1Data?.audioUrl) {
+      const nextRoute = isTodayReading
+        ? '/'
+        : `/library?book=${encodeURIComponent(nextBookEntry.name)}&chapter=1`;
       globalAudio.setAutoAdvanceTrack({
         type: 'scripture',
         audioUrl: nextBookChapter1Data.audioUrl,
@@ -473,7 +494,7 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: nextBookEntry.name,
         chapter: 1,
-        sourceRoute: preservedRoute,
+        sourceRoute: nextRoute,
       });
     } else if (!continuousPlay || (!globalAudio.isPlaying && isThisChapterPlaying)) {
       // Only clear the auto-advance when the user explicitly pauses the CURRENT chapter
@@ -513,6 +534,10 @@ function SingleChapterPlayer({
     } else if (isThisChapterPlaying) {
       globalAudio.resume();
     } else {
+      // User manually started a chapter in Library — context is audio_bible.
+      // Use the specific book+chapter URL so the mini player can restore here.
+      const librarySource = `/library?book=${encodeURIComponent(bookName)}&chapter=${chapter}`;
+      console.log(`[MiniPlayer] Playback started (manual, audio_bible) context=${librarySource} book=${bookName} chapter=${chapter}`);
       lastPlayedChapter.current = chapterKey;
       globalAudio.play({
         type: 'scripture',
@@ -521,7 +546,7 @@ function SingleChapterPlayer({
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
         chapter: chapter,
-        sourceRoute: window.location.pathname,
+        sourceRoute: librarySource,
       });
       if (pendingResumeTime.current && pendingResumeTime.current > 0) {
         const seekTo = pendingResumeTime.current;

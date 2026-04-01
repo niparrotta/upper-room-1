@@ -319,6 +319,7 @@ function HomeAudioBiblePlayer({
     } else if (isThisChapterPlaying) {
       globalAudio.resume();
     } else {
+      console.log(`[MiniPlayer] Playback started (today_reading) context=/ book=${bookName} chapter=${chapter}`);
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,
