@@ -1,0 +1,175 @@
+Completely redesign the “Hold on Verse” interaction (current bottom sheet with actions).
+
+This is not an action menu.
+This is a sacred response moment to Scripture.
+
+Design goal:
+When a user holds a verse, it should feel like they are pausing with the Word and being invited into a response, not choosing from a list of app actions.
+
+This interaction must feel:
+Sacred
+Calm
+Intentional
+Beautiful
+Aligned with “MY INNER ROOM”
+
+Rename the experience:
+Do NOT treat this as a “menu”
+Treat it as:
+
+RESPOND TO THIS VERSE
+
+Layout change (very important):
+
+Replace the current draggable bottom sheet with a more elevated, intentional layout:
+
+Option A (preferred):
+A centered modal card that fades in over a dimmed background
+
+Option B:
+A full-height soft sheet that opens smoothly and is already fully expanded (no need to drag)
+
+User should NEVER need to pull up to see options
+
+
+Top of the modal:
+
+Show the selected verse clearly and beautifully:
+
+• Book + chapter in soft gold (e.g. 3 John 1)
+• Verse text centered or well spaced
+• Larger, more readable typography
+• Clean spacing around it
+
+This verse is the focus. Not the buttons.
+
+
+Section title under verse:
+
+RESPOND
+
+Small, elegant, subtle
+Not loud
+
+
+Actions redesign:
+
+Replace current buttons with calm, minimal “response options”
+
+Rename actions:
+
+1. “God showed me something”
+→ Change to:
+
+HE SHOWED ME SOMETHING
+
+2. “Ask a Question”
+→ Change to:
+
+I DON’T UNDERSTAND THIS
+
+3. “Answer a question with this verse”
+→ Change to:
+
+THIS IS THE ANSWER
+
+4. “Send to a Friend”
+→ Change to:
+
+SHARE THIS
+
+Tone:
+Everything must feel like a response to GOD, not a feature
+
+
+Visual style of actions:
+
+Remove heavy boxed buttons
+
+Each option should be:
+
+• Full width row
+• Minimal background or very soft glass effect
+• Left aligned icon (subtle, not bright)
+• Clean text
+• Generous vertical spacing
+
+No harsh borders
+No strong outlines
+No “app UI” feeling
+
+
+Hierarchy:
+
+Verse → most important  
+Response options → secondary  
+
+Right now buttons compete with the verse. That must stop.
+
+
+Interaction:
+
+On tap:
+
+HE SHOWED ME SOMETHING
+→ Save to “WORDS HE GAVE ME”
+
+I DON’T UNDERSTAND THIS
+→ Save to “QUESTIONS FOR THE HOLY SPIRIT”
+
+THIS IS THE ANSWER
+→ Opens selector of existing questions → attach verse as answer
+
+SHARE THIS
+→ Open native share
+
+
+Motion:
+
+Soft fade in
+Slight upward motion
+No aggressive spring animations
+
+Dismiss:
+Tap outside or subtle close icon
+No harsh swipe required
+
+
+Background:
+
+Dim the current screen with a soft dark overlay
+Let the star background still faintly show through
+
+
+Typography:
+
+Verse text:
+Elegant, readable, slightly larger
+
+Action text:
+Simple, calm, consistent sizing
+
+Avoid too many font weights
+
+
+Remove:
+
+• The need to drag up to reveal actions
+• Heavy containers around buttons
+• Cluttered stacking
+• Anything that feels like iOS default action sheet
+
+
+Final feeling:
+
+This should feel like:
+
+“I paused… and now I’m responding to what GOD just showed me.”
+
+Not:
+
+“I opened a menu.”
+
+This interaction is one of the most important emotional touchpoints in the app.
+
+Make it feel sacred, clear, and aligned with MY INNER ROOM.
