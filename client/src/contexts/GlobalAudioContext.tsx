@@ -62,6 +62,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // foreground sync) to prevent a race where both the native 'ended' event and the
   // foreground sync both call handleEnded for the same chapter.
   const lastManualAdvanceSrcRef = useRef<string | null>(null);
+  // Prevents double-advance when both the heartbeat/foreground-sync AND the native
+  // 'ended' DOM event call handleEnded for the same chapter-end transition.
+  const isAdvancingRef = useRef(false);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -105,6 +108,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlay = () => {
       console.log('[GlobalAudio] play event');
+      // Reset the double-advance guard — new chapter is now playing.
+      isAdvancingRef.current = false;
       setIsPlaying(true);
       setHasEnded(false);
       setError(null);
@@ -114,6 +119,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlaying = () => {
       console.log('[GlobalAudio] playing event — audio outputting');
+      // Reset the double-advance guard — new chapter is confirmed playing.
+      isAdvancingRef.current = false;
       setIsPlaying(true);
       setIsLoading(false);
       setHasEnded(false);
@@ -128,6 +135,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       setIsPlaying(false);
     };
     const handleEnded = () => {
+      // Guard against double-advance: both the heartbeat/foreground-sync AND the
+      // native DOM 'ended' event can call this for the same chapter-end transition.
+      // The first caller wins; subsequent calls are no-ops until the next chapter plays.
+      if (isAdvancingRef.current) {
+        console.log('[GlobalAudio] handleEnded: advance already in progress — skipping duplicate call');
+        return;
+      }
+      isAdvancingRef.current = true;
+
       console.log('[GlobalAudio] Chapter ended');
 
       // Mark as not playing immediately — critical for correct UI and timer state
@@ -152,6 +168,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }
 
       if (!nextTrack) {
+        isAdvancingRef.current = false;
         setHasEnded(true);
         try { sessionStorage.removeItem('__current_track'); } catch {}
         return;
@@ -194,6 +211,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             // to ignore because the play/playing event will fire once data arrives.
             if (err.name !== 'AbortError') {
               console.error('[GlobalAudio] Next chapter play() failed:', err.name, err.message);
+              isAdvancingRef.current = false;
               setIsPlaying(false);
               setIsLoading(false);
               setError('Audio playback failed. Please try again.');
@@ -206,6 +224,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       const onNextError = () => {
         removeNextListeners();
         console.error('[GlobalAudio] Error loading next chapter audio');
+        isAdvancingRef.current = false;
         setIsPlaying(false);
         setIsLoading(false);
         setError('Unable to load audio. Please try again.');

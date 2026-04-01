@@ -443,10 +443,14 @@ function SingleChapterPlayer({
         chapter: 1,
         sourceRoute: preservedRoute,
       });
-    } else if (!isPlaying || !continuousPlay) {
+    } else if (!continuousPlay || (!globalAudio.isPlaying && isThisChapterPlaying)) {
+      // Only clear the auto-advance when the user explicitly pauses the CURRENT chapter
+      // (isThisChapterPlaying=true, isPlaying=false). During chapter transitions the track
+      // moves to the next chapter first (isThisChapterPlaying becomes false) so we skip
+      // the clear — the autoAdvanceTrack has already been consumed by handleEnded.
       globalAudio.setAutoAdvanceTrack(null);
     }
-  }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, nextBookEntry, nextBookChapter1Data?.audioUrl, bookName, globalAudio, t]);
+  }, [isPlaying, continuousPlay, chapter, totalChapters, nextChapterData?.audioUrl, nextBookEntry, nextBookChapter1Data?.audioUrl, bookName, globalAudio, t, isThisChapterPlaying]);
 
   // Pre-fetch the next 2 chapters' audio data as soon as the current chapter starts
   // playing. This gives a large enough buffer that the auto-advance URL is always
