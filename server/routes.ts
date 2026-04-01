@@ -2918,7 +2918,56 @@ export function registerBibleApiRoutes(app: Express) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
     try {
-      const msg = await storage.sendVerseMessage(fromUserId, String(toUserId), String(verseText), String(bookName), Number(chapter), String(verseReference));
+      let finalVerseText = String(verseText);
+      let finalBookName = String(bookName);
+
+      // Fetch sender and receiver language settings to determine if translation is needed
+      const [senderSettings, receiverSettings] = await Promise.all([
+        storage.getUserSettings(fromUserId),
+        storage.getUserSettings(String(toUserId)),
+      ]);
+      const senderLang = senderSettings?.language ?? 'en';
+      const receiverLang = receiverSettings?.language ?? 'en';
+
+      // Map ISO language codes to explicit names for translation clarity
+      const LANGUAGE_NAMES: Record<string, string> = {
+        en: 'English', es: 'Spanish', it: 'Italian', fr: 'French', de: 'German',
+        pt: 'Portuguese', nl: 'Dutch', ru: 'Russian', zh: 'Chinese', ja: 'Japanese',
+        ko: 'Korean', ar: 'Arabic', hi: 'Hindi', sw: 'Swahili', pl: 'Polish',
+        tr: 'Turkish', uk: 'Ukrainian', ro: 'Romanian', cs: 'Czech', hu: 'Hungarian',
+      };
+
+      if (receiverLang !== senderLang) {
+        const targetLanguageName = LANGUAGE_NAMES[receiverLang] ?? receiverLang;
+        try {
+          const translationResponse = await openai.chat.completions.create({
+            model: 'gpt-4o-mini',
+            max_tokens: 1000,
+            messages: [
+              {
+                role: 'system',
+                content: `You are a faithful Bible translator. Translate the given scripture verse text and book name into ${targetLanguageName}. Preserve the sacred tone and meaning of the scripture exactly. Return a JSON object with two fields: "verseText" (the translated verse text) and "bookName" (the translated book name). Do not add any explanation or commentary.`,
+              },
+              {
+                role: 'user',
+                content: JSON.stringify({
+                  targetLanguage: targetLanguageName,
+                  verseText: finalVerseText,
+                  bookName: finalBookName,
+                }),
+              },
+            ],
+            response_format: { type: 'json_object' },
+          });
+          const parsed = JSON.parse(translationResponse.choices[0].message.content ?? '{}');
+          if (parsed.verseText) finalVerseText = parsed.verseText;
+          if (parsed.bookName) finalBookName = parsed.bookName;
+        } catch (translationErr) {
+          console.error('[verse-messages] Translation failed, falling back to original text:', translationErr);
+        }
+      }
+
+      const msg = await storage.sendVerseMessage(fromUserId, String(toUserId), finalVerseText, finalBookName, Number(chapter), String(verseReference));
       // Real-time: notify recipient of new verse message
       sendToUser(String(toUserId), { type: 'verse_message', fromUserId, verseReference: String(verseReference) });
       res.json(msg);
