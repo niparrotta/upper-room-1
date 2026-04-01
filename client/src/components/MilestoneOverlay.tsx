@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useMilestone, type MilestoneType } from "@/contexts/MilestoneContext";
 import { getMilestoneImagePath } from "@/components/BadgePng";
+import { LEVELS } from "@/lib/levels";
 
 function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
   if (m.kind === "bible_complete") {
@@ -76,6 +77,13 @@ function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
     return map[m.count] ?? { title: `${m.count} friends connected`, sub: "Community deepening." };
   }
 
+  if (m.kind === "level_up") {
+    return {
+      title: `You are now a ${m.levelName}`,
+      sub: "You've reached a new level on your journey.",
+    };
+  }
+
   return { title: "", sub: "" };
 }
 
@@ -86,48 +94,52 @@ export function MilestoneOverlay() {
     <>
       <AnimatePresence>
         {currentMilestone && (
-          <motion.div
-            key={`${currentMilestone.kind}-${JSON.stringify(currentMilestone)}`}
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.8, ease: "easeInOut" }}
-            className="fixed inset-0 z-[200] flex items-center justify-center cursor-pointer"
-            style={{ background: "rgba(8, 12, 24, 0.97)" }}
-            onClick={dismissCurrent}
-            data-testid="milestone-overlay"
-          >
-            <motion.div
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.9, delay: 0.2, ease: "easeOut" }}
-              className="flex flex-col items-center text-center px-10 max-w-sm select-none"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="mb-10">
-                <div
-                  className="w-px mx-auto"
-                  style={{
-                    height: "60px",
-                    background: "linear-gradient(to bottom, transparent, rgba(212, 175, 55, 0.5))",
-                  }}
-                />
-              </div>
-
-              <MilestoneIcon milestone={currentMilestone} />
-
-              <MilestoneText milestone={currentMilestone} />
-
-              <div
-                className="mt-6 text-xs tracking-widest uppercase cursor-pointer"
-                style={{ color: "rgba(255,255,255,0.2)" }}
+          currentMilestone.kind === "level_up"
+            ? <LevelUpOverlay milestone={currentMilestone} onDismiss={dismissCurrent} />
+            : (
+              <motion.div
+                key={`${currentMilestone.kind}-${JSON.stringify(currentMilestone)}`}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.8, ease: "easeInOut" }}
+                className="fixed inset-0 z-[200] flex items-center justify-center cursor-pointer"
+                style={{ background: "rgba(8, 12, 24, 0.97)" }}
                 onClick={dismissCurrent}
+                data-testid="milestone-overlay"
               >
-                tap to continue
-              </div>
-            </motion.div>
-          </motion.div>
+                <motion.div
+                  initial={{ opacity: 0, y: 12 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -8 }}
+                  transition={{ duration: 0.9, delay: 0.2, ease: "easeOut" }}
+                  className="flex flex-col items-center text-center px-10 max-w-sm select-none"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <div className="mb-10">
+                    <div
+                      className="w-px mx-auto"
+                      style={{
+                        height: "60px",
+                        background: "linear-gradient(to bottom, transparent, rgba(212, 175, 55, 0.5))",
+                      }}
+                    />
+                  </div>
+
+                  <MilestoneIcon milestone={currentMilestone} />
+
+                  <MilestoneText milestone={currentMilestone} />
+
+                  <div
+                    className="mt-6 text-xs tracking-widest uppercase cursor-pointer"
+                    style={{ color: "rgba(255,255,255,0.2)" }}
+                    onClick={dismissCurrent}
+                  >
+                    tap to continue
+                  </div>
+                </motion.div>
+              </motion.div>
+            )
         )}
       </AnimatePresence>
 
@@ -203,5 +215,175 @@ function MilestoneText({ milestone }: { milestone: MilestoneType }) {
         {sub}
       </motion.p>
     </>
+  );
+}
+
+// Map Tailwind text-color classes used in LEVELS to actual CSS color values
+// so they can be used in inline styles for the level-up overlay.
+const LEVEL_COLOR_MAP: Record<string, string> = {
+  'text-slate-400':  '#94a3b8',
+  'text-blue-400':   '#60a5fa',
+  'text-green-400':  '#4ade80',
+  'text-teal-400':   '#2dd4bf',
+  'text-cyan-400':   '#22d3ee',
+  'text-yellow-400': '#facc15',
+  'text-primary':    '#d4af37',
+  'text-amber-400':  '#fbbf24',
+  'text-purple-400': '#c084fc',
+  'text-rose-400':   '#fb7185',
+};
+
+function getLevelCssColor(tailwindClass: string): string {
+  return LEVEL_COLOR_MAP[tailwindClass] ?? '#d4af37';
+}
+
+// Ordered level keys for detecting position (used to find index)
+const LEVEL_KEYS = LEVELS.map(l => l.key);
+
+function LevelUpOverlay({
+  milestone,
+  onDismiss,
+}: {
+  milestone: Extract<MilestoneType, { kind: "level_up" }>;
+  onDismiss: () => void;
+}) {
+  const accentColor = getLevelCssColor(milestone.levelColor);
+  const levelIndex = LEVEL_KEYS.indexOf(milestone.levelKey);
+
+  return (
+    <motion.div
+      key={`level_up-${milestone.levelKey}`}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: 0.8, ease: "easeInOut" }}
+      className="fixed inset-0 z-[200] flex items-center justify-center cursor-pointer"
+      style={{ background: "rgba(8, 12, 24, 0.97)" }}
+      onClick={onDismiss}
+      data-testid="milestone-overlay"
+    >
+      {/* Radial glow behind the whole panel */}
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          background: `radial-gradient(ellipse at 50% 40%, ${accentColor}18 0%, transparent 65%)`,
+          pointerEvents: 'none',
+        }}
+      />
+
+      <motion.div
+        initial={{ opacity: 0, y: 14 }}
+        animate={{ opacity: 1, y: 0 }}
+        exit={{ opacity: 0, y: -8 }}
+        transition={{ duration: 0.9, delay: 0.2, ease: "easeOut" }}
+        className="flex flex-col items-center text-center px-10 max-w-sm select-none"
+        onClick={(e) => e.stopPropagation()}
+      >
+        {/* Top line */}
+        <div className="mb-10">
+          <div
+            className="w-px mx-auto"
+            style={{
+              height: "60px",
+              background: `linear-gradient(to bottom, transparent, ${accentColor}80)`,
+            }}
+          />
+        </div>
+
+        {/* Animated badge circle */}
+        <motion.div
+          initial={{ scale: 0.85, opacity: 0 }}
+          animate={{ scale: 1, opacity: 1 }}
+          transition={{ duration: 0.7, delay: 0.35, ease: "easeOut" }}
+          className="mb-8 flex items-center justify-center relative"
+          style={{ width: 120, height: 120 }}
+        >
+          {/* Glow */}
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            transition={{ duration: 1.2, delay: 0.5, ease: "easeOut" }}
+            style={{
+              position: 'absolute',
+              inset: 0,
+              borderRadius: '50%',
+              background: `radial-gradient(ellipse at 50% 50%, ${accentColor}52 0%, ${accentColor}18 45%, transparent 72%)`,
+              transform: 'scale(1.7)',
+              pointerEvents: 'none',
+            }}
+          />
+          {/* Circle badge */}
+          <div
+            style={{
+              width: 96,
+              height: 96,
+              borderRadius: '50%',
+              border: `2px solid ${accentColor}60`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: `radial-gradient(ellipse at 50% 40%, ${accentColor}22 0%, transparent 80%)`,
+              position: 'relative',
+            }}
+          >
+            {/* Level number inside badge */}
+            <span
+              style={{
+                fontFamily: 'serif',
+                fontSize: 28,
+                fontWeight: 300,
+                color: accentColor,
+                lineHeight: 1,
+                letterSpacing: '0.05em',
+              }}
+            >
+              {levelIndex + 1}
+            </span>
+          </div>
+        </motion.div>
+
+        {/* Label above title */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 0.8, delay: 0.45 }}
+          className="text-xs tracking-widest uppercase mb-3"
+          style={{ color: `${accentColor}99` }}
+        >
+          New Level
+        </motion.p>
+
+        {/* Title — level name */}
+        <motion.h1
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 0.55 }}
+          className="text-3xl font-light tracking-wide leading-snug"
+          style={{ color: "rgba(255,255,255,0.95)" }}
+        >
+          {milestone.levelName}
+        </motion.h1>
+
+        {/* Sub */}
+        <motion.p
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          transition={{ duration: 1, delay: 0.8 }}
+          className="mt-4 text-sm font-light tracking-wider"
+          style={{ color: `${accentColor}b3` }}
+        >
+          You&apos;ve reached a new level on your journey.
+        </motion.p>
+
+        <div
+          className="mt-8 text-xs tracking-widest uppercase cursor-pointer"
+          style={{ color: "rgba(255,255,255,0.2)" }}
+          onClick={onDismiss}
+        >
+          tap to continue
+        </div>
+      </motion.div>
+    </motion.div>
   );
 }

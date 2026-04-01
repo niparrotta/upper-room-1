@@ -2,6 +2,7 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useMilestone } from "@/contexts/MilestoneContext";
+import { getLevel } from "@/lib/levels";
 
 interface JourneyData {
   journeyDaysCompleted: number;
@@ -10,6 +11,7 @@ interface JourneyData {
   currentRunNumber: number;
   encouragementsSent: number;
   acceptedFriendsCount: number;
+  journeyScore?: number;
 }
 
 interface ProgressData {
@@ -18,7 +20,7 @@ interface ProgressData {
 
 export function MilestoneDetector() {
   const { isAuthenticated } = useAuth();
-  const { checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones } = useMilestone();
+  const { checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones, checkLevelMilestone } = useMilestone();
 
   const { data: journey } = useQuery<JourneyData>({
     queryKey: ['/api/progress/journey'],
@@ -54,7 +56,12 @@ export function MilestoneDetector() {
     if (typeof journey.encouragementsSent === 'number' && typeof journey.acceptedFriendsCount === 'number') {
       checkActionMilestones(journey.encouragementsSent, journey.acceptedFriendsCount);
     }
-  }, [journey, progress, checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones]);
+
+    if (typeof journey.journeyScore === 'number') {
+      const level = getLevel(journey.journeyScore);
+      checkLevelMilestone(level.key, level.name, level.color);
+    }
+  }, [journey, progress, checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones, checkLevelMilestone]);
 
   return null;
 }

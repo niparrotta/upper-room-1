@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, useCallback, useRef, type ReactNode } from "react";
+import { LEVELS } from "@/lib/levels";
 
 export type MilestoneType =
   | { kind: "bible_complete"; count: number }
@@ -7,7 +8,8 @@ export type MilestoneType =
   | { kind: "days"; days: number }
   | { kind: "time"; hours: number }
   | { kind: "encouragement"; count: number }
-  | { kind: "invite"; count: number };
+  | { kind: "invite"; count: number }
+  | { kind: "level_up"; levelName: string; levelKey: string; levelColor: string };
 
 interface MilestoneContextValue {
   currentMilestone: MilestoneType | null;
@@ -16,11 +18,13 @@ interface MilestoneContextValue {
   checkJourneyMilestones: (journeyDaysCompleted: number, totalSeconds: number) => void;
   checkBookMilestones: (booksInCurrentCycle: number, cycleNumber: number) => void;
   checkActionMilestones: (encouragementsSent: number, acceptedFriendsCount: number) => void;
+  checkLevelMilestone: (levelKey: string, levelName: string, levelColor: string) => void;
 }
 
 const MILESTONE_UNLOCKED_KEY = "milestone_unlocked_v1";
 const MILESTONE_LAST_BIBLE_KEY = "milestone_last_bible_completions_v1";
 const PROGRESS_SNAPSHOT_KEY = "milestone_progress_snapshot_v2";
+const LEVEL_SEEN_KEY = "milestone_last_level_seen_v1";
 
 // Completion milestones: tracks full Bible cycle completions (66 books = 1 cycle).
 //
@@ -484,11 +488,78 @@ export function MilestoneProvider({ children }: { children: ReactNode }) {
     [enqueue],
   );
 
+  // -------------------------------------------------------------------------
+  // Level milestones: fires when a user's computed level increases.
+  // Stores the highest seen level key in localStorage so it only fires once
+  // per level-up and does not repeat on reload. Downgrades or transient lower
+  // values are ignored — the stored key is never regressed to a lower level.
+  // -------------------------------------------------------------------------
+  const levelCheckedRef = useRef<string | null>(null);
+  const levelBootstrappedRef = useRef(false);
+
+  const checkLevelMilestone = useCallback(
+    (levelKey: string, levelName: string, levelColor: string) => {
+      // Returns the position of a level key in the ordered LEVELS array.
+      // Higher index = higher level.
+      const rankOf = (key: string): number => LEVELS.findIndex(l => l.key === key);
+
+      if (!levelBootstrappedRef.current) {
+        levelBootstrappedRef.current = true;
+
+        const storedKey = localStorage.getItem(LEVEL_SEEN_KEY);
+        const currentRank = rankOf(levelKey);
+
+        // Guard: if the current key is not a recognized level, do nothing.
+        if (currentRank < 0) return;
+
+        if (!storedKey || rankOf(storedKey) < 0) {
+          // Brand-new user or invalid/legacy stored key: seed current as baseline, no popup.
+          localStorage.setItem(LEVEL_SEEN_KEY, levelKey);
+          levelCheckedRef.current = levelKey;
+          return;
+        }
+
+        // Returning user: compare stored (highest seen) rank vs current rank.
+        // If the user has levelled up since the last stored value, fire immediately.
+        const storedRank = rankOf(storedKey);
+
+        if (currentRank > storedRank) {
+          // Level increased since last stored — fire and persist new highest.
+          levelCheckedRef.current = levelKey;
+          localStorage.setItem(LEVEL_SEEN_KEY, levelKey);
+          enqueue([{ kind: "level_up", levelName, levelKey, levelColor }]);
+        } else {
+          // Same or lower (data jitter / downgrade) — keep stored key as-is.
+          levelCheckedRef.current = storedKey;
+        }
+        return;
+      }
+
+      const lastSeenKey = levelCheckedRef.current ?? localStorage.getItem(LEVEL_SEEN_KEY);
+      if (!lastSeenKey) return;
+
+      const lastRank = rankOf(lastSeenKey);
+      const currentRank = rankOf(levelKey);
+
+      // Guard: if either key is unrecognized, skip to avoid incorrect transitions.
+      if (lastRank < 0 || currentRank < 0) return;
+
+      // Only fire when the user has moved to a strictly higher level.
+      if (currentRank <= lastRank) return;
+
+      // Update the stored "highest seen" level and fire the celebration.
+      levelCheckedRef.current = levelKey;
+      localStorage.setItem(LEVEL_SEEN_KEY, levelKey);
+      enqueue([{ kind: "level_up", levelName, levelKey, levelColor }]);
+    },
+    [enqueue],
+  );
+
   const currentMilestone = queue[0] ?? null;
 
   return (
     <MilestoneContext.Provider
-      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones, checkBookMilestones, checkActionMilestones }}
+      value={{ currentMilestone, dismissCurrent, notifyBibleCompleted, checkJourneyMilestones, checkBookMilestones, checkActionMilestones, checkLevelMilestone }}
     >
       {children}
     </MilestoneContext.Provider>
