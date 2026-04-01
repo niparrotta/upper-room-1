@@ -661,6 +661,12 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
+  // Stable ref kept current every render so the displayDay effect can read
+  // the latest currentTrack without adding it to its dep array (which would
+  // fire the full reset whenever the track changes, not just on day changes).
+  const currentTrackRef = useRef(globalAudio.currentTrack);
+  currentTrackRef.current = globalAudio.currentTrack;
+
   const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
   const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
   const [showOpenMyRoom, setShowOpenMyRoom] = useState(false);
@@ -1121,7 +1127,8 @@ export default function Home() {
       // runs AFTER it (effects fire in declaration order) and would override
       // it with false. The sync and recovery effects handle restoration when
       // sourceRoute === '/'.
-      if (globalAudio.currentTrack?.sourceRoute !== '/') {
+      // Read from ref (not closure) so we always have the latest track value.
+      if (currentTrackRef.current?.sourceRoute !== '/') {
         setHasStartedPlaying(false);
       }
       try {
