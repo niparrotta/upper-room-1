@@ -8,6 +8,8 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link } from "lucide-react";
+import { Contacts } from "@capacitor-community/contacts";
+import { Share } from "@capacitor/share";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -637,12 +639,26 @@ export default function Friends() {
   const [isSearching, setIsSearching] = useState(false);
 
   const [inviteCopied, setInviteCopied] = useState(false);
-  const [pickedContacts, setPickedContacts] = useState<Array<{ name: string; tel: string | null; email: string | null }>>([]);
   const [showInvite, setShowInvite] = useState(false);
+  const [loadedContacts, setLoadedContacts] = useState<Array<{ name: string; tel: string | null; email: string | null }>>([]);
+  const [contactsQuery, setContactsQuery] = useState('');
+  const [contactsLoading, setContactsLoading] = useState(false);
+  const [contactsPermDenied, setContactsPermDenied] = useState(false);
 
   const inviteLink = `${window.location.origin}`;
   const inviteMessage = `Come join me in The Upper Room - a beautiful way to read through the Bible together. ${inviteLink}`;
-  const hasContactPicker = typeof (navigator as any).contacts?.select === 'function';
+  const isNative = (): boolean => {
+    try { return (window as any).Capacitor?.isNativePlatform?.() === true; } catch { return false; }
+  };
+  const hasWebContactPicker = typeof (navigator as any).contacts?.select === 'function';
+  const showContactPickerBtn = isNative() || hasWebContactPicker;
+
+  const filteredContacts = useMemo(() => {
+    const q = contactsQuery.trim().toLowerCase();
+    const all = loadedContacts.slice().sort((a, b) => a.name.localeCompare(b.name));
+    if (!q) return all.slice(0, 60);
+    return all.filter(c => c.name.toLowerCase().includes(q));
+  }, [loadedContacts, contactsQuery]);
 
   const handleCopyInvite = async () => {
     try {
@@ -655,13 +671,19 @@ export default function Friends() {
   };
 
   const handleShareInvite = async () => {
-    if (navigator.share) {
+    if (isNative()) {
       try {
-        await navigator.share({
+        await Share.share({
           title: 'The Upper Room',
           text: inviteMessage,
           url: inviteLink,
+          dialogTitle: 'Invite to The Upper Room',
         });
+      } catch {
+      }
+    } else if (navigator.share) {
+      try {
+        await navigator.share({ title: 'The Upper Room', text: inviteMessage, url: inviteLink });
       } catch {
       }
     } else {
@@ -670,17 +692,47 @@ export default function Friends() {
   };
 
   const handleContactPicker = async () => {
-    try {
-      const results = await (navigator as any).contacts.select(['name', 'tel', 'email'], { multiple: true });
-      if (!results || results.length === 0) return;
-      setPickedContacts(
-        results.map((c: { name?: string[]; tel?: string[]; email?: string[] }) => ({
-          name: c.name?.[0] || 'Contact',
-          tel: c.tel?.[0] || null,
-          email: c.email?.[0] || null,
-        }))
-      );
-    } catch {
+    if (isNative()) {
+      setContactsLoading(true);
+      setContactsPermDenied(false);
+      try {
+        const perm = await Contacts.requestPermissions();
+        if (perm.contacts === 'denied') {
+          setContactsPermDenied(true);
+          setContactsLoading(false);
+          return;
+        }
+        const result = await Contacts.getContacts({
+          projection: { name: true, phones: true, emails: true },
+        });
+        setLoadedContacts(
+          result.contacts
+            .filter(c => c.displayName || (c.name?.given || c.name?.family))
+            .map(c => ({
+              name: c.displayName || [c.name?.given, c.name?.family].filter(Boolean).join(' ') || 'Contact',
+              tel: c.phones?.[0]?.number ?? null,
+              email: c.emails?.[0]?.address ?? null,
+            }))
+        );
+        setContactsQuery('');
+      } catch {
+      } finally {
+        setContactsLoading(false);
+      }
+    } else {
+      try {
+        const results = await (navigator as any).contacts.select(['name', 'tel', 'email'], { multiple: true });
+        if (!results || results.length === 0) return;
+        setLoadedContacts(
+          results.map((c: { name?: string[]; tel?: string[]; email?: string[] }) => ({
+            name: c.name?.[0] || 'Contact',
+            tel: c.tel?.[0] || null,
+            email: c.email?.[0] || null,
+          }))
+        );
+        setContactsQuery('');
+      } catch {
+      }
     }
   };
 
@@ -897,59 +949,100 @@ export default function Friends() {
                   {t('friends.shareWithContacts', 'Share with contacts')}
                 </Button>
 
-                {/* Contact Picker — shown only when API is available */}
-                {hasContactPicker && (
+                {/* Contact Picker — shown on native iOS and on Android Chrome (Web Contact Picker) */}
+                {showContactPickerBtn && (
                   <Button
                     variant="outline"
-                    className="w-full gap-2 border-border/40 text-foreground/70 hover:text-foreground"
+                    className="w-full gap-2 border-border/40 text-foreground/70 hover:text-foreground disabled:opacity-50"
                     onClick={handleContactPicker}
+                    disabled={contactsLoading}
                     data-testid="button-pick-contacts"
                   >
-                    <Users className="w-3.5 h-3.5" />
-                    {t('friends.chooseFromContacts', 'Choose from contacts')}
+                    {contactsLoading
+                      ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      : <Users className="w-3.5 h-3.5" />
+                    }
+                    {contactsLoading
+                      ? t('friends.checkingContacts', 'Loading contacts...')
+                      : t('friends.chooseFromContacts', 'Choose from contacts')
+                    }
                   </Button>
                 )}
 
-                {/* Picked contacts list */}
-                {pickedContacts.length > 0 && (
+                {/* Permission denied message */}
+                {contactsPermDenied && (
+                  <p className="text-[11.5px] text-center px-2" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }}>
+                    {t('friends.contactsPermDenied', 'Contacts access denied. Enable it in Settings to find friends.')}
+                  </p>
+                )}
+
+                {/* Contacts list with search — shown after contacts are loaded */}
+                {loadedContacts.length > 0 && (
                   <div className="space-y-2 pt-1">
-                    <p className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'hsl(var(--muted-foreground) / 0.45)' }}>
-                      {t('friends.sendInviteTo', 'Send invite to')}
+                    <div className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: 'hsl(var(--muted) / 0.18)' }}>
+                      <Search className="w-3 h-3 flex-shrink-0" style={{ color: 'hsl(var(--muted-foreground) / 0.45)' }} />
+                      <input
+                        type="text"
+                        value={contactsQuery}
+                        onChange={e => setContactsQuery(e.target.value)}
+                        placeholder={t('friends.searchContacts', 'Search contacts...')}
+                        className="flex-1 bg-transparent text-[12.5px] outline-none placeholder:text-muted-foreground/40"
+                        data-testid="input-contacts-search"
+                      />
+                      {contactsQuery && (
+                        <button onClick={() => setContactsQuery('')} className="flex-shrink-0">
+                          <X className="w-3 h-3" style={{ color: 'hsl(var(--muted-foreground) / 0.40)' }} />
+                        </button>
+                      )}
+                    </div>
+
+                    <p className="text-[10px] font-semibold uppercase tracking-wider px-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
+                      {contactsQuery
+                        ? `${filteredContacts.length} ${t('friends.matchingContacts', 'matching')}`
+                        : t('friends.sendInviteTo', 'Send invite to')
+                      }
                     </p>
-                    {pickedContacts.map((c, i) => (
-                      <div
-                        key={i}
-                        className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5"
-                        style={{ background: 'hsl(var(--muted) / 0.14)', border: '1px solid hsl(var(--border) / 0.18)' }}
-                        data-testid={`picked-contact-${i}`}
-                      >
-                        <span className="text-[13px] font-medium text-foreground/75 truncate">{c.name}</span>
-                        <div className="flex gap-1.5 flex-shrink-0">
-                          {c.tel && (
-                            <a
-                              href={`sms:${c.tel}?body=${encodeURIComponent(inviteMessage)}`}
-                              className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
-                              style={{ background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary) / 0.80)' }}
-                              data-testid={`button-sms-contact-${i}`}
-                            >
-                              <Phone className="w-2.5 h-2.5" />
-                              SMS
-                            </a>
-                          )}
-                          {c.email && (
-                            <a
-                              href={`mailto:${c.email}?subject=${encodeURIComponent('Join me in The Upper Room')}&body=${encodeURIComponent(inviteMessage)}`}
-                              className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
-                              style={{ background: 'hsl(var(--primary) / 0.07)', color: 'hsl(var(--primary) / 0.65)' }}
-                              data-testid={`button-email-contact-${i}`}
-                            >
-                              <Mail className="w-2.5 h-2.5" />
-                              Email
-                            </a>
-                          )}
+
+                    <div className="max-h-64 overflow-y-auto space-y-1 pr-0.5" data-testid="contacts-list">
+                      {filteredContacts.length === 0 ? (
+                        <p className="text-[12px] text-center py-4" style={{ color: 'hsl(var(--muted-foreground) / 0.40)' }}>
+                          {t('friends.noContactsMatch', 'No contacts match')}
+                        </p>
+                      ) : filteredContacts.map((c, i) => (
+                        <div
+                          key={i}
+                          className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5"
+                          style={{ background: 'hsl(var(--muted) / 0.12)', border: '1px solid hsl(var(--border) / 0.14)' }}
+                          data-testid={`contact-row-${i}`}
+                        >
+                          <span className="text-[12.5px] font-medium text-foreground/75 truncate flex-1 min-w-0">{c.name}</span>
+                          <div className="flex gap-1.5 flex-shrink-0">
+                            {c.tel && (
+                              <a
+                                href={`sms:${c.tel}?body=${encodeURIComponent(inviteMessage)}`}
+                                className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
+                                style={{ background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary) / 0.80)' }}
+                                data-testid={`button-sms-contact-${i}`}
+                              >
+                                <Phone className="w-2.5 h-2.5" />
+                                SMS
+                              </a>
+                            )}
+                            {c.email && (
+                              <a
+                                href={`mailto:${c.email}?subject=${encodeURIComponent('Join me in The Upper Room')}&body=${encodeURIComponent(inviteMessage)}`}
+                                className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
+                                style={{ background: 'hsl(var(--primary) / 0.07)', color: 'hsl(var(--primary) / 0.65)' }}
+                                data-testid={`button-email-contact-${i}`}
+                              >
+                                <Mail className="w-2.5 h-2.5" />
+                                Email
+                              </a>
+                            )}
+                          </div>
                         </div>
-                      </div>
-                    ))}
+                      ))}
+                    </div>
                   </div>
                 )}
 
