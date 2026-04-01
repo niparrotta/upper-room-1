@@ -9,7 +9,7 @@ import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { estimateTimingData, getVerseAtTime, auditDrift, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useTranslation } from "react-i18next";
-import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2 } from "lucide-react";
+import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2, LocateFixed, ChevronsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
@@ -59,9 +59,13 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
   const { isAuthenticated } = useAuth();
   const containerRef = useRef<HTMLDivElement>(null);
   const activeParaRef = useRef<HTMLParagraphElement | null>(null);
+  const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
   const prevActiveRef = useRef(-1);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasPlayingRef = useRef(false);
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [autoFollow, setAutoFollow] = useState(true);
   const [selectedVerse, setSelectedVerse] = useState('');
   const [showSaveSheet, setShowSaveSheet] = useState(false);
 
@@ -92,6 +96,16 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
     return getVerseAtTime(followAlongTiming, globalAudio.currentTime);
   }, [globalAudio.currentTime, followAlongTiming]);
 
+  const programmaticScrollTo = (el: HTMLElement | null, options?: ScrollIntoViewOptions) => {
+    if (!el) return;
+    isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+    el.scrollIntoView(options ?? { behavior: 'smooth', block: 'center' });
+    programmaticScrollTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 700);
+  };
+
   useEffect(() => {
     if (!followAlongTiming) return;
 
@@ -100,11 +114,34 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
       console.log(`[ReadAlong] current highlighted verse: ${activeIdx} at t=${globalAudio.currentTime.toFixed(2)}s`);
     }
 
-    if (activeIdx !== prevActiveRef.current && activeParaRef.current) {
-      activeParaRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    if (activeIdx !== prevActiveRef.current) {
+      if (activeIdx === -1) {
+        activeParaRef.current = null;
+      } else if (activeParaRef.current && autoFollow) {
+        programmaticScrollTo(activeParaRef.current, { behavior: 'smooth', block: 'center' });
+      }
       prevActiveRef.current = activeIdx;
     }
-  }, [activeIdx, globalAudio.currentTime, followAlongTiming]);
+  }, [activeIdx, globalAudio.currentTime, followAlongTiming, autoFollow]);
+
+  // Reset autoFollow when the chapter or book changes.
+  useEffect(() => {
+    setAutoFollow(true);
+  }, [bookName, chapter]);
+
+  // Detect manual scroll within the container — disable autoFollow until user
+  // explicitly returns to the live verse (matches Library behavior exactly).
+  useEffect(() => {
+    const el = containerRef.current;
+    if (!el) return;
+    const onScroll = () => {
+      if (!isProgrammaticScrollRef.current) {
+        setAutoFollow(false);
+      }
+    };
+    el.addEventListener('scroll', onScroll, { passive: true });
+    return () => el.removeEventListener('scroll', onScroll);
+  }, []);
 
   const startLongPress = (text: string) => {
     longPressTimer.current = setTimeout(() => {
@@ -126,53 +163,104 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
 
   return (
     <>
-      <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
-        <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
-        {isAuthenticated && (
-          <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
-        )}
-        <div>
-          {paragraphs.map((paragraph, i) => {
-            const isActive = i === activeIdx;
-            return (
-              <p
-                key={i}
-                ref={isActive ? activeParaRef : null}
-                className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
-                style={{
-                  color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
-                  WebkitUserSelect: 'none',
-                  userSelect: 'none',
-                }}
-                onMouseDown={() => isAuthenticated && startLongPress(paragraph)}
-                onMouseUp={cancelLongPress}
-                onMouseLeave={cancelLongPress}
-                onTouchStart={() => isAuthenticated && startLongPress(paragraph)}
-                onTouchEnd={cancelLongPress}
-                onTouchMove={cancelLongPress}
-                onContextMenu={(e) => e.preventDefault()}
-                data-testid={`text-verse-${i}`}
-              >
-                {isActive && (
-                  <Volume2
-                    aria-hidden="true"
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      top: '0.55em',
-                      width: '12px',
-                      height: '12px',
-                      color: 'hsl(var(--primary))',
-                      flexShrink: 0,
-                    }}
-                  />
-                )}
-                {paragraph}
-                {isActive && <span key={`ul-${i}`} className="verse-active-underline" aria-hidden="true" />}
-              </p>
-            );
-          })}
+      <div className="relative">
+        <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
+          <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
+          {isAuthenticated && (
+            <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
+          )}
+          <div>
+            {paragraphs.map((paragraph, i) => {
+              const isActive = i === activeIdx;
+              return (
+                <p
+                  key={i}
+                  ref={el => {
+                    if (isActive) activeParaRef.current = el;
+                    if (i === 0) firstVerseRef.current = el;
+                  }}
+                  className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
+                  style={{
+                    color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+                    WebkitUserSelect: 'none',
+                    userSelect: 'none',
+                  }}
+                  onMouseDown={() => isAuthenticated && startLongPress(paragraph)}
+                  onMouseUp={cancelLongPress}
+                  onMouseLeave={cancelLongPress}
+                  onTouchStart={() => isAuthenticated && startLongPress(paragraph)}
+                  onTouchEnd={cancelLongPress}
+                  onTouchMove={cancelLongPress}
+                  onContextMenu={(e) => e.preventDefault()}
+                  data-testid={`text-verse-${i}`}
+                >
+                  {isActive && (
+                    <Volume2
+                      aria-hidden="true"
+                      style={{
+                        position: 'absolute',
+                        left: 0,
+                        top: '0.55em',
+                        width: '12px',
+                        height: '12px',
+                        color: 'hsl(var(--primary))',
+                        flexShrink: 0,
+                      }}
+                    />
+                  )}
+                  {paragraph}
+                  {isActive && <span key={`ul-${i}`} className="verse-active-underline" aria-hidden="true" />}
+                </p>
+              );
+            })}
+          </div>
         </div>
+
+        {/* Floating buttons — appear when user manually scrolls away from live verse */}
+        {!autoFollow && (
+          <div className="absolute bottom-3 right-2 z-10 flex flex-col gap-2">
+            {activeIdx >= 0 && (
+              <button
+                onClick={() => {
+                  setAutoFollow(true);
+                  programmaticScrollTo(activeParaRef.current, { behavior: 'smooth', block: 'center' });
+                }}
+                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+                style={{
+                  background: 'hsl(var(--primary) / 0.15)',
+                  border: '1px solid hsl(var(--primary) / 0.28)',
+                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+                }}
+                aria-label="Return to live verse"
+                data-testid="button-return-to-live-verse"
+              >
+                <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+              </button>
+            )}
+            <button
+              onClick={() => {
+                const el = containerRef.current;
+                if (!el) return;
+                isProgrammaticScrollRef.current = true;
+                if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+                el.scrollTo({ top: 0, behavior: 'smooth' });
+                programmaticScrollTimerRef.current = setTimeout(() => {
+                  isProgrammaticScrollRef.current = false;
+                }, 700);
+              }}
+              className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+              style={{
+                background: 'hsl(var(--card) / 0.70)',
+                border: '1px solid hsl(var(--border) / 0.22)',
+                boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
+              }}
+              aria-label="Go to top"
+              data-testid="button-scroll-to-top-follow"
+            >
+              <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
+            </button>
+          </div>
+        )}
       </div>
       {showSaveSheet && bookName && chapter !== undefined && (
         <SaveVerseSheet
