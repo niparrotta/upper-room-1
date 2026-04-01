@@ -314,7 +314,7 @@ function HomeAudioBiblePlayer({
   autoPlay?: boolean;
   onPlayStarted?: () => void;
   resumeTime?: number;
-  nextChapterPreloadInfo?: { bookName: string; chapter: number; title: string } | null;
+  nextChapterPreloadInfo?: { bookName: string; chapter: number; title: string; sourceRoute?: string } | null;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
@@ -348,7 +348,8 @@ function HomeAudioBiblePlayer({
   const { data: nextChapterData } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', nextChapterPreloadInfo?.bookName, nextChapterPreloadInfo?.chapter, language],
     queryFn: async () => {
-      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextChapterPreloadInfo!.bookName)}/${nextChapterPreloadInfo!.chapter}?language=${language}`);
+      if (!nextChapterPreloadInfo) throw new Error('nextChapterPreloadInfo is null');
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextChapterPreloadInfo.bookName)}/${nextChapterPreloadInfo.chapter}?language=${language}`);
       if (!res.ok) throw new Error('Failed to fetch chapter');
       return res.json();
     },
@@ -447,7 +448,7 @@ function HomeAudioBiblePlayer({
       subtitle: t('bible.audioNarration', 'Audio Bible'),
       bookName: nextChapterPreloadInfo.bookName,
       chapter: nextChapterPreloadInfo.chapter,
-      sourceRoute: '/',
+      sourceRoute: nextChapterPreloadInfo.sourceRoute ?? '/',
     });
     return () => {
       globalAudio.setAutoAdvanceTrack(null);
