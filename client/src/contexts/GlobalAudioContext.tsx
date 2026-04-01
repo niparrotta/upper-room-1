@@ -349,6 +349,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         return;
       }
       processedEndedSrcRef.current = audio.src;
+      // Also update the manual-advance guard so the heartbeat and visibilitychange
+      // handlers know the native 'ended' event already fired for this src and will
+      // not call handleEnded() a second time while audio.src still shows the old URL
+      // (i.e. between hasEnded=true being set and play() being called for the next chapter).
+      lastManualAdvanceSrcRef.current = audio.src;
       handleEnded();
     };
     audio.addEventListener('ended', handleEndedWrapper);
