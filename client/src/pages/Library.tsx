@@ -1502,7 +1502,7 @@ export default function Library() {
         <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground/60" />
         <Input
           type="text"
-          placeholder="Book, abbreviation, reference (John 3:16), or keyword..."
+          placeholder={t('bible.searchBarPlaceholder')}
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           className="pl-9 pr-9 h-11 text-sm bg-card/90 border-border/70 placeholder:text-muted-foreground/40 focus:border-primary/50 focus:bg-card"
@@ -1605,7 +1605,7 @@ export default function Library() {
                   })}
                 </div>
               ) : !verseSearchLoading && debouncedQuery === searchQuery && debouncedQuery.length >= 3 ? (
-                <p className="text-xs text-muted-foreground/40 px-0.5">No verses found for "{searchQuery}"</p>
+                <p className="text-xs text-muted-foreground/40 px-0.5">{t('bible.noVersesFound', { query: searchQuery })}</p>
               ) : null}
             </div>
           )}

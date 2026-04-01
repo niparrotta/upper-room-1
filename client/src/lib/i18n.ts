@@ -271,7 +271,9 @@ const resources = {
         current: "current",
         selectBook: "Select Book",
         completedOnce: "Completed 1 time",
-        completedTimes: "Completed {{count}} times"
+        completedTimes: "Completed {{count}} times",
+        searchBarPlaceholder: "Book, abbreviation, reference (John 3:16), or keyword...",
+        noVersesFound: "No verses found for \"{{query}}\""
       },
       profile: {
         title: "Profile",
@@ -840,7 +842,8 @@ const resources = {
         savedToFathersWords: "Saved to FATHER's Words",
         savedToHolySpirit: "Saved to Questions for the Holy Spirit",
         sendText: "Send a Text",
-        sendEmail: "Send an Email"
+        sendEmail: "Send an Email",
+        searchContacts: "Search contacts..."
       },
       userProfile: {
         currentlyListening: "Currently in",
@@ -1407,7 +1410,9 @@ const resources = {
         current: "actual",
         selectBook: "Seleccionar libro",
         completedOnce: "Completado 1 vez",
-        completedTimes: "Completado {{count}} veces"
+        completedTimes: "Completado {{count}} veces",
+        searchBarPlaceholder: "Libro, abreviatura, referencia (Juan 3:16), o palabra clave...",
+        noVersesFound: "No se encontraron versículos para \"{{query}}\""
       },
       profile: {
         title: "Perfil",
@@ -1976,7 +1981,8 @@ const resources = {
         savedToFathersWords: "Guardado en Palabras del PADRE",
         savedToHolySpirit: "Guardado en Preguntas para el Esp\u00edritu Santo",
         sendText: "Enviar un Mensaje de Texto",
-        sendEmail: "Enviar un Correo Electrónico"
+        sendEmail: "Enviar un Correo Electrónico",
+        searchContacts: "Buscar contactos..."
       },
       userProfile: {
         currentlyListening: "Actualmente en",
@@ -2539,7 +2545,9 @@ const resources = {
         current: "attuale",
         selectBook: "Seleziona libro",
         completedOnce: "Completato 1 volta",
-        completedTimes: "Completato {{count}} volte"
+        completedTimes: "Completato {{count}} volte",
+        searchBarPlaceholder: "Libro, abbreviazione, riferimento (Giovanni 3:16), o parola chiave...",
+        noVersesFound: "Nessun versetto trovato per \"{{query}}\""
       },
       profile: {
         title: "Profilo",
@@ -3108,7 +3116,8 @@ const resources = {
         savedToFathersWords: "Salvato in Parole del PADRE",
         savedToHolySpirit: "Salvato in Domande per lo Spirito Santo",
         sendText: "Invia un Messaggio di Testo",
-        sendEmail: "Invia un'Email"
+        sendEmail: "Invia un'Email",
+        searchContacts: "Cerca contatti..."
       },
       userProfile: {
         currentlyListening: "Attualmente in",
