@@ -618,7 +618,7 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Hero Image Card — full height normally, compact strip in reading mode */}
+      {/* Hero Image Card */}
       <div
         className="relative rounded-2xl overflow-hidden shadow-xl"
         style={(() => {
@@ -627,7 +627,7 @@ function SingleChapterPlayer({
           return { boxShadow: `0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1), ${heroTs.boxShadow}` };
         })()}
       >
-        <div className={`relative w-full ${readAlongEnabled ? 'h-24' : 'h-52'} transition-all duration-300`}>
+        <div className="relative w-full h-52">
           <img
             src={bookImage}
             alt={translatedBook}
