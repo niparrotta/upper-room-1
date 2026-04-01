@@ -32,12 +32,14 @@ export function Navigation() {
 
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
+  const isAdmin = user?.id === '54059218';
+
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
     { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
-    { href: "/institutions", label: t('nav.institutions', 'Institutions'), icon: Building2, badge: null },
+    ...(isAdmin ? [{ href: "/institutions", label: t('nav.institutions', 'Institutions'), icon: Building2, badge: null }] : []),
   ];
 
   return (
@@ -219,13 +221,15 @@ export function MobileBottomNav() {
           <span className="text-[8px] font-medium">{t('nav.friends', 'Friends')}</span>
         </Link>
 
-        <Link href="/institutions" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
-          location === "/institutions" || location.startsWith("/institution/") ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-institutions">
-          <Building2 className="w-5 h-5" />
-          <span className="text-[8px] font-medium">{t('nav.institutions', 'Institutions')}</span>
-        </Link>
+        {isAdmin && (
+          <Link href="/institutions" className={cn(
+            "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+            location === "/institutions" || location.startsWith("/institution/") ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-institutions">
+            <Building2 className="w-5 h-5" />
+            <span className="text-[8px] font-medium">{t('nav.institutions', 'Institutions')}</span>
+          </Link>
+        )}
 
         {isAuthenticated ? (
           <Link href="/profile" className={cn(
