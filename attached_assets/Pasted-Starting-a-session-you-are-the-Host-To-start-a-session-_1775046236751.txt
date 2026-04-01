@@ -1,0 +1,21 @@
+Starting a session (you are the Host)
+
+To start a session you must already have a chapter playing. When you open the Listen Together panel, the app sends your current chapter, your position in it, and whether it is playing or paused to the server. The server creates a session record tied to your account and returns a short code like AB12CD. You share that code or the full join link with anyone.
+
+From that moment, your app sends a sync broadcast every 5 seconds. It also sends an instant broadcast whenever you press play, pause, seek, or the chapter auto-advances. Every one of those events is pushed over a live connection to everyone who joined.
+
+What you control as host
+
+You are the only one who can control playback. Participants see the same chapter and hear the same position as you at all times but they have no buttons to pause, seek, or skip. Your controls work exactly as they normally do and everyone follows automatically.
+
+What happens on the participant side
+
+Anyone who taps your link or types your code gets a snapshot of your current state the moment they join (chapter, position, playing or paused). Their audio starts at that exact chapter and seeks to your position. After that they receive live updates over the same persistent connection the host uses. If you seek by more than 3 seconds they resync. If you change chapters they switch chapters. If you pause they pause. If you end the session their audio stops completely.
+
+Sign-in requirement
+
+Only the host must be signed in. Participants can join anonymously — the app generates a one-time guest token for them and uses that to track their connection. This means you can share a link with someone who does not have an account and they can still listen along with you.
+
+When the session ends
+
+If you (the host) tap "End Session" the server sends an ended event to everyone. All participants are disconnected and their audio stops. If you just close the modal without ending it, the session stays live and participants remain connected until you explicitly end it.

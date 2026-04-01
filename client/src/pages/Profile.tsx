@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio, MessageCircleQuestion, Sparkles, Plus, StickyNote } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, ChevronRight, Radio, MessageCircleQuestion, Sparkles, Plus, StickyNote, Clock } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -810,36 +810,53 @@ export default function Profile() {
 
       {/* ── HIS WORD tab ────────────────────────────────────────────────────── */}
       {activeTab === 'walk' && (
-        <div className="space-y-8">
+        <div className="space-y-6">
 
           {/* ── Section 1: Questions for the HOLY SPIRIT ── */}
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(120,160,255,0.14)', background: 'rgba(120,160,255,0.025)' }}>
+          <div
+            className="rounded-2xl overflow-hidden"
+            style={{
+              background: 'rgba(8,18,37,0.65)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              border: '1px solid rgba(120,160,255,0.15)',
+            }}
+          >
             <button
-              className="w-full flex items-center gap-2 px-4 py-3.5 text-left transition-colors"
+              className="w-full flex items-center gap-2.5 px-4 py-4 text-left transition-colors"
               onClick={() => setQuestionsOpen(v => !v)}
               data-testid="button-toggle-questions-panel"
             >
-              <MessageCircleQuestion className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.85)' }} />
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(120,160,255,0.85)' }}>
+              <MessageCircleQuestion className="w-4 h-4 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.85)' }} />
+              <span className="text-[12.5px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(120,160,255,0.90)' }}>
                 {t('profile.questionsSection', 'Questions for the HOLY SPIRIT')}
               </span>
               {(scriptureQuestions || []).length > 0 && (
-                <span className="text-[10px] font-semibold mr-1" style={{ color: 'rgba(120,160,255,0.45)' }}>
+                <span className="text-[10.5px] font-semibold mr-1.5" style={{ color: 'rgba(120,160,255,0.40)' }}>
                   {(scriptureQuestions || []).length}
                 </span>
               )}
               {questionsOpen
-                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/30" />
-                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/30" />
+                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.30)' }} />
+                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.30)' }} />
               }
             </button>
+
+            {/* Collapsed preview — always show first question so card feels inhabited */}
+            {!questionsOpen && (scriptureQuestions || []).length > 0 && (
+              <div className="px-4 pb-3.5 -mt-0.5">
+                <p className="text-[12px] truncate" style={{ color: 'rgba(255,255,255,0.32)' }}>
+                  {(scriptureQuestions || [])[0].questionText}
+                </p>
+              </div>
+            )}
 
             {questionsOpen && (
               <div className="border-t" style={{ borderColor: 'rgba(120,160,255,0.10)' }}>
                 <div className="px-4 pt-3 pb-1 flex justify-end">
                   <button
                     className="flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1 rounded-lg transition-all"
-                    style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.05)' }}
+                    style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.06)' }}
                     onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
                     data-testid="button-toggle-add-question-treasures"
                   >
@@ -901,8 +918,8 @@ export default function Profile() {
                             key={q.id}
                             className="group rounded-xl overflow-hidden"
                             style={{
-                              background: isExpanded ? 'rgba(120,160,255,0.04)' : 'rgba(255,255,255,0.024)',
-                              border: isExpanded ? '1px solid rgba(120,160,255,0.18)' : '1px solid rgba(255,255,255,0.07)',
+                              background: isExpanded ? 'rgba(120,160,255,0.05)' : 'rgba(255,255,255,0.028)',
+                              border: isExpanded ? '1px solid rgba(120,160,255,0.20)' : '1px solid rgba(120,160,255,0.09)',
                               transition: 'border-color 0.2s, background 0.2s',
                             }}
                             data-testid={`card-question-${q.id}`}
@@ -914,39 +931,44 @@ export default function Profile() {
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex-1 min-w-0">
-                                  <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                                    <span className="text-[10.5px] font-semibold" style={{ color: 'rgba(120,160,255,0.70)' }}>
-                                      {q.scriptureReference}
-                                    </span>
+                                  <div className="flex items-center gap-2 mb-2 flex-wrap">
+                                    {q.scriptureReference && (
+                                      <span className="text-[10.5px] font-semibold" style={{ color: 'rgba(120,160,255,0.72)' }}>
+                                        {q.scriptureReference}
+                                      </span>
+                                    )}
                                     <span
-                                      className="text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
+                                      className="inline-flex items-center gap-1 text-[9px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
                                       style={q.status === 'answered' ? {
-                                        background: 'rgba(100,200,120,0.15)',
-                                        color: 'rgba(100,200,120,0.80)',
-                                        border: '1px solid rgba(100,200,120,0.20)',
+                                        background: 'rgba(100,200,120,0.14)',
+                                        color: 'rgba(100,200,120,0.82)',
+                                        border: '1px solid rgba(100,200,120,0.22)',
                                       } : {
-                                        background: 'rgba(120,160,255,0.10)',
-                                        color: 'rgba(120,160,255,0.55)',
-                                        border: '1px solid rgba(120,160,255,0.15)',
+                                        background: 'rgba(120,160,255,0.09)',
+                                        color: 'rgba(120,160,255,0.60)',
+                                        border: '1px solid rgba(120,160,255,0.16)',
                                       }}
                                     >
+                                      {q.status !== 'answered' && (
+                                        <Clock className="w-2.5 h-2.5 flex-shrink-0" />
+                                      )}
                                       {q.status === 'answered'
                                         ? t('profile.questionAnswered', 'Answered')
-                                        : t('profile.questionWaiting', 'Waiting')
+                                        : t('profile.questionWaiting', 'Awaiting Answer')
                                       }
                                     </span>
                                   </div>
-                                  <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.55 }}>
+                                  <p className="text-[13px] font-medium leading-relaxed" style={{ color: 'rgba(255,255,255,0.78)', lineHeight: 1.58 }}>
                                     {q.questionText}
                                   </p>
                                   {dateStr && !isExpanded && (
-                                    <p className="text-[10px] mt-1.5" style={{ color: 'rgba(255,255,255,0.35)' }}>{dateStr}</p>
+                                    <p className="text-[10px] mt-1.5" style={{ color: 'rgba(255,255,255,0.28)' }}>{dateStr}</p>
                                   )}
                                 </div>
                                 <div className="flex items-center gap-1.5 flex-shrink-0 mt-0.5">
                                   {isExpanded
-                                    ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/30" />
-                                    : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/30" />
+                                    ? <ChevronUp className="w-3.5 h-3.5" style={{ color: 'rgba(120,160,255,0.30)' }} />
+                                    : <ChevronDown className="w-3.5 h-3.5" style={{ color: 'rgba(120,160,255,0.30)' }} />
                                   }
                                 </div>
                               </div>
@@ -954,8 +976,8 @@ export default function Profile() {
 
                             {isExpanded && (
                               <div className="px-4 pb-4 space-y-3 border-t" style={{ borderColor: 'rgba(120,160,255,0.10)' }}>
-                                <div className="pt-3 space-y-1">
-                                  {dateStr && <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.38)' }}>{t('profile.asked', 'Asked')} {dateStr}</p>}
+                                <div className="pt-3">
+                                  {dateStr && <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.32)' }}>{t('profile.asked', 'Asked')} {dateStr}</p>}
                                 </div>
                                 {q.answerText && (() => {
                                   const parts = q.answerText.split('\n\n');
@@ -964,19 +986,19 @@ export default function Profile() {
                                   return (
                                     <div className="rounded-xl px-3.5 py-3.5" style={{ background: 'rgba(100,200,120,0.06)', border: '1px solid rgba(100,200,120,0.18)' }}>
                                       <div className="flex items-center gap-2 mb-2">
-                                        <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'rgba(100,200,120,0.75)' }}>
+                                        <p className="text-[10px] font-bold uppercase tracking-widest" style={{ color: 'rgba(100,200,120,0.80)' }}>
                                           {t('profile.answerReceived', 'HIS ANSWER')}
                                         </p>
                                         {answeredDateStr && (
-                                          <span className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.32)' }}>{answeredDateStr}</span>
+                                          <span className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{answeredDateStr}</span>
                                         )}
                                       </div>
                                       {verseRef && (
-                                        <p className="text-[10.5px] font-semibold mb-1.5" style={{ color: 'rgba(212,175,55,0.75)' }}>
+                                        <p className="text-[10.5px] font-semibold mb-1.5" style={{ color: 'rgba(212,175,55,0.80)' }}>
                                           {verseRef}
                                         </p>
                                       )}
-                                      <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.80)', fontStyle: 'italic', lineHeight: 1.6 }}>
+                                      <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.82)', fontStyle: 'italic', lineHeight: 1.65 }}>
                                         {verseBody}
                                       </p>
                                     </div>
@@ -987,9 +1009,9 @@ export default function Profile() {
                                     onClick={() => deleteQuestionMutation.mutate(q.id)}
                                     disabled={deleteQuestionMutation.isPending}
                                     className="flex items-center gap-1 text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
-                                    style={{ color: 'rgba(255,80,80,0.40)', border: '1px solid rgba(255,80,80,0.12)' }}
+                                    style={{ color: 'rgba(255,80,80,0.38)', border: '1px solid rgba(255,80,80,0.10)' }}
                                     onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.65)')}
-                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.40)')}
+                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.38)')}
                                     data-testid={`button-delete-question-${q.id}`}
                                   >
                                     <Trash2 className="w-3 h-3" />
@@ -1002,7 +1024,7 @@ export default function Profile() {
                       })}
                     </div>
                   ) : (
-                    <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.055)' }}>
+                    <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(120,160,255,0.02)', border: '1px solid rgba(120,160,255,0.08)' }}>
                       <MessageCircleQuestion className="w-6 h-6" style={{ color: 'rgba(120,160,255,0.18)' }} />
                       <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
                         {t('profile.noQuestions', 'Hold any verse while listening, then tap "Ask a Question".')}
@@ -1015,29 +1037,52 @@ export default function Profile() {
           </div>
 
           {/* ── Section 2: HIS MESSAGE TO ME ── */}
-          <div className="rounded-xl overflow-hidden" style={{ border: '1px solid rgba(212,175,55,0.18)', background: 'rgba(212,175,55,0.025)' }}>
+          <div
+            className="rounded-2xl overflow-hidden"
+            style={{
+              background: 'rgba(8,18,37,0.65)',
+              backdropFilter: 'blur(10px)',
+              WebkitBackdropFilter: 'blur(10px)',
+              border: '1px solid rgba(255,215,0,0.15)',
+              boxShadow: '0 0 32px rgba(212,175,55,0.06), 0 1px 0 rgba(255,215,0,0.08) inset',
+            }}
+          >
             <button
-              className="w-full flex items-center gap-2 px-4 py-3.5 text-left transition-colors"
+              className="w-full flex items-center gap-2.5 px-4 py-4 text-left transition-colors"
               onClick={() => setMessagesOpen(v => !v)}
               data-testid="button-toggle-messages-panel"
             >
-              <Sparkles className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.85)' }} />
-              <span className="text-[11.5px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(212,175,55,0.85)' }}>
+              <Sparkles className="w-4 h-4 flex-shrink-0 animate-pulse" style={{ color: 'rgba(212,175,55,0.95)', animationDuration: '3s' }} />
+              <span className="text-[12.5px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(212,175,55,0.95)' }}>
                 {t('profile.hisMessageSection', 'HIS MESSAGE TO ME')}
               </span>
               {verseCollections && verseCollections.reduce((s, c) => s + c.verseCount, 0) > 0 && (
-                <span className="text-[10px] font-semibold mr-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
+                <span className="text-[10.5px] font-semibold mr-1.5" style={{ color: 'rgba(212,175,55,0.40)' }}>
                   {verseCollections.reduce((s, c) => s + c.verseCount, 0)}
                 </span>
               )}
               {messagesOpen
-                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/30" />
-                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/30" />
+                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.30)' }} />
+                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.30)' }} />
               }
             </button>
 
+            {/* Collapsed preview — always show most recent verse reference */}
+            {!messagesOpen && collectionsWithVerses.length > 0 && (() => {
+              const firstVerse = collectionsWithVerses[0] && (expandedVerses || []).length > 0
+                ? [...(expandedVerses || [])].sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime())[0]
+                : null;
+              return firstVerse ? (
+                <div className="px-4 pb-3.5 -mt-0.5">
+                  <p className="text-[11.5px] font-medium truncate" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                    {firstVerse.verseReference}
+                  </p>
+                </div>
+              ) : null;
+            })()}
+
             {messagesOpen && (
-            <div className="px-4 pb-4 pt-3 border-t" style={{ borderColor: 'rgba(212,175,55,0.12)' }}>
+            <div className="px-4 pb-4 pt-3 border-t" style={{ borderColor: 'rgba(255,215,0,0.10)' }}>
 
             {collectionsWithVerses.length > 0 ? (
               collectionsWithVerses.map(col => (
@@ -1050,20 +1095,20 @@ export default function Profile() {
                     >
                       <div className="flex items-center gap-2">
                         <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.60)' }} />
-                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.70)' }}>
+                        <span className="text-[11px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.72)' }}>
                           {col.name}
                         </span>
-                        <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.35)' }}>{col.verseCount}</span>
+                        <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.32)' }}>{col.verseCount}</span>
                       </div>
                       {expandedCollection === col.id
-                        ? <ChevronUp className="w-3.5 h-3.5 text-muted-foreground/25" />
-                        : <ChevronDown className="w-3.5 h-3.5 text-muted-foreground/25" />
+                        ? <ChevronUp className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.25)' }} />
+                        : <ChevronDown className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.25)' }} />
                       }
                     </button>
                   )}
 
                   {(isSingleCollection || expandedCollection === col.id) && (
-                    <div className="space-y-2.5">
+                    <div className="space-y-3">
                       {(expandedVerses || [])
                         .slice()
                         .sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime())
@@ -1076,19 +1121,22 @@ export default function Profile() {
                             <div
                               key={v.id}
                               className="group relative rounded-xl px-4 py-4"
-                              style={{ background: 'rgba(255,255,255,0.038)', border: '1px solid rgba(255,255,255,0.10)' }}
+                              style={{
+                                background: 'rgba(212,175,55,0.035)',
+                                border: '1px solid rgba(255,215,0,0.12)',
+                              }}
                               data-testid={`card-verse-${v.id}`}
                             >
                               <div className="flex items-start justify-between gap-2">
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-[10.5px] font-bold mb-2" style={{ color: 'rgba(212,175,55,0.80)' }}>
+                                  <p className="text-[11px] font-bold mb-2 tracking-wide" style={{ color: 'rgba(212,175,55,0.85)' }}>
                                     {v.verseReference}
                                   </p>
-                                  <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.82)', fontStyle: 'italic', lineHeight: 1.65 }}>
+                                  <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', fontStyle: 'italic', lineHeight: 1.68 }}>
                                     {v.verseText}
                                   </p>
                                   {dateStr && (
-                                    <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.38)' }}>{dateStr}</p>
+                                    <p className="text-[9.5px] mt-2.5 uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.28)' }}>{dateStr}</p>
                                   )}
                                 </div>
                                 <button
@@ -1105,8 +1153,8 @@ export default function Profile() {
 
                               {/* Note display */}
                               {(v as any).note && !isEditingNote && (
-                                <div className="mt-2.5 rounded-lg px-3 py-2" style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.13)' }}>
-                                  <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)', lineHeight: 1.55 }}>
+                                <div className="mt-2.5 rounded-lg px-3 py-2.5" style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.14)' }}>
+                                  <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.62)', lineHeight: 1.58 }}>
                                     {(v as any).note}
                                   </p>
                                 </div>
@@ -1150,7 +1198,7 @@ export default function Profile() {
                                 <button
                                   onClick={() => { setEditingNoteVerseId(v.id); setNoteDraft((v as any).note ?? ''); }}
                                   className="flex items-center gap-1.5 mt-2 text-[10.5px] transition-all opacity-0 group-hover:opacity-100"
-                                  style={{ color: 'rgba(212,175,55,0.45)' }}
+                                  style={{ color: 'rgba(212,175,55,0.48)' }}
                                   data-testid={`button-edit-note-${v.id}`}
                                 >
                                   <StickyNote className="w-3 h-3" />
@@ -1169,9 +1217,9 @@ export default function Profile() {
                 </div>
               ))
             ) : (
-              <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(255,255,255,0.015)', border: '1px solid rgba(255,255,255,0.055)' }}>
+              <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(212,175,55,0.02)', border: '1px solid rgba(255,215,0,0.08)' }}>
                 <Sparkles className="w-6 h-6" style={{ color: 'rgba(212,175,55,0.22)' }} />
-                <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.32)' }}>
                   {t('profile.noInsights', 'Hold any verse while listening to save it to HIS MESSAGE TO ME.')}
                 </p>
               </div>
