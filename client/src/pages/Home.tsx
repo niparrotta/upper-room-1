@@ -7,6 +7,7 @@ import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
+import { estimateTimingData, getVerseAtTime, auditDrift, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -69,19 +70,41 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
     [textContent]
   );
 
-  const activeIdx = useMemo(() => {
-    const ct = globalAudio.currentTime;
+  // Build timing data using the shared VerseTimingEngine so that pre-verse
+  // spoken intros (chapter announcements, book titles) are properly handled.
+  const followAlongTiming = useMemo((): VerseTimingData | null => {
     const d = globalAudio.duration;
-    if (!d || d <= 0 || paragraphs.length === 0) return -1;
-    return Math.min(Math.floor((ct / d) * paragraphs.length), paragraphs.length - 1);
-  }, [globalAudio.currentTime, globalAudio.duration, paragraphs.length]);
+    if (!d || d <= 0 || paragraphs.length === 0) return null;
+    const bk = bookName ?? 'Unknown';
+    const ch = chapter ?? 1;
+    const timing = estimateTimingData(bk, ch, paragraphs, d);
+    console.log(
+      `[ReadAlong] audio source loaded: ${bk} ${ch}, ` +
+      `dur=${d.toFixed(1)}s, verse1 starts at ${timing.preVerseEndSec.toFixed(1)}s`,
+    );
+    return timing;
+  }, [bookName, chapter, paragraphs, globalAudio.duration]);
+
+  // Active verse is always derived from currentTime — re-anchors on any seek,
+  // pause, resume, speed change, or chapter transition automatically.
+  const activeIdx = useMemo(() => {
+    if (!followAlongTiming) return -1;
+    return getVerseAtTime(followAlongTiming, globalAudio.currentTime);
+  }, [globalAudio.currentTime, followAlongTiming]);
 
   useEffect(() => {
+    if (!followAlongTiming) return;
+
+    const { driftDetected } = auditDrift(followAlongTiming, globalAudio.currentTime, prevActiveRef.current);
+    if (driftDetected) {
+      console.log(`[ReadAlong] current highlighted verse: ${activeIdx} at t=${globalAudio.currentTime.toFixed(2)}s`);
+    }
+
     if (activeIdx !== prevActiveRef.current && activeParaRef.current) {
       activeParaRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       prevActiveRef.current = activeIdx;
     }
-  }, [activeIdx]);
+  }, [activeIdx, globalAudio.currentTime, followAlongTiming]);
 
   const startLongPress = (text: string) => {
     longPressTimer.current = setTimeout(() => {

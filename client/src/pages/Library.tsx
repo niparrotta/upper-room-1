@@ -17,6 +17,7 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
+import { estimateTimingData, getVerseAtTime, auditDrift, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -302,37 +303,50 @@ function SingleChapterPlayer({
     () => readAlongText.split('\n').filter(p => p.trim()),
     [readAlongText]
   );
-  const activeReadAlongIdx = useMemo(() => {
-    if (!isThisChapterPlaying || duration <= 0 || readAlongParagraphs.length === 0) return -1;
-    // IQ Bible audio has a ~5s narrator intro before the first verse, and a short
-    // outro after the last verse. Subtract the intro from the start and clip the
-    // effective duration so that the text tracks the narration more accurately.
-    const INTRO_SECS = 5;
-    const OUTRO_FRACTION = 0.97;
-    const effectiveStart = Math.min(INTRO_SECS, duration * 0.05);
-    const effectiveEnd = duration * OUTRO_FRACTION;
-    const effectiveDuration = Math.max(1, effectiveEnd - effectiveStart);
-    const adjustedTime = Math.max(0, Math.min(currentTime - effectiveStart, effectiveDuration));
-    const progress = adjustedTime / effectiveDuration;
 
-    // Word-count weighted interpolation: longer verses take proportionally more
-    // narration time than shorter verses, so weight each paragraph by word count.
-    const wordCounts = readAlongParagraphs.map(p => Math.max(1, p.trim().split(/\s+/).length));
-    const totalWords = wordCounts.reduce((a, b) => a + b, 0);
-    let cumulative = 0;
-    for (let i = 0; i < wordCounts.length; i++) {
-      cumulative += wordCounts[i] / totalWords;
-      if (progress < cumulative) return i;
-    }
-    return readAlongParagraphs.length - 1;
-  }, [isThisChapterPlaying, currentTime, duration, readAlongParagraphs]);
+  // Build timing data whenever book, chapter, verse list, or audio duration changes.
+  // Duration is only available after the audio element reports it, so timing
+  // recomputes once the track loads. On chapter transition all four deps change,
+  // which resets timing without any explicit clear.
+  const readAlongTiming = useMemo((): VerseTimingData | null => {
+    if (duration <= 0 || readAlongParagraphs.length === 0) return null;
+    const timing = estimateTimingData(bookName, chapter, readAlongParagraphs, duration);
+    console.log(
+      `[ReadAlong] audio source loaded: ${bookName} ${chapter}, ` +
+      `dur=${duration.toFixed(1)}s, verse1 starts at ${timing.preVerseEndSec.toFixed(1)}s`,
+    );
+    return timing;
+  }, [bookName, chapter, readAlongParagraphs, duration]);
+
+  // Map audio currentTime directly to a verse index — always re-derived from
+  // the authoritative currentTime, so seek / pause / resume / speed changes all
+  // re-anchor instantly with no additional logic needed.
+  const activeReadAlongIdx = useMemo(() => {
+    if (!isThisChapterPlaying || !readAlongTiming) return -1;
+    const idx = getVerseAtTime(readAlongTiming, currentTime);
+    return idx; // -1 = still in pre-verse intro, suppress highlighting
+  }, [isThisChapterPlaying, currentTime, readAlongTiming]);
 
   useEffect(() => {
+    if (!readAlongTiming || !isThisChapterPlaying) return;
+
+    // Drift audit: confirm displayed index matches what timing data expects.
+    // The engine already re-derives from currentTime, so correction is
+    // instantaneous — this effect exists primarily for the debug log.
+    const { driftDetected } = auditDrift(
+      readAlongTiming,
+      currentTime,
+      prevReadAlongIdx.current,
+    );
+    if (driftDetected) {
+      console.log(`[ReadAlong] current highlighted verse: ${activeReadAlongIdx} at t=${currentTime.toFixed(2)}s`);
+    }
+
     if (activeReadAlongIdx !== prevReadAlongIdx.current && activeReadAlongRef.current) {
       activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
       prevReadAlongIdx.current = activeReadAlongIdx;
     }
-  }, [activeReadAlongIdx]);
+  }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying]);
 
   useEffect(() => {
     if (showChapterNav) {

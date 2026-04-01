@@ -1,0 +1,75 @@
+The read along system is not correctly synced to the real audio timeline. The issue is deeper than just the “Chapter ___” intro.
+
+Important findings:
+
+The audio contains spoken segments that are not present in the displayed text, such as:
+“Chapter ___”
+“The epistle of Paul the apostle to the church of Galatia”
+
+These segments are spoken before verse 1 but are not represented in the text, which causes the read along to start too early and drift out of sync. Even after this, the read along still becomes too fast or too slow, which means the system is also using approximate pacing instead of real verse level timing.
+
+Please fix read along so it is fully anchored to the real audio timeline and accounts for all non text spoken segments.
+
+Requirements:
+	1.	Detect and handle all pre verse spoken segments.
+These include:
+chapter announcements
+book titles
+introductions not present in the text
+
+These must be treated as a separate timing segment before verse 1.
+	2.	Do not begin verse highlighting or auto scroll until the real start of verse 1 in the audio, not at audio time 0.
+	3.	Introduce a timing structure that supports:
+pre verse segment start and end
+verse 1 true start time
+per verse start times
+per verse end times
+	4.	Audit current implementation and remove any logic based on:
+total chapter duration
+percentage of playback
+even distribution across verses
+text length or word count interpolation
+
+These are not accurate and must not be used for syncing.
+	5.	Read along must always follow the audio element’s real currentTime and map it to the correct verse using actual timestamps.
+	6.	Add drift correction:
+At regular intervals, compare currentTime to the expected verse.
+If mismatch occurs, smoothly resync highlight and scroll without jumping aggressively.
+	7.	Handle all playback states correctly:
+pause
+resume
+seek forward and backward
+buffering delays
+playback speed changes
+autoplay into next chapter
+
+Read along must always re anchor to currentTime.
+	8.	On chapter transition:
+load fresh timing data
+do not reuse any timing assumptions from the previous chapter
+do not start scrolling until timing is ready
+	9.	If precise verse timestamps do not yet exist, build the system so it fully supports them now.
+Temporary fallback can be used, but architecture must support:
+variable verse durations
+non text intro segments
+future precise alignment
+	10.	Add logs for debugging:
+audio source loaded
+audio currentTime
+pre verse segment detected
+verse 1 start timestamp
+current highlighted verse
+expected verse by timestamp
+drift correction triggered
+	11.	Ensure that if the audio includes spoken content not present in the text, the UI does not attempt to match it. Instead, delay the start of read along until the first actual verse begins.
+
+Goal:
+Make read along feel locked to the real voice narration.
+
+The system must handle:
+spoken intros not in text
+uneven verse pacing
+real audio timing
+no drift over time
+
+The result should feel perfectly synchronized, not estimated.
