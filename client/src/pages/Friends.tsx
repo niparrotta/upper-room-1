@@ -7,7 +7,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link } from "lucide-react";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -636,6 +636,54 @@ export default function Friends() {
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
 
+  const [inviteCopied, setInviteCopied] = useState(false);
+  const [pickedContacts, setPickedContacts] = useState<Array<{ name: string; tel: string | null; email: string | null }>>([]);
+  const [showInvite, setShowInvite] = useState(false);
+
+  const inviteLink = `${window.location.origin}`;
+  const inviteMessage = `Come join me in The Upper Room - a beautiful way to read through the Bible together. ${inviteLink}`;
+  const hasContactPicker = typeof (navigator as any).contacts?.select === 'function';
+
+  const handleCopyInvite = async () => {
+    try {
+      await navigator.clipboard.writeText(inviteLink);
+      setInviteCopied(true);
+      setTimeout(() => setInviteCopied(false), 2200);
+    } catch {
+      toast({ description: 'Could not copy to clipboard' });
+    }
+  };
+
+  const handleShareInvite = async () => {
+    if (navigator.share) {
+      try {
+        await navigator.share({
+          title: 'The Upper Room',
+          text: inviteMessage,
+          url: inviteLink,
+        });
+      } catch {
+      }
+    } else {
+      handleCopyInvite();
+    }
+  };
+
+  const handleContactPicker = async () => {
+    try {
+      const results = await (navigator as any).contacts.select(['name', 'tel', 'email'], { multiple: true });
+      if (!results || results.length === 0) return;
+      setPickedContacts(
+        results.map((c: { name?: string[]; tel?: string[]; email?: string[] }) => ({
+          name: c.name?.[0] || 'Contact',
+          tel: c.tel?.[0] || null,
+          email: c.email?.[0] || null,
+        }))
+      );
+    } catch {
+    }
+  };
+
 
 
   const handleSearch = async () => {
@@ -799,6 +847,137 @@ export default function Friends() {
 
           </div>
 
+          {/* Invite someone */}
+          <div className="rounded-xl border backdrop-blur-sm overflow-hidden" style={{ borderColor: 'hsl(var(--border) / 0.25)', background: 'hsl(var(--card) / 0.30)' }}>
+            <button
+              className="w-full flex items-center justify-between px-3.5 py-3 transition-colors hover:bg-white/5"
+              onClick={() => { setShowInvite(v => !v); if (showInvite) setPickedContacts([]); }}
+              data-testid="button-toggle-invite"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="w-6 h-6 rounded-full flex items-center justify-center" style={{ background: 'hsl(var(--primary) / 0.12)' }}>
+                  <UserPlus className="w-3 h-3" style={{ color: 'hsl(var(--primary) / 0.75)' }} />
+                </div>
+                <span className="text-[13px] font-medium text-foreground/75">{t('friends.inviteTitle', 'Invite someone to join')}</span>
+              </div>
+              <ChevronRight
+                className="w-3.5 h-3.5 transition-transform"
+                style={{
+                  color: 'hsl(var(--muted-foreground) / 0.40)',
+                  transform: showInvite ? 'rotate(90deg)' : 'none',
+                }}
+              />
+            </button>
+
+            {showInvite && (
+              <div className="px-3.5 pb-4 pt-1 space-y-3.5" style={{ borderTop: '1px solid hsl(var(--border) / 0.15)' }}>
+
+                {/* Invite link row */}
+                <div className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: 'hsl(var(--muted) / 0.18)' }}>
+                  <Link className="w-3 h-3 flex-shrink-0" style={{ color: 'hsl(var(--muted-foreground) / 0.45)' }} />
+                  <span className="text-[11.5px] flex-1 truncate" style={{ color: 'hsl(var(--muted-foreground) / 0.65)' }}>upperroomlearning.com</span>
+                  <button
+                    onClick={handleCopyInvite}
+                    className="flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md transition-all"
+                    style={{ color: inviteCopied ? 'hsl(142 60% 55%)' : 'hsl(var(--primary) / 0.65)' }}
+                    data-testid="button-copy-invite-link"
+                  >
+                    {inviteCopied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    {inviteCopied ? t('friends.copied', 'Copied') : t('friends.copy', 'Copy')}
+                  </button>
+                </div>
+
+                {/* Primary CTA: share via native share sheet */}
+                <Button
+                  className="w-full gap-2 font-medium"
+                  onClick={handleShareInvite}
+                  data-testid="button-share-invite"
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  {t('friends.shareWithContacts', 'Share with contacts')}
+                </Button>
+
+                {/* Contact Picker — shown only when API is available */}
+                {hasContactPicker && (
+                  <Button
+                    variant="outline"
+                    className="w-full gap-2 border-border/40 text-foreground/70 hover:text-foreground"
+                    onClick={handleContactPicker}
+                    data-testid="button-pick-contacts"
+                  >
+                    <Users className="w-3.5 h-3.5" />
+                    {t('friends.chooseFromContacts', 'Choose from contacts')}
+                  </Button>
+                )}
+
+                {/* Picked contacts list */}
+                {pickedContacts.length > 0 && (
+                  <div className="space-y-2 pt-1">
+                    <p className="text-[10.5px] font-semibold uppercase tracking-wider" style={{ color: 'hsl(var(--muted-foreground) / 0.45)' }}>
+                      {t('friends.sendInviteTo', 'Send invite to')}
+                    </p>
+                    {pickedContacts.map((c, i) => (
+                      <div
+                        key={i}
+                        className="flex items-center justify-between gap-2 rounded-lg px-3 py-2.5"
+                        style={{ background: 'hsl(var(--muted) / 0.14)', border: '1px solid hsl(var(--border) / 0.18)' }}
+                        data-testid={`picked-contact-${i}`}
+                      >
+                        <span className="text-[13px] font-medium text-foreground/75 truncate">{c.name}</span>
+                        <div className="flex gap-1.5 flex-shrink-0">
+                          {c.tel && (
+                            <a
+                              href={`sms:${c.tel}?body=${encodeURIComponent(inviteMessage)}`}
+                              className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
+                              style={{ background: 'hsl(var(--primary) / 0.12)', color: 'hsl(var(--primary) / 0.80)' }}
+                              data-testid={`button-sms-contact-${i}`}
+                            >
+                              <Phone className="w-2.5 h-2.5" />
+                              SMS
+                            </a>
+                          )}
+                          {c.email && (
+                            <a
+                              href={`mailto:${c.email}?subject=${encodeURIComponent('Join me in The Upper Room')}&body=${encodeURIComponent(inviteMessage)}`}
+                              className="flex items-center gap-1 text-[11px] font-medium px-2.5 py-1 rounded-full transition-all"
+                              style={{ background: 'hsl(var(--primary) / 0.07)', color: 'hsl(var(--primary) / 0.65)' }}
+                              data-testid={`button-email-contact-${i}`}
+                            >
+                              <Mail className="w-2.5 h-2.5" />
+                              Email
+                            </a>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
+                {/* Quick compose links */}
+                <div className="flex gap-3 pt-0.5">
+                  <a
+                    href={`sms:?body=${encodeURIComponent(inviteMessage)}`}
+                    className="flex items-center gap-1.5 text-[11.5px] font-medium transition-opacity"
+                    style={{ color: 'hsl(var(--muted-foreground) / 0.50)' }}
+                    data-testid="link-invite-sms"
+                  >
+                    <Phone className="w-3 h-3" />
+                    {t('friends.sendText', 'Send a text')}
+                  </a>
+                  <a
+                    href={`mailto:?subject=${encodeURIComponent('Join me in The Upper Room')}&body=${encodeURIComponent(inviteMessage)}`}
+                    className="flex items-center gap-1.5 text-[11.5px] font-medium transition-opacity"
+                    style={{ color: 'hsl(var(--muted-foreground) / 0.50)' }}
+                    data-testid="link-invite-email"
+                  >
+                    <Mail className="w-3 h-3" />
+                    {t('friends.sendEmail', 'Send an email')}
+                  </a>
+                </div>
+
+              </div>
+            )}
+          </div>
 
           {/* Pending Requests */}
           {pending && pending.length > 0 && (
