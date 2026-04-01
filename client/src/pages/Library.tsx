@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, ChevronUp, Radio, BookMarked, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, ChevronUp, Radio, BookMarked, ArrowUpRight, LocateFixed, ChevronsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -216,6 +216,9 @@ function SingleChapterPlayer({
   const playerControlsRef = useRef<HTMLDivElement | null>(null);
   const prevReadAlongEnabled = useRef(false);
   const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
+  const [autoFollow, setAutoFollow] = useState(true);
+  const isProgrammaticScrollRef = useRef(false);
+  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -333,12 +336,19 @@ function SingleChapterPlayer({
     return idx; // -1 = still in pre-verse intro, suppress highlighting
   }, [isThisChapterPlaying, currentTime, readAlongTiming]);
 
+  const programmaticScrollTo = (el: HTMLElement | null, options?: ScrollIntoViewOptions) => {
+    if (!el) return;
+    isProgrammaticScrollRef.current = true;
+    if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+    el.scrollIntoView(options ?? { behavior: 'smooth', block: 'center' });
+    programmaticScrollTimerRef.current = setTimeout(() => {
+      isProgrammaticScrollRef.current = false;
+    }, 700);
+  };
+
   useEffect(() => {
     if (!readAlongTiming || !isThisChapterPlaying) return;
 
-    // Drift audit: confirm displayed index matches what timing data expects.
-    // The engine already re-derives from currentTime, so correction is
-    // instantaneous — this effect exists primarily for the debug log.
     const { driftDetected } = auditDrift(
       readAlongTiming,
       currentTime,
@@ -351,24 +361,38 @@ function SingleChapterPlayer({
     if (activeReadAlongIdx !== prevReadAlongIdx.current) {
       if (activeReadAlongIdx === -1) {
         activeReadAlongRef.current = null;
-      } else if (activeReadAlongRef.current) {
-        activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      } else if (activeReadAlongRef.current && autoFollow) {
+        programmaticScrollTo(activeReadAlongRef.current, { behavior: 'smooth', block: 'center' });
       }
       prevReadAlongIdx.current = activeReadAlongIdx;
     }
-  }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying]);
+  }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying, autoFollow]);
 
   useEffect(() => {
     const wasEnabled = prevReadAlongEnabled.current;
     prevReadAlongEnabled.current = readAlongEnabled;
     if (!readAlongEnabled || wasEnabled) return;
+    setAutoFollow(true);
     const raf = requestAnimationFrame(() => {
       const target = activeReadAlongRef.current ?? firstVerseRef.current;
-      if (target) {
-        target.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }
+      if (target) programmaticScrollTo(target, { behavior: 'smooth', block: 'center' });
     });
     return () => cancelAnimationFrame(raf);
+  }, [readAlongEnabled]);
+
+  useEffect(() => {
+    setAutoFollow(true);
+  }, [bookName, chapter]);
+
+  useEffect(() => {
+    if (!readAlongEnabled) return;
+    const onScroll = () => {
+      if (!isProgrammaticScrollRef.current) {
+        setAutoFollow(false);
+      }
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    return () => window.removeEventListener('scroll', onScroll);
   }, [readAlongEnabled]);
 
   useEffect(() => {
@@ -1046,22 +1070,47 @@ function SingleChapterPlayer({
           the bottom of the page with safe-area padding for the mini player. */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
         <>
-          <button
-            onClick={() => playerControlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
-            className="sticky top-0 z-10 w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl mb-3 transition-colors hover:bg-muted/40 active:bg-muted/60 backdrop-blur-md"
-            style={{ background: 'hsl(var(--card) / 0.80)', border: '1px solid hsl(var(--border) / 0.28)' }}
-            data-testid="button-back-to-controls"
-            aria-label="Back to player controls"
-          >
-            <span className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/70">
-              <Volume2 className="w-3 h-3 text-primary/60" />
-              {translatedBook} {chapter}
-            </span>
-            <span className="flex items-center gap-1 text-[10px] text-muted-foreground/50 font-medium uppercase tracking-wide">
-              Controls
-              <ChevronUp className="w-3 h-3" />
-            </span>
-          </button>
+          {!autoFollow && (
+            <div
+              className="fixed z-20 flex flex-col gap-2"
+              style={{
+                top: 'calc(env(safe-area-inset-top, 0px) + 60px)',
+                right: '14px',
+              }}
+            >
+              {isThisChapterPlaying && activeReadAlongIdx >= 0 && (
+                <button
+                  onClick={() => {
+                    setAutoFollow(true);
+                    programmaticScrollTo(activeReadAlongRef.current, { behavior: 'smooth', block: 'center' });
+                  }}
+                  className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+                  style={{
+                    background: 'hsl(var(--primary) / 0.15)',
+                    border: '1px solid hsl(var(--primary) / 0.28)',
+                    boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+                  }}
+                  aria-label="Return to live verse"
+                  data-testid="button-return-to-live-verse"
+                >
+                  <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+                </button>
+              )}
+              <button
+                onClick={() => programmaticScrollTo(playerControlsRef.current, { behavior: 'smooth', block: 'start' })}
+                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+                style={{
+                  background: 'hsl(var(--card) / 0.70)',
+                  border: '1px solid hsl(var(--border) / 0.22)',
+                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
+                }}
+                aria-label="Go to top"
+                data-testid="button-scroll-to-top"
+              >
+                <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
+              </button>
+            </div>
+          )}
 
           <div className="px-2 pb-32">
             {isAuthenticated && (
