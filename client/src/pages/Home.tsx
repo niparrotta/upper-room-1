@@ -302,7 +302,8 @@ function HomeAudioBiblePlayer({
   onTextLoaded,
   autoPlay = false,
   onPlayStarted,
-  resumeTime
+  resumeTime,
+  nextChapterPreloadInfo,
 }: { 
   bookName: string; 
   chapter: number;
@@ -313,6 +314,7 @@ function HomeAudioBiblePlayer({
   autoPlay?: boolean;
   onPlayStarted?: () => void;
   resumeTime?: number;
+  nextChapterPreloadInfo?: { bookName: string; chapter: number; title: string } | null;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
@@ -336,6 +338,21 @@ function HomeAudioBiblePlayer({
       if (!res.ok) throw new Error('Failed to fetch chapter');
       return res.json();
     },
+    staleTime: 1000 * 60 * 60,
+    retry: false,
+  });
+
+  // Pre-fetch next chapter data so it is available for autoAdvanceTrack.
+  // The prefetch effect in Home() already seeds the cache, so this query
+  // almost always resolves instantly from cache without a network request.
+  const { data: nextChapterData } = useQuery<ChapterData>({
+    queryKey: ['/api/bible/chapter', nextChapterPreloadInfo?.bookName, nextChapterPreloadInfo?.chapter, language],
+    queryFn: async () => {
+      const res = await fetch(`/api/bible/chapter/${encodeURIComponent(nextChapterPreloadInfo!.bookName)}/${nextChapterPreloadInfo!.chapter}?language=${language}`);
+      if (!res.ok) throw new Error('Failed to fetch chapter');
+      return res.json();
+    },
+    enabled: !!nextChapterPreloadInfo,
     staleTime: 1000 * 60 * 60,
     retry: false,
   });
@@ -409,6 +426,33 @@ function HomeAudioBiblePlayer({
       onPlayStarted?.();
     }
   }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, title, bookName, chapter, fullReference, t, onPlayStarted]);
+
+  // When this chapter is actively playing AND a next chapter was provided,
+  // pre-register it as autoAdvanceTrack so the chapter transition happens
+  // directly inside the native 'ended' event handler. This keeps the iOS
+  // audio session alive during the advance and prevents the NotAllowedError
+  // that would otherwise occur when screen is locked (the React render chain
+  // takes ~100-500 ms, long enough for iOS to deactivate the audio session).
+  // Only applies to INTERMEDIATE chapters; the last chapter has no
+  // nextChapterPreloadInfo and still goes through the hasEnded path below so
+  // the day-complete modal and progress APIs fire correctly.
+  useEffect(() => {
+    if (!isThisChapterPlaying || !nextChapterPreloadInfo || !nextChapterData?.audioUrl) {
+      return;
+    }
+    globalAudio.setAutoAdvanceTrack({
+      type: 'scripture',
+      audioUrl: nextChapterData.audioUrl,
+      title: nextChapterPreloadInfo.title,
+      subtitle: t('bible.audioNarration', 'Audio Bible'),
+      bookName: nextChapterPreloadInfo.bookName,
+      chapter: nextChapterPreloadInfo.chapter,
+      sourceRoute: '/',
+    });
+    return () => {
+      globalAudio.setAutoAdvanceTrack(null);
+    };
+  }, [isThisChapterPlaying, nextChapterPreloadInfo, nextChapterData?.audioUrl, globalAudio.setAutoAdvanceTrack, t]);
 
   useEffect(() => {
     if (isThisChapterPlaying && globalAudio.hasEnded) {
@@ -2025,6 +2069,7 @@ export default function Home() {
                   autoPlay={isAutoPlaying}
                   onPlayStarted={() => setIsAutoPlaying(true)}
                   resumeTime={resolvedResumeTime}
+                  nextChapterPreloadInfo={activeAllChapters[currentChapterIndex + 1] ?? null}
                 />
               </div>
             ) : null}

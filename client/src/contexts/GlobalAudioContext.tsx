@@ -192,10 +192,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       // Mark as not playing immediately — critical for correct UI and timer state
       setIsPlaying(false);
 
-      // Auto-advance is ONLY used by the Audio Bible (Library.tsx) via
-      // setAutoAdvanceTrack. Today's Reading uses hasEnded → onEnded →
-      // goToNextChapter in Home.tsx as its single advance path, which
-      // eliminates the dual-advance race that caused chapter oscillation.
+      // Auto-advance is used by both the Audio Bible (Library.tsx) and
+      // Today's Reading intermediate chapters (Home.tsx). For intermediate
+      // Today's Reading chapters, HomeAudioBiblePlayer pre-registers the
+      // next chapter via setAutoAdvanceTrack so the advance fires directly
+      // inside this handler — keeping the iOS audio session alive through
+      // the transition (prevents NotAllowedError on screen lock).
+      // The LAST chapter of Today's Reading does NOT set autoAdvanceTrack,
+      // so it falls through to setHasEnded(true) below, which triggers the
+      // day-complete modal and progress APIs via the React hasEnded chain.
       let nextTrack: AudioTrack | null = null;
       nextTrack = autoAdvanceTrackRef.current;
       if (nextTrack) {
@@ -393,6 +398,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       console.error('[GlobalAudio] No audio element');
       return;
     }
+
+    // Clear any pending auto-advance so a manual play or chapter skip can
+    // never be overridden by a stale next-track reference.
+    autoAdvanceTrackRef.current = null;
     
     // Reset state
     setError(null);
