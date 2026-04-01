@@ -1,6 +1,7 @@
 import type { Express } from "express";
 import { createServer, type Server } from "http";
 import { storage } from "./storage";
+import { setupWebSocketServer, sendToUser, sendToUsers, createWsToken } from "./ws";
 import type { LeaderboardEntry } from "@shared/schema";
 import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/readingPlan";
 import { notifications as notificationsTable, institutions as institutionsTable, institutionMemberships as institutionMembershipsTable, userSettings as userSettingsTable } from "@shared/schema";
@@ -279,6 +280,17 @@ export async function registerRoutes(
   await setupAuth(app);
   registerAuthRoutes(app);
   setOnUserRegistered(() => broadcastUpdatedStats());
+
+  // Real-time WebSocket server (mounts on /ws path over the same HTTP server)
+  setupWebSocketServer(httpServer);
+
+  // Token endpoint: authenticated users fetch a short-lived token, then open /ws?token=...
+  app.get('/api/ws/token', (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub as string;
+    const token = createWsToken(userId);
+    res.json({ token });
+  });
   
   // Mark existing active users as onboarded (one-time migration for users who were active before path selection feature)
   storage.markActiveUsersOnboarded().then(count => {
@@ -1861,6 +1873,18 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
         isPlaying ?? false,
         positionSeconds ?? 0,
       );
+      // Real-time: notify friends that a room is live (fire-and-forget)
+      storage.getFriends(userId).then(async (friendRows) => {
+        if (friendRows.length === 0) return;
+        const hostInfo = await storage.getBasicUserInfo(userId);
+        const friendIds = friendRows.map((f: any) => f.userId === userId ? f.friendId : f.userId);
+        sendToUsers(friendIds, {
+          type: 'session_live',
+          hostUserId: userId,
+          hostName: hostInfo?.displayName || 'Someone',
+          code: session.code,
+        });
+      }).catch(() => {});
       res.json({ code: session.code, sessionId: session.id });
     } catch (err) {
       console.error('[sessions] create error:', err);
@@ -2576,6 +2600,8 @@ export function registerBibleApiRoutes(app: Express) {
         const senderName = senderInfo?.displayName || 'Someone';
         await storage.createNotification(toUserId, 'friend_request', fromUserId, senderName);
         sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch(() => {});
+        // Real-time: push event to the recipient instantly
+        sendToUser(toUserId, { type: 'friend_request', fromUserId, fromName: senderName });
       }
       res.json(friend);
     } catch (err: any) {
@@ -2591,6 +2617,7 @@ export function registerBibleApiRoutes(app: Express) {
       return res.status(400).json({ error: 'Invalid request' });
     }
     try {
+      const currentUserId = (req.user as any).claims.sub as string;
       const updated = await storage.respondToFriendRequest(Number(friendId), status);
       if (status === 'accepted') {
         // Notify the original requester only - never notify the person who just accepted
@@ -2599,6 +2626,14 @@ export function registerBibleApiRoutes(app: Express) {
           const acceptorName = recipientInfo?.displayName || 'Someone';
           await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptorName);
           sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch(() => {});
+          // Real-time: notify requester of acceptance; also notify acceptor so their friends list refreshes
+          sendToUser(updated.userId, { type: 'friend_accepted', fromUserId: updated.friendId, fromName: acceptorName });
+          sendToUser(currentUserId, { type: 'friend_accepted', fromUserId: updated.userId, fromName: '' });
+        }
+      } else {
+        // Notify the original requester that their request was declined
+        if (updated.userId !== updated.friendId) {
+          sendToUser(updated.userId, { type: 'friend_declined', fromUserId: updated.friendId });
         }
       }
       res.json(updated);
@@ -2667,6 +2702,8 @@ export function registerBibleApiRoutes(app: Express) {
         const lang = (targetSettings?.language || 'en').split('-')[0];
         const translatedMsg = (PUSH_MSG_TRANSLATIONS[lang] || PUSH_MSG_TRANSLATIONS.en)[message] || message;
         sendSocialNotification(toUserId, senderName, translatedMsg, '/friends').catch(() => {});
+        // Real-time: push encouragement event immediately
+        sendToUser(toUserId, { type: 'encouragement', fromUserId, message });
       }
       checkAndUpdateAchievements(fromUserId).catch(() => {});
       res.json({ success: true, encouragement: enc });
@@ -2865,6 +2902,8 @@ export function registerBibleApiRoutes(app: Express) {
     }
     try {
       const msg = await storage.sendVerseMessage(fromUserId, String(toUserId), String(verseText), String(bookName), Number(chapter), String(verseReference));
+      // Real-time: notify recipient of new verse message
+      sendToUser(String(toUserId), { type: 'verse_message', fromUserId, verseReference: String(verseReference) });
       res.json(msg);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -3440,6 +3479,13 @@ export function registerBibleApiRoutes(app: Express) {
       const validTypes = ['announcement', 'scripture', 'encouragement'];
       const postType = validTypes.includes(type) ? type : 'encouragement';
       const post = await (storage as any).createInstitutionPost({ institutionId: inst.id, authorUserId: userId, type: postType, text: text.trim(), scriptureReference, scriptureText });
+      // Real-time: notify other members that a new post was made (fire-and-forget)
+      storage.getMembers(inst.id).then((members) => {
+        const otherIds = members.filter((m) => m.userId !== userId).map((m) => m.userId);
+        if (otherIds.length > 0) {
+          sendToUsers(otherIds, { type: 'institution_post', institutionSlug: req.params.slug, institutionId: inst.id, postId: post.id });
+        }
+      }).catch(() => {});
       res.json(post);
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });
@@ -3472,6 +3518,13 @@ export function registerBibleApiRoutes(app: Express) {
       if (!inst) return res.status(404).json({ error: 'Not found' });
       const postId = parseInt(req.params.postId);
       const result = await (storage as any).toggleInstitutionPostAmen(postId, userId);
+      // Real-time: notify all members so amen counts refresh (fire-and-forget)
+      storage.getMembers(inst.id).then((members) => {
+        const otherIds = members.filter((m: any) => m.userId !== userId).map((m: any) => m.userId);
+        if (otherIds.length > 0) {
+          sendToUsers(otherIds, { type: 'institution_amen', institutionSlug: req.params.slug, institutionId: inst.id, postId });
+        }
+      }).catch(() => {});
       res.json(result);
     } catch (e: any) { res.status(500).json({ error: e.message }); }
   });

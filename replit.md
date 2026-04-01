@@ -50,6 +50,7 @@ Preferred communication style: Simple, everyday language.
 - **Geolocation**: Auto-detection of user location for global listener statistics.
 - **Event Translation**: Server-side AI translation for event content.
 - **Reading Plan Type + Personal Daily Pace**: Supports both community-wide and personalized reading plans with custom daily chapter goals.
+- **Real-time WebSocket System**: `server/ws.ts` attaches a WebSocket server to the HTTP server on `/ws`. Short-lived one-time tokens issued via `GET /api/ws/token`. Events pushed for: friend requests/accepts/declines, encouragements, verse messages, session creation (notifies friends), institution posts + amens. Frontend `RealtimeContext.tsx` opens a WS connection per authenticated user with exponential backoff reconnect (2s base, 60s max), ping/pong keepalive every 25s, and invalidates React Query cache on each event.
 
 ### iOS / Native App
 - **Capacitor**: Native iOS wrapper using `WKWebView` to load the web application.

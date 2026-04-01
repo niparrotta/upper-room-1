@@ -24,6 +24,7 @@ import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { ListeningSessionProvider } from "@/contexts/ListeningSessionContext";
 import { MilestoneProvider } from "@/contexts/MilestoneContext";
+import { RealtimeProvider } from "@/contexts/RealtimeContext";
 import { MilestoneOverlay } from "@/components/MilestoneOverlay";
 import { MilestoneDetector } from "@/components/MilestoneDetector";
 import { useChapterTracking } from "@/hooks/use-chapter-tracking";
@@ -356,6 +357,7 @@ function App() {
   return (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
+        <RealtimeProvider>
         <GlobalAudioProvider>
           <ListeningSessionProvider>
             <MilestoneProvider>
@@ -371,6 +373,7 @@ function App() {
             </MilestoneProvider>
           </ListeningSessionProvider>
         </GlobalAudioProvider>
+        </RealtimeProvider>
       </QueryClientProvider>
     </ErrorBoundary>
   );
