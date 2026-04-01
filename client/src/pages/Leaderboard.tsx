@@ -1,14 +1,14 @@
 import { useRef, useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery } from "@tanstack/react-query";
-import { useLocation, Link } from "wouter";
+import { useLocation } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { useAuth } from "@/hooks/use-auth";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame, Building2, ChevronRight } from "lucide-react";
+import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { StageAvatar } from "@/components/StageAvatar";
@@ -740,28 +740,6 @@ export default function Leaderboard() {
         />
       )}
 
-      {/* Institutions discovery link */}
-      <Link href="/institutions">
-        <div
-          className="flex items-center gap-4 px-4 py-3.5 rounded-2xl cursor-pointer transition-all active:scale-[0.98] group"
-          style={{
-            background: 'linear-gradient(135deg, hsl(220 28% 12% / 0.95) 0%, hsl(220 22% 10% / 0.98) 100%)',
-            border: '1px solid hsl(45 40% 40% / 0.18)',
-          }}
-          data-testid="link-institutions-discovery"
-        >
-          <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(45 55% 40% / 0.15)', border: '1px solid hsl(45 50% 40% / 0.2)' }}>
-            <Building2 className="w-5 h-5" style={{ color: 'hsl(45 65% 60%)' }} />
-          </div>
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-semibold text-foreground">{t('community.institutions', 'Institutions')}</p>
-            <p className="text-[11px] mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }}>
-              {t('community.institutionsDesc', 'Churches, schools, ministries & groups')}
-            </p>
-          </div>
-          <ChevronRight className="w-4 h-4 flex-shrink-0 group-hover:translate-x-0.5 transition-transform" style={{ color: 'hsl(var(--muted-foreground) / 0.35)' }} />
-        </div>
-      </Link>
 
       {/* Signup Prompt Dialog */}
       <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
