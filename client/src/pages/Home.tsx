@@ -1195,16 +1195,20 @@ export default function Home() {
       }
       const nextDay = displayDay + 1;
       if (nextDay <= READING_PLAN.length) {
-        if (isAuthenticated && isViewingToday) {
+        if (isViewingToday) {
           globalAudio.stop();
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
           setTodayCompleted(true);
           try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
-          setTimeout(() => {
-            queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-            setTimeout(() => { setPendingNextViewingDay(nextDay); setShowDayCompleteModal(true); }, 400);
-          }, 600);
+          if (isAuthenticated) {
+            setTimeout(() => {
+              queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
+              setTimeout(() => { setPendingNextViewingDay(nextDay); setShowDayCompleteModal(true); }, 400);
+            }, 600);
+          } else {
+            setTimeout(() => setShowListeningModal(true), 2000);
+          }
         } else {
           isAutoAdvancingRef.current = true;
           hasShownModalRef.current = false;
