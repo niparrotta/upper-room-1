@@ -31,7 +31,7 @@ import { addDays } from "date-fns";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
 
-import { DayCompleteModal } from "@/components/DayCompleteModal";
+
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
 import { saveListeningProgress, getListeningProgress, clearListeningProgress, markSessionRestored } from "@/lib/listeningProgress";
@@ -630,8 +630,6 @@ export default function Home() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
-  const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
-  const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
   const [hadCompletedBeforeReplay, setHadCompletedBeforeReplay] = useState(false);
   const [genuineCompletedIndices, setGenuineCompletedIndices] = useState<Set<number>>(new Set());
@@ -866,10 +864,7 @@ export default function Home() {
         setIsAutoPlaying(false);
         setTodayCompleted(true);
         try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
-        setTimeout(() => {
-          queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-          setTimeout(() => setShowDayCompleteModal(true), 400);
-        }, 600);
+        queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
       } else {
         globalAudio.stop();
         globalAudio.clearChapterQueue();
@@ -1337,10 +1332,7 @@ export default function Home() {
           setTodayCompleted(true);
           try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
           if (isAuthenticated) {
-            setTimeout(() => {
-              queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-              setTimeout(() => { setPendingNextViewingDay(nextDay); setShowDayCompleteModal(true); }, 400);
-            }, 600);
+            queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
           }
         } else {
           isAutoAdvancingRef.current = true;
@@ -1355,10 +1347,7 @@ export default function Home() {
           setTodayCompleted(true);
           try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
           if (isAuthenticated) {
-            setTimeout(() => {
-              queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-              setTimeout(() => setShowDayCompleteModal(true), 400);
-            }, 600);
+            queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
           }
         }
       }
@@ -1399,27 +1388,6 @@ export default function Home() {
     window.addEventListener('chapter-completed', handler as EventListener);
     return () => window.removeEventListener('chapter-completed', handler as EventListener);
   }, []);
-
-  const handleDayCompleteContinue = useCallback(() => {
-    setShowDayCompleteModal(false);
-    const nextDay = pendingNextViewingDay ?? (displayDay + 1);
-    if (nextDay <= READING_PLAN.length) {
-      hasShownModalRef.current = false;
-      setViewingDay(nextDay);
-      setPendingNextViewingDay(null);
-    }
-  }, [pendingNextViewingDay, displayDay]);
-
-  const handleReplayToday = useCallback(() => {
-    hasRequestedReplayRef.current = true;
-    setShowDayCompleteModal(false);
-    setTodayCompleted(false);
-    setHadCompletedBeforeReplay(true);
-    setCurrentChapterIndex(0);
-    setIsAutoPlaying(false);
-    setHasStartedPlaying(false);
-    hasShownModalRef.current = true;
-  }, [displayDay, dayCompleteKey]);
 
   const handleReplayStart = useCallback(() => {
     hasRequestedReplayRef.current = true;
@@ -1485,16 +1453,6 @@ export default function Home() {
   const stopAudio = globalAudio.stop;
   const clearQueue = globalAudio.clearChapterQueue;
 
-  const openModalWithFreshListenTime = useCallback((pendingDay: number | null) => {
-    setTimeout(() => {
-      queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-      setTimeout(() => {
-        if (pendingDay !== null) setPendingNextViewingDay(pendingDay);
-        setShowDayCompleteModal(true);
-      }, 400);
-    }, 600);
-  }, []);
-
   const triggerTodayComplete = useCallback(() => {
     if (todayCompletedRef.current) return;
     if (!isViewingTodayRef.current || !isAuthenticatedRef.current) return;
@@ -1511,7 +1469,7 @@ export default function Home() {
       console.log('[TodayComplete] Audio still playing — deferring to hasEnded path');
       return;
     }
-    console.log('[TodayComplete] All chapters done, triggering modal');
+    console.log('[TodayComplete] All chapters done, triggering complete');
     setTodayCompleted(true);
     try { localStorage.setItem(dayCompleteKeyRef.current, 'true'); } catch {}
     if (hasShownModalRef.current) return;
@@ -1522,8 +1480,8 @@ export default function Home() {
     apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
       .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
       .catch(() => {});
-    openModalWithFreshListenTime(displayDayRef.current <= READING_PLAN.length ? displayDayRef.current + 1 : null);
-  }, [stopAudio, clearQueue, openModalWithFreshListenTime]);
+    queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
+  }, [stopAudio, clearQueue]);
 
   useEffect(() => {
     const handler = () => triggerTodayComplete();
@@ -2321,27 +2279,6 @@ export default function Home() {
           />
         </div>
       )}
-
-      <DayCompleteModal
-        open={showDayCompleteModal}
-        onOpenChange={setShowDayCompleteModal}
-        onReplayToday={handleReplayToday}
-        bookName={activeBookName}
-        bookImage={activeBookImage}
-        bookImagePosition={activeBookImagePosition}
-        dayNumber={unifiedDayNum}
-        streak={journeyData?.currentStreak}
-        minutesToday={(() => {
-          if (isAuthenticated && (progress?.todayScriptureTime ?? 0) > 0) {
-            const mins = Math.round((progress?.todayScriptureTime ?? 0) / 60);
-            return mins > 0 ? mins : undefined;
-          }
-          if (!isAuthenticated && cumulativeListenTime > 59) {
-            return Math.round(cumulativeListenTime / 60);
-          }
-          return undefined;
-        })()}
-      />
 
       {showSignupPill && !isAuthenticated && (
         <div className="fixed bottom-20 left-4 right-4 z-40 animate-in fade-in slide-in-from-bottom-2 duration-500 max-w-sm mx-auto" data-testid="pill-early-signup">
