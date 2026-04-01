@@ -186,6 +186,16 @@ function SingleChapterPlayer({
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
   const [selectedVerse, setSelectedVerse] = useState('');
   const [showSaveSheet, setShowSaveSheet] = useState(false);
+  const [pendingShareFriendId, setPendingShareFriendId] = useState<string | null>(() => {
+    try {
+      const stored = sessionStorage.getItem('pendingShareFriend');
+      if (stored) {
+        const parsed = JSON.parse(stored);
+        return parsed.friendId || null;
+      }
+    } catch {}
+    return null;
+  });
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const wasPlayingRef = useRef(false);
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
@@ -955,6 +965,7 @@ function SingleChapterPlayer({
                       longPressTimer.current = setTimeout(() => {
                         if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
                         setSelectedVerse(paragraph);
+                        sessionStorage.removeItem('pendingShareFriend');
                         setShowSaveSheet(true);
                       }, 500);
                     }}
@@ -965,6 +976,7 @@ function SingleChapterPlayer({
                       longPressTimer.current = setTimeout(() => {
                         if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
                         setSelectedVerse(paragraph);
+                        sessionStorage.removeItem('pendingShareFriend');
                         setShowSaveSheet(true);
                       }, 500);
                     }}
@@ -998,6 +1010,7 @@ function SingleChapterPlayer({
               open={showSaveSheet}
               onClose={() => {
                 setShowSaveSheet(false);
+                setPendingShareFriendId(null);
                 if (wasPlayingRef.current) {
                   wasPlayingRef.current = false;
                   globalAudio.resume();
@@ -1007,6 +1020,8 @@ function SingleChapterPlayer({
               bookName={bookName}
               chapter={chapter}
               verseReference={`${translatedBook} ${chapter}`}
+              initialView={pendingShareFriendId ? 'send' : undefined}
+              preselectedFriendId={pendingShareFriendId ?? undefined}
             />
           )}
         </>

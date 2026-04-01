@@ -1068,6 +1068,9 @@ export default function Friends() {
               <button
                 onClick={() => {
                   const conv = conversations.find(c => c.partnerId === threadFriendId);
+                  if (threadFriendId) {
+                    sessionStorage.setItem('pendingShareFriend', JSON.stringify({ friendId: threadFriendId, friendName: conv?.partnerName || null }));
+                  }
                   toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conv?.partnerName || 'your friend'}`) });
                   navigateTo('/library');
                 }}
