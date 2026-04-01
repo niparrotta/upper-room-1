@@ -1,0 +1,142 @@
+We need to completely rebuild the Profile screen layout.
+
+This is not a styling tweak. This is a structural reset.
+
+The current Profile screen feels cluttered, confusing, and visually heavy. Sections are not clearly separated and the user does not immediately understand what they are looking at.
+
+⸻
+
+1. KEEP header, REMOVE everything below
+
+Keep:
+	•	Profile header (image, name, title, username, “Open My Room” button)
+	•	“Your Journey” progress bar
+
+Remove and rebuild everything below this point.
+
+Do not reuse the current layout.
+
+⸻
+
+2. Add clear tab system
+
+Under the journey bar:
+
+Tabs:
+	•	My Walk
+	•	HIS WORD
+
+These must feel like strong primary tabs:
+	•	Clear active state (gold underline)
+	•	Inactive tab dimmed
+	•	Good spacing between tabs and content
+
+⸻
+
+3. MY WALK TAB (clean dashboard)
+
+This tab should feel like a simple personal dashboard.
+
+Show ONLY:
+	•	Current Path (big number)
+	•	Time in the Word (big number)
+	•	Days Active
+	•	Steps Walked
+
+Layout:
+	•	2x2 grid
+	•	Equal spacing
+	•	Clean cards
+	•	Reduce padding inside cards
+	•	Remove heavy borders
+
+Below that:
+
+Milestones section:
+	•	Keep icons (Consistency, Time, Completion, Action)
+	•	Make them evenly spaced
+	•	Slightly smaller
+	•	Clean alignment
+
+👉 This tab should feel structured and calm
+
+⸻
+
+4. HIS WORD TAB (completely new layout)
+
+This is where the biggest change happens.
+
+Structure:
+
+⸻
+
+SECTION 1 — Questions for The Holy Spirit
+	•	Compact list
+	•	Each item small
+	•	No big cards
+	•	Tight spacing
+
+⸻
+
+SECTION 2 — HIS message to me
+	•	This is the main content
+	•	Use a feed style layout (NOT large stacked cards)
+
+Each item:
+	•	Book + chapter (top)
+	•	1–2 lines of verse preview
+	•	Date
+
+Tap → expands to full verse
+
+⸻
+
+5. REMOVE visual clutter
+
+Fix these problems:
+	•	Too many large cards → REMOVE
+	•	Too much padding → REDUCE
+	•	Too many borders → MINIMIZE
+	•	Everything same size → FIX hierarchy
+
+⸻
+
+6. Spacing and flow
+	•	Add consistent vertical spacing between sections
+	•	Add proper bottom padding above nav bar
+	•	Remove empty dead space at bottom
+
+⸻
+
+7. Scroll behavior
+
+Each tab scrolls independently
+
+Switching tabs:
+	•	Keeps position
+	•	Does not reset scroll unless reopened
+
+⸻
+
+8. Goal
+
+When user opens Profile:
+
+👉 Instantly understands layout
+👉 Knows where to go
+👉 No confusion
+👉 Clean, light, structured
+
+⸻
+
+9. Important
+
+Do NOT:
+	•	Add new features
+	•	Change logic
+	•	Touch audio system
+
+ONLY:
+👉 Fix structure
+👉 Fix layout
+👉 Fix hierarchy

@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, ChevronUp, Radio, MessageCircleQuestion, Sparkles, Plus, StickyNote, Clock } from "lucide-react";
+import { User, LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, BookMarked, ChevronDown, Radio, MessageCircleQuestion, Sparkles, Plus, StickyNote, Clock } from "lucide-react";
 import { BadgePng } from "@/components/BadgePng";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -80,9 +80,23 @@ export default function Profile() {
     return 'progress';
   });
   const [showAllQuestions, setShowAllQuestions] = useState(false);
+  const [expandedVerseId, setExpandedVerseId] = useState<number | null>(null);
   const [roomModalOpen, setRoomModalOpen] = useState(false);
-  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const tabScrollPositions = useRef<{ progress: number; walk: number }>({ progress: 0, walk: 0 });
   const { role: sessionRole, participantCount: sessionParticipantCount } = useListeningSession();
+
+  const switchTab = (tab: 'progress' | 'walk') => {
+    tabScrollPositions.current[activeTab] = window.scrollY;
+    setActiveTab(tab);
+    setExpandedQuestionId(null);
+    setShowAllQuestions(false);
+    try { localStorage.setItem('profile_tab', tab); } catch {}
+    requestAnimationFrame(() => {
+      requestAnimationFrame(() => {
+        window.scrollTo({ top: tabScrollPositions.current[tab] });
+      });
+    });
+  };
 
   useEffect(() => {
     if (isInstitutional) setActiveTab('walk');
@@ -190,7 +204,7 @@ export default function Profile() {
   const titleStyle = getTitleStyle(achievements?.currentTitle || 'Seeker');
 
   return (
-    <div ref={scrollContainerRef} className="max-w-2xl mx-auto space-y-4 pb-32 relative">
+    <div className="max-w-2xl mx-auto pb-32 relative">
       <style>{`
         @keyframes profileGlowDrift {
           0%   { opacity: 0.55; transform: scale(1); }
@@ -366,7 +380,7 @@ export default function Profile() {
       </Card>
 
       {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
-      <div className="flex border-b border-border/20" role="tablist">
+      <div className="flex border-b mt-4" style={{ borderColor: 'rgba(255,255,255,0.10)' }} role="tablist">
         {(['progress', 'walk'] as const).filter(tab => !isInstitutional || tab === 'walk').map(tab => {
           const isActive = activeTab === tab;
           return (
@@ -374,22 +388,14 @@ export default function Profile() {
               key={tab}
               role="tab"
               aria-selected={isActive}
-              onClick={() => {
-                setActiveTab(tab);
-                setExpandedQuestionId(null);
-                setShowAllQuestions(false);
-                try { localStorage.setItem('profile_tab', tab); } catch {}
-                try {
-                  window.scrollTo({ top: 0, behavior: 'smooth' });
-                } catch {}
-              }}
-              className="flex-1 py-4 relative transition-all duration-200"
+              onClick={() => switchTab(tab)}
+              className="flex-1 py-3.5 relative transition-all duration-200"
               style={{
-                fontSize: isActive ? 16 : 15,
+                fontSize: isActive ? 15 : 14,
                 fontWeight: isActive ? 700 : 500,
                 letterSpacing: isActive ? '-0.01em' : '0',
-                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.72)',
-                textShadow: isActive ? '0 0 18px hsl(var(--primary) / 0.60)' : 'none',
+                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.55)',
+                textShadow: isActive ? '0 0 18px hsl(var(--primary) / 0.55)' : 'none',
               }}
               data-testid={`tab-${tab}`}
             >
@@ -398,8 +404,8 @@ export default function Profile() {
                 : t('profile.tabTreasures', 'HIS WORD')}
               {isActive && (
                 <span
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full transition-all duration-200"
-                  style={{ width: 60, height: 3, background: 'hsl(var(--primary))', boxShadow: '0 0 12px hsl(var(--primary) / 0.65)' }}
+                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
+                  style={{ width: 48, height: 2.5, background: 'hsl(var(--primary))', boxShadow: '0 0 10px hsl(var(--primary) / 0.60)' }}
                 />
               )}
             </button>
@@ -408,510 +414,449 @@ export default function Profile() {
       </div>
 
       {/* ── MY WALK tab ─────────────────────────────────────────────────────── */}
-      {/* Contains: progress stats, milestones. No HIS WORD content here.       */}
-      {activeTab === 'progress' && (
-        <div key="tab-progress" className="space-y-6">
+      <div style={{ display: activeTab === 'progress' ? 'block' : 'none' }} className="mt-5 space-y-5">
 
-          {/* Progress stats — 4 stat tiles */}
-          {journeyLoading ? (
-            <Card className="bg-card/70 backdrop-blur-sm animate-pulse">
-              <CardContent className="py-5 px-5 space-y-4">
-                <div className="h-3 w-20 rounded bg-muted/30" />
-                <div className="grid grid-cols-2 gap-3">
-                  {[0,1,2,3].map(i => (
-                    <div key={i} className="h-[88px] rounded-xl bg-muted/20" />
-                  ))}
-                </div>
-              </CardContent>
-            </Card>
-          ) : (
-            <Card className="bg-card/70 backdrop-blur-sm" style={{ borderColor: titleStyle.borderColor, boxShadow: titleStyle.boxShadow }}>
-              <CardContent className="py-5 px-5 space-y-4">
-                <p className="text-[11px] font-semibold text-muted-foreground/70 uppercase tracking-widest" data-testid="text-my-progress-label">
-                  {t('profile.myProgress', 'My Progress')}
-                </p>
-
-                <div className="grid grid-cols-2 gap-3.5 text-center">
-                  <div
-                    className="py-5 px-3 rounded-xl"
-                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(255,140,60,0.09) 0%, transparent 68%)', border: '1px solid rgba(255,140,60,0.14)' }}
-                    data-testid="stat-current-streak"
-                  >
-                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,1.0)' }}>{currentStreak}</p>
-                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>{t('profile.currentStreak', 'Current Path')}</p>
-                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.currentPathHelper', 'Consecutive days in the Word')}</p>
-                  </div>
-
-                  <div
-                    className="py-5 px-3 rounded-xl"
-                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(212,175,55,0.10) 0%, transparent 68%)', border: '1px solid rgba(212,175,55,0.14)' }}
-                    data-testid="stat-time-in-word"
-                  >
-                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,1.0)' }}>{formatTimeInWord(totalSeconds)}</p>
-                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>{t('profile.timeWithGod', 'Time in the Word')}</p>
-                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.timeHelper', 'Lifetime listening')}</p>
-                  </div>
-
-                  <div
-                    className="py-5 px-3 rounded-xl"
-                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(100,210,140,0.08) 0%, transparent 68%)', border: '1px solid rgba(100,210,140,0.12)' }}
-                    data-testid="stat-journey-score"
-                  >
-                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,1.0)' }}>{journeyScore.toLocaleString()}</p>
-                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>{t('profile.stepsWalked', 'Steps Walked')}</p>
-                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>&nbsp;</p>
-                  </div>
-
-                  <div
-                    className="py-5 px-3 rounded-xl"
-                    style={{ background: 'radial-gradient(ellipse at 50% 35%, rgba(100,160,255,0.08) 0%, transparent 68%)', border: '1px solid rgba(100,160,255,0.12)' }}
-                    data-testid="stat-active-days"
-                  >
-                    <p className="text-[28px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,1.0)' }}>{activeDays}</p>
-                    <p className="text-[11px] mt-1.5 leading-tight font-medium tracking-wide" style={{ color: 'rgba(255,255,255,0.45)' }}>{t('profile.activeDays', 'Days Active')}</p>
-                    <p className="text-[9.5px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.activeDaysHelper', 'Total days walked')}</p>
-                  </div>
-                </div>
-              </CardContent>
-            </Card>
-          )}
-
-          {/* Milestones */}
-          {!achievementsLoading && achievements && (() => {
-            const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
-            const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
-            const summaryBadges = CATEGORY_ORDER.map(cat => {
-              const section = MILESTONE_SECTIONS.find(s => s.key === cat);
-              if (!section) return null;
-              const allInSection = section.badgeIds.map(id => getBadgeDef(id)).filter((d): d is BadgeDef => !!d && !!d.imagePath);
-              const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
-              if (earnedInSection.length === 0) return null;
-              const highest = earnedInSection[earnedInSection.length - 1];
-              const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
-                : cat === 'time'       ? t('milestones.time', 'Time')
-                : cat === 'completion' ? t('milestones.completion', 'Completion')
-                : t('milestones.action', 'Action');
-              const achievementValue = t(`milestones.badges.${highest.id}`, highest.name);
-              return { def: highest, category: cat, catLabel, achievementValue };
-            }).filter((b): b is NonNullable<typeof b> => b !== null);
-
-            if (summaryBadges.length === 0) return null;
-
-            return (
-              <Card
-                className="bg-card/70 backdrop-blur-sm overflow-hidden relative"
-                style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05), 0 2px 20px rgba(0,0,0,0.18)` }}
-                data-testid="card-milestones"
-              >
-                <div className="absolute inset-0 pointer-events-none" style={{ background: 'linear-gradient(175deg, rgba(212,175,55,0.05) 0%, transparent 40%)' }} />
-                <CardContent className="relative py-6 px-5">
-                  <p className="text-[11px] font-semibold uppercase tracking-[0.18em] mb-5" style={{ color: 'rgba(212,175,55,0.80)' }}>
-                    {t('profile.milestones', 'Milestones')}
-                  </p>
-                  <div className="flex justify-center gap-4">
-                    {summaryBadges.map(({ def, category, catLabel, achievementValue }) => (
-                      <div key={category} className="flex flex-col items-center gap-2" style={{ width: 76 }} data-testid={`milestone-best-${category}`}>
-                        <div className="relative w-[64px] h-[64px] flex items-center justify-center flex-shrink-0">
-                          <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.18) 0%, rgba(212,175,55,0.04) 45%, transparent 70%)', transform: 'scale(1.55)', animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate' }} />
-                          {def.imagePath && <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />}
-                        </div>
-                        <div className="text-center space-y-0.5 w-full">
-                          <p className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none" style={{ color: 'rgba(212,175,55,0.85)' }}>{catLabel}</p>
-                          {achievementValue && (
-                            <p className="text-[11px] font-semibold text-foreground/90 leading-tight tabular-nums">{achievementValue}</p>
-                          )}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </CardContent>
-              </Card>
-            );
-          })()}
-
-        </div>
-      )}
-
-      {/* ── HIS WORD tab ─────────────────────────────────────────────────────── */}
-      {/* Contains: Questions for the Holy Spirit, HIS Message to Me.           */}
-      {/* Nothing from My Walk (progress, milestones) appears here.            */}
-      {activeTab === 'walk' && (
-        <div key="tab-walk" className="space-y-8">
-
-          {/* ── Questions for the Holy Spirit ─────────────────────────────── */}
-          <div>
-            {/* Section header */}
-            <div className="flex items-center gap-2 mb-3">
-              <MessageCircleQuestion className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.70)' }} />
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(120,160,255,0.75)' }}>
-                {t('profile.questionsSection', 'Questions for the Holy Spirit')}
-              </span>
-              {(scriptureQuestions || []).length > 0 && (
-                <span className="text-[10px] font-semibold mr-2" style={{ color: 'rgba(120,160,255,0.35)' }}>
-                  {(scriptureQuestions || []).length}
-                </span>
-              )}
-              <button
-                className="flex items-center gap-1 text-[10px] font-semibold px-2.5 py-1 rounded-lg transition-all"
-                style={{ color: 'rgba(120,160,255,0.65)', border: '1px solid rgba(120,160,255,0.18)', background: 'rgba(120,160,255,0.05)' }}
-                onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
-                data-testid="button-toggle-add-question"
-              >
-                <Plus className="w-3 h-3" />
-                {t('profile.askQuestion', 'Ask')}
-              </button>
-            </div>
-
-            {/* Inline add question form */}
-            {showAddQuestion && (
-              <div className="mb-3 rounded-xl overflow-hidden" style={{ background: 'rgba(120,160,255,0.04)', border: '1px solid rgba(120,160,255,0.18)' }}>
-                <div className="p-3 space-y-2.5">
-                  <textarea
-                    value={newQuestionText}
-                    onChange={e => setNewQuestionText(e.target.value)}
-                    placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
-                    rows={3}
-                    className="w-full rounded-xl px-3 py-2 text-sm text-foreground resize-none outline-none"
-                    style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.20)', lineHeight: 1.55 }}
-                    autoFocus
-                    data-testid="textarea-new-question"
-                  />
-                  <div className="flex gap-2">
-                    <button
-                      onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
-                      disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
-                      className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-                      style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)', border: '1px solid rgba(120,160,255,0.22)' }}
-                      data-testid="button-submit-new-question"
-                    >
-                      {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                      {t('profile.saveAnswer', 'Save')}
-                    </button>
-                    <button
-                      onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
-                      className="text-[11px] px-2.5 py-1.5 rounded-lg transition-all"
-                      style={{ color: 'rgba(255,255,255,0.35)' }}
-                      data-testid="button-cancel-new-question"
-                    >
-                      {t('common.cancel', 'Cancel')}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {/* Question cards — max 3 by default */}
-            {(scriptureQuestions || []).length > 0 ? (
-              <div className="space-y-2">
-                {(scriptureQuestions || [])
-                  .slice(0, showAllQuestions ? undefined : 3)
-                  .map(q => {
-                    const isExpanded = expandedQuestionId === q.id;
-                    const dateStr = (() => {
-                      try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.createdAt)); } catch { return ''; }
-                    })();
-                    const answeredDateStr = q.answeredAt ? (() => {
-                      try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.answeredAt)); } catch { return ''; }
-                    })() : '';
-                    return (
-                      <div
-                        key={q.id}
-                        className="rounded-xl overflow-hidden"
-                        style={{
-                          background: isExpanded ? 'rgba(120,160,255,0.05)' : 'rgba(255,255,255,0.025)',
-                          border: isExpanded ? '1px solid rgba(120,160,255,0.20)' : '1px solid rgba(120,160,255,0.09)',
-                          transition: 'border-color 0.2s, background 0.2s',
-                        }}
-                        data-testid={`card-question-${q.id}`}
-                      >
-                        <button
-                          className="w-full px-3.5 py-2.5 text-left"
-                          onClick={() => setExpandedQuestionId(isExpanded ? null : q.id)}
-                          data-testid={`button-expand-question-${q.id}`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                                {q.scriptureReference && (
-                                  <span className="text-[10px] font-semibold" style={{ color: 'rgba(120,160,255,0.68)' }}>
-                                    {q.scriptureReference}
-                                  </span>
-                                )}
-                                <span
-                                  className="inline-flex items-center gap-1 text-[8.5px] font-bold uppercase tracking-wider px-1.5 py-0.5 rounded-full"
-                                  style={q.status === 'answered' ? {
-                                    background: 'rgba(100,200,120,0.12)', color: 'rgba(100,200,120,0.78)', border: '1px solid rgba(100,200,120,0.20)',
-                                  } : {
-                                    background: 'rgba(120,160,255,0.08)', color: 'rgba(120,160,255,0.55)', border: '1px solid rgba(120,160,255,0.14)',
-                                  }}
-                                >
-                                  {q.status !== 'answered' && <Clock className="w-2 h-2 flex-shrink-0" />}
-                                  {q.status === 'answered'
-                                    ? t('profile.questionAnswered', 'Answered')
-                                    : t('profile.questionWaiting', 'Waiting')
-                                  }
-                                </span>
-                              </div>
-                              <p className="text-[12.5px] leading-snug" style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.5 }}>
-                                {q.questionText}
-                              </p>
-                              {dateStr && !isExpanded && (
-                                <p className="text-[9.5px] mt-1" style={{ color: 'rgba(255,255,255,0.25)' }}>{dateStr}</p>
-                              )}
-                            </div>
-                            <div className="flex-shrink-0 mt-0.5">
-                              {isExpanded
-                                ? <ChevronUp className="w-3 h-3" style={{ color: 'rgba(120,160,255,0.28)' }} />
-                                : <ChevronDown className="w-3 h-3" style={{ color: 'rgba(120,160,255,0.28)' }} />
-                              }
-                            </div>
-                          </div>
-                        </button>
-
-                        {isExpanded && (
-                          <div className="px-3.5 pb-3 space-y-2.5 border-t" style={{ borderColor: 'rgba(120,160,255,0.10)' }}>
-                            <div className="pt-2.5">
-                              {dateStr && <p className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{t('profile.asked', 'Asked')} {dateStr}</p>}
-                            </div>
-                            {q.answerText && (() => {
-                              const parts = q.answerText.split('\n\n');
-                              const verseRef = parts.length > 1 ? parts[0] : null;
-                              const verseBody = parts.length > 1 ? parts.slice(1).join('\n\n') : q.answerText;
-                              return (
-                                <div className="rounded-xl px-3 py-3" style={{ background: 'rgba(100,200,120,0.05)', border: '1px solid rgba(100,200,120,0.16)' }}>
-                                  <div className="flex items-center gap-2 mb-1.5">
-                                    <p className="text-[9.5px] font-bold uppercase tracking-widest" style={{ color: 'rgba(100,200,120,0.75)' }}>
-                                      {t('profile.answerReceived', 'HIS ANSWER')}
-                                    </p>
-                                    {answeredDateStr && (
-                                      <span className="text-[9px]" style={{ color: 'rgba(255,255,255,0.25)' }}>{answeredDateStr}</span>
-                                    )}
-                                  </div>
-                                  {verseRef && (
-                                    <p className="text-[10px] font-semibold mb-1" style={{ color: 'rgba(212,175,55,0.78)' }}>
-                                      {verseRef}
-                                    </p>
-                                  )}
-                                  <p className="text-[12.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.80)', fontStyle: 'italic', lineHeight: 1.60 }}>
-                                    {verseBody}
-                                  </p>
-                                </div>
-                              );
-                            })()}
-                            <div>
-                              <button
-                                onClick={() => deleteQuestionMutation.mutate(q.id)}
-                                disabled={deleteQuestionMutation.isPending}
-                                className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg transition-all"
-                                style={{ color: 'rgba(255,80,80,0.32)', border: '1px solid rgba(255,80,80,0.08)' }}
-                                onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.60)')}
-                                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.32)')}
-                                data-testid={`button-delete-question-${q.id}`}
-                              >
-                                <Trash2 className="w-2.5 h-2.5" />
-                              </button>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-
-                {/* Show more / less */}
-                {(scriptureQuestions || []).length > 3 && (
-                  <button
-                    onClick={() => setShowAllQuestions(v => !v)}
-                    className="w-full text-[11px] py-2 transition-colors"
-                    style={{ color: 'rgba(120,160,255,0.45)' }}
-                    data-testid="button-toggle-show-all-questions"
-                  >
-                    {showAllQuestions
-                      ? t('common.showLess', 'Show less')
-                      : `${t('common.showAll', 'Show all')} ${(scriptureQuestions || []).length}`
-                    }
-                  </button>
-                )}
-              </div>
-            ) : (
-              <div className="py-6 flex flex-col items-center gap-2 text-center rounded-xl" style={{ background: 'rgba(120,160,255,0.02)', border: '1px solid rgba(120,160,255,0.07)' }}>
-                <MessageCircleQuestion className="w-5 h-5" style={{ color: 'rgba(120,160,255,0.15)' }} />
-                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                  {t('profile.noQuestions', 'Hold any verse while listening, then tap "Ask a Question".')}
-                </p>
-              </div>
-            )}
+        {/* Stats 2x2 grid — clean tiles, no heavy borders */}
+        {journeyLoading ? (
+          <div className="grid grid-cols-2 gap-3">
+            {[0,1,2,3].map(i => (
+              <div key={i} className="h-[80px] rounded-xl bg-muted/15 animate-pulse" />
+            ))}
           </div>
-
-          {/* ── HIS Message to Me ─────────────────────────────────────────── */}
-          <div>
-            {/* Section header */}
-            <div className="flex items-center gap-2 mb-4">
-              <Sparkles className="w-3.5 h-3.5 flex-shrink-0 animate-pulse" style={{ color: 'rgba(212,175,55,0.85)', animationDuration: '3s' }} />
-              <span className="text-[11px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(212,175,55,0.90)' }}>
-                {t('profile.hisMessageSection', 'HIS Message to Me')}
-              </span>
-              {verseCollections && verseCollections.reduce((s, c) => s + c.verseCount, 0) > 0 && (
-                <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.35)' }}>
-                  {verseCollections.reduce((s, c) => s + c.verseCount, 0)}
-                </span>
-              )}
+        ) : (
+          <div className="grid grid-cols-2 gap-3" data-testid="stats-grid">
+            <div
+              className="rounded-xl px-4 py-4"
+              style={{ background: 'rgba(255,168,80,0.05)', border: '1px solid rgba(255,168,80,0.11)' }}
+              data-testid="stat-current-streak"
+            >
+              <p className="text-[30px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(255,168,80,1.0)' }}>{currentStreak}</p>
+              <p className="text-[11px] mt-1 font-semibold" style={{ color: 'rgba(255,255,255,0.50)' }}>{t('profile.currentStreak', 'Current Path')}</p>
+              <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.currentPathHelper', 'Consecutive days')}</p>
             </div>
 
-            {collectionsWithVerses.length > 0 ? (
-              <div className="space-y-4">
-                {collectionsWithVerses.map(col => (
-                  <div key={col.id}>
-                    {!isSingleCollection && (
-                      <button
-                        className="w-full flex items-center justify-between px-1 pb-3 group"
-                        onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
-                        data-testid={`button-verse-collection-${col.id}`}
-                      >
-                        <div className="flex items-center gap-2">
-                          <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.55)' }} />
-                          <span className="text-[10.5px] font-semibold uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.68)' }}>
-                            {col.name}
-                          </span>
-                          <span className="text-[9.5px] font-semibold" style={{ color: 'rgba(212,175,55,0.30)' }}>{col.verseCount}</span>
-                        </div>
-                        {expandedCollection === col.id
-                          ? <ChevronUp className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.22)' }} />
-                          : <ChevronDown className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.22)' }} />
-                        }
-                      </button>
-                    )}
+            <div
+              className="rounded-xl px-4 py-4"
+              style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.12)' }}
+              data-testid="stat-time-in-word"
+            >
+              <p className="text-[30px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(212,175,55,1.0)' }}>{formatTimeInWord(totalSeconds)}</p>
+              <p className="text-[11px] mt-1 font-semibold" style={{ color: 'rgba(255,255,255,0.50)' }}>{t('profile.timeWithGod', 'Time in the Word')}</p>
+              <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.timeHelper', 'Lifetime listening')}</p>
+            </div>
 
-                    {(isSingleCollection || expandedCollection === col.id) && (
-                      <div className="space-y-2.5">
-                        {(expandedVerses || [])
-                          .slice()
-                          .sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime())
-                          .map(v => {
-                            const dateStr = (() => {
-                              try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(v.savedAt)); } catch { return ''; }
-                            })();
-                            const isEditingNote = editingNoteVerseId === v.id;
-                            return (
-                              <div
-                                key={v.id}
-                                className="group relative rounded-xl px-4 py-3"
-                                style={{
-                                  background: 'rgba(212,175,55,0.04)',
-                                  border: '1px solid rgba(255,215,0,0.11)',
-                                }}
-                                data-testid={`card-verse-${v.id}`}
-                              >
-                                {/* Book name / reference */}
-                                <div className="flex items-start justify-between gap-2 mb-2">
-                                  <p className="text-[11px] font-bold tracking-wide leading-tight" style={{ color: 'rgba(212,175,55,0.82)' }}>
-                                    {v.verseReference}
-                                  </p>
-                                  <button
-                                    onClick={() => deleteVerseMutation.mutate(v.id)}
-                                    className="flex-shrink-0 transition-colors opacity-0 group-hover:opacity-100"
-                                    style={{ color: 'rgba(255,255,255,0.15)' }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.55)')}
-                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,255,255,0.15)')}
-                                    data-testid={`button-delete-verse-${v.id}`}
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                  </button>
-                                </div>
+            <div
+              className="rounded-xl px-4 py-4"
+              style={{ background: 'rgba(140,180,255,0.05)', border: '1px solid rgba(140,180,255,0.11)' }}
+              data-testid="stat-active-days"
+            >
+              <p className="text-[30px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(140,180,255,1.0)' }}>{activeDays}</p>
+              <p className="text-[11px] mt-1 font-semibold" style={{ color: 'rgba(255,255,255,0.50)' }}>{t('profile.activeDays', 'Days Active')}</p>
+              <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('profile.activeDaysHelper', 'Total days walked')}</p>
+            </div>
 
-                                {/* Verse text */}
-                                <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.72)', fontStyle: 'italic', lineHeight: 1.65 }}>
-                                  {v.verseText}
-                                </p>
+            <div
+              className="rounded-xl px-4 py-4"
+              style={{ background: 'rgba(120,220,160,0.05)', border: '1px solid rgba(120,220,160,0.11)' }}
+              data-testid="stat-journey-score"
+            >
+              <p className="text-[30px] font-display font-bold leading-tight tabular-nums" style={{ color: 'rgba(120,220,160,1.0)' }}>{journeyScore.toLocaleString()}</p>
+              <p className="text-[11px] mt-1 font-semibold" style={{ color: 'rgba(255,255,255,0.50)' }}>{t('profile.stepsWalked', 'Steps Walked')}</p>
+              <p className="text-[9px] mt-0.5 leading-tight" style={{ color: 'rgba(255,255,255,0.22)' }}>&nbsp;</p>
+            </div>
+          </div>
+        )}
 
-                                {/* Date */}
-                                {dateStr && (
-                                  <p className="text-[9px] mt-1.5 uppercase tracking-wider" style={{ color: 'rgba(255,255,255,0.22)' }}>{dateStr}</p>
-                                )}
+        {/* Milestones — smaller badges, clean alignment */}
+        {!achievementsLoading && achievements && (() => {
+          const earnedSet = new Set((achievements.badges || []).map((b: { id: string }) => b.id));
+          const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
+          const summaryBadges = CATEGORY_ORDER.map(cat => {
+            const section = MILESTONE_SECTIONS.find(s => s.key === cat);
+            if (!section) return null;
+            const allInSection = section.badgeIds.map(id => getBadgeDef(id)).filter((d): d is BadgeDef => !!d && !!d.imagePath);
+            const earnedInSection = allInSection.filter(d => earnedSet.has(d.id));
+            if (earnedInSection.length === 0) return null;
+            const highest = earnedInSection[earnedInSection.length - 1];
+            const catLabel = cat === 'consistency' ? t('milestones.consistency', 'Consistency')
+              : cat === 'time'       ? t('milestones.time', 'Time')
+              : cat === 'completion' ? t('milestones.completion', 'Completion')
+              : t('milestones.action', 'Action');
+            const achievementValue = t(`milestones.badges.${highest.id}`, highest.name);
+            return { def: highest, category: cat, catLabel, achievementValue };
+          }).filter((b): b is NonNullable<typeof b> => b !== null);
 
-                                {/* Note display */}
-                                {v.note && !isEditingNote && (
-                                  <div className="mt-2.5 rounded-lg px-3 py-2.5" style={{ background: 'rgba(212,175,55,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
-                                    <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.55)', lineHeight: 1.58 }}>
-                                      {v.note}
-                                    </p>
-                                  </div>
-                                )}
+          if (summaryBadges.length === 0) return null;
 
-                                {/* Note editor */}
-                                {isEditingNote ? (
-                                  <div className="mt-2.5 space-y-2">
-                                    <textarea
-                                      value={noteDraft}
-                                      onChange={e => setNoteDraft(e.target.value)}
-                                      placeholder={t('profile.notePlaceholder', 'Write a personal reflection...')}
-                                      rows={3}
-                                      className="w-full rounded-lg px-3 py-2.5 text-sm text-foreground resize-none outline-none"
-                                      style={{
-                                        background: 'rgba(212,175,55,0.04)',
-                                        border: '1px solid rgba(212,175,55,0.20)',
-                                        lineHeight: 1.58,
-                                      }}
-                                      autoFocus
-                                      data-testid={`textarea-verse-note-${v.id}`}
-                                    />
-                                    <div className="flex gap-2">
-                                      <button
-                                        onClick={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
-                                        disabled={updateNoteMutation.isPending}
-                                        className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-                                        style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.82)', border: '1px solid rgba(212,175,55,0.20)' }}
-                                        data-testid={`button-save-note-${v.id}`}
-                                      >
-                                        {updateNoteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                                        {t('profile.saveAnswer', 'Save')}
-                                      </button>
-                                      <button
-                                        onClick={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
-                                        className="text-[11px] px-2.5 py-1.5 rounded-lg"
-                                        style={{ color: 'rgba(255,255,255,0.30)' }}
-                                        data-testid={`button-cancel-note-${v.id}`}
-                                      >
-                                        {t('common.cancel', 'Cancel')}
-                                      </button>
-                                    </div>
-                                  </div>
-                                ) : (
-                                  <button
-                                    onClick={() => { setEditingNoteVerseId(v.id); setNoteDraft(v.note ?? ''); }}
-                                    className="flex items-center gap-1.5 mt-2 text-[10px] transition-all"
-                                    style={{ color: 'rgba(212,175,55,0.35)' }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.70)')}
-                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.35)')}
-                                    data-testid={`button-edit-note-${v.id}`}
-                                  >
-                                    <StickyNote className="w-2.5 h-2.5" />
-                                    {v.note
-                                      ? t('profile.editNote', 'Edit reflection')
-                                      : t('profile.addNote', 'Add a reflection')
-                                    }
-                                  </button>
-                                )}
-                              </div>
-                            );
-                          })
-                        }
-                      </div>
+          return (
+            <div data-testid="card-milestones" className="pt-1">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.18em] mb-4 px-1" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                {t('profile.milestones', 'Milestones')}
+              </p>
+              <div className="flex justify-evenly">
+                {summaryBadges.map(({ def, category, catLabel, achievementValue }) => (
+                  <div key={category} className="flex flex-col items-center gap-1.5" data-testid={`milestone-best-${category}`}>
+                    <div className="relative w-[52px] h-[52px] flex items-center justify-center flex-shrink-0">
+                      <div className="absolute inset-0 rounded-full pointer-events-none" style={{ background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.14) 0%, transparent 70%)', transform: 'scale(1.5)', animation: 'milestoneGlowPulse 5s ease-in-out infinite alternate' }} />
+                      {def.imagePath && <BadgePng imagePath={def.imagePath} alt={def.name} size="medium" earned />}
+                    </div>
+                    <p className="text-[9px] font-bold uppercase tracking-[0.12em] text-center leading-none" style={{ color: 'rgba(212,175,55,0.70)' }}>{catLabel}</p>
+                    {achievementValue && (
+                      <p className="text-[10px] font-semibold text-center leading-tight tabular-nums" style={{ color: 'rgba(255,255,255,0.72)' }}>{achievementValue}</p>
                     )}
                   </div>
                 ))}
               </div>
-            ) : (
-              <div className="py-8 flex flex-col items-center gap-2.5 text-center rounded-xl" style={{ background: 'rgba(212,175,55,0.02)', border: '1px solid rgba(255,215,0,0.07)' }}>
-                <Sparkles className="w-5 h-5" style={{ color: 'rgba(212,175,55,0.18)' }} />
-                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                  {t('profile.noInsights', 'Hold any verse while listening to save it to HIS Message to Me.')}
-                </p>
+            </div>
+          );
+        })()}
+
+      </div>
+
+      {/* ── HIS WORD tab ─────────────────────────────────────────────────────── */}
+      <div style={{ display: activeTab === 'walk' ? 'block' : 'none' }} className="mt-5 space-y-6">
+
+        {/* Section 1: Questions for the Holy Spirit */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <MessageCircleQuestion className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(120,160,255,0.65)' }} />
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(120,160,255,0.70)' }}>
+              {t('profile.questionsSection', 'Questions for the Holy Spirit')}
+            </span>
+            {(scriptureQuestions || []).length > 0 && (
+              <span className="text-[10px] font-semibold mr-2" style={{ color: 'rgba(120,160,255,0.30)' }}>
+                {(scriptureQuestions || []).length}
+              </span>
+            )}
+            <button
+              className="flex items-center gap-1 text-[10px] font-semibold px-2 py-1 rounded-lg transition-all"
+              style={{ color: 'rgba(120,160,255,0.60)', border: '1px solid rgba(120,160,255,0.15)', background: 'rgba(120,160,255,0.04)' }}
+              onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
+              data-testid="button-toggle-add-question"
+            >
+              <Plus className="w-2.5 h-2.5" />
+              {t('profile.askQuestion', 'Ask')}
+            </button>
+          </div>
+
+          {/* Add question form */}
+          {showAddQuestion && (
+            <div className="mb-3 rounded-xl overflow-hidden" style={{ background: 'rgba(120,160,255,0.04)', border: '1px solid rgba(120,160,255,0.16)' }}>
+              <div className="p-3 space-y-2">
+                <textarea
+                  value={newQuestionText}
+                  onChange={e => setNewQuestionText(e.target.value)}
+                  placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
+                  rows={3}
+                  className="w-full rounded-xl px-3 py-2 text-sm text-foreground resize-none outline-none"
+                  style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)', lineHeight: 1.55 }}
+                  autoFocus
+                  data-testid="textarea-new-question"
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
+                    disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
+                    className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                    style={{ background: 'rgba(120,160,255,0.15)', color: 'rgba(120,160,255,0.82)', border: '1px solid rgba(120,160,255,0.20)' }}
+                    data-testid="button-submit-new-question"
+                  >
+                    {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                    {t('profile.saveAnswer', 'Save')}
+                  </button>
+                  <button
+                    onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
+                    className="text-[11px] px-2.5 py-1.5 rounded-lg"
+                    style={{ color: 'rgba(255,255,255,0.32)' }}
+                    data-testid="button-cancel-new-question"
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </button>
+                </div>
               </div>
+            </div>
+          )}
+
+          {/* Questions: compact flat list */}
+          {(scriptureQuestions || []).length > 0 ? (
+            <div>
+              {(scriptureQuestions || [])
+                .slice(0, showAllQuestions ? undefined : 3)
+                .map((q, idx) => {
+                  const isExpanded = expandedQuestionId === q.id;
+                  const dateStr = (() => {
+                    try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.createdAt)); } catch { return ''; }
+                  })();
+                  const answeredDateStr = q.answeredAt ? (() => {
+                    try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(q.answeredAt)); } catch { return ''; }
+                  })() : '';
+                  const isLast = idx === Math.min((showAllQuestions ? (scriptureQuestions || []).length : 3), (scriptureQuestions || []).length) - 1;
+                  return (
+                    <div key={q.id} data-testid={`card-question-${q.id}`}>
+                      <button
+                        className="w-full py-2.5 text-left"
+                        onClick={() => setExpandedQuestionId(isExpanded ? null : q.id)}
+                        data-testid={`button-expand-question-${q.id}`}
+                      >
+                        <div className="flex items-start gap-2.5">
+                          <div
+                            className="w-1.5 h-1.5 rounded-full mt-[5px] flex-shrink-0"
+                            style={{ background: q.status === 'answered' ? 'rgba(100,200,120,0.75)' : 'rgba(120,160,255,0.38)' }}
+                          />
+                          <div className="flex-1 min-w-0">
+                            {q.scriptureReference && (
+                              <p className="text-[10px] font-semibold mb-0.5" style={{ color: 'rgba(120,160,255,0.62)' }}>{q.scriptureReference}</p>
+                            )}
+                            <p className="text-[12.5px] leading-snug" style={{ color: 'rgba(255,255,255,0.72)' }}>{q.questionText}</p>
+                            {!isExpanded && dateStr && (
+                              <p className="text-[9px] mt-1" style={{ color: 'rgba(255,255,255,0.22)' }}>{dateStr}</p>
+                            )}
+                          </div>
+                          <ChevronDown
+                            className="w-3 h-3 flex-shrink-0 mt-0.5 transition-transform"
+                            style={{ color: 'rgba(120,160,255,0.25)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
+                          />
+                        </div>
+                      </button>
+
+                      {isExpanded && (
+                        <div className="pl-4 pb-2.5 space-y-2">
+                          {dateStr && <p className="text-[9px]" style={{ color: 'rgba(255,255,255,0.25)' }}>{t('profile.asked', 'Asked')} {dateStr}</p>}
+                          {q.answerText && (() => {
+                            const parts = q.answerText.split('\n\n');
+                            const verseRef = parts.length > 1 ? parts[0] : null;
+                            const verseBody = parts.length > 1 ? parts.slice(1).join('\n\n') : q.answerText;
+                            return (
+                              <div className="rounded-xl px-3 py-2.5" style={{ background: 'rgba(100,200,120,0.04)', border: '1px solid rgba(100,200,120,0.14)' }}>
+                                <div className="flex items-center gap-2 mb-1">
+                                  <p className="text-[9px] font-bold uppercase tracking-widest" style={{ color: 'rgba(100,200,120,0.70)' }}>
+                                    {t('profile.answerReceived', 'HIS ANSWER')}
+                                  </p>
+                                  {answeredDateStr && <span className="text-[9px]" style={{ color: 'rgba(255,255,255,0.22)' }}>{answeredDateStr}</span>}
+                                </div>
+                                {verseRef && <p className="text-[10px] font-semibold mb-1" style={{ color: 'rgba(212,175,55,0.75)' }}>{verseRef}</p>}
+                                <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.78)', fontStyle: 'italic', lineHeight: 1.60 }}>{verseBody}</p>
+                              </div>
+                            );
+                          })()}
+                          <button
+                            onClick={() => deleteQuestionMutation.mutate(q.id)}
+                            disabled={deleteQuestionMutation.isPending}
+                            className="flex items-center gap-1 text-[10px] px-2 py-1 rounded-lg transition-all"
+                            style={{ color: 'rgba(255,80,80,0.28)', border: '1px solid rgba(255,80,80,0.07)' }}
+                            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.58)')}
+                            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.28)')}
+                            data-testid={`button-delete-question-${q.id}`}
+                          >
+                            <Trash2 className="w-2.5 h-2.5" />
+                          </button>
+                        </div>
+                      )}
+
+                      {!isLast && <div style={{ height: 1, background: 'rgba(120,160,255,0.06)', marginLeft: '16px' }} />}
+                    </div>
+                  );
+                })}
+
+              {(scriptureQuestions || []).length > 3 && (
+                <button
+                  onClick={() => setShowAllQuestions(v => !v)}
+                  className="w-full text-[11px] pt-2 pb-0.5 transition-colors"
+                  style={{ color: 'rgba(120,160,255,0.40)' }}
+                  data-testid="button-toggle-show-all-questions"
+                >
+                  {showAllQuestions
+                    ? t('common.showLess', 'Show less')
+                    : `${t('common.showAll', 'Show all')} ${(scriptureQuestions || []).length}`
+                  }
+                </button>
+              )}
+            </div>
+          ) : (
+            <p className="text-[12px] py-3" style={{ color: 'rgba(255,255,255,0.22)' }}>
+              {t('profile.noQuestions', 'Hold any verse while listening, then tap "Ask a Question".')}
+            </p>
+          )}
+        </div>
+
+        {/* Divider */}
+        <div style={{ height: 1, background: 'rgba(255,255,255,0.06)' }} />
+
+        {/* Section 2: HIS Message to Me — feed style */}
+        <div>
+          <div className="flex items-center gap-2 mb-3">
+            <Sparkles className="w-3.5 h-3.5 flex-shrink-0 animate-pulse" style={{ color: 'rgba(212,175,55,0.80)', animationDuration: '3s' }} />
+            <span className="text-[11px] font-bold uppercase tracking-[0.16em] flex-1" style={{ color: 'rgba(212,175,55,0.85)' }}>
+              {t('profile.hisMessageSection', 'HIS Message to Me')}
+            </span>
+            {verseCollections && verseCollections.reduce((s, c) => s + c.verseCount, 0) > 0 && (
+              <span className="text-[10px] font-semibold" style={{ color: 'rgba(212,175,55,0.30)' }}>
+                {verseCollections.reduce((s, c) => s + c.verseCount, 0)}
+              </span>
             )}
           </div>
 
+          {collectionsWithVerses.length > 0 ? (
+            <div>
+              {collectionsWithVerses.map(col => (
+                <div key={col.id}>
+                  {!isSingleCollection && (
+                    <button
+                      className="w-full flex items-center justify-between py-2 group"
+                      onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
+                      data-testid={`button-verse-collection-${col.id}`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                        <span className="text-[10.5px] font-semibold uppercase tracking-[0.12em]" style={{ color: 'rgba(212,175,55,0.62)' }}>{col.name}</span>
+                        <span className="text-[9px] font-semibold" style={{ color: 'rgba(212,175,55,0.28)' }}>{col.verseCount}</span>
+                      </div>
+                      <ChevronDown
+                        className="w-3 h-3 transition-transform"
+                        style={{ color: 'rgba(212,175,55,0.22)', transform: expandedCollection === col.id ? 'rotate(180deg)' : 'none' }}
+                      />
+                    </button>
+                  )}
+
+                  {(isSingleCollection || expandedCollection === col.id) && (
+                    <div>
+                      {(expandedVerses || [])
+                        .slice()
+                        .sort((a, b) => new Date(b.savedAt).getTime() - new Date(a.savedAt).getTime())
+                        .map((v, idx, arr) => {
+                          const isExpanded = expandedVerseId === v.id;
+                          const isEditingNote = editingNoteVerseId === v.id;
+                          const dateStr = (() => {
+                            try { return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(new Date(v.savedAt)); } catch { return ''; }
+                          })();
+                          const isLast = idx === arr.length - 1;
+                          return (
+                            <div key={v.id} data-testid={`card-verse-${v.id}`}>
+                              {/* Feed row — tap to expand */}
+                              <button
+                                className="w-full text-left py-3"
+                                onClick={() => {
+                                  setExpandedVerseId(isExpanded ? null : v.id);
+                                  if (!isExpanded) { setEditingNoteVerseId(null); setNoteDraft(''); }
+                                }}
+                                data-testid={`button-expand-verse-${v.id}`}
+                              >
+                                <div className="flex items-start gap-3">
+                                  <div className="flex-1 min-w-0">
+                                    <p className="text-[10.5px] font-bold tracking-wide" style={{ color: 'rgba(212,175,55,0.80)' }}>{v.verseReference}</p>
+                                    <p
+                                      className="text-[12.5px] mt-1 leading-snug"
+                                      style={{
+                                        color: 'rgba(255,255,255,0.65)',
+                                        fontStyle: 'italic',
+                                        display: '-webkit-box',
+                                        WebkitLineClamp: isExpanded ? 'unset' : 2,
+                                        WebkitBoxOrient: 'vertical',
+                                        overflow: isExpanded ? 'visible' : 'hidden',
+                                      } as React.CSSProperties}
+                                    >
+                                      {v.verseText}
+                                    </p>
+                                    {!isExpanded && dateStr && (
+                                      <p className="text-[9px] mt-1.5" style={{ color: 'rgba(255,255,255,0.20)' }}>{dateStr}</p>
+                                    )}
+                                  </div>
+                                  <ChevronDown
+                                    className="w-3.5 h-3.5 flex-shrink-0 mt-0.5 transition-transform"
+                                    style={{ color: 'rgba(212,175,55,0.22)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
+                                  />
+                                </div>
+                              </button>
+
+                              {/* Expanded state */}
+                              {isExpanded && (
+                                <div className="pb-3 space-y-2.5">
+                                  <div className="flex items-center justify-between">
+                                    {dateStr && <p className="text-[9px]" style={{ color: 'rgba(255,255,255,0.22)' }}>{dateStr}</p>}
+                                    <button
+                                      onClick={() => deleteVerseMutation.mutate(v.id)}
+                                      className="flex items-center gap-1 text-[9.5px] transition-all"
+                                      style={{ color: 'rgba(255,80,80,0.25)' }}
+                                      onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.55)')}
+                                      onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.25)')}
+                                      data-testid={`button-delete-verse-${v.id}`}
+                                    >
+                                      <Trash2 className="w-2.5 h-2.5" />
+                                    </button>
+                                  </div>
+
+                                  {v.note && !isEditingNote && (
+                                    <div className="rounded-lg px-3 py-2.5" style={{ background: 'rgba(212,175,55,0.04)', border: '1px solid rgba(212,175,55,0.10)' }}>
+                                      <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.52)', lineHeight: 1.58 }}>{v.note}</p>
+                                    </div>
+                                  )}
+
+                                  {isEditingNote ? (
+                                    <div className="space-y-2">
+                                      <textarea
+                                        value={noteDraft}
+                                        onChange={e => setNoteDraft(e.target.value)}
+                                        placeholder={t('profile.notePlaceholder', 'Write a personal reflection...')}
+                                        rows={3}
+                                        className="w-full rounded-lg px-3 py-2.5 text-sm text-foreground resize-none outline-none"
+                                        style={{ background: 'rgba(212,175,55,0.04)', border: '1px solid rgba(212,175,55,0.18)', lineHeight: 1.58 }}
+                                        autoFocus
+                                        data-testid={`textarea-verse-note-${v.id}`}
+                                      />
+                                      <div className="flex gap-2">
+                                        <button
+                                          onClick={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
+                                          disabled={updateNoteMutation.isPending}
+                                          className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
+                                          style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.18)' }}
+                                          data-testid={`button-save-note-${v.id}`}
+                                        >
+                                          {updateNoteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                                          {t('profile.saveAnswer', 'Save')}
+                                        </button>
+                                        <button
+                                          onClick={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
+                                          className="text-[11px] px-2.5 py-1.5 rounded-lg"
+                                          style={{ color: 'rgba(255,255,255,0.28)' }}
+                                          data-testid={`button-cancel-note-${v.id}`}
+                                        >
+                                          {t('common.cancel', 'Cancel')}
+                                        </button>
+                                      </div>
+                                    </div>
+                                  ) : (
+                                    <button
+                                      onClick={() => { setEditingNoteVerseId(v.id); setNoteDraft(v.note ?? ''); }}
+                                      className="flex items-center gap-1.5 text-[10px] transition-all"
+                                      style={{ color: 'rgba(212,175,55,0.30)' }}
+                                      onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.65)')}
+                                      onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.30)')}
+                                      data-testid={`button-edit-note-${v.id}`}
+                                    >
+                                      <StickyNote className="w-2.5 h-2.5" />
+                                      {v.note ? t('profile.editNote', 'Edit reflection') : t('profile.addNote', 'Add a reflection')}
+                                    </button>
+                                  )}
+                                </div>
+                              )}
+
+                              {!isLast && <div style={{ height: 1, background: 'rgba(212,175,55,0.07)' }} />}
+                            </div>
+                          );
+                        })}
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          ) : (
+            <p className="text-[12px] py-3" style={{ color: 'rgba(255,255,255,0.22)' }}>
+              {t('profile.noInsights', 'Hold any verse while listening to save it to HIS Message to Me.')}
+            </p>
+          )}
         </div>
-      )}
+
+      </div>
 
       {/* ── Footer: Settings / Admin / Sign out ─────────────────────────────── */}
       <div className="mt-8 pt-6 border-t space-y-0.5" style={{ borderColor: 'rgba(255,255,255,0.07)', opacity: 0.62 }}>
