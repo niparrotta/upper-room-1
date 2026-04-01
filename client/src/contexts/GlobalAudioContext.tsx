@@ -65,6 +65,12 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // Prevents double-advance when both the heartbeat/foreground-sync AND the native
   // 'ended' DOM event call handleEnded for the same chapter-end transition.
   const isAdvancingRef = useRef(false);
+  // Per-src guard: once we have processed the 'ended' event for a given audio src URL,
+  // any further 'ended' events for that same src are silently dropped. This closes the
+  // race where iOS fires a stale 'play' event from the OLD chapter (resetting
+  // isAdvancingRef) before the queued 'ended' event for that same chapter fires, which
+  // would otherwise trigger a second advance past the correct next chapter.
+  const processedEndedSrcRef = useRef<string | null>(null);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
@@ -270,15 +276,22 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     audio.addEventListener('stalled', handleStalled);
     audio.addEventListener('pause', handlePause);
     // Wrap the native 'ended' event so we can guard against stale events.
-    // When the heartbeat or foreground-sync already called handleEnded and changed
-    // audio.src to the next chapter, the browser immediately sets audio.ended = false.
-    // Any subsequently-dispatched 'ended' event for the old chapter is therefore stale
-    // and must be skipped — otherwise we get the double-advance oscillation bug.
+    // Layer 1 — fast path: if audio.ended is false, src already changed → skip.
+    // Layer 2 — per-src lock: if we already processed the ended event for this
+    //   exact src URL, drop any duplicate event regardless of isAdvancingRef state.
+    //   This catches the iOS race where a stale 'play' event from the OLD chapter
+    //   resets isAdvancingRef before a queued 'ended' event for the same old chapter
+    //   fires, which would otherwise cause a second unwanted advance.
     const handleEndedWrapper = () => {
       if (!audio.ended) {
         console.log('[GlobalAudio] ended event: audio.ended is false — advance already handled by another path, skipping');
         return;
       }
+      if (processedEndedSrcRef.current === audio.src) {
+        console.log('[GlobalAudio] ended event: duplicate for src already processed — skipping', audio.src.slice(-40));
+        return;
+      }
+      processedEndedSrcRef.current = audio.src;
       handleEnded();
     };
     audio.addEventListener('ended', handleEndedWrapper);
@@ -329,6 +342,9 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     setCurrentTime(0);
     setDuration(0);
     setHasEnded(false);
+    // Clear the per-src ended guard so this track's 'ended' event will be
+    // processed even if the same URL was played and ended previously.
+    processedEndedSrcRef.current = null;
 
     // Clear any in-progress fade
     if (fadeIntervalRef.current) {
@@ -832,6 +848,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           setHasEnded(false);
           setError(null);
           setIsLoading(true);
+          processedEndedSrcRef.current = null;
           try { sessionStorage.setItem('__current_track', JSON.stringify(nextTrack)); } catch {}
           audioRef.current.src = nextTrack.audioUrl;
           audioRef.current.play().catch(console.error);
