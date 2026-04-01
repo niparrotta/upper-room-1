@@ -1,24 +1,25 @@
-import { useEffect, useRef, Component, type ReactNode, useState } from "react";
+import { useEffect, useRef, Component, type ReactNode, useState, lazy, Suspense } from "react";
 import { Switch, Route, Redirect, useLocation } from "wouter";
 import { queryClient } from "./lib/queryClient";
 import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
-import NotFound from "@/pages/not-found";
-import Home from "@/pages/Home";
-import Profile from "@/pages/Profile";
-import Library from "@/pages/Library";
-import ReadingLibrary from "@/pages/ReadingLibrary";
-import Admin from "@/pages/Admin";
-import Settings from "@/pages/Settings";
-import Leaderboard from "@/pages/Leaderboard";
-import StartPage from "@/pages/StartPage";
-import Onboarding from "@/pages/Onboarding";
-import Friends from "@/pages/Friends";
-import UserProfile from "@/pages/UserProfile";
-import Join from "@/pages/Join";
-import Institutions from "@/pages/Institutions";
-import InstitutionProfile from "@/pages/InstitutionProfile";
+
+const NotFound = lazy(() => import("@/pages/not-found"));
+const Home = lazy(() => import("@/pages/Home"));
+const Profile = lazy(() => import("@/pages/Profile"));
+const Library = lazy(() => import("@/pages/Library"));
+const ReadingLibrary = lazy(() => import("@/pages/ReadingLibrary"));
+const Admin = lazy(() => import("@/pages/Admin"));
+const Settings = lazy(() => import("@/pages/Settings"));
+const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
+const StartPage = lazy(() => import("@/pages/StartPage"));
+const Onboarding = lazy(() => import("@/pages/Onboarding"));
+const Friends = lazy(() => import("@/pages/Friends"));
+const UserProfile = lazy(() => import("@/pages/UserProfile"));
+const Join = lazy(() => import("@/pages/Join"));
+const Institutions = lazy(() => import("@/pages/Institutions"));
+const InstitutionProfile = lazy(() => import("@/pages/InstitutionProfile"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -38,6 +39,20 @@ import { initPushNotifications, recheckPushRegistration, setPushNavigate } from 
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
+
+function PageLoader() {
+  return (
+    <div className="min-h-[60vh] flex items-center justify-center">
+      <div
+        className="w-8 h-8 rounded-full border-2 animate-spin"
+        style={{
+          borderColor: 'hsl(44 65% 55% / 0.18)',
+          borderTopColor: 'hsl(44 65% 55% / 0.85)',
+        }}
+      />
+    </div>
+  );
+}
 
 class ErrorBoundary extends Component<
   { children: ReactNode },
@@ -179,7 +194,11 @@ function AppLayout({ children }: { children: ReactNode }) {
   };
 
   if (isAuthenticated && !authLoading && !settingsLoading && settings?.onboardingComplete === false) {
-    return <Onboarding />;
+    return (
+      <Suspense fallback={<PageLoader />}>
+        <Onboarding />
+      </Suspense>
+    );
   }
 
   return (
@@ -363,7 +382,9 @@ function App() {
             <MilestoneProvider>
               <TooltipProvider>
                 <Toaster />
-                <Router />
+                <Suspense fallback={<PageLoader />}>
+                  <Router />
+                </Suspense>
                 <GlobalMiniPlayer />
                 <ChapterTracker />
                 <MilestoneDetector />

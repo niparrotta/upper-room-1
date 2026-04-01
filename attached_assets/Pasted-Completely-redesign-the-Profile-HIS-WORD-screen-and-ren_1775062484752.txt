@@ -1,0 +1,155 @@
+Completely redesign the Profile → HIS WORD screen and rename it to:
+
+MY INNER ROOM
+
+This is no longer a feature page. It is a sacred space.
+
+Design goal:
+This screen must feel like entering a quiet, holy inner room where the user meets GOD through HIS WORD. It should feel still, intimate, and deeply personal. Remove anything that feels like a dashboard, social feed, or productivity tool.
+
+Core principles:
+Minimal
+Reverent
+Spacious
+Clear
+Emotionally powerful
+No clutter
+No noise
+
+Page structure:
+
+Top of screen:
+Replace “HIS WORD” with:
+
+MY INNER ROOM
+
+Centered or slightly elevated
+Elegant, sacred typography
+Soft gold or warm tone, not bright
+No counters, no extra UI near it
+
+Below title:
+Very subtle divider or spacing only. No heavy lines.
+
+Main sections (ONLY 2):
+
+1. QUESTIONS FOR THE HOLY SPIRIT
+Purpose:
+A quiet place where the user brings questions they do not yet understand.
+
+Design:
+Small, refined section title (ALL CAPS is okay but must feel elegant)
+No item count next to it
+No loud button
+
+“Ask a question”:
+Make this a subtle, sacred action
+Small text button or minimal icon
+Not a big outlined pill
+
+Each entry:
+Show only:
+• Question text
+• Small, quiet date underneath
+
+Optional:
+• Soft chevron for expand
+
+Style:
+Feels like a journal entry
+Not a list, not a ticket, not a task
+Lots of spacing between entries
+No heavy borders
+
+On expand:
+Reveal space for the answer (which must always be Scripture)
+Keep it clean and calm
+
+
+2. WORDS HE GAVE ME
+Purpose:
+A sacred vault of verses GOD highlighted to the user
+
+Section title:
+Rename from “HIS MESSAGE TO ME” to:
+
+WORDS HE GAVE ME
+
+Design:
+Same style as first section
+No item count
+No clutter
+
+Each verse entry:
+Show only:
+• Book + chapter (slightly highlighted in soft gold)
+• One verse preview (max 2 lines, fade if longer)
+• Small subdued date
+
+Do NOT show long paragraphs in list view
+
+On expand:
+Reveal full verse cleanly
+Centered or well spaced
+No visual noise
+
+This section must feel like treasure, not a feed
+
+
+Global layout changes:
+
+Remove:
+• All item counts (numbers like 1, 5, etc.)
+• Excess divider lines
+• Heavy borders and boxes
+• Any “app-like” UI clutter
+
+Spacing:
+Increase vertical spacing significantly
+Let elements breathe
+Nothing should feel cramped
+
+Typography:
+Stronger hierarchy:
+• Title (MY INNER ROOM) → most important
+• Section headers → subtle but clear
+• Scripture reference → highlighted
+• Verse text → soft and readable
+• Dates → very quiet
+
+Do NOT use too many competing font sizes
+
+Background:
+Keep the dark celestial/star background
+Ensure content sits cleanly on top
+If needed, add very soft dark overlay for readability
+Avoid bright glow or harsh contrast
+
+Bottom audio player:
+Minimize its visual weight slightly on this screen
+It should not compete with the sacred content
+
+Tone check (very important):
+Everything must feel:
+Sacred
+Still
+Intentional
+Personal
+Beautiful
+
+Nothing should feel:
+Gamified
+Busy
+Corporate
+Loud
+Like a social feed
+
+
+Final instruction:
+This is one of the most important emotional screens in the entire app.
+
+When a user opens MY INNER ROOM, they should feel like they stepped into a quiet place with GOD.
+
+Prioritize silence, spacing, and reverence over features.
+Strip down anything unnecessary.
+Make it feel premium, timeless, and deeply spiritual.
