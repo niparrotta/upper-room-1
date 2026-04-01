@@ -164,6 +164,7 @@ function SingleChapterPlayer({
   onBack,
   completedChapters,
   onSelectBook,
+  targetVerseNumber,
 }: { 
   bookName: string; 
   chapter: number;
@@ -172,6 +173,7 @@ function SingleChapterPlayer({
   onBack: () => void;
   completedChapters: Set<number>;
   onSelectBook?: (bookName: string, chapter: number) => void;
+  targetVerseNumber?: number;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
@@ -182,6 +184,7 @@ function SingleChapterPlayer({
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
   const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
+    if (targetVerseNumber !== undefined) return true;
     try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
   });
   const [showChapterNav, setShowChapterNav] = useState(false);
@@ -217,6 +220,9 @@ function SingleChapterPlayer({
   const prevReadAlongEnabled = useRef(false);
   const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
+  const [targetHighlightIdx, setTargetHighlightIdx] = useState<number | null>(null);
+  const targetVerseScrolledRef = useRef(false);
+  const readAlongContainerRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -291,6 +297,14 @@ function SingleChapterPlayer({
   const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
   const duration = isThisChapterPlaying ? globalAudio.duration : 0;
   const isLoading = isThisChapterPlaying && globalAudio.isLoading;
+
+  useEffect(() => {
+    if (targetVerseNumber !== undefined) {
+      setReadAlongEnabled(true);
+      targetVerseScrolledRef.current = false;
+      setTargetHighlightIdx(null);
+    }
+  }, [targetVerseNumber]);
 
   useEffect(() => {
     if (chapterData?.textContent) {
@@ -383,6 +397,36 @@ function SingleChapterPlayer({
   useEffect(() => {
     setAutoFollow(true);
   }, [bookName, chapter]);
+
+  // Scroll to and highlight target verse after chapter data loads
+  useEffect(() => {
+    if (targetVerseNumber === undefined || targetVerseScrolledRef.current) return;
+    if (readAlongParagraphs.length === 0) return;
+
+    // Match common leading verse formats: "2 text", "[2] text", "2. text", "2) text"
+    const versePattern = new RegExp(`^\\[?${targetVerseNumber}\\]?[.)]?[\\s\\u00a0]`);
+    const idx = readAlongParagraphs.findIndex(p => versePattern.test(p.trim()));
+    if (idx === -1) return;
+
+    targetVerseScrolledRef.current = true;
+    setTargetHighlightIdx(idx);
+
+    // Scroll to it after a short delay to allow render; scope lookup to container
+    const timer = setTimeout(() => {
+      const container = readAlongContainerRef.current;
+      const el = container
+        ? (container.querySelector(`[data-verse-idx="${idx}"]`) as HTMLElement | null)
+        : (document.querySelector(`[data-verse-idx="${idx}"]`) as HTMLElement | null);
+      if (el) programmaticScrollTo(el, { behavior: 'smooth', block: 'center' });
+    }, 350);
+
+    // Fade out highlight after 3.5s
+    const fadeTimer = setTimeout(() => {
+      setTargetHighlightIdx(null);
+    }, 3500);
+
+    return () => { clearTimeout(timer); clearTimeout(fadeTimer); };
+  }, [targetVerseNumber, readAlongParagraphs]);
 
   useEffect(() => {
     if (!readAlongEnabled) return;
@@ -1112,25 +1156,31 @@ function SingleChapterPlayer({
             </div>
           )}
 
-          <div className="px-2 pb-32">
+          <div ref={readAlongContainerRef} className="px-2 pb-32">
             {isAuthenticated && (
               <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
             )}
             <div>
               {readAlongParagraphs.map((paragraph, i) => {
                 const isActive = i === activeReadAlongIdx;
+                const isTargetHighlighted = i === targetHighlightIdx;
                 return (
                   <p
                     key={i}
+                    data-verse-idx={i}
                     ref={el => {
                       if (isActive) activeReadAlongRef.current = el;
                       if (i === 0) firstVerseRef.current = el;
                     }}
-                    className="leading-9 mb-5 text-[15px] relative pl-5 transition-colors duration-500 pb-1"
+                    className="leading-9 mb-5 text-[15px] relative pl-5 pb-1"
                     style={{
                       color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
                       WebkitUserSelect: 'none',
                       userSelect: 'none',
+                      borderRadius: '8px',
+                      backgroundColor: isTargetHighlighted ? 'hsl(var(--primary) / 0.12)' : 'transparent',
+                      boxShadow: isTargetHighlighted ? '0 0 0 2px hsl(var(--primary) / 0.25), 0 0 16px hsl(var(--primary) / 0.15)' : 'none',
+                      transition: 'background-color 1.5s ease, box-shadow 1.5s ease, color 0.5s',
                     }}
                     onMouseDown={() => {
                       if (!isAuthenticated) return;
@@ -1287,6 +1337,7 @@ export default function Library() {
   const [debouncedQuery, setDebouncedQuery] = useState("");
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [targetVerseNumber, setTargetVerseNumber] = useState<number | undefined>(undefined);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const userNavigatedBack = useRef(false);
   const { isAuthenticated } = useAuth();
@@ -1411,13 +1462,15 @@ export default function Library() {
         bookName={selectedBook.name}
         chapter={selectedChapter}
         totalChapters={selectedBook.totalChapters}
-        onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
-        onBack={() => { userNavigatedBack.current = true; setSelectedChapter(null); }}
+        targetVerseNumber={targetVerseNumber}
+        onSelectChapter={(ch) => { userNavigatedBack.current = false; setTargetVerseNumber(undefined); setSelectedChapter(ch); }}
+        onBack={() => { userNavigatedBack.current = true; setTargetVerseNumber(undefined); setSelectedChapter(null); }}
         completedChapters={getCompletedChaptersSet(selectedBook.name)}
         onSelectBook={(bookName, ch) => {
           const book = allBooksFlat.find(b => b.name === bookName);
           if (book) {
             userNavigatedBack.current = false;
+            setTargetVerseNumber(undefined);
             setSelectedBook(book);
             setSelectedChapter(ch);
           }
@@ -1528,6 +1581,7 @@ export default function Library() {
                 userNavigatedBack.current = false;
                 setSelectedBook(parsedRef.book);
                 setSelectedChapter(parsedRef.chapter);
+                setTargetVerseNumber(parsedRef.verse);
                 setSearchQuery("");
               }}
               className="w-full text-left"
@@ -1592,6 +1646,7 @@ export default function Library() {
                             userNavigatedBack.current = false;
                             setSelectedBook(refParsed.book);
                             setSelectedChapter(refParsed.chapter);
+                            setTargetVerseNumber(refParsed.verse);
                             setSearchQuery("");
                           }
                         }}
