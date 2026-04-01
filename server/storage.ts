@@ -289,6 +289,9 @@ export interface IStorage {
   sendVerseMessage(fromUserId: string, toUserId: string, verseText: string, bookName: string, chapter: number, verseReference: string): Promise<VerseMessage>;
   getVerseMessages(userId: string): Promise<{ messages: VerseMessage[]; unreadCount: number }>;
   getReceivedVerseMessages(userId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>>;
+  getSentVerseMessages(userId: string): Promise<VerseMessage[]>;
+  getVerseThread(userId: string, friendId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>>;
+  markVerseThreadRead(userId: string, friendId: string): Promise<void>;
   markVerseMessagesRead(userId: string): Promise<void>;
   markSingleVerseMessageRead(userId: string, messageId: number): Promise<void>;
   deleteVerseMessage(userId: string, messageId: number): Promise<void>;
@@ -2693,6 +2696,38 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVerseMessage(userId: string, messageId: number): Promise<void> {
     await db.delete(verseMessages).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
+  }
+
+  async getSentVerseMessages(userId: string): Promise<VerseMessage[]> {
+    return db.select().from(verseMessages)
+      .where(eq(verseMessages.fromUserId, userId))
+      .orderBy(desc(verseMessages.sentAt));
+  }
+
+  async getVerseThread(userId: string, friendId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>> {
+    const msgs = await db.select().from(verseMessages)
+      .where(
+        or(
+          and(eq(verseMessages.fromUserId, userId), eq(verseMessages.toUserId, friendId)),
+          and(eq(verseMessages.fromUserId, friendId), eq(verseMessages.toUserId, userId))
+        )
+      )
+      .orderBy(asc(verseMessages.sentAt));
+    const senderIds = [...new Set(msgs.map(m => m.fromUserId))];
+    const profileRows = senderIds.length
+      ? await db.select({ userId: profiles.userId, displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl })
+          .from(profiles).where(inArray(profiles.userId, senderIds))
+      : [];
+    const profileMap = new Map(profileRows.map(p => [p.userId, p]));
+    return msgs.map(m => {
+      const p = profileMap.get(m.fromUserId);
+      return { ...m, senderName: p?.displayName ?? null, senderImage: p?.profileImageUrl ?? null };
+    });
+  }
+
+  async markVerseThreadRead(userId: string, friendId: string): Promise<void> {
+    await db.update(verseMessages).set({ isRead: true })
+      .where(and(eq(verseMessages.fromUserId, friendId), eq(verseMessages.toUserId, userId), eq(verseMessages.isRead, false)));
   }
 
   // ─── Scripture Questions ───────────────────────────────────────────────────

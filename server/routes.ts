@@ -2899,6 +2899,30 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  app.get('/api/verse-messages/sent', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const messages = await storage.getSentVerseMessages(userId);
+      res.json(messages);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.get('/api/verse-messages/thread/:friendId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { friendId } = req.params;
+    try {
+      const thread = await storage.getVerseThread(userId, friendId);
+      await storage.markVerseThreadRead(userId, friendId);
+      res.json(thread);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   app.patch('/api/verse-messages/:id/read', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;

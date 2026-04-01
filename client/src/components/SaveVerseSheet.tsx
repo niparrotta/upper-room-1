@@ -20,6 +20,8 @@ interface SaveVerseSheetProps {
   bookName: string;
   chapter: number;
   verseReference: string;
+  initialView?: View;
+  preselectedFriendId?: string;
 }
 
 interface ScriptureQuestion {
@@ -32,22 +34,24 @@ interface ScriptureQuestion {
 type View = 'main' | 'question' | 'send' | 'answer';
 type DoneState = 'saved-insight' | 'saved-question' | 'sent' | 'answered-question' | null;
 
-export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference }: SaveVerseSheetProps) {
+export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView, preselectedFriendId }: SaveVerseSheetProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [view, setView] = useState<View>('main');
+  const [view, setView] = useState<View>(initialView || 'main');
   const [done, setDone] = useState<DoneState>(null);
   const [questionText, setQuestionText] = useState('');
-  const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(new Set());
+  const [selectedFriendIds, setSelectedFriendIds] = useState<Set<string>>(
+    preselectedFriendId ? new Set([preselectedFriendId]) : new Set()
+  );
   const [isSending, setIsSending] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   useEffect(() => {
     if (open) {
-      setView('main');
+      setView(initialView || 'main');
       setDone(null);
       setQuestionText('');
-      setSelectedFriendIds(new Set());
+      setSelectedFriendIds(preselectedFriendId ? new Set([preselectedFriendId]) : new Set());
       setIsSending(false);
       document.body.style.overflow = 'hidden';
     } else {

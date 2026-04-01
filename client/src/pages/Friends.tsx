@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check } from "lucide-react";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -488,6 +488,49 @@ export default function Friends() {
 
   const unreadVerseCount = (verseMessages || []).filter(m => !m.isRead).length;
 
+  const { data: sentMessages = [] } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    toUserId: string;
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+    sentAt: string;
+    isRead: boolean;
+  }>>({
+    queryKey: ['/api/verse-messages/sent'],
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
+  const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
+
+  const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    toUserId: string;
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+    sentAt: string;
+    isRead: boolean;
+    senderName: string | null;
+    senderImage: string | null;
+  }>>({
+    queryKey: ['/api/verse-messages/thread', threadFriendId],
+    enabled: !!threadFriendId && isAuthenticated,
+    queryFn: async () => {
+      const res = await fetch(`/api/verse-messages/thread/${threadFriendId}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+      return data;
+    },
+    staleTime: 30_000,
+  });
+
   const deleteVerseMsgMutation = useMutation({
     mutationFn: (id: number) => apiRequest('DELETE', `/api/verse-messages/${id}`),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
@@ -537,11 +580,56 @@ export default function Friends() {
     chapter: number;
   } | null>(null);
 
-  useEffect(() => {
-    if (activeTab === 'messages' && unreadVerseCount > 0 && !markAllVerseReadMutation.isPending) {
-      markAllVerseReadMutation.mutate();
+  const currentUserId = (user as any)?.id as string | undefined;
+
+  const conversations = useMemo(() => {
+    type Conv = {
+      partnerId: string;
+      partnerName: string | null;
+      partnerImage: string | null;
+      lastVerseRef: string;
+      lastVerseText: string;
+      lastSentAt: string;
+      unreadCount: number;
+      isSentByMe: boolean;
+    };
+    const map = new Map<string, Conv>();
+    for (const msg of (verseMessages || [])) {
+      const unread = (verseMessages || []).filter(m => m.fromUserId === msg.fromUserId && !m.isRead).length;
+      const existing = map.get(msg.fromUserId);
+      if (!existing || new Date(msg.sentAt) > new Date(existing.lastSentAt)) {
+        map.set(msg.fromUserId, {
+          partnerId: msg.fromUserId,
+          partnerName: msg.senderName,
+          partnerImage: msg.senderImage,
+          lastVerseRef: msg.verseReference,
+          lastVerseText: msg.verseText,
+          lastSentAt: msg.sentAt,
+          unreadCount: unread,
+          isSentByMe: false,
+        });
+      } else {
+        existing.unreadCount = unread;
+      }
     }
-  }, [activeTab]);
+    for (const msg of sentMessages) {
+      const existing = map.get(msg.toUserId);
+      if (!existing || new Date(msg.sentAt || '') > new Date(existing.lastSentAt)) {
+        const friend = (friends || []).find(f => f.userId === msg.toUserId);
+        map.set(msg.toUserId, {
+          partnerId: msg.toUserId,
+          partnerName: friend?.displayName ?? null,
+          partnerImage: friend?.profileImage ?? null,
+          lastVerseRef: msg.verseReference,
+          lastVerseText: msg.verseText,
+          lastSentAt: msg.sentAt || '',
+          unreadCount: existing?.unreadCount ?? 0,
+          isSentByMe: true,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => new Date(b.lastSentAt).getTime() - new Date(a.lastSentAt).getTime());
+  }, [verseMessages, sentMessages, friends]);
 
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -808,161 +896,232 @@ export default function Friends() {
       )}
 
       {activeTab === 'messages' && (
-        <div className="space-y-3">
-          {(verseMessages || []).length === 0 ? (
-            <div className="text-center py-10">
-              <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
-              <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
-              <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
+        threadFriendId ? (
+          <div className="space-y-3" data-testid="section-thread-view">
+            <div className="flex items-center gap-2 pb-2 border-b border-border/20">
+              <button
+                onClick={() => {
+                  setThreadFriendId(null);
+                  setSavingMsgId(null);
+                  setSaveMsgTarget(null);
+                  queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+                }}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+                data-testid="button-thread-back"
+              >
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              {(() => {
+                const conv = conversations.find(c => c.partnerId === threadFriendId);
+                return (
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    {conv?.partnerImage ? (
+                      <img src={conv.partnerImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                        {(conv?.partnerName || '?').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm font-semibold text-foreground truncate">
+                      {conv?.partnerName || t('friends.aFriend', 'A friend')}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
-          ) : (
-            (verseMessages || []).map(msg => {
-              const isSaving = savingMsgId === msg.id;
-              const qDraft = questionDraftMap[msg.id] ?? '';
-              return (
-                <div
-                  key={msg.id}
-                  className={`border rounded-xl overflow-hidden backdrop-blur-sm transition-colors ${msg.isRead ? 'border-border/20' : 'border-primary/30'}`}
-                  style={{ background: isSaving ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)' }}
-                >
-                  <div className="p-3 space-y-2">
-                    <div className="flex items-start justify-between gap-2">
-                      <div className="flex items-center gap-2">
-                        {msg.senderImage ? (
-                          <img src={msg.senderImage} className="w-7 h-7 rounded-full object-cover flex-shrink-0" alt="" />
-                        ) : (
-                          <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary flex-shrink-0">
-                            {(msg.senderName || '?').charAt(0).toUpperCase()}
+
+            {threadLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground/40" />
+              </div>
+            ) : threadMessages.length === 0 ? (
+              <div className="text-center py-10">
+                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground font-medium">{t('friends.noThreadMessages', 'No verse exchanges yet')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('friends.noThreadHint', 'Hold any verse while reading to share it')}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {threadMessages.map(msg => {
+                  const isMe = msg.fromUserId === currentUserId;
+                  const isSaving = savingMsgId === msg.id;
+                  const qDraft = questionDraftMap[msg.id] ?? '';
+                  return (
+                    <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[85%] rounded-xl overflow-hidden ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
+                        style={{
+                          background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(255,255,255,0.04)',
+                          border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(255,255,255,0.08)',
+                        }}
+                      >
+                        <div className="px-3 pt-2.5 pb-2 space-y-1.5">
+                          <p
+                            className={`text-[10.5px] font-semibold ${isMe ? 'text-right' : 'text-left'}`}
+                            style={{ color: isMe ? 'rgba(212,175,55,0.65)' : 'rgba(255,255,255,0.35)' }}
+                          >
+                            {msg.verseReference}
+                          </p>
+                          <blockquote
+                            className="text-sm text-foreground/85 leading-relaxed italic pl-2 border-l-2"
+                            style={{ borderColor: isMe ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.15)' }}
+                          >
+                            {msg.verseText}
+                          </blockquote>
+                          <div className={`flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-between'}`}>
+                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                              {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                            </span>
+                            {!isMe && (
+                              <div className="flex items-center gap-0.5">
+                                <button
+                                  onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
+                                  className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
+                                  title={t('friends.saveVerse', 'Save this verse')}
+                                  data-testid={`button-save-verse-thread-${msg.id}`}
+                                >
+                                  <BookmarkPlus className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                  className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
+                                  title={t('friends.forwardVerse', 'Forward to friends')}
+                                  data-testid={`button-forward-thread-${msg.id}`}
+                                >
+                                  <Share2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {isSaving && !isMe && (
+                          <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-1.5">
+                            {saveMsgTarget === null && (
+                              <div className="flex flex-col gap-1.5 pt-2">
+                                <button
+                                  onClick={() => saveInsightMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                  disabled={saveInsightMutation.isPending}
+                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                  style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)' }}
+                                  data-testid={`button-thread-save-insight-${msg.id}`}
+                                >
+                                  {saveInsightMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" /> : <Sparkles className="w-3 h-3 flex-shrink-0" />}
+                                  {t('friends.fathersWords', "FATHER's Words")}
+                                </button>
+                                <button
+                                  onClick={() => setSaveMsgTarget('question')}
+                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                  style={{ background: 'rgba(120,160,255,0.08)', border: '1px solid rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                  data-testid={`button-thread-save-question-${msg.id}`}
+                                >
+                                  <MessageCircleQuestion className="w-3 h-3 flex-shrink-0" />
+                                  {t('friends.holySpirit', 'Holy Spirit Question')}
+                                </button>
+                              </div>
+                            )}
+                            {saveMsgTarget === 'question' && (
+                              <div className="space-y-2 pt-2">
+                                <textarea
+                                  value={qDraft}
+                                  onChange={e => setQuestionDraftMap(m => ({ ...m, [msg.id]: e.target.value }))}
+                                  placeholder={t('friends.questionPlaceholder', 'What do you want to ask the Holy Spirit...')}
+                                  rows={2}
+                                  className="w-full rounded-lg px-2.5 py-2 text-xs text-foreground resize-none outline-none"
+                                  style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)' }}
+                                  autoFocus
+                                  data-testid={`textarea-thread-question-${msg.id}`}
+                                />
+                                <div className="flex gap-1.5">
+                                  <button
+                                    onClick={() => { if (qDraft.trim()) saveQuestionFromMsgMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0, questionText: qDraft.trim() }); }}
+                                    disabled={!qDraft.trim() || saveQuestionFromMsgMutation.isPending}
+                                    className="flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1.5 rounded-md disabled:opacity-40"
+                                    style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                    data-testid={`button-thread-submit-question-${msg.id}`}
+                                  >
+                                    {saveQuestionFromMsgMutation.isPending ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Check className="w-2.5 h-2.5" />}
+                                    {t('friends.saveQuestion', 'Save')}
+                                  </button>
+                                  <button
+                                    onClick={() => setSaveMsgTarget(null)}
+                                    className="text-[10.5px] px-2 py-1.5 rounded-md"
+                                    style={{ color: 'rgba(255,255,255,0.35)' }}
+                                    data-testid={`button-thread-back-save-${msg.id}`}
+                                  >
+                                    {t('common.back', 'Back')}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
                           </div>
                         )}
-                        <div>
-                          <p className="text-xs font-semibold text-foreground/80">{msg.senderName || t('friends.aFriend', 'A friend')}</p>
-                          <p className="text-[10px] text-muted-foreground/50">{msg.verseReference}</p>
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1 flex-shrink-0">
-                        {!msg.isRead && (
-                          <span className="px-2 py-0.5 text-[10px] bg-primary/15 text-primary rounded-full font-medium">New</span>
-                        )}
-                        <button
-                          onClick={() => {
-                            if (isSaving) { setSavingMsgId(null); setSaveMsgTarget(null); }
-                            else { setSavingMsgId(msg.id); setSaveMsgTarget(null); }
-                          }}
-                          className={`p-1.5 rounded-lg transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/40 hover:text-primary/70 hover:bg-primary/10'}`}
-                          title={t('friends.saveVerse', 'Save this verse')}
-                          data-testid={`button-save-verse-msg-${msg.id}`}
-                        >
-                          <BookmarkPlus className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
-                          className="p-1.5 rounded-lg text-muted-foreground/40 hover:text-primary/70 hover:bg-primary/10 transition-colors"
-                          title={t('friends.forwardVerse', 'Forward to friends')}
-                          data-testid={`button-forward-verse-${msg.id}`}
-                        >
-                          <Share2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
-                          className="p-1.5 rounded-lg text-muted-foreground/30 hover:text-destructive/60 hover:bg-destructive/5 transition-colors"
-                          data-testid={`button-delete-verse-msg-${msg.id}`}
-                        >
-                          <X className="w-3.5 h-3.5" />
-                        </button>
                       </div>
                     </div>
-                    <blockquote className="text-sm text-foreground/85 leading-relaxed pl-2 border-l-2 border-primary/30 italic">
-                      {msg.verseText}
-                    </blockquote>
-                  </div>
+                  );
+                })}
+              </div>
+            )}
 
-                  {isSaving && (
-                    <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-2.5">
-                      <p className="text-[10.5px] font-semibold uppercase tracking-wider pt-2.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-                        {t('friends.saveWhere', 'Save to...')}
-                      </p>
-
-                      {saveMsgTarget === null && (
-                        <div className="flex flex-col gap-2">
-                          <button
-                            onClick={() => saveInsightMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
-                            disabled={saveInsightMutation.isPending}
-                            className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition-all"
-                            style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)' }}
-                            data-testid={`button-save-insight-${msg.id}`}
-                          >
-                            {saveInsightMutation.isPending
-                              ? <Loader2 className="w-3.5 h-3.5 animate-spin flex-shrink-0" />
-                              : <Sparkles className="w-3.5 h-3.5 flex-shrink-0" />
-                            }
-                            <div>
-                              <p className="text-[12px] font-semibold">{t('friends.fathersWords', "FATHER's Words")}</p>
-                              <p className="text-[10px] opacity-60">{t('friends.fathersWordsHint', 'HIS MESSAGE TO ME — a verse insight')}</p>
-                            </div>
-                          </button>
-
-                          <button
-                            onClick={() => setSaveMsgTarget('question')}
-                            className="flex items-center gap-2.5 px-3.5 py-2.5 rounded-xl text-left transition-all"
-                            style={{ background: 'rgba(120,160,255,0.08)', border: '1px solid rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
-                            data-testid={`button-save-question-${msg.id}`}
-                          >
-                            <MessageCircleQuestion className="w-3.5 h-3.5 flex-shrink-0" />
-                            <div>
-                              <p className="text-[12px] font-semibold">{t('friends.holySpirit', 'Holy Spirit Question')}</p>
-                              <p className="text-[10px] opacity-60">{t('friends.holySpiritHint', 'Ask the Holy Spirit about this verse')}</p>
-                            </div>
-                          </button>
-                        </div>
-                      )}
-
-                      {saveMsgTarget === 'question' && (
-                        <div className="space-y-2">
-                          <textarea
-                            value={qDraft}
-                            onChange={e => setQuestionDraftMap(m => ({ ...m, [msg.id]: e.target.value }))}
-                            placeholder={t('friends.questionPlaceholder', 'What do you want to ask the Holy Spirit about this verse?...')}
-                            rows={3}
-                            className="w-full rounded-xl px-3.5 py-2.5 text-sm text-foreground resize-none outline-none"
-                            style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)', lineHeight: 1.55 }}
-                            autoFocus
-                            data-testid={`textarea-question-msg-${msg.id}`}
-                          />
-                          <div className="flex gap-2">
-                            <button
-                              onClick={() => {
-                                if (qDraft.trim()) saveQuestionFromMsgMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0, questionText: qDraft.trim() });
-                              }}
-                              disabled={!qDraft.trim() || saveQuestionFromMsgMutation.isPending}
-                              className="flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-lg transition-all disabled:opacity-40"
-                              style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)', border: '1px solid rgba(120,160,255,0.22)' }}
-                              data-testid={`button-submit-question-msg-${msg.id}`}
-                            >
-                              {saveQuestionFromMsgMutation.isPending
-                                ? <Loader2 className="w-3 h-3 animate-spin" />
-                                : <Check className="w-3 h-3" />
-                              }
-                              {t('friends.saveQuestion', 'Save Question')}
-                            </button>
-                            <button
-                              onClick={() => setSaveMsgTarget(null)}
-                              className="text-[11px] px-2.5 py-1.5 rounded-lg"
-                              style={{ color: 'rgba(255,255,255,0.35)' }}
-                              data-testid={`button-back-save-${msg.id}`}
-                            >
-                              {t('common.back', 'Back')}
-                            </button>
-                          </div>
-                        </div>
-                      )}
+            <div className="text-center pt-2 pb-1">
+              <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+                {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
+              </p>
+            </div>
+          </div>
+        ) : (
+          <div className="space-y-2" data-testid="section-conversation-inbox">
+            {conversations.length === 0 ? (
+              <div className="text-center py-10">
+                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
+              </div>
+            ) : (
+              conversations.map(conv => (
+                <button
+                  key={conv.partnerId}
+                  onClick={() => setThreadFriendId(conv.partnerId)}
+                  className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors text-left hover:bg-white/3"
+                  style={{
+                    background: 'rgba(255,255,255,0.025)',
+                    border: conv.unreadCount > 0 ? '1px solid rgba(212,175,55,0.20)' : '1px solid rgba(255,255,255,0.06)',
+                  }}
+                  data-testid={`button-conversation-${conv.partnerId}`}
+                >
+                  {conv.partnerImage ? (
+                    <img src={conv.partnerImage} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                      {(conv.partnerName || '?').charAt(0).toUpperCase()}
                     </div>
                   )}
-                </div>
-              );
-            })
-          )}
-        </div>
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-sm font-semibold text-foreground/90 truncate">
+                        {conv.partnerName || t('friends.aFriend', 'A friend')}
+                      </span>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {conv.unreadCount > 0 && (
+                          <span
+                            className="px-1.5 py-0.5 text-[10px] font-bold bg-primary/20 text-primary rounded-full min-w-[18px] text-center"
+                            data-testid={`badge-unread-${conv.partnerId}`}
+                          >
+                            {conv.unreadCount}
+                          </span>
+                        )}
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground/55 truncate">
+                      {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{conv.lastVerseRef}
+                    </p>
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        )
       )}
 
       {forwardVerse && (
@@ -974,6 +1133,7 @@ export default function Friends() {
           bookName={forwardVerse.bookName}
           chapter={forwardVerse.chapter}
           initialView="send"
+          preselectedFriendId={threadFriendId ?? undefined}
         />
       )}
     </div>

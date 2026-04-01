@@ -1,0 +1,123 @@
+We are very close. Do not redesign this whole page. Keep the current visual style, background, colors, spacing language, and overall layout. This is now a clarity and hierarchy pass only.
+
+PROFILE PAGE GOAL
+This page should feel like a living record of someone’s relationship with GOD:
+identity at the top,
+seeking in the middle,
+receiving at the bottom.
+
+The page already looks good. The problem now is meaning and communication. The UI logic may already work, but the interface does not clearly explain what is happening. Fix that.
+
+MAKE THESE EXACT CHANGES
+
+1. KEEP THE TOP PROFILE CARD AS IS
+Do not redesign the profile header card.
+Keep:
+- avatar
+- name
+- walk title
+- username
+- status text
+- journey progression line
+
+2. KEEP THE TWO TAB STRUCTURE
+Keep two tabs only.
+Rename tabs to:
+- My Walk
+- HIS WORD
+
+Do not use “Treasures” anymore.
+
+3. QUESTIONS SECTION SHOULD ONLY SHOW WAITING QUESTIONS
+In the “My Walk” tab, the “Questions for the HOLY SPIRIT” section must only display questions that are still waiting.
+Remove answered items from this section entirely.
+
+Each waiting question card should contain ONLY:
+- question text
+- date
+- waiting tag
+
+Do NOT show a Bible verse reference on waiting question cards.
+Do NOT show random answer text inside question cards.
+Do NOT show answered status in this section.
+
+4. ANSWERED QUESTIONS MUST MOVE TO THE HIS WORD TAB
+When a question receives an answer verse, it should no longer appear in the waiting questions list.
+Instead, it should appear in the “HIS WORD” tab as a verse card.
+
+This is critical:
+The app should communicate a clear spiritual flow:
+I asked
+I waited
+HE answered
+
+5. HIS WORD TAB CARD STRUCTURE
+In the “HIS WORD” tab, every saved answer must display with this hierarchy:
+
+- Bible reference first, small and gold
+- Verse text second, larger and primary
+- Date third, lighter and smaller
+- Optional subtle helper line at bottom:
+  “From your question: [question text]”
+
+If the helper line is too visually heavy, keep it small, subtle, and muted.
+
+6. REMOVE CONFUSING STATUS BADGES FROM ANSWER VERSES
+Do not show “ANSWERED” badges inside the HIS WORD section.
+The fact that the verse is inside “HIS WORD” already means it is the answer.
+Let the section itself communicate the status.
+
+7. ENFORCE CLEAR DISPLAY OF SAVED VERSES
+Right now some answer entries can look random or broken because the visible text is not clearly structured.
+Fix the display logic so every answer card clearly prioritizes:
+- verse reference
+- scripture text
+- date
+
+If a user saved a verse for a Holy Spirit question, the UI must make that obvious.
+The card should never feel like random text floating on the page.
+
+8. KEEP THE CURRENT AESTHETIC BUT CREATE A SMALL DIFFERENCE BETWEEN SEEKING AND RECEIVING
+Do not redesign everything.
+Just create a subtle distinction:
+- Waiting question cards should feel quiet, simple, restrained
+- HIS WORD verse cards should feel slightly more sacred, warm, and intentional
+
+Use only subtle changes such as:
+- slightly warmer border or glow for HIS WORD cards
+- slightly more breathing room in HIS WORD cards
+- slightly stronger typography hierarchy in HIS WORD cards
+
+Do not overdo this.
+It must still feel like one cohesive design system.
+
+9. SECTION TITLES
+Use these exact labels:
+- Questions for the HOLY SPIRIT
+- HIS WORD
+
+“HIS” and any reference to OUR FATHER must always be in ALL CAPS.
+
+10. DO NOT BREAK ANYTHING ELSE
+Do not change:
+- bottom nav structure
+- page background treatment
+- top card proportions
+- journey tracker layout
+- overall dark blue and gold design language
+
+This is not a redesign.
+This is a cleanup for meaning, clarity, and spiritual hierarchy.
+
+FINAL RESULT
+The page should clearly feel like:
+identity
+then seeking
+then receiving
+
+A user should instantly understand:
+questions live in one place
+received verses live in another place
+and answered questions move into HIS WORD
+
+Make the result feel sacred, organized, and intentional.
