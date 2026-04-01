@@ -1241,7 +1241,7 @@ function SingleChapterPlayer({
               verseText={selectedVerse}
               bookName={bookName}
               chapter={chapter}
-              verseReference={`${translatedBook} ${chapter}`}
+              verseReference={`${bookName} ${chapter}`}
               initialView={pendingShareFriendId ? 'send' : undefined}
               preselectedFriendId={pendingShareFriendId ?? undefined}
             />

@@ -1,6 +1,19 @@
 import { createContext, useContext, useState, useRef, useCallback, useEffect, ReactNode } from "react";
 import { getBookImage } from "@/lib/bookImages";
 import { saveListeningProgress, getListeningProgress } from "@/lib/listeningProgress";
+import { toCanonicalBook } from "@/lib/bookUtils";
+
+function canonicalChapterString(track: { type: string; title: string; bookName?: string; chapter?: number }): string {
+  if (track.type !== 'scripture') return track.title;
+  if (track.bookName && track.chapter != null) {
+    return `${toCanonicalBook(track.bookName)} ${track.chapter}`;
+  }
+  const match = track.title.match(/^(.+?)\s+(\d.*)$/);
+  if (match) {
+    return `${toCanonicalBook(match[1])} ${match[2]}`;
+  }
+  return track.title;
+}
 
 export interface AudioTrack {
   type: 'scripture';
@@ -693,7 +706,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             type: currentTrack.type,
             durationSeconds: elapsed,
             anonymousId: getAnonymousId(),
-            ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
+            ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: canonicalChapterString(currentTrack) } : {}),
           };
           await fetch('/api/progress', {
             method: 'POST',
@@ -725,7 +738,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
               type: currentTrack.type,
               durationSeconds: remaining,
               anonymousId: getAnonymousId(),
-              ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: currentTrack.title } : {}),
+              ...(currentTrack.type === 'scripture' && currentTrack.title ? { chapter: canonicalChapterString(currentTrack) } : {}),
             }),
           }).catch(() => {});
         }
@@ -772,7 +785,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
               return id;
             } catch { return 'anon-unknown'; }
           })(),
-          ...(track.type === 'scripture' && track.title ? { chapter: track.title } : {}),
+          ...(track.type === 'scripture' && track.title ? { chapter: canonicalChapterString(track) } : {}),
         });
         try {
           navigator.sendBeacon('/api/progress', new Blob([body], { type: 'application/json' }));

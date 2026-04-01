@@ -1,5 +1,7 @@
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { X, Radio, Users, Loader2 } from "lucide-react";
+import { useTranslation } from "react-i18next";
+import { translateBookName } from "@/lib/bookUtils";
 
 interface ParticipantRoomPanelProps {
   isOpen: boolean;
@@ -7,6 +9,8 @@ interface ParticipantRoomPanelProps {
 }
 
 export function ParticipantRoomPanel({ isOpen, onClose }: ParticipantRoomPanelProps) {
+  const { t: rawT } = useTranslation();
+  const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const {
     code,
     role,
@@ -136,7 +140,7 @@ export function ParticipantRoomPanel({ isOpen, onClose }: ParticipantRoomPanelPr
               <div>
                 <p className="text-[10px] uppercase tracking-widest font-semibold text-muted-foreground">Now Playing</p>
                 <p className="text-sm font-medium text-foreground mt-0.5">
-                  {hostBook} {hostChapter ?? ''}
+                  {hostBook ? translateBookName(hostBook, t) : ''} {hostChapter ?? ''}
                 </p>
               </div>
             </div>

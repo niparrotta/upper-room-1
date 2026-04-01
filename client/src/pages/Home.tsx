@@ -275,7 +275,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
           verseText={selectedVerse}
           bookName={bookName}
           chapter={chapter}
-          verseReference={title}
+          verseReference={bookName && chapter !== undefined ? `${bookName} ${chapter}` : title}
         />
       )}
     </>

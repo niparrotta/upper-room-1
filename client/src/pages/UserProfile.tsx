@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { getTitleI18nKey, getTitleStyle, BADGE_DEFINITIONS, MILESTONE_SECTIONS } from "@/lib/badges";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
+import { translateBookName } from "@/lib/bookUtils";
 import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -279,7 +280,7 @@ export default function UserProfile() {
                         {active ? t('userProfile.currentlyListening') : t('userProfile.lastInWord')}
                       </p>
                       <p className="text-xs font-semibold text-foreground/85 leading-tight truncate" data-testid="text-currently-listening">
-                        {lastListened.bookName} {lastListened.chapter}
+                        {translateBookName(lastListened.bookName, t)} {lastListened.chapter}
                       </p>
                       {activityLabel && (
                         <p className="text-[10px] text-muted-foreground/40">{activityLabel}</p>
