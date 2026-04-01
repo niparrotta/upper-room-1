@@ -1074,7 +1074,7 @@ function SingleChapterPlayer({
             <div
               className="fixed z-20 flex flex-col gap-2"
               style={{
-                bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)',
+                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px)',
                 right: '14px',
               }}
             >
