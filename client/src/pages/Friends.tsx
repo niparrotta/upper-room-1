@@ -435,6 +435,7 @@ export default function Friends() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const { t } = useTranslation();
+  const [, navigateTo] = useLocation();
   const [searchQuery, setSearchQuery] = useState("");
   const [activeTab, setActiveTab] = useState<'friends' | 'notifications' | 'messages'>('friends');
 
@@ -505,7 +506,6 @@ export default function Friends() {
   });
 
   const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
-  const [threadShareOpen, setThreadShareOpen] = useState(false);
 
   const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
     id: number;
@@ -1066,7 +1066,11 @@ export default function Friends() {
 
             <div className="flex flex-col items-center gap-2 pt-2 pb-1">
               <button
-                onClick={() => setThreadShareOpen(true)}
+                onClick={() => {
+                  const conv = conversations.find(c => c.partnerId === threadFriendId);
+                  toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conv?.partnerName || 'your friend'}`) });
+                  navigateTo('/library');
+                }}
                 className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
                 style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
                 data-testid="button-thread-share-verse"
@@ -1155,18 +1159,6 @@ export default function Friends() {
         />
       )}
 
-      {threadShareOpen && threadFriendId && (
-        <SaveVerseSheet
-          open
-          onClose={() => setThreadShareOpen(false)}
-          verseText=""
-          verseReference=""
-          bookName=""
-          chapter={0}
-          initialView="send"
-          preselectedFriendId={threadFriendId}
-        />
-      )}
     </div>
   );
 }
