@@ -102,7 +102,9 @@ export function OpenMyRoomModal({ isOpen, onClose }: OpenMyRoomModalProps) {
           text: `Listen to scripture together with me. Room code: ${code}`,
           url: joinUrl,
         });
-      } catch {}
+      } catch {
+        handleCopyLink();
+      }
     } else {
       handleCopyLink();
     }

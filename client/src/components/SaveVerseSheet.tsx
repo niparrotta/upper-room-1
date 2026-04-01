@@ -172,13 +172,19 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
       try {
         await navigator.share({ title: verseReference, text: shareContent });
       } catch {
+        try {
+          await navigator.clipboard.writeText(shareContent);
+          toast({ description: t('treasures.verseCopied', 'Verse copied to clipboard') });
+        } catch {
+          toast({ description: t('treasures.couldNotShare', 'Could not share') });
+        }
       }
     } else {
       try {
         await navigator.clipboard.writeText(shareContent);
-        toast({ description: 'Verse copied to clipboard' });
+        toast({ description: t('treasures.verseCopied', 'Verse copied to clipboard') });
       } catch {
-        toast({ description: 'Could not share' });
+        toast({ description: t('treasures.couldNotShare', 'Could not share') });
       }
     }
     onClose();
