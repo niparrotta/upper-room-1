@@ -903,7 +903,7 @@ export default function Friends() {
           <div className="rounded-xl border backdrop-blur-sm overflow-hidden" style={{ borderColor: 'hsl(var(--border) / 0.25)', background: 'hsl(var(--card) / 0.30)' }}>
             <button
               className="w-full flex items-center justify-between px-3.5 py-3 transition-colors hover:bg-white/5"
-              onClick={() => { setShowInvite(v => !v); if (showInvite) setPickedContacts([]); }}
+              onClick={() => { setShowInvite(v => !v); if (showInvite) { setLoadedContacts([]); setContactsQuery(''); setContactsPermDenied(false); } }}
               data-testid="button-toggle-invite"
             >
               <div className="flex items-center gap-2.5">
