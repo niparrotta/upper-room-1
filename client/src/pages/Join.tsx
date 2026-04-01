@@ -3,6 +3,7 @@ import { useParams, useLocation } from "wouter";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { Radio, Loader2, ArrowRight } from "lucide-react";
 import { APP_LOGO } from "@/lib/logo";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 
 export default function Join() {
   const params = useParams<{ code?: string }>();
@@ -14,16 +15,18 @@ export default function Join() {
   const [autoJoining, setAutoJoining] = useState(!!params.code);
 
   useEffect(() => {
-    if (role === 'participant' && activeCode) {
-      navigate('/');
-    }
+    if (!ENABLE_ROOMS) { navigate('/'); return; }
+    if (role === 'participant' && activeCode) navigate('/');
   }, [role, activeCode, navigate]);
 
   useEffect(() => {
+    if (!ENABLE_ROOMS) return;
     if (params.code && !isJoining && !activeCode) {
       handleJoin(params.code.toUpperCase());
     }
   }, []);
+
+  if (!ENABLE_ROOMS) return null;
 
   const handleJoin = async (codeToJoin?: string) => {
     const code = (codeToJoin || inputCode).toUpperCase().trim();

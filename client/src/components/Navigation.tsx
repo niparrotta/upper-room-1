@@ -1,5 +1,6 @@
 import { Link, useLocation } from "wouter";
 import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users, Building2, Radio } from "lucide-react";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -39,7 +40,7 @@ export function Navigation() {
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
     { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
-    { href: "/join", label: t('nav.joinRoom', 'Join a Room'), icon: Radio, badge: null },
+    ...(ENABLE_ROOMS ? [{ href: "/join", label: t('nav.joinRoom', 'Join a Room'), icon: Radio, badge: null }] : []),
     ...(isAdmin ? [{ href: "/institutions", label: t('nav.institutions', 'Institutions'), icon: Building2, badge: null }] : []),
   ];
 
@@ -223,13 +224,15 @@ export function MobileBottomNav() {
           <span className="text-[8px] font-medium">{t('nav.friends', 'Friends')}</span>
         </Link>
 
-        <Link href="/join" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
-          location === "/join" ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-join-room">
-          <Radio className="w-5 h-5" />
-          <span className="text-[8px] font-medium">{t('nav.joinRoom', 'Join Room')}</span>
-        </Link>
+        {ENABLE_ROOMS && (
+          <Link href="/join" className={cn(
+            "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+            location === "/join" ? "text-primary" : "text-muted-foreground"
+          )} data-testid="nav-mobile-join-room">
+            <Radio className="w-5 h-5" />
+            <span className="text-[8px] font-medium">{t('nav.joinRoom', 'Join Room')}</span>
+          </Link>
+        )}
 
         {isAdmin && (
           <Link href="/institutions" className={cn(

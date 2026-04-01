@@ -1,0 +1,51 @@
+Hide the “Listen Together” / room feature from all users across the app without deleting any code. This feature must be fully disabled in the UI and navigation but preserved in the codebase for future reactivation.
+
+Requirements:
+	1.	Remove all entry points to the feature from the UI:
+
+	•	Remove any “Listen Together”, “Room”, or “Start a Room” buttons
+	•	Remove any references from navigation menus, profile pages, or player screens
+	•	Remove any visible indicators that a room exists or can be joined
+
+	2.	If users are currently in a room:
+
+	•	Gracefully fall back to normal solo playback
+	•	Do not break playback or crash
+	•	Ignore any room sync logic and let the local player take full control
+
+	3.	Disable all room related logic at runtime:
+
+	•	Prevent room creation, joining, or syncing
+	•	If any room state exists, ignore it completely
+	•	Ensure playback context is always local (today_reading, audio_bible, or custom_plan only)
+
+	4.	Do NOT delete any room or listen together code:
+
+	•	Keep all files, services, hooks, and backend logic intact
+	•	Only disable access and execution through a feature flag or guard
+
+	5.	Add a global feature flag:
+example: ENABLE_ROOMS = false
+
+	•	Wrap all room related logic, UI, and effects behind this flag
+	•	When false, nothing related to rooms should run or render
+
+	6.	Ensure playback is not affected:
+
+	•	No room logic should interfere with autoplay, chapter transitions, or playback context
+	•	Playback must behave exactly like a solo user at all times
+
+	7.	Clean up side effects:
+
+	•	Remove or disable any useEffect, listeners, or subscriptions tied to rooms when the feature flag is false
+	•	Prevent any hidden state from rooms from affecting chapter selection or next chapter logic
+
+	8.	Test the following:
+
+	•	User can open Today’s Reading and play continuously without interruption
+	•	User can open Audio Bible and play continuously from any chapter
+	•	No UI anywhere references rooms or listening together
+	•	No unexpected jumps, resets, or sync behavior occurs
+
+Goal:
+Completely hide and disable the listen together feature for now, while keeping all underlying code intact so it can be re enabled and rebuilt later without starting from scratch.

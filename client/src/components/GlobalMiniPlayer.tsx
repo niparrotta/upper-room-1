@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { Play, Pause, X, Loader2, AlertCircle, RotateCcw, RotateCw, Radio, Users } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
@@ -87,7 +88,7 @@ export function GlobalMiniPlayer() {
       data-testid="global-mini-player"
     >
       {/* Room banner — participant or host indicator */}
-      {(isParticipant || isHost) && code && (
+      {ENABLE_ROOMS && (isParticipant || isHost) && code && (
         <div
           className={`flex items-center gap-2 px-4 py-1.5 border-b border-primary/10 ${isParticipant ? 'cursor-pointer active:opacity-80' : ''}`}
           style={{ background: 'hsl(var(--primary) / 0.06)' }}
@@ -110,7 +111,7 @@ export function GlobalMiniPlayer() {
         </div>
       )}
 
-      <ParticipantRoomPanel isOpen={showRoomPanel} onClose={() => setShowRoomPanel(false)} />
+      {ENABLE_ROOMS && <ParticipantRoomPanel isOpen={showRoomPanel} onClose={() => setShowRoomPanel(false)} />}
 
       {/* Progress line */}
       <div className="relative h-0.5 w-full bg-muted/40 overflow-hidden">

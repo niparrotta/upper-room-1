@@ -6,6 +6,7 @@ import { useGlobalAudio, AudioTrack } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -1919,7 +1920,7 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
-              {isAuthenticated && (
+              {ENABLE_ROOMS && isAuthenticated && (
                 <button
                   onClick={() => setShowOpenMyRoom(true)}
                   className="font-medium text-sm flex items-center justify-center gap-1.5 transition-all active:bg-[rgba(212,175,55,0.08)]"
@@ -2052,7 +2053,7 @@ export default function Home() {
               >
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
               </button>
-              {isAuthenticated && (
+              {ENABLE_ROOMS && isAuthenticated && (
                 <button
                   onClick={() => setShowOpenMyRoom(true)}
                   className="w-full font-medium text-sm flex items-center justify-center gap-2 transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
@@ -2215,15 +2216,19 @@ export default function Home() {
         </div>
       )}
 
-      <ListenTogetherModal
-        isOpen={showListenTogetherModal}
-        onClose={() => setShowListenTogetherModal(false)}
-      />
+      {ENABLE_ROOMS && (
+        <ListenTogetherModal
+          isOpen={showListenTogetherModal}
+          onClose={() => setShowListenTogetherModal(false)}
+        />
+      )}
 
-      <OpenMyRoomModal
-        isOpen={showOpenMyRoom}
-        onClose={() => setShowOpenMyRoom(false)}
-      />
+      {ENABLE_ROOMS && (
+        <OpenMyRoomModal
+          isOpen={showOpenMyRoom}
+          onClose={() => setShowOpenMyRoom(false)}
+        />
+      )}
     </div>
   );
 }

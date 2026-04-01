@@ -21,6 +21,7 @@ import { useToast } from "@/hooks/use-toast";
 import { StageAvatar } from "@/components/StageAvatar";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 
 
 
@@ -270,7 +271,7 @@ export default function Profile() {
               )}
 
             {/* Open My Room button / Listening now indicator */}
-            {sessionRole !== 'participant' && (
+            {ENABLE_ROOMS && sessionRole !== 'participant' && (
               <div className="mt-2.5">
                 {sessionRole === 'host' ? (
                   <button
@@ -1265,10 +1266,12 @@ export default function Profile() {
         currentAvatarSrc={avatarSrc}
       />
 
-      <OpenMyRoomModal
-        isOpen={roomModalOpen}
-        onClose={() => setRoomModalOpen(false)}
-      />
+      {ENABLE_ROOMS && (
+        <OpenMyRoomModal
+          isOpen={roomModalOpen}
+          onClose={() => setRoomModalOpen(false)}
+        />
+      )}
     </div>
   );
 }

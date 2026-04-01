@@ -1,6 +1,7 @@
 import { createContext, useContext, useState, useEffect, useRef, useCallback, ReactNode } from "react";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import type { AudioTrack } from "@/contexts/GlobalAudioContext";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 
 function getOrCreateGuestToken(): string {
   const key = 'listen_together_guest_token';
@@ -69,7 +70,27 @@ const EMPTY_STATE: SessionState = {
   hostChapter: null,
 };
 
+function ListeningSessionProviderDisabled({ children }: { children: ReactNode }) {
+  const value: ListeningSessionContextType = {
+    ...EMPTY_STATE,
+    startSession: async () => null,
+    endSession: async () => {},
+    joinSession: async () => false,
+    leaveSession: async () => {},
+  };
+  return (
+    <ListeningSessionContext.Provider value={value}>
+      {children}
+    </ListeningSessionContext.Provider>
+  );
+}
+
 export function ListeningSessionProvider({ children }: { children: ReactNode }) {
+  if (!ENABLE_ROOMS) return <ListeningSessionProviderDisabled>{children}</ListeningSessionProviderDisabled>;
+  return <ListeningSessionProviderActive>{children}</ListeningSessionProviderActive>;
+}
+
+function ListeningSessionProviderActive({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
   const [state, setState] = useState<SessionState>(EMPTY_STATE);
 

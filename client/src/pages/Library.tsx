@@ -16,6 +16,7 @@ import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -744,7 +745,7 @@ function SingleChapterPlayer({
       </div>
 
       {/* Session banner in Library player */}
-      {(sessionRole === 'participant' || sessionRole === 'host') && sessionCode && (
+      {ENABLE_ROOMS && (sessionRole === 'participant' || sessionRole === 'host') && sessionCode && (
         <div className="flex items-center gap-2 px-4 py-2 rounded-xl mx-1"
           style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.15)' }}
         >
@@ -762,7 +763,7 @@ function SingleChapterPlayer({
       )}
 
       {/* Open My Room button */}
-      {chapterData?.audioUrl && sessionRole !== 'participant' && (
+      {ENABLE_ROOMS && chapterData?.audioUrl && sessionRole !== 'participant' && (
         <button
           onClick={() => setShowRoomModal(true)}
           className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium transition-all active:scale-[0.98]"
@@ -778,7 +779,7 @@ function SingleChapterPlayer({
         </button>
       )}
 
-      <OpenMyRoomModal isOpen={showRoomModal} onClose={() => setShowRoomModal(false)} />
+      {ENABLE_ROOMS && <OpenMyRoomModal isOpen={showRoomModal} onClose={() => setShowRoomModal(false)} />}
 
       {/* Chapter Chips - short books only (≤20 chapters) */}
       {!isLongBook && (

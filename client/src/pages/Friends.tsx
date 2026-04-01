@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo } from "react";
+import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -172,7 +173,7 @@ function FriendCard({ friend, liveCode }: { friend: FriendProgress; liveCode?: s
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
-          {liveCode && (
+          {ENABLE_ROOMS && liveCode && (
             <button
               onClick={(e) => {
                 e.stopPropagation();
@@ -448,7 +449,7 @@ export default function Friends() {
 
   const { data: friendsLive } = useQuery<{ userId: string; code: string }[]>({
     queryKey: ['/api/sessions/friends-live'],
-    enabled: isAuthenticated,
+    enabled: ENABLE_ROOMS && isAuthenticated,
     refetchInterval: 60 * 1000,
     staleTime: 30 * 1000,
   });
