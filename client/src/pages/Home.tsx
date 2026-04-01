@@ -1155,11 +1155,36 @@ export default function Home() {
 
   useEffect(() => {
     try {
-      if (localStorage.getItem(dayCompleteKey) === 'true') setTodayCompleted(true);
+      if (localStorage.getItem(dayCompleteKey) === 'true') {
+        // If audio is actively playing from today's reading the user already started
+        // a replay — restore that state instead of showing "Today Complete".
+        if (globalAudio.isPlaying && globalAudio.currentTrack?.sourceRoute === '/') {
+          setTodayCompleted(false);
+          setHasStartedPlaying(true);
+          hasRequestedReplayRef.current = true;
+        } else {
+          setTodayCompleted(true);
+        }
+      }
     } catch {}
     // When the day key changes (new day / plan change), clear the replay badge
     setHadCompletedBeforeReplay(false);
   }, [dayCompleteKey]);
+
+  // When the user taps the mini player and returns to Home while audio is already
+  // playing from today's reading, restore the replay state automatically.
+  useEffect(() => {
+    if (
+      globalAudio.isPlaying &&
+      globalAudio.currentTrack?.sourceRoute === '/' &&
+      todayCompleted &&
+      !hasStartedPlaying
+    ) {
+      setTodayCompleted(false);
+      setHasStartedPlaying(true);
+      hasRequestedReplayRef.current = true;
+    }
+  }, [globalAudio.isPlaying, globalAudio.currentTrack, todayCompleted, hasStartedPlaying]);
 
   useEffect(() => {
     if (planType === 'personal') return;
