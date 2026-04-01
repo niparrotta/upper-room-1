@@ -525,6 +525,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const setChapterQueue = useCallback((tracks: AudioTrack[]) => {
     chapterQueueRef.current = tracks;
     setChapterQueueLength(tracks.length);
+    // Clear any leftover single-track auto-advance (e.g. set by Library.tsx) so
+    // the queue is the sole authority on what plays next. Without this, finishing
+    // the last chapter in today's plan falls through to a stale Library auto-advance
+    // and continues playing past the plan's selected chapters.
+    autoAdvanceTrackRef.current = null;
   }, []);
 
   const clearChapterQueue = useCallback(() => {
