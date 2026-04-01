@@ -505,6 +505,7 @@ export default function Friends() {
   });
 
   const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
+  const [threadShareOpen, setThreadShareOpen] = useState(false);
 
   const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
     id: number;
@@ -951,8 +952,8 @@ export default function Friends() {
                       <div
                         className={`max-w-[85%] rounded-xl overflow-hidden ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
                         style={{
-                          background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(255,255,255,0.04)',
-                          border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(255,255,255,0.08)',
+                          background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(100,130,255,0.06)',
+                          border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(100,130,255,0.18)',
                         }}
                       >
                         <div className="px-3 pt-2.5 pb-2 space-y-1.5">
@@ -1063,8 +1064,17 @@ export default function Friends() {
               </div>
             )}
 
-            <div className="text-center pt-2 pb-1">
-              <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+            <div className="flex flex-col items-center gap-2 pt-2 pb-1">
+              <button
+                onClick={() => setThreadShareOpen(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
+                style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
+                data-testid="button-thread-share-verse"
+              >
+                <Share2 className="w-4 h-4" />
+                {t('friends.shareAVerse', 'Share a verse')}
+              </button>
+              <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
                 {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
               </p>
             </div>
@@ -1110,12 +1120,20 @@ export default function Friends() {
                             {conv.unreadCount}
                           </span>
                         )}
+                        <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                          {conv.lastSentAt ? relativeTime(conv.lastSentAt, t as any) : ''}
+                        </span>
                         <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
                       </div>
                     </div>
                     <p className="text-[11px] text-muted-foreground/55 truncate">
                       {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{conv.lastVerseRef}
                     </p>
+                    {conv.lastVerseText && (
+                      <p className="text-[10.5px] italic truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                        {conv.lastVerseText.length > 70 ? conv.lastVerseText.slice(0, 70) + '...' : conv.lastVerseText}
+                      </p>
+                    )}
                   </div>
                 </button>
               ))
@@ -1134,6 +1152,19 @@ export default function Friends() {
           chapter={forwardVerse.chapter}
           initialView="send"
           preselectedFriendId={threadFriendId ?? undefined}
+        />
+      )}
+
+      {threadShareOpen && threadFriendId && (
+        <SaveVerseSheet
+          open
+          onClose={() => setThreadShareOpen(false)}
+          verseText=""
+          verseReference=""
+          bookName=""
+          chapter={0}
+          initialView="send"
+          preselectedFriendId={threadFriendId}
         />
       )}
     </div>
