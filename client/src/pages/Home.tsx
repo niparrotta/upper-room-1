@@ -495,6 +495,8 @@ export default function Home() {
   const { data: savedPlaybackState, isLoading: savedPlaybackStateLoading } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
+    staleTime: 1000 * 60 * 5,
+    refetchOnWindowFocus: false,
   });
 
   const { data: completedChaptersData } = useQuery<{ bookName: string; chapter: number }[]>({
@@ -824,6 +826,7 @@ export default function Home() {
           break;
         }
       }
+      console.log('[Home] Queue built: sliceFrom', sliceFrom, '| playing:', track.bookName, track.chapter, '| queue length:', queue.length, queue.map(q => `${q.bookName} ${q.chapter}`).join(', '));
       setChapterQueueStable(queue);
     };
 
@@ -852,6 +855,7 @@ export default function Home() {
     if (currentCh?.bookName === track.bookName && currentCh?.chapter === track.chapter) return;
     const idx = chapters.findIndex(ch => ch.bookName === track.bookName && ch.chapter === track.chapter);
     if (idx < 0) return;
+    console.log('[Home] Sync: track changed to', track.bookName, track.chapter, '— updating chapterIndex from', currentChapterIndex, 'to', idx);
     setCurrentChapterIndex(idx);
     setIsAutoPlaying(true);
     setGenuineCompletedIndices(prev => {
@@ -1121,6 +1125,13 @@ export default function Home() {
   }, [globalAudio.suppressMiniPlayer, globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex]);
 
   useEffect(() => {
+    // This effect only restores the chapter position on initial page load before
+    // the user has started playing. Once hasStartedPlaying is true, the chapter
+    // index is driven exclusively by the queue system and the sync effect above.
+    // Allowing this effect to run during active playback would cause the chapter
+    // to jump whenever savedPlaybackState is updated (e.g. after finishing the
+    // last chapter of a book and advancePlaybackToNextBook writes the next book).
+    if (hasStartedPlaying) return;
     if (globalAudio.currentTrack) return;
     if (hasRestoredRef.current) return;
     if (!savedPlaybackState || savedPlaybackState.timeSeconds <= 0) return;
@@ -1133,8 +1144,9 @@ export default function Home() {
       ch => ch.bookName === savedPlaybackState.bookName && ch.chapter === savedPlaybackState.chapter
     );
     if (idx < 0 || idx === currentChapterIndex) return;
+    console.log('[Home] Restoring chapter index from savedPlaybackState:', savedPlaybackState.bookName, savedPlaybackState.chapter, 'idx:', idx);
     setCurrentChapterIndex(idx);
-  }, [globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex, isViewingToday]);
+  }, [hasStartedPlaying, globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex, isViewingToday]);
 
   const goToNextChapter = useCallback(() => {
     const completedChapter = inlineChapters[currentChapterIndex];

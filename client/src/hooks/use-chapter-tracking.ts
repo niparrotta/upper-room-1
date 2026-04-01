@@ -51,7 +51,11 @@ export function useChapterTracking() {
         chapter: 1,
         timeSeconds: 0,
       });
-      queryClient.invalidateQueries({ queryKey: ['/api/progress/playback-state'] });
+      // Do NOT invalidate the savedPlaybackState query here — doing so mid-playback
+      // causes a refetch that can race with the active chapter transition and trigger
+      // the Home.tsx restoration effect at the wrong time, jumping the chapter index.
+      // The server DB has been updated; the client cache will be refreshed naturally
+      // on the next page load or the next scheduled refetch.
     } catch {
     }
   }, []);
