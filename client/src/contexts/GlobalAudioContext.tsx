@@ -192,29 +192,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       // Mark as not playing immediately — critical for correct UI and timer state
       setIsPlaying(false);
 
-      // Chapter queue takes priority over single auto-advance ONLY when the
-      // active playback context is today_reading. When context is audio_bible,
-      // canonical Bible order (autoAdvanceTrackRef) is always authoritative —
-      // the queue may contain stale Today's Reading chapters from a prior session
-      // and must never interrupt Audio Bible continuation.
-      const queue = chapterQueueRef.current;
+      // Auto-advance is ONLY used by the Audio Bible (Library.tsx) via
+      // setAutoAdvanceTrack. Today's Reading uses hasEnded → onEnded →
+      // goToNextChapter in Home.tsx as its single advance path, which
+      // eliminates the dual-advance race that caused chapter oscillation.
       let nextTrack: AudioTrack | null = null;
-
-      if (ctx !== 'audio_bible' && queue.length > 0) {
-        nextTrack = queue[0];
-        chapterQueueRef.current = queue.slice(1);
-        setChapterQueueLength(chapterQueueRef.current.length);
+      nextTrack = autoAdvanceTrackRef.current;
+      if (nextTrack) {
         autoAdvanceTrackRef.current = null;
-        console.log('[GlobalAudio] Queue advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
-      } else {
-        if (ctx === 'audio_bible' && queue.length > 0) {
-          console.log('[GlobalAudio] audio_bible context — ignoring stale queue of', queue.length, 'tracks, using autoAdvanceTrack instead');
-        }
-        nextTrack = autoAdvanceTrackRef.current;
-        if (nextTrack) {
-          autoAdvanceTrackRef.current = null;
-          console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
-        }
+        console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
       }
 
       if (!nextTrack) {

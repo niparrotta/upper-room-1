@@ -661,13 +661,6 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
-  // Stable refs so the queue-building cache subscriber always reads current values
-  // without needing globalAudio in its closure (globalAudio is a new object every render).
-  const gAudioIsPlayingRef = useRef(globalAudio.isPlaying);
-  const gAudioCurrentTrackRef = useRef(globalAudio.currentTrack);
-  gAudioIsPlayingRef.current = globalAudio.isPlaying;
-  gAudioCurrentTrackRef.current = globalAudio.currentTrack;
-  const setChapterQueueStable = globalAudio.setChapterQueue;
   const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
   const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
   const [showOpenMyRoom, setShowOpenMyRoom] = useState(false);
@@ -919,75 +912,6 @@ export default function Home() {
       });
     });
   }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage]);
-
-  // Build and maintain the full chapter queue from pre-fetched cache data.
-  // Subscribes to the query cache so the queue updates the moment any chapter
-  // URL becomes available — the player never waits on a single next-chapter fetch.
-  // Uses refs for volatile values (isPlaying, currentTrack) so the long-lived cache
-  // subscriber always reads the current value without creating a stale closure.
-  useEffect(() => {
-    if (!hasStartedPlaying) return;
-
-    const buildQueue = () => {
-      if (!gAudioIsPlayingRef.current) return;
-      const track = gAudioCurrentTrackRef.current;
-      if (!track || track.sourceRoute !== '/') return;
-      const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-        ? personalInlineChapters : inlineChapters;
-      // Derive the slice position from the *actual* playing track, not from
-      // currentChapterIndex which is React state and can be stale right after
-      // the queue auto-advances (the sync effect runs after this one).
-      // Using the stale index caused the queue to include the just-started
-      // chapter, so it would replay instead of advancing on a 16-chapter plan.
-      const trackIdx = chapters.findIndex(
-        ch => ch.bookName === track.bookName && ch.chapter === track.chapter
-      );
-      const sliceFrom = trackIdx >= 0 ? trackIdx : currentChapterIndex;
-      const remaining = chapters.slice(sliceFrom + 1);
-      const queue: AudioTrack[] = [];
-      for (const ch of remaining) {
-        const data = queryClient.getQueryData<ChapterData>(['/api/bible/chapter', ch.bookName, ch.chapter, audioBibleLanguage]);
-        if (data?.audioUrl) {
-          queue.push({
-            type: 'scripture',
-            audioUrl: data.audioUrl,
-            title: ch.title,
-            subtitle: t('bible.audioNarration', 'Audio Bible'),
-            bookName: ch.bookName,
-            chapter: ch.chapter,
-            sourceRoute: '/',
-          });
-        } else {
-          break;
-        }
-      }
-      console.log('[Home] Queue built: sliceFrom', sliceFrom, '| playing:', track.bookName, track.chapter, '| queue length:', queue.length, queue.map(q => `${q.bookName} ${q.chapter}`).join(', '));
-      // Only push the queue when we have tracks for the remaining chapters, or when
-      // there are genuinely no chapters left. Never call setChapterQueueStable([]) due
-      // to a transient cache miss — that would clear a valid queue (e.g. [ch4, ch5])
-      // just because ch4's audio URL hasn't resolved yet, causing chapter 3 to end
-      // with an empty queue and triggering the hasEnded/goToNextChapter fallback
-      // unnecessarily.
-      if (queue.length > 0 || remaining.length === 0) {
-        setChapterQueueStable(queue);
-      }
-    };
-
-    buildQueue();
-    const unsubscribe = queryClient.getQueryCache().subscribe(buildQueue);
-    return () => { unsubscribe(); };
-  }, [
-    hasStartedPlaying,
-    currentChapterIndex,
-    globalAudio.isPlaying,
-    globalAudio.currentTrack,
-    viewMode,
-    personalInlineChapters,
-    inlineChapters,
-    audioBibleLanguage,
-    setChapterQueueStable,
-    t,
-  ]);
 
   useEffect(() => {
     const track = globalAudio.currentTrack;
