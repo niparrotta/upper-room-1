@@ -14,6 +14,8 @@ export interface AudioTrack {
   sourceRoute?: string;
 }
 
+export type PlaybackContext = 'audio_bible' | 'today_reading';
+
 interface GlobalAudioContextType {
   currentTrack: AudioTrack | null;
   isPlaying: boolean;
@@ -40,6 +42,7 @@ interface GlobalAudioContextType {
   setChapterQueue: (tracks: AudioTrack[]) => void;
   clearChapterQueue: () => void;
   setSuppressMiniPlayer: (suppress: boolean) => void;
+  setPlaybackContext: (ctx: PlaybackContext) => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -56,6 +59,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const autoAdvanceTrackRef = useRef<AudioTrack | null>(null);
   const chapterQueueRef = useRef<AudioTrack[]>([]);
+  const playbackContextRef = useRef<PlaybackContext | null>(null);
   const isSeekingRef = useRef(false);
   const handleEndedRef = useRef<(() => void) | null>(null);
   // Tracks the last audio src URL that was manually advanced (via visibility/heartbeat
@@ -163,26 +167,34 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }
       isAdvancingRef.current = true;
 
-      console.log('[GlobalAudio] Chapter ended');
+      const ctx = playbackContextRef.current;
+      console.log('[GlobalAudio] Chapter ended | playback context:', ctx ?? 'none');
 
       // Mark as not playing immediately — critical for correct UI and timer state
       setIsPlaying(false);
 
-      // Chapter queue takes priority over single auto-advance
+      // Chapter queue takes priority over single auto-advance ONLY when the
+      // active playback context is today_reading. When context is audio_bible,
+      // canonical Bible order (autoAdvanceTrackRef) is always authoritative —
+      // the queue may contain stale Today's Reading chapters from a prior session
+      // and must never interrupt Audio Bible continuation.
       const queue = chapterQueueRef.current;
       let nextTrack: AudioTrack | null = null;
 
-      if (queue.length > 0) {
+      if (ctx !== 'audio_bible' && queue.length > 0) {
         nextTrack = queue[0];
         chapterQueueRef.current = queue.slice(1);
         setChapterQueueLength(chapterQueueRef.current.length);
         autoAdvanceTrackRef.current = null;
-        console.log('[GlobalAudio] Queue advancing to:', nextTrack.title);
+        console.log('[GlobalAudio] Queue advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
       } else {
+        if (ctx === 'audio_bible' && queue.length > 0) {
+          console.log('[GlobalAudio] audio_bible context — ignoring stale queue of', queue.length, 'tracks, using autoAdvanceTrack instead');
+        }
         nextTrack = autoAdvanceTrackRef.current;
         if (nextTrack) {
           autoAdvanceTrackRef.current = null;
-          console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title);
+          console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
         }
       }
 
@@ -556,6 +568,21 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     chapterQueueRef.current = [];
     setChapterQueueLength(0);
     autoAdvanceTrackRef.current = null;
+  }, []);
+
+  const setPlaybackContext = useCallback((ctx: PlaybackContext) => {
+    console.log('[GlobalAudio] Playback context set:', ctx);
+    playbackContextRef.current = ctx;
+    if (ctx === 'audio_bible') {
+      // Audio Bible is now authoritative — clear any Today's Reading queue so
+      // it cannot interfere with canonical Bible order continuation.
+      chapterQueueRef.current = [];
+      setChapterQueueLength(0);
+      processedEndedSrcRef.current = null;
+    } else if (ctx === 'today_reading') {
+      // Today's Reading takes over — clear any pending Audio Bible single-track advance.
+      autoAdvanceTrackRef.current = null;
+    }
   }, []);
 
   const handleSetPlaybackRate = useCallback((rate: number) => {
@@ -994,6 +1021,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         setChapterQueue,
         clearChapterQueue,
         setSuppressMiniPlayer,
+        setPlaybackContext,
       }}
     >
       {children}

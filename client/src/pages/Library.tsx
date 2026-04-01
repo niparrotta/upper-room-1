@@ -222,7 +222,10 @@ function SingleChapterPlayer({
   // Always compute the next book so nextBookChapter1Data is pre-fetched well before
   // we reach the last chapter — eliminates the book-boundary stall.
   const nextBookEntry = useMemo(() => {
-    if (currentBookIndex < 0 || currentBookIndex >= allBooksFlat.length - 1) return null;
+    if (currentBookIndex < 0) return null;
+    // When the last book (Revelation) finishes, wrap around to Genesis so
+    // Audio Bible continues canonically through the full Bible cycle.
+    if (currentBookIndex >= allBooksFlat.length - 1) return allBooksFlat[0];
     return allBooksFlat[currentBookIndex + 1];
   }, [currentBookIndex, allBooksFlat]);
 
@@ -537,7 +540,8 @@ function SingleChapterPlayer({
       // User manually started a chapter in Library — context is audio_bible.
       // Use the specific book+chapter URL so the mini player can restore here.
       const librarySource = `/library?book=${encodeURIComponent(bookName)}&chapter=${chapter}`;
-      console.log(`[MiniPlayer] Playback started (manual, audio_bible) context=${librarySource} book=${bookName} chapter=${chapter}`);
+      console.log(`[MiniPlayer] Playback context set: audio_bible | book=${bookName} chapter=${chapter}`);
+      globalAudio.setPlaybackContext('audio_bible');
       lastPlayedChapter.current = chapterKey;
       globalAudio.play({
         type: 'scripture',

@@ -277,6 +277,7 @@ function HomeAudioBiblePlayer({
     if (pendingAutoPlay.current && chapterData?.audioUrl && !isFetching && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
       pendingAutoPlay.current = false;
       lastPlayedChapter.current = chapterKey;
+      globalAudio.setPlaybackContext('today_reading');
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,
@@ -319,7 +320,8 @@ function HomeAudioBiblePlayer({
     } else if (isThisChapterPlaying) {
       globalAudio.resume();
     } else {
-      console.log(`[MiniPlayer] Playback started (today_reading) context=/ book=${bookName} chapter=${chapter}`);
+      console.log(`[MiniPlayer] Playback context set: today_reading | book=${bookName} chapter=${chapter}`);
+      globalAudio.setPlaybackContext('today_reading');
       globalAudio.play({
         type: 'scripture',
         audioUrl: chapterData.audioUrl,

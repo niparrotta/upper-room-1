@@ -1,0 +1,63 @@
+The Audio Bible continuation logic is still broken.
+
+Current bugs:
+	1.	If I listen to Revelation 22, it does not continue to Genesis 1.
+	2.	If I listen to any chapter in any book from Audio Bible, when that chapter ends it often starts playing my Today’s Reading instead of continuing canonically in Audio Bible.
+
+This means the app is still using the wrong next chapter resolver. Audio Bible playback must have its own fully authoritative continuation logic and must never fall back to Today’s Reading.
+
+Please fix this with these exact rules:
+	1.	If playback is started from Audio Bible, set the active playback context to audio_bible immediately and globally.
+	2.	Once context is audio_bible, the next chapter must always be resolved only from canonical Bible order:
+same book next chapter
+or first chapter of next book
+or Genesis 1 after Revelation 22
+	3.	Audio Bible must never fall back to Today’s Reading for next chapter resolution.
+	4.	Remove or disable any fallback logic like:
+if no next chapter found then use Today’s Reading
+This must never run when context is audio_bible.
+	5.	Add a single authoritative function for Audio Bible next chapter resolution.
+Example behavior:
+Genesis 1 → Genesis 2
+Genesis 50 → Exodus 1
+Jude 1 → Revelation 1
+Revelation 21 → Revelation 22
+Revelation 22 → Genesis 1
+	6.	Do not derive next chapter from screen origin, previous page, daily plan, or cached Today’s Reading state if the user is currently in Audio Bible mode.
+	7.	On chapter end, only one continuation handler may run.
+Audit and prevent duplicate onended listeners, duplicate effects, or competing resolvers.
+	8.	Separate these states clearly:
+active playback context
+current playing book
+current playing chapter
+next chapter resolver source
+screen origin
+today’s reading state
+	9.	The active playback context must control continuation, not the screen the user visited earlier.
+	10.	If the user started from Today’s Reading and later manually selected a chapter in Audio Bible, immediately switch the active playback context to audio_bible and clear any Today’s Reading continuation state for that session.
+	11.	On chapter completion in Audio Bible, do not consult Today’s Reading queue, daily plan state, room state, saved daily session, or previous UI tab state.
+	12.	Make Revelation 22 wrap automatically to Genesis 1 with no stop, no dead end, and no manual interaction required.
+	13.	Ensure this works for both:
+solo listening
+mini player continuation after navigating away
+	14.	Add targeted logs in this exact order:
+playback started
+active playback context set
+chapter ended
+next chapter resolver selected
+resolved next book and chapter
+audio source updated
+playback started again
+	15.	Test these exact cases:
+A. Genesis 1 continues to Genesis 2
+B. Genesis 50 continues to Exodus 1
+C. Jude continues to Revelation
+D. Revelation 21 continues to Revelation 22
+E. Revelation 22 continues automatically to Genesis 1
+F. starting any Audio Bible chapter never jumps into Today’s Reading unless the user explicitly starts Today’s Reading manually
+
+Goal:
+Audio Bible must behave like one continuous circular Bible playback engine.
+If the user starts in Audio Bible, playback must continue canonically forever and must never be hijacked by Today’s Reading.
+
+That is the core issue now. The app still does not truly respect playback context ownership.
