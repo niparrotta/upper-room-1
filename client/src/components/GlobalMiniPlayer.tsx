@@ -60,16 +60,29 @@ export function GlobalMiniPlayer() {
   const handleTitleClick = () => {
     if (!currentTrack.sourceRoute) return;
 
-    const ctx = currentTrack.sourceRoute === '/'
+    let target = currentTrack.sourceRoute;
+
+    // If sourceRoute is the bare /library path (no book/chapter params), construct
+    // the proper URL from the track's own bookName and chapter. This handles legacy
+    // sessions and any edge case where query params were lost.
+    if (
+      target === '/library' &&
+      currentTrack.bookName &&
+      currentTrack.chapter != null
+    ) {
+      target = `/library?book=${encodeURIComponent(currentTrack.bookName)}&chapter=${currentTrack.chapter}`;
+      console.log(`[MiniPlayer] sourceRoute was bare /library — constructed: ${target}`);
+    }
+
+    const ctx = target === '/'
       ? 'today_reading'
-      : currentTrack.sourceRoute.startsWith('/library')
+      : target.startsWith('/library')
         ? 'audio_bible'
         : 'other';
 
-    console.log(`[MiniPlayer] Tapped — context=${ctx} sourceRoute=${currentTrack.sourceRoute} book=${currentTrack.bookName} chapter=${currentTrack.chapter} currentTime=${currentTime.toFixed(1)}s`);
-    console.log(`[MiniPlayer] Navigating to: ${currentTrack.sourceRoute}`);
+    console.log(`[MiniPlayer] Tapped — context=${ctx} target=${target} book=${currentTrack.bookName} chapter=${currentTrack.chapter} currentTime=${currentTime.toFixed(1)}s`);
 
-    navigate(currentTrack.sourceRoute);
+    navigate(target);
   };
 
   const displayTitle = (currentTrack.bookName && currentTrack.chapter != null)
