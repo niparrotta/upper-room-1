@@ -838,7 +838,9 @@ const resources = {
         questionPlaceholder: "What do you want to ask the Holy Spirit about this verse?...",
         saveQuestion: "Save Question",
         savedToFathersWords: "Saved to FATHER's Words",
-        savedToHolySpirit: "Saved to Questions for the Holy Spirit"
+        savedToHolySpirit: "Saved to Questions for the Holy Spirit",
+        sendText: "Send a Text",
+        sendEmail: "Send an Email"
       },
       userProfile: {
         currentlyListening: "Currently in",
@@ -1972,7 +1974,9 @@ const resources = {
         questionPlaceholder: "\u00bfQu\u00e9 quieres preguntarle al Esp\u00edritu Santo sobre este vers\u00edculo?...",
         saveQuestion: "Guardar Pregunta",
         savedToFathersWords: "Guardado en Palabras del PADRE",
-        savedToHolySpirit: "Guardado en Preguntas para el Esp\u00edritu Santo"
+        savedToHolySpirit: "Guardado en Preguntas para el Esp\u00edritu Santo",
+        sendText: "Enviar un Mensaje de Texto",
+        sendEmail: "Enviar un Correo Electrónico"
       },
       userProfile: {
         currentlyListening: "Actualmente en",
@@ -3102,7 +3106,9 @@ const resources = {
         questionPlaceholder: "Cosa vuoi chiedere allo Spirito Santo riguardo a questo versetto?...",
         saveQuestion: "Salva Domanda",
         savedToFathersWords: "Salvato in Parole del PADRE",
-        savedToHolySpirit: "Salvato in Domande per lo Spirito Santo"
+        savedToHolySpirit: "Salvato in Domande per lo Spirito Santo",
+        sendText: "Invia un Messaggio di Testo",
+        sendEmail: "Invia un'Email"
       },
       userProfile: {
         currentlyListening: "Attualmente in",
