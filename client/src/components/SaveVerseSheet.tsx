@@ -382,7 +382,7 @@ function MainActions({
         className="text-[9.5px] font-semibold uppercase tracking-[0.20em] px-6 pt-5 pb-3"
         style={{ color: 'hsl(var(--muted-foreground) / 0.25)' }}
       >
-        Respond
+        {t('treasures.respond', 'Respond')}
       </p>
       {actions.map((action, i) => (
         <button

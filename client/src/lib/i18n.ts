@@ -409,7 +409,16 @@ const resources = {
         sendTo1: "Send to 1 friend",
         sendToN: "Send to {{count}} friends",
         saveError: "Could not save. Try again.",
-        sendError: "Could not send to one or more friends. Try again."
+        sendError: "Could not send to one or more friends. Try again.",
+        respond: "Respond",
+        heShowedMe: "HE SHOWED ME SOMETHING",
+        heShowedMeSub: "Save to Words He Gave Me",
+        dontUnderstand: "I DON'T UNDERSTAND THIS",
+        dontUnderstandSub: "Ask the Holy Spirit",
+        thisIsAnswer: "THIS IS THE ANSWER",
+        thisIsAnswerSub: "Attach to an open question",
+        shareThis: "SHARE THIS",
+        shareThisSub: "Send this verse"
       },
       titles: {
         seeker:    "Seeker",
@@ -1532,7 +1541,16 @@ const resources = {
         sendTo1: "Enviar a 1 amigo",
         sendToN: "Enviar a {{count}} amigos",
         saveError: "No se pudo guardar. Inténtalo de nuevo.",
-        sendError: "No se pudo enviar a uno o más amigos. Inténtalo de nuevo."
+        sendError: "No se pudo enviar a uno o más amigos. Inténtalo de nuevo.",
+        respond: "Responder",
+        heShowedMe: "ÉL ME MOSTRÓ ALGO",
+        heShowedMeSub: "Guardar en Palabras Que Me Dio",
+        dontUnderstand: "NO ENTIENDO ESTO",
+        dontUnderstandSub: "Pregúntale al Espíritu Santo",
+        thisIsAnswer: "ESTA ES LA RESPUESTA",
+        thisIsAnswerSub: "Adjuntar a una pregunta abierta",
+        shareThis: "COMPARTIR ESTO",
+        shareThisSub: "Enviar este versículo"
       },
       titles: {
         seeker:    "Buscador",
@@ -2651,7 +2669,16 @@ const resources = {
         sendTo1: "Invia a 1 amico",
         sendToN: "Invia a {{count}} amici",
         saveError: "Impossibile salvare. Riprova.",
-        sendError: "Impossibile inviare a uno o più amici. Riprova."
+        sendError: "Impossibile inviare a uno o più amici. Riprova.",
+        respond: "Rispondi",
+        heShowedMe: "LUI MI HA MOSTRATO QUALCOSA",
+        heShowedMeSub: "Salva in Parole Che Mi Ha Dato",
+        dontUnderstand: "NON CAPISCO QUESTO",
+        dontUnderstandSub: "Chiedi allo Spirito Santo",
+        thisIsAnswer: "QUESTA È LA RISPOSTA",
+        thisIsAnswerSub: "Allega a una domanda aperta",
+        shareThis: "CONDIVIDI QUESTO",
+        shareThisSub: "Invia questo versetto"
       },
       titles: {
         seeker:    "Cercatore",
