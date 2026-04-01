@@ -17,7 +17,7 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { estimateTimingData, getVerseAtTime, auditDrift, type VerseTimingData } from "@/lib/verseTimingEngine";
+import { estimateTimingData, getVerseAtTime, auditDrift, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -333,7 +333,7 @@ function SingleChapterPlayer({
   // which resets timing without any explicit clear.
   const readAlongTiming = useMemo((): VerseTimingData | null => {
     if (duration <= 0 || readAlongParagraphs.length === 0) return null;
-    const timing = estimateTimingData(bookName, chapter, readAlongParagraphs, duration);
+    const timing = estimateTimingData(bookName, chapter, readAlongParagraphs, duration, isLastChapter(bookName, chapter));
     console.log(
       `[ReadAlong] audio source loaded: ${bookName} ${chapter}, ` +
       `dur=${duration.toFixed(1)}s, verse1 starts at ${timing.preVerseEndSec.toFixed(1)}s`,

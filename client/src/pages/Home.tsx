@@ -7,7 +7,7 @@ import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { ListenTogetherModal } from "@/components/ListenTogetherModal";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { estimateTimingData, getVerseAtTime, auditDrift, type VerseTimingData } from "@/lib/verseTimingEngine";
+import { estimateTimingData, getVerseAtTime, auditDrift, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2, Volume2, LocateFixed, ChevronsUp } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -81,7 +81,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
     if (!d || d <= 0 || paragraphs.length === 0) return null;
     const bk = bookName ?? 'Unknown';
     const ch = chapter ?? 1;
-    const timing = estimateTimingData(bk, ch, paragraphs, d);
+    const timing = estimateTimingData(bk, ch, paragraphs, d, isLastChapter(bk, ch));
     console.log(
       `[ReadAlong] audio source loaded: ${bk} ${ch}, ` +
       `dur=${d.toFixed(1)}s, verse1 starts at ${timing.preVerseEndSec.toFixed(1)}s`,

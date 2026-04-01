@@ -15,6 +15,8 @@
  * changes, and chapter transitions all re-anchor automatically.
  */
 
+import { BIBLE_BOOKS_IN_ORDER } from './bibleOrder';
+
 export interface VerseTimestamp {
   startSec: number;
   endSec: number;
@@ -57,24 +59,36 @@ function syllablesInText(text: string): number {
 }
 
 /**
+ * Returns true when `chapter` is the last chapter of `bookName`.
+ * Uses the BIBLE_BOOKS_IN_ORDER array as the canonical source of chapter counts.
+ */
+export function isLastChapter(bookName: string, chapter: number): boolean {
+  const book = BIBLE_BOOKS_IN_ORDER.find(b => b.name === bookName);
+  if (!book) return false;
+  return chapter === book.chapters;
+}
+
+/**
  * Estimate the pre-verse intro duration for IQ Bible audio.
  *
  * IQ Bible audio typically opens with:
  *   "[Book title] chapter [number]"   — for every chapter
- * Some books also include a preamble like "The Epistle of Paul the apostle
- * to the Galatians" before the chapter number announcement.
+ * Chapter 1 of each book additionally includes a book-level introduction
+ * read by the narrator before the chapter announcement.
  *
  * Calibration targets (measured against real IQ Bible recordings):
- *   - Short book + small chapter number  → ~4.5 s
- *   - Normal book + chapter 1-9          → ~5.5 s
- *   - Normal book + chapter 10-99        → ~6.0 s
+ *   - Short book + small chapter number  → ~5.0 s
+ *   - Normal book + chapter 1-9          → ~6.0 s
+ *   - Normal book + chapter 10-99        → ~6.5 s
+ *   - Chapter 1 of any book              → +8–14 s extra (book intro)
  *   - Books with long titular intros      → +2–3 s extra
  */
 function estimatePreVerseOffset(bookName: string, chapter: number, audioDuration: number): number {
   // Base announcement: "[Book] chapter [N]"
   const bookSyllables = syllablesInText(bookName);
   const chapterAnnounceSyllables = syllablesInText(`chapter ${chapter}`);
-  const baseAnnounceSecs = (bookSyllables + chapterAnnounceSyllables) * 0.22;
+  // Tuned speaking rate: 0.25 s/syllable (was 0.22 — slightly slower for accuracy)
+  const baseAnnounceSecs = (bookSyllables + chapterAnnounceSyllables) * 0.25;
 
   // Many epistles have a formal preamble spoken before the chapter verse:
   // e.g. "The epistle of Paul the apostle to the church of Galatia"
@@ -88,13 +102,23 @@ function estimatePreVerseOffset(bookName: string, chapter: number, audioDuration
   const hasPreamble = epistlePreambleBooks.some(b => bookName.includes(b.replace(/^[123] /, '')));
   const preambleSecs = hasPreamble ? 2.8 : 0;
 
-  // Narrators often pause briefly after the announcement
-  const pauseSecs = 0.6;
+  // Book-level introduction spoken before any chapter announcement on chapter 1.
+  // The narrator reads the full book title (sometimes in formal/archaic form) plus
+  // an opening dedication or attribution — calibrated to ~8–14 s depending on title length.
+  let bookIntroSecs = 0;
+  if (chapter === 1) {
+    // Fixed "book opening" constant (~8 s) plus proportional book-title read time.
+    const bookTitleSyllables = syllablesInText(bookName);
+    bookIntroSecs = 8.0 + bookTitleSyllables * 0.30;
+  }
 
-  const totalOffset = baseAnnounceSecs + preambleSecs + pauseSecs;
+  // Narrators often pause briefly after the announcement — tuned to 0.8 s (was 0.6)
+  const pauseSecs = 0.8;
 
-  // Safety: never consume more than 12 % of the track as "intro"
-  return Math.min(totalOffset, audioDuration * 0.12);
+  const totalOffset = baseAnnounceSecs + preambleSecs + bookIntroSecs + pauseSecs;
+
+  // Safety: never consume more than 15 % of the track as "intro" (was 12%)
+  return Math.min(totalOffset, audioDuration * 0.15);
 }
 
 // ---------------------------------------------------------------------------
@@ -103,6 +127,10 @@ function estimatePreVerseOffset(bookName: string, chapter: number, audioDuration
 
 /**
  * Build timing data using syllable-weighted estimation.
+ *
+ * Pass `isLastChapter = true` when building timing for the final chapter of a
+ * book so that the engine reserves a 45-second outro at the end of the track
+ * (narrator reads a closing/dedication segment after the final verse).
  *
  * This is the current fallback.  When real per-verse timestamps become
  * available (e.g. from an API), replace the call to this function with one
@@ -114,6 +142,7 @@ export function estimateTimingData(
   chapter: number,
   verses: string[],
   audioDuration: number,
+  isLastChapterOfBook: boolean = false,
 ): VerseTimingData {
   const empty: VerseTimingData = {
     bookName, chapter,
@@ -127,8 +156,13 @@ export function estimateTimingData(
 
   const preVerseEndSec = estimatePreVerseOffset(bookName, chapter, audioDuration);
 
-  // Reserve a small outro at the end (narrator fade-out).
-  const outroSecs = Math.min(2.5, audioDuration * 0.025);
+  // Reserve outro at the end — narrator reads a closing segment after the final verse.
+  // Last chapter of a book: reserve 45 s or up to 15% of the track (whichever is less).
+  // All other chapters: reserve a small 2.5 s fade-out buffer.
+  const outroSecs = isLastChapterOfBook
+    ? Math.min(45, audioDuration * 0.15)
+    : Math.min(2.5, audioDuration * 0.025);
+
   const availableSecs = Math.max(1, audioDuration - preVerseEndSec - outroSecs);
 
   // Syllable-weighted verse durations.
@@ -147,7 +181,8 @@ export function estimateTimingData(
   console.log(
     `[ReadAlong] estimateTimingData ${bookName} ${chapter}: ` +
     `dur=${audioDuration.toFixed(1)}s, preVerse=${preVerseEndSec.toFixed(1)}s, ` +
-    `available=${availableSecs.toFixed(1)}s, verses=${verses.length}, ` +
+    `outro=${outroSecs.toFixed(1)}s, available=${availableSecs.toFixed(1)}s, ` +
+    `verses=${verses.length}, isLastChapter=${isLastChapterOfBook}, ` +
     `method=syllable-weighted`,
   );
 
