@@ -1115,7 +1115,15 @@ export default function Home() {
       setTodayCompleted(false);
     } else {
       setIsAutoPlaying(false);
-      setHasStartedPlaying(false);
+      // Guard: do NOT reset hasStartedPlaying when the user is returning to
+      // Home while today's reading is still active. In that case the recovery
+      // effect (declared above) sets hasStartedPlaying=true, but this effect
+      // runs AFTER it (effects fire in declaration order) and would override
+      // it with false. The sync and recovery effects handle restoration when
+      // sourceRoute === '/'.
+      if (globalAudio.currentTrack?.sourceRoute !== '/') {
+        setHasStartedPlaying(false);
+      }
       try {
         setTodayCompleted(localStorage.getItem(dayCompleteKeyRef.current) === 'true');
       } catch {
