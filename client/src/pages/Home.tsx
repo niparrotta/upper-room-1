@@ -30,7 +30,7 @@ import { formatChapterRange, ChapterRef, getPersonalPlanCycleTotalDays, getPerso
 import { addDays } from "date-fns";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
-import { ListeningCompleteModal } from "@/components/ListeningCompleteModal";
+
 import { DayCompleteModal } from "@/components/DayCompleteModal";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
@@ -630,7 +630,6 @@ export default function Home() {
   const [isAutoPlaying, setIsAutoPlaying] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const [hasStartedPlaying, setHasStartedPlaying] = useState(false);
-  const [showListeningModal, setShowListeningModal] = useState(false);
   const [showDayCompleteModal, setShowDayCompleteModal] = useState(false);
   const [pendingNextViewingDay, setPendingNextViewingDay] = useState<number | null>(null);
   const [todayCompleted, setTodayCompleted] = useState(false);
@@ -654,7 +653,7 @@ export default function Home() {
   const { isAuthenticated, user } = useAuth();
   const isAdmin = user?.id === '54059218';
 
-  const { data: journeyData } = useQuery<{ lastPostListenModalShownAt: string | null; lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number; currentRunNumber?: number }>({
+  const { data: journeyData } = useQuery<{ lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number; currentRunNumber?: number }>({
     queryKey: ['/api/progress/journey'],
     enabled: isAuthenticated,
   });
@@ -877,18 +876,10 @@ export default function Home() {
         setIsAutoPlaying(false);
         setTodayCompleted(true);
         try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
-        setTimeout(() => setShowListeningModal(true), 2000);
       }
     }
   }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio, displayDay, dayCompleteKey]);
 
-  const showFullModal = (() => {
-    if (!isAuthenticated) return true;
-    if (!journeyData?.lastPostListenModalShownAt) return true;
-    const lastShown = new Date(journeyData.lastPostListenModalShownAt);
-    const daysSince = (Date.now() - lastShown.getTime()) / (1000 * 60 * 60 * 24);
-    return daysSince >= 7;
-  })();
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
   const [showSignupPill, setShowSignupPill] = useState(false);
   const [signupPillDismissed, setSignupPillDismissed] = useState(() => {
@@ -1350,8 +1341,6 @@ export default function Home() {
               queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
               setTimeout(() => { setPendingNextViewingDay(nextDay); setShowDayCompleteModal(true); }, 400);
             }, 600);
-          } else {
-            setTimeout(() => setShowListeningModal(true), 2000);
           }
         } else {
           isAutoAdvancingRef.current = true;
@@ -1370,8 +1359,6 @@ export default function Home() {
               queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
               setTimeout(() => setShowDayCompleteModal(true), 400);
             }, 600);
-          } else {
-            setTimeout(() => setShowListeningModal(true), 2000);
           }
         }
       }
@@ -2354,13 +2341,6 @@ export default function Home() {
           }
           return undefined;
         })()}
-      />
-
-      <ListeningCompleteModal
-        open={showListeningModal}
-        onOpenChange={setShowListeningModal}
-        isAuthenticated={isAuthenticated}
-        showFullModal={showFullModal}
       />
 
       {showSignupPill && !isAuthenticated && (
