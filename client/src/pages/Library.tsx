@@ -1281,27 +1281,6 @@ export default function Library() {
     return Math.min(maxCompleted + 1, book.totalChapters);
   };
 
-  const continueReadingBooks = useMemo(() => {
-    const results: { book: BookCurriculum; chapter: number }[] = [];
-    const allBooks = [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]];
-    if (savedPlaybackState?.bookName) {
-      const book = allBooks.find(b => b.name === savedPlaybackState.bookName);
-      if (book) results.push({ book, chapter: savedPlaybackState.chapter });
-    }
-    if (bookProgressData) {
-      for (const bp of bookProgressData) {
-        if (results.find(r => r.book.name === bp.bookName)) continue;
-        if (bp.completedChapters.length === 0) continue;
-        const book = allBooks.find(b => b.name === bp.bookName);
-        if (!book) continue;
-        if (bp.completedChapters.length >= book.totalChapters) continue;
-        const maxCompleted = Math.max(...bp.completedChapters);
-        results.push({ book, chapter: Math.min(maxCompleted + 1, book.totalChapters) });
-        if (results.length >= 3) break;
-      }
-    }
-    return results;
-  }, [savedPlaybackState, bookProgressData]);
 
   useEffect(() => {
     if (searchString) {
@@ -1549,61 +1528,6 @@ export default function Library() {
         </div>
       )}
 
-      {/* ── Resume Your Journey — single primary card ─────────────────────── */}
-      {!searchQuery && continueReadingBooks.length > 0 && (() => {
-        const { book, chapter: ch } = continueReadingBooks[0];
-        const bp = bookProgressMap.get(book.name);
-        const pct = bp?.percentComplete ?? 0;
-        return (
-          <section className="mb-8">
-            <button
-              onClick={() => { userNavigatedBack.current = false; setSelectedBook(book); setSelectedChapter(ch); }}
-              className="w-full text-left active:scale-[0.99] active:opacity-90 transition-all duration-100"
-              data-testid={`button-resume-${book.name.toLowerCase().replace(/\s/g, '-')}`}
-            >
-              <div
-                className="rounded-2xl overflow-hidden shadow-lg"
-                style={{ border: '1px solid hsl(var(--primary) / 0.40)', boxShadow: '0 0 32px hsl(var(--primary) / 0.10), 0 4px 24px rgba(0,0,0,0.28)' }}
-              >
-                {/* Cover image banner */}
-                <div className="relative h-32 overflow-hidden">
-                  <img
-                    src={getBookImage(book.name)}
-                    alt={book.name}
-                    className="w-full h-full object-cover"
-                    style={{ objectPosition: getBookImagePosition(book.name) }}
-                  />
-                  <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-black/20" />
-                  <div className="absolute inset-0 flex flex-col justify-end px-5 pb-4">
-                    <p className="text-[10px] font-bold uppercase tracking-[0.18em] mb-1" style={{ color: 'hsl(var(--primary) / 0.85)' }}>
-                      Resume your journey
-                    </p>
-                    <p className="text-xl font-display font-bold text-white leading-tight">
-                      {t(`bibleBooks.${book.name}`, book.name)}
-                    </p>
-                    <p className="text-sm text-white/60 mt-0.5">Chapter {ch}</p>
-                  </div>
-                  {/* Play icon badge */}
-                  <div
-                    className="absolute right-4 top-1/2 -translate-y-1/2 w-11 h-11 rounded-full flex items-center justify-center"
-                    style={{ background: 'hsl(var(--primary))', boxShadow: '0 0 20px hsl(var(--primary) / 0.55)' }}
-                  >
-                    <Play className="w-5 h-5 text-primary-foreground fill-current ml-0.5" />
-                  </div>
-                </div>
-                {/* Progress row */}
-                <div className="px-5 py-3" style={{ background: 'hsl(var(--card) / 0.90)' }}>
-                  <div className="flex items-center justify-between mb-1.5">
-                    <span className="text-[11px] font-semibold text-primary">{Math.round(pct)}% complete</span>
-                    <span className="text-[11px] text-muted-foreground/45 tabular-nums">{book.totalChapters} chapters</span>
-                  </div>
-                  <Progress value={pct} className="h-1 [&>div]:bg-primary" />
-                </div>
-              </div>
-            </button>
-          </section>
-        );
-      })()}
 
       {/* ── All Books grid — flat, no category headers ────────────────────── */}
       {!searchQuery && (
