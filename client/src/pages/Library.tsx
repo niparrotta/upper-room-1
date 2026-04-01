@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, Radio, BookMarked, ArrowUpRight } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, ChevronUp, Radio, BookMarked, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -213,6 +213,8 @@ function SingleChapterPlayer({
   const chipScrollRef = useRef<HTMLDivElement>(null);
   const activeReadAlongRef = useRef<HTMLParagraphElement | null>(null);
   const prevReadAlongIdx = useRef(-1);
+  const playerControlsRef = useRef<HTMLDivElement | null>(null);
+  const prevReadAlongEnabled = useRef(false);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -346,10 +348,22 @@ function SingleChapterPlayer({
     }
 
     if (activeReadAlongIdx !== prevReadAlongIdx.current && activeReadAlongRef.current) {
-      activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
       prevReadAlongIdx.current = activeReadAlongIdx;
     }
   }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying]);
+
+  useEffect(() => {
+    const wasEnabled = prevReadAlongEnabled.current;
+    prevReadAlongEnabled.current = readAlongEnabled;
+    if (!readAlongEnabled || wasEnabled) return;
+    const raf = requestAnimationFrame(() => {
+      if (activeReadAlongRef.current) {
+        activeReadAlongRef.current.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+    return () => cancelAnimationFrame(raf);
+  }, [readAlongEnabled]);
 
   useEffect(() => {
     if (showChapterNav) {
@@ -620,6 +634,7 @@ function SingleChapterPlayer({
 
       {/* Hero Image Card */}
       <div
+        ref={playerControlsRef}
         className="relative rounded-2xl overflow-hidden shadow-xl"
         style={(() => {
           const heroTs = getTitleStyle(chapterViewAchievements?.currentTitle || 'Seeker');
@@ -1025,6 +1040,23 @@ function SingleChapterPlayer({
           the bottom of the page with safe-area padding for the mini player. */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
         <>
+          <button
+            onClick={() => playerControlsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' })}
+            className="w-full flex items-center justify-between gap-2 px-4 py-2.5 rounded-xl mb-1 transition-colors hover:bg-muted/40 active:bg-muted/60"
+            style={{ background: 'hsl(var(--card) / 0.45)', border: '1px solid hsl(var(--border) / 0.20)' }}
+            data-testid="button-back-to-controls"
+            aria-label="Back to player controls"
+          >
+            <span className="flex items-center gap-2 text-[11px] font-medium text-muted-foreground/70">
+              <Volume2 className="w-3 h-3 text-primary/60" />
+              {translatedBook} {chapter}
+            </span>
+            <span className="flex items-center gap-1 text-[10px] text-muted-foreground/50 font-medium uppercase tracking-wide">
+              Controls
+              <ChevronUp className="w-3 h-3" />
+            </span>
+          </button>
+
           <div className="px-2 pb-32">
             {isAuthenticated && (
               <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
