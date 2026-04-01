@@ -622,7 +622,9 @@ function CommunityBoard({
     queryKey: ["/api/institutions", slug, "posts"],
     queryFn: async () => {
       const res = await fetch(`/api/institutions/${slug}/posts`);
-      return res.json();
+      if (!res.ok) return [];
+      const data = await res.json();
+      return Array.isArray(data) ? data : [];
     },
     staleTime: 30_000,
     refetchInterval: 60_000,

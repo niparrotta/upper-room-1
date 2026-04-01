@@ -36,7 +36,7 @@ Preferred communication style: Simple, everyday language.
 - **Push Notifications (iOS)**: Daily reminders, friend activity, and milestone notifications with deep linking.
 - **Friend Profile Page**: Public profile for friends, showing stats and interaction options.
 - **Save Verse Feature**: Allows users to save verses to custom collections or share them with friends.
-- **Institution Profiles**: Dedicated profiles for churches, schools, and groups with membership management, live rooms, institution-specific listening time tracking, and a Community Board (announcements, scripture sharing, encouragements with Amen reactions).
+- **Institution Profiles**: Dedicated profiles for churches, schools, and groups with membership management, live rooms, institution-specific listening time tracking, and a Community Board (announcements, scripture sharing, encouragements with Amen reactions). Accessible via "Institutions" nav item (Building2 icon) in both desktop sidebar and mobile bottom nav. Self-serve creation dialog available on the /institutions discovery page.
 - **Treasures Tab (Profile)**: Restructured into two sections: "Questions for the Holy Spirit" (scripture questions submitted while listening, with status badges and inline answer recording) and "What God Showed Me" (saved verse insights organized by collection). Questions stored in `scripture_questions` table; insights auto-route to the "His Messages to Me" saved-verse collection.
 
 ### Backend Features

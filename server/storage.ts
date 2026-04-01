@@ -2920,11 +2920,11 @@ export class DatabaseStorage implements IStorage {
   async getInstitutionPosts(institutionId: number, requestingUserId?: string): Promise<Array<InstitutionPost & { authorName: string | null; authorImage: string | null; userAmened: boolean }>> {
     const rows = await db.select({
       post: institutionPosts,
-      authorName: users.displayName,
-      authorImage: users.profileImageUrl,
+      authorName: profiles.displayName,
+      authorImage: profiles.profileImageUrl,
     })
       .from(institutionPosts)
-      .leftJoin(users, eq(users.id, institutionPosts.authorUserId))
+      .leftJoin(profiles, eq(profiles.userId, institutionPosts.authorUserId))
       .where(eq(institutionPosts.institutionId, institutionId))
       .orderBy(desc(institutionPosts.createdAt))
       .limit(50);

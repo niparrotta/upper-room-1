@@ -1,13 +1,23 @@
 import { useState } from "react";
-import { useQuery } from "@tanstack/react-query";
-import { Link } from "wouter";
+import { useQuery, useMutation } from "@tanstack/react-query";
+import { Link, useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useTranslation } from "react-i18next";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { Building2, Search, Users, Clock, Radio, MapPin, ChevronRight, X, Loader2 } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Building2, Search, Users, Clock, Radio, MapPin, ChevronRight, X, Loader2, Plus } from "lucide-react";
+import { apiRequest, queryClient } from "@/lib/queryClient";
+import { useToast } from "@/hooks/use-toast";
 import type { InstitutionWithStats } from "@shared/schema";
 
+const INSTITUTION_TYPES = [
+  { value: "church", label: "Church" },
+  { value: "school", label: "School" },
+  { value: "ministry", label: "Ministry" },
+  { value: "retreat", label: "Retreat" },
+  { value: "organization", label: "Organization" },
+];
 
 function formatHours(seconds: number): string {
   const h = Math.round(seconds / 3600);
@@ -87,11 +97,119 @@ function InstitutionCard({ inst }: { inst: InstitutionWithStats }) {
   );
 }
 
+function CreateInstitutionDialog({ onClose }: { onClose: () => void }) {
+  const { toast } = useToast();
+  const [, navigate] = useLocation();
+  const [name, setName] = useState("");
+  const [type, setType] = useState("church");
+  const [location, setLocation] = useState("");
+
+  const createMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/institutions/self-serve", { name: name.trim(), type, location: location.trim() || undefined }),
+    onSuccess: (data: any) => {
+      queryClient.invalidateQueries({ queryKey: ["/api/institutions"] });
+      queryClient.invalidateQueries({ queryKey: ["/api/institutions/my"] });
+      toast({ description: "Institution created!" });
+      onClose();
+      if (data?.slug) navigate(`/institution/${data.slug}`);
+    },
+    onError: (err: any) => {
+      const msg = err?.message || "Could not create institution.";
+      if (msg.includes("already own")) {
+        toast({ description: "You already own an institution.", variant: "destructive" });
+      } else {
+        toast({ description: msg, variant: "destructive" });
+      }
+    },
+  });
+
+  return (
+    <div className="fixed inset-0 z-[9998] flex items-end sm:items-center justify-center" onClick={onClose}>
+      <div className="absolute inset-0 bg-black/60" />
+      <div
+        className="relative w-full sm:max-w-md rounded-t-2xl sm:rounded-2xl p-5 space-y-4"
+        style={{
+          background: 'hsl(220 30% 10%)',
+          border: '1px solid hsl(45 40% 35% / 0.25)',
+          boxShadow: '0 -8px 40px rgba(0,0,0,0.5)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        <div className="flex items-center justify-between">
+          <h2 className="text-base font-bold" style={{ color: 'hsl(45 65% 62%)' }}>Create Institution</h2>
+          <button onClick={onClose} className="p-1 rounded-lg text-muted-foreground hover:text-foreground transition-colors">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <div className="space-y-3">
+          <div>
+            <label className="text-[11px] font-semibold uppercase tracking-widest mb-1 block" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>
+              Name *
+            </label>
+            <Input
+              value={name}
+              onChange={e => setName(e.target.value)}
+              placeholder="e.g. Grace Community Church"
+              className="bg-transparent"
+              style={{ border: '1px solid hsl(45 40% 35% / 0.3)' }}
+              data-testid="input-institution-name"
+            />
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold uppercase tracking-widest mb-1 block" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>
+              Type *
+            </label>
+            <select
+              value={type}
+              onChange={e => setType(e.target.value)}
+              className="w-full px-3 py-2 rounded-lg text-sm text-foreground outline-none focus:ring-1"
+              style={{ background: 'hsl(220 28% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)', ringColor: 'hsl(45 60% 55%)' }}
+              data-testid="select-institution-type"
+            >
+              {INSTITUTION_TYPES.map(t => (
+                <option key={t.value} value={t.value}>{t.label}</option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="text-[11px] font-semibold uppercase tracking-widest mb-1 block" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>
+              Location
+            </label>
+            <Input
+              value={location}
+              onChange={e => setLocation(e.target.value)}
+              placeholder="e.g. Brooklyn, NY"
+              className="bg-transparent"
+              style={{ border: '1px solid hsl(45 40% 35% / 0.3)' }}
+              data-testid="input-institution-location"
+            />
+          </div>
+        </div>
+
+        <Button
+          onClick={() => { if (name.trim()) createMutation.mutate(); }}
+          disabled={!name.trim() || createMutation.isPending}
+          className="w-full gap-2"
+          style={{ background: name.trim() ? 'hsl(44 65% 48%)' : undefined }}
+          data-testid="button-create-institution-submit"
+        >
+          {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+          {createMutation.isPending ? "Creating..." : "Create Institution"}
+        </Button>
+      </div>
+    </div>
+  );
+}
+
 
 export default function Institutions() {
   const { isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const [search, setSearch] = useState("");
+  const [showCreate, setShowCreate] = useState(false);
 
   const { data: allInstitutions = [], isLoading } = useQuery<InstitutionWithStats[]>({
     queryKey: ['/api/institutions', search],
@@ -109,13 +227,26 @@ export default function Institutions() {
     staleTime: 30_000,
   });
 
+  const alreadyOwns = myInstitutions.some(inst => inst.userRole === 'owner');
   const displayList = allInstitutions;
 
   return (
-    <div className="max-w-lg mx-auto px-4 py-6 space-y-5">
-      <div>
-        <h1 className="text-xl font-bold font-display" style={{ color: 'hsl(45 65% 62%)' }}>Institutions</h1>
-        <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>Churches, schools, ministries &amp; more</p>
+    <div className="max-w-lg mx-auto py-6 space-y-5">
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-xl font-bold font-display" style={{ color: 'hsl(45 65% 62%)' }}>Institutions</h1>
+          <p className="text-xs mt-0.5" style={{ color: 'hsl(var(--muted-foreground) / 0.6)' }}>Churches, schools, ministries &amp; more</p>
+        </div>
+        {isAuthenticated && !alreadyOwns && (
+          <button
+            onClick={() => setShowCreate(true)}
+            className="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all active:scale-95"
+            style={{ background: 'hsl(44 65% 42% / 0.15)', color: 'hsl(44 65% 58%)', border: '1px solid hsl(44 65% 42% / 0.3)' }}
+            data-testid="button-create-institution"
+          >
+            <Plus className="w-3.5 h-3.5" /> Create
+          </button>
+        )}
       </div>
 
       <div className="relative">
@@ -156,6 +287,16 @@ export default function Institutions() {
             <p className="text-sm" style={{ color: 'hsl(var(--muted-foreground) / 0.5)' }}>
               {search ? "No institutions found." : "No institutions yet."}
             </p>
+            {isAuthenticated && !search && !alreadyOwns && (
+              <button
+                onClick={() => setShowCreate(true)}
+                className="text-xs font-semibold px-3 py-1.5 rounded-lg transition-all"
+                style={{ background: 'hsl(44 65% 42% / 0.12)', color: 'hsl(44 65% 58%)', border: '1px solid hsl(44 65% 42% / 0.25)' }}
+                data-testid="button-create-institution-empty"
+              >
+                Create the first one
+              </button>
+            )}
           </div>
         ) : (
           <div className="space-y-2">
@@ -164,6 +305,7 @@ export default function Institutions() {
         )}
       </div>
 
+      {showCreate && <CreateInstitutionDialog onClose={() => setShowCreate(false)} />}
     </div>
   );
 }
