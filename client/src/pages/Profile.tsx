@@ -564,7 +564,7 @@ export default function Profile() {
                 </p>
                 <p className="text-[11px] mt-1" style={{ color: 'rgba(212,175,55,0.32)' }}>
                   {(expandedVerses || []).length > 0
-                    ? `${(expandedVerses || []).length} verse${(expandedVerses || []).length === 1 ? '' : 's'} saved`
+                    ? `${(expandedVerses || []).length} ${(expandedVerses || []).length === 1 ? t('profile.verseSavedSingular', 'verse saved') : t('profile.versesSaved', 'verses saved')}`
                     : t('profile.noInsights', 'Hold any verse while listening to save it here.')}
                 </p>
               </div>
