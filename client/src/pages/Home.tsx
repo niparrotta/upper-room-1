@@ -937,7 +937,15 @@ export default function Home() {
         }
       }
       console.log('[Home] Queue built: sliceFrom', sliceFrom, '| playing:', track.bookName, track.chapter, '| queue length:', queue.length, queue.map(q => `${q.bookName} ${q.chapter}`).join(', '));
-      setChapterQueueStable(queue);
+      // Only push the queue when we have tracks for the remaining chapters, or when
+      // there are genuinely no chapters left. Never call setChapterQueueStable([]) due
+      // to a transient cache miss — that would clear a valid queue (e.g. [ch4, ch5])
+      // just because ch4's audio URL hasn't resolved yet, causing chapter 3 to end
+      // with an empty queue and triggering the hasEnded/goToNextChapter fallback
+      // unnecessarily.
+      if (queue.length > 0 || remaining.length === 0) {
+        setChapterQueueStable(queue);
+      }
     };
 
     buildQueue();
