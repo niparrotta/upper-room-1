@@ -514,26 +514,44 @@ export default function Profile() {
       </div>
 
       {/* ── MY INNER ROOM tab ──────────────────────────────────────────────────── */}
-      <div style={{ display: activeTab === 'walk' ? 'block' : 'none' }} className="mt-8">
+      <div style={{ display: activeTab === 'walk' ? 'block' : 'none' }}>
+
+        {/* Sacred title */}
+        <div className="text-center pt-6 pb-10">
+          <p
+            className="text-[11px] uppercase tracking-[0.32em] font-medium"
+            style={{ color: 'rgba(212,175,55,0.40)' }}
+          >
+            {t('profile.tabTreasures', 'MY INNER ROOM')}
+          </p>
+          <div
+            className="mx-auto mt-5"
+            style={{
+              width: '48px',
+              height: '1px',
+              background: 'linear-gradient(to right, transparent, rgba(212,175,55,0.22), transparent)',
+            }}
+          />
+        </div>
 
         {/* Section 1: Questions for the Holy Spirit */}
-        <div className="mb-14">
+        <div className="mb-16">
 
           {/* Section header */}
-          <div className="flex items-end justify-between mb-6">
+          <div className="flex items-baseline justify-between mb-8">
             <span
-              className="text-[10px] font-semibold uppercase tracking-[0.20em]"
-              style={{ color: 'rgba(120,160,255,0.50)', letterSpacing: '0.20em' }}
+              className="text-[9px] font-semibold uppercase"
+              style={{ color: 'rgba(180,200,255,0.38)', letterSpacing: '0.22em' }}
             >
               {t('profile.questionsSection', 'Questions for the Holy Spirit')}
             </span>
             <button
               className="text-[11px] transition-opacity"
-              style={{ color: 'rgba(120,160,255,0.38)' }}
+              style={{ color: 'rgba(180,200,255,0.28)' }}
               onClick={() => { setShowAddQuestion(v => !v); setNewQuestionText(''); }}
               data-testid="button-toggle-add-question"
-              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(120,160,255,0.65)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(120,160,255,0.38)')}
+              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(180,200,255,0.55)')}
+              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(180,200,255,0.28)')}
             >
               {showAddQuestion ? t('common.cancel', 'cancel') : '+ ' + t('profile.askQuestion', 'ask')}
             </button>
@@ -541,28 +559,28 @@ export default function Profile() {
 
           {/* Add question form */}
           {showAddQuestion && (
-            <div className="mb-8">
+            <div className="mb-10">
               <textarea
                 value={newQuestionText}
                 onChange={e => setNewQuestionText(e.target.value)}
                 placeholder={t('profile.newQuestionPlaceholder', 'What are you asking the Holy Spirit?...')}
                 rows={4}
-                className="w-full rounded-2xl px-4 py-3.5 text-[13px] text-foreground resize-none outline-none"
+                className="w-full rounded-2xl px-5 py-4 text-[14px] resize-none outline-none"
                 style={{
-                  background: 'rgba(120,160,255,0.04)',
-                  border: '1px solid rgba(120,160,255,0.12)',
-                  lineHeight: 1.65,
-                  color: 'rgba(255,255,255,0.72)',
+                  background: 'rgba(180,200,255,0.03)',
+                  border: '1px solid rgba(180,200,255,0.09)',
+                  lineHeight: 1.70,
+                  color: 'rgba(255,255,255,0.68)',
                 }}
                 autoFocus
                 data-testid="textarea-new-question"
               />
-              <div className="flex items-center gap-3 mt-3">
+              <div className="flex items-center gap-4 mt-4">
                 <button
                   onClick={() => { if (newQuestionText.trim()) createQuestionMutation.mutate(newQuestionText.trim()); }}
                   disabled={!newQuestionText.trim() || createQuestionMutation.isPending}
-                  className="flex items-center gap-1.5 text-[11px] font-medium px-4 py-2 rounded-full transition-all disabled:opacity-30"
-                  style={{ background: 'rgba(120,160,255,0.10)', color: 'rgba(120,160,255,0.75)' }}
+                  className="flex items-center gap-1.5 text-[11px] font-medium px-5 py-2 rounded-full transition-all disabled:opacity-30"
+                  style={{ background: 'rgba(180,200,255,0.08)', color: 'rgba(180,200,255,0.65)' }}
                   data-testid="button-submit-new-question"
                 >
                   {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
@@ -570,8 +588,8 @@ export default function Profile() {
                 </button>
                 <button
                   onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
-                  className="text-[11px] transition-opacity"
-                  style={{ color: 'rgba(255,255,255,0.25)' }}
+                  className="text-[11px]"
+                  style={{ color: 'rgba(255,255,255,0.20)' }}
                   data-testid="button-cancel-new-question"
                 >
                   {t('common.cancel', 'Cancel')}
@@ -594,45 +612,45 @@ export default function Profile() {
                     try { return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(q.answeredAt)); } catch { return ''; }
                   })() : '';
                   return (
-                    <div key={q.id} className="mb-8" data-testid={`card-question-${q.id}`}>
+                    <div key={q.id} className="mb-11" data-testid={`card-question-${q.id}`}>
                       <button
                         className="w-full text-left"
                         onClick={() => setExpandedQuestionId(isExpanded ? null : q.id)}
                         data-testid={`button-expand-question-${q.id}`}
                       >
-                        <div className="flex items-start gap-3">
+                        <div className="flex items-start gap-3.5">
                           <div
-                            className="w-1 h-1 rounded-full mt-[7px] flex-shrink-0"
-                            style={{ background: q.status === 'answered' ? 'rgba(100,200,120,0.55)' : 'rgba(120,160,255,0.28)' }}
+                            className="w-[3px] h-[3px] rounded-full mt-[9px] flex-shrink-0"
+                            style={{ background: q.status === 'answered' ? 'rgba(100,200,120,0.50)' : 'rgba(180,200,255,0.25)' }}
                           />
                           <div className="flex-1 min-w-0">
                             {q.scriptureReference && (
-                              <p className="text-[9.5px] font-semibold mb-1.5 tracking-wider" style={{ color: 'rgba(120,160,255,0.48)' }}>{q.scriptureReference}</p>
+                              <p className="text-[9px] font-semibold mb-2 tracking-wider" style={{ color: 'rgba(180,200,255,0.42)' }}>{q.scriptureReference}</p>
                             )}
-                            <p className="text-[13.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.68)', lineHeight: 1.65 }}>{q.questionText}</p>
-                            <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.17)', letterSpacing: '0.02em' }}>{dateStr}</p>
+                            <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', lineHeight: 1.70 }}>{q.questionText}</p>
+                            <p className="text-[10px] mt-3" style={{ color: 'rgba(255,255,255,0.15)', letterSpacing: '0.02em' }}>{dateStr}</p>
                           </div>
                           <ChevronDown
-                            className="w-3 h-3 flex-shrink-0 mt-1 transition-transform"
-                            style={{ color: 'rgba(120,160,255,0.18)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
+                            className="w-3 h-3 flex-shrink-0 mt-1.5 transition-transform duration-200"
+                            style={{ color: 'rgba(180,200,255,0.15)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
                           />
                         </div>
                       </button>
 
                       {isExpanded && (
-                        <div className="mt-5 ml-4 space-y-4">
+                        <div className="mt-6 ml-[18px] space-y-4">
                           {q.answerText && (() => {
                             const parts = q.answerText.split('\n\n');
                             const verseRef = parts.length > 1 ? parts[0] : null;
                             const verseBody = parts.length > 1 ? parts.slice(1).join('\n\n') : q.answerText;
                             return (
-                              <div className="py-4 px-4 rounded-2xl" style={{ background: 'rgba(100,200,120,0.03)', borderLeft: '2px solid rgba(100,200,120,0.20)' }}>
-                                <p className="text-[9px] font-semibold uppercase tracking-[0.18em] mb-3" style={{ color: 'rgba(100,200,120,0.50)' }}>
+                              <div className="py-5 px-5 rounded-2xl" style={{ background: 'rgba(100,200,120,0.025)', borderLeft: '1px solid rgba(100,200,120,0.18)' }}>
+                                <p className="text-[9px] font-semibold uppercase tracking-[0.20em] mb-4" style={{ color: 'rgba(100,200,120,0.45)' }}>
                                   {t('profile.answerReceived', 'His Answer')}
-                                  {answeredDateStr && <span className="ml-3 normal-case tracking-normal font-normal" style={{ color: 'rgba(255,255,255,0.20)' }}>{answeredDateStr}</span>}
+                                  {answeredDateStr && <span className="ml-3 normal-case tracking-normal font-normal" style={{ color: 'rgba(255,255,255,0.18)' }}>{answeredDateStr}</span>}
                                 </p>
-                                {verseRef && <p className="text-[11px] font-semibold mb-2.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{verseRef}</p>}
-                                <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', fontStyle: 'italic', lineHeight: 1.70 }}>{verseBody}</p>
+                                {verseRef && <p className="text-[11px] font-semibold mb-3" style={{ color: 'rgba(212,175,55,0.60)' }}>{verseRef}</p>}
+                                <p className="text-[13.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.68)', fontStyle: 'italic', lineHeight: 1.75 }}>{verseBody}</p>
                               </div>
                             );
                           })()}
@@ -640,9 +658,9 @@ export default function Profile() {
                             onClick={() => deleteQuestionMutation.mutate(q.id)}
                             disabled={deleteQuestionMutation.isPending}
                             className="flex items-center gap-1 text-[10px] transition-opacity"
-                            style={{ color: 'rgba(255,80,80,0.22)' }}
-                            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.50)')}
-                            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.22)')}
+                            style={{ color: 'rgba(255,80,80,0.18)' }}
+                            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.45)')}
+                            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.18)')}
                             data-testid={`button-delete-question-${q.id}`}
                           >
                             <Trash2 className="w-2.5 h-2.5" />
@@ -656,10 +674,10 @@ export default function Profile() {
               {(scriptureQuestions || []).length > 3 && (
                 <button
                   onClick={() => setShowAllQuestions(v => !v)}
-                  className="text-[11px] transition-opacity mb-2"
-                  style={{ color: 'rgba(120,160,255,0.32)' }}
-                  onMouseEnter={e => (e.currentTarget.style.color = 'rgba(120,160,255,0.55)')}
-                  onMouseLeave={e => (e.currentTarget.style.color = 'rgba(120,160,255,0.32)')}
+                  className="text-[11px] mb-2"
+                  style={{ color: 'rgba(180,200,255,0.28)' }}
+                  onMouseEnter={e => (e.currentTarget.style.color = 'rgba(180,200,255,0.50)')}
+                  onMouseLeave={e => (e.currentTarget.style.color = 'rgba(180,200,255,0.28)')}
                   data-testid="button-toggle-show-all-questions"
                 >
                   {showAllQuestions
@@ -670,20 +688,29 @@ export default function Profile() {
               )}
             </div>
           ) : (
-            <p className="text-[12.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.22)', lineHeight: 1.65 }}>
+            <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.20)', lineHeight: 1.70 }}>
               {t('profile.noQuestions', 'Hold any verse while listening, then tap "Ask a Question".')}
             </p>
           )}
         </div>
 
+        {/* Subtle section divider */}
+        <div
+          className="mb-14"
+          style={{
+            height: '1px',
+            background: 'linear-gradient(to right, transparent, rgba(212,175,55,0.10), transparent)',
+          }}
+        />
+
         {/* Section 2: Words He Gave Me */}
-        <div className="mb-10">
+        <div className="mb-12">
 
           {/* Section header */}
-          <div className="mb-6">
+          <div className="mb-9">
             <span
-              className="text-[10px] font-semibold uppercase"
-              style={{ color: 'rgba(212,175,55,0.45)', letterSpacing: '0.20em' }}
+              className="text-[9px] font-semibold uppercase"
+              style={{ color: 'rgba(212,175,55,0.40)', letterSpacing: '0.22em' }}
             >
               {t('profile.hisMessageSection', 'Words He Gave Me')}
             </span>
@@ -695,17 +722,17 @@ export default function Profile() {
                 <div key={col.id}>
                   {!isSingleCollection && (
                     <button
-                      className="w-full flex items-center justify-between py-3 mb-2"
+                      className="w-full flex items-center justify-between py-3 mb-3"
                       onClick={() => setExpandedCollection(expandedCollection === col.id ? null : col.id)}
                       data-testid={`button-verse-collection-${col.id}`}
                     >
                       <div className="flex items-center gap-2">
-                        <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.38)' }} />
-                        <span className="text-[10px] font-medium uppercase tracking-[0.14em]" style={{ color: 'rgba(212,175,55,0.50)' }}>{col.name}</span>
+                        <BookMarked className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.32)' }} />
+                        <span className="text-[9px] font-medium uppercase tracking-[0.18em]" style={{ color: 'rgba(212,175,55,0.42)' }}>{col.name}</span>
                       </div>
                       <ChevronDown
-                        className="w-3 h-3 transition-transform"
-                        style={{ color: 'rgba(212,175,55,0.18)', transform: expandedCollection === col.id ? 'rotate(180deg)' : 'none' }}
+                        className="w-3 h-3 transition-transform duration-200"
+                        style={{ color: 'rgba(212,175,55,0.16)', transform: expandedCollection === col.id ? 'rotate(180deg)' : 'none' }}
                       />
                     </button>
                   )}
@@ -722,7 +749,7 @@ export default function Profile() {
                             try { return new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric' }).format(new Date(v.savedAt)); } catch { return ''; }
                           })();
                           return (
-                            <div key={v.id} className="mb-9" data-testid={`card-verse-${v.id}`}>
+                            <div key={v.id} className="mb-11" data-testid={`card-verse-${v.id}`}>
 
                               {/* Verse row — tap to expand */}
                               <button
@@ -735,13 +762,18 @@ export default function Profile() {
                               >
                                 <div className="flex items-start gap-3">
                                   <div className="flex-1 min-w-0">
-                                    <p className="text-[10px] font-semibold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.68)' }}>{v.verseReference}</p>
                                     <p
-                                      className="text-[13px] leading-relaxed"
+                                      className="text-[11px] font-semibold tracking-wider mb-2.5"
+                                      style={{ color: 'rgba(212,175,55,0.72)' }}
+                                    >
+                                      {v.verseReference}
+                                    </p>
+                                    <p
+                                      className="text-[13.5px]"
                                       style={{
-                                        color: 'rgba(255,255,255,0.58)',
+                                        color: 'rgba(255,255,255,0.55)',
                                         fontStyle: 'italic',
-                                        lineHeight: 1.70,
+                                        lineHeight: 1.75,
                                         display: isExpanded ? 'block' : '-webkit-box',
                                         WebkitLineClamp: isExpanded ? undefined : 2,
                                         WebkitBoxOrient: 'vertical' as const,
@@ -750,21 +782,21 @@ export default function Profile() {
                                     >
                                       {v.verseText}
                                     </p>
-                                    <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.16)', letterSpacing: '0.02em' }}>{dateStr}</p>
+                                    <p className="text-[10px] mt-3" style={{ color: 'rgba(255,255,255,0.14)', letterSpacing: '0.02em' }}>{dateStr}</p>
                                   </div>
                                   <ChevronDown
-                                    className="w-3 h-3 flex-shrink-0 mt-0.5 transition-transform"
-                                    style={{ color: 'rgba(212,175,55,0.16)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
+                                    className="w-3 h-3 flex-shrink-0 mt-0.5 transition-transform duration-200"
+                                    style={{ color: 'rgba(212,175,55,0.14)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
                                   />
                                 </div>
                               </button>
 
                               {/* Expanded state */}
                               {isExpanded && (
-                                <div className="mt-4 ml-0 space-y-4">
+                                <div className="mt-5 space-y-4">
                                   {v.note && !isEditingNote && (
-                                    <div className="py-3 px-4 rounded-2xl" style={{ background: 'rgba(212,175,55,0.03)', borderLeft: '2px solid rgba(212,175,55,0.14)' }}>
-                                      <p className="text-[12.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.48)', lineHeight: 1.65 }}>{v.note}</p>
+                                    <div className="py-4 px-5 rounded-2xl" style={{ background: 'rgba(212,175,55,0.025)', borderLeft: '1px solid rgba(212,175,55,0.12)' }}>
+                                      <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.45)', lineHeight: 1.70 }}>{v.note}</p>
                                     </div>
                                   )}
 
@@ -775,17 +807,17 @@ export default function Profile() {
                                         onChange={e => setNoteDraft(e.target.value)}
                                         placeholder={t('profile.notePlaceholder', 'Write a personal reflection...')}
                                         rows={3}
-                                        className="w-full rounded-2xl px-4 py-3 text-[13px] text-foreground resize-none outline-none"
-                                        style={{ background: 'rgba(212,175,55,0.03)', border: '1px solid rgba(212,175,55,0.12)', lineHeight: 1.65 }}
+                                        className="w-full rounded-2xl px-5 py-4 text-[13px] resize-none outline-none"
+                                        style={{ background: 'rgba(212,175,55,0.025)', border: '1px solid rgba(212,175,55,0.10)', lineHeight: 1.70, color: 'rgba(255,255,255,0.68)' }}
                                         autoFocus
                                         data-testid={`textarea-verse-note-${v.id}`}
                                       />
-                                      <div className="flex items-center gap-3">
+                                      <div className="flex items-center gap-4">
                                         <button
                                           onClick={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
                                           disabled={updateNoteMutation.isPending}
-                                          className="flex items-center gap-1.5 text-[11px] font-medium px-4 py-2 rounded-full transition-all disabled:opacity-30"
-                                          style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.72)' }}
+                                          className="flex items-center gap-1.5 text-[11px] font-medium px-5 py-2 rounded-full transition-all disabled:opacity-30"
+                                          style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.65)' }}
                                           data-testid={`button-save-note-${v.id}`}
                                         >
                                           {updateNoteMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
@@ -793,8 +825,8 @@ export default function Profile() {
                                         </button>
                                         <button
                                           onClick={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
-                                          className="text-[11px] transition-opacity"
-                                          style={{ color: 'rgba(255,255,255,0.25)' }}
+                                          className="text-[11px]"
+                                          style={{ color: 'rgba(255,255,255,0.20)' }}
                                           data-testid={`button-cancel-note-${v.id}`}
                                         >
                                           {t('common.cancel', 'Cancel')}
@@ -804,10 +836,10 @@ export default function Profile() {
                                   ) : (
                                     <button
                                       onClick={() => { setEditingNoteVerseId(v.id); setNoteDraft(v.note ?? ''); }}
-                                      className="text-[10.5px] transition-opacity"
-                                      style={{ color: 'rgba(212,175,55,0.28)' }}
-                                      onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.58)')}
-                                      onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.28)')}
+                                      className="text-[10.5px]"
+                                      style={{ color: 'rgba(212,175,55,0.25)' }}
+                                      onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.52)')}
+                                      onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.25)')}
                                       data-testid={`button-edit-note-${v.id}`}
                                     >
                                       {v.note ? t('profile.editNote', 'Edit reflection') : t('profile.addNote', 'Add a reflection')}
@@ -817,9 +849,9 @@ export default function Profile() {
                                   <button
                                     onClick={() => deleteVerseMutation.mutate(v.id)}
                                     className="flex items-center gap-1 text-[10px] transition-opacity"
-                                    style={{ color: 'rgba(255,80,80,0.20)' }}
-                                    onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.48)')}
-                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.20)')}
+                                    style={{ color: 'rgba(255,80,80,0.18)' }}
+                                    onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.45)')}
+                                    onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.18)')}
                                     data-testid={`button-delete-verse-${v.id}`}
                                   >
                                     <Trash2 className="w-2.5 h-2.5" />
@@ -835,7 +867,7 @@ export default function Profile() {
               ))}
             </div>
           ) : (
-            <p className="text-[12.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.22)', lineHeight: 1.65 }}>
+            <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.20)', lineHeight: 1.70 }}>
               {t('profile.noInsights', 'Hold any verse while listening to save it here.')}
             </p>
           )}
