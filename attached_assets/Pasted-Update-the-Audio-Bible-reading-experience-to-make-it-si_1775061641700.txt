@@ -1,0 +1,86 @@
+Update the Audio Bible reading experience to make it simpler, cleaner, and smarter.
+
+Main goal:
+Do not let the screen feel locked to the audio.
+If a user wants to scroll freely through Scripture, respect that.
+But give them two simple ways to return.
+
+What to remove:
+Remove the current floating “CONTROLS” label and bulky top right control area completely.
+It is unnecessary and visually distracting.
+
+What to add instead:
+When the user manually scrolls away from the current playing verse, show only 2 small subtle buttons on the top right.
+
+Button 1:
+Return to live verse
+
+Purpose:
+Scroll smoothly back to the currently playing verse and re enable auto follow
+
+Button 2:
+Go to top
+
+Purpose:
+Scroll smoothly all the way back to the top controls area of the chapter
+
+Design for both buttons:
+Very small
+Elegant
+Quiet
+Minimal
+No text labels required if the icons are clear
+Do not make them heavy, bright, or bulky
+They should feel refined and secondary to the Scripture
+
+Behavior logic:
+
+Default behavior:
+If audio is playing and the user has not manually scrolled away, the app may gently keep the active verse in view
+
+Manual scroll behavior:
+The moment the user manually scrolls, immediately disable auto follow
+Do not auto center
+Do not snap the user back
+Do not fight the scroll
+
+After manual scroll:
+Show the 2 small top right buttons
+
+Return to live verse button:
+When tapped, smoothly scroll to the active verse and re enable auto follow
+
+Go to top button:
+When tapped, smoothly scroll all the way to the top of the chapter where the controls are
+
+Important:
+Do not auto re engage follow mode on its own
+Only re enable auto follow when the user taps the return to live verse button
+
+Verse highlight:
+Keep the current playing verse highlighted
+That part is useful
+But the page should not feel locked to the highlight
+
+UX tone:
+Sacred
+Quiet
+Simple
+Respectful
+Not technical
+Not cluttered
+
+Final UX result:
+The user has 2 reading states
+
+Listening state
+The app follows the live verse
+
+Free reading state
+The user scrolls wherever they want without interruption
+
+And once they leave the live verse, they get only 2 simple return actions:
+Go back to live verse
+Go back to top controls
+
+This should feel effortless, minimal, and fully in step with the rest of the app.

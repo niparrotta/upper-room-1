@@ -699,7 +699,7 @@ function SendView({
             ? t('treasures.selectFriendsAbove', 'Select friends above')
             : selectedCount === 1
             ? t('treasures.sendTo1', 'Send to 1 friend')
-            : t('treasures.sendToN', `Send to ${selectedCount} friends`)
+            : t('treasures.sendToN', { count: selectedCount })
           }
         </button>
       )}
