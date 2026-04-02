@@ -3,11 +3,7 @@ import { useDailyReading, useTodayReadingPlan } from "@/hooks/use-readings";
 import { useProgress } from "@/hooks/use-progress";
 import { useOffline } from "@/hooks/use-offline";
 import { useGlobalAudio, AudioTrack } from "@/contexts/GlobalAudioContext";
-import { useListeningSession } from "@/contexts/ListeningSessionContext";
-import { ListenTogetherModal } from "@/components/ListenTogetherModal";
-import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
-import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { estimateTimingData, getVerseAtTime, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
+import { estimateTimingData, getVerseAtTime, auditDrift, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useTranslation } from "react-i18next";
 import { Book, Calendar, Loader2, Play, ChevronRight, Clock, BookOpen, Pause, CheckCircle, ChevronLeft, Flame, X, Radio, Undo2, Redo2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
@@ -92,8 +88,6 @@ function HomeAudioBiblePlayer({
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
   const globalAudio = useGlobalAudio();
-  const { role: sessionRole, hostDisplayName } = useListeningSession();
-  const isParticipant = sessionRole === 'participant';
   const pendingAutoPlay = useRef(false);
   const pendingResumeTime = useRef<number | undefined>(resumeTime);
   const chapterKey = `${bookName}-${chapter}`;
@@ -336,7 +330,7 @@ function HomeAudioBiblePlayer({
       <div className="flex items-center gap-5 mb-4">
         <button
           onClick={() => globalAudio.seekRelative(-15)}
-          disabled={!isThisChapterPlaying || isParticipant}
+          disabled={!isThisChapterPlaying}
           className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
           data-testid="button-home-rewind-15"
         >
@@ -345,15 +339,12 @@ function HomeAudioBiblePlayer({
 
         <div
           className={`w-16 h-16 sm:w-20 sm:h-20 rounded-full bg-primary flex items-center justify-center transition-all duration-300 ${
-            isParticipant
-              ? 'opacity-60 cursor-not-allowed'
-              : isPlaying
+            isPlaying
               ? 'cursor-pointer shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
               : 'cursor-pointer shadow-2xl shadow-primary/40 hover:scale-110'
           }`}
-          onClick={isParticipant ? undefined : togglePlay}
+          onClick={togglePlay}
           data-testid="button-home-play-audio"
-          aria-disabled={isParticipant}
         >
           {isLoadingAudio ? (
             <Loader2 className="w-7 h-7 sm:w-8 sm:h-8 text-primary-foreground animate-spin" />
@@ -366,26 +357,21 @@ function HomeAudioBiblePlayer({
 
         <button
           onClick={() => globalAudio.seekRelative(15)}
-          disabled={!isThisChapterPlaying || isParticipant}
+          disabled={!isThisChapterPlaying}
           className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-30"
           data-testid="button-home-forward-15"
         >
           <Redo2 className="w-5 h-5" />
         </button>
       </div>
-      {isParticipant && (
-        <p className="text-[11px] text-primary/80 mb-2 font-medium">
-          Following {hostDisplayName || 'Host'}
-        </p>
-      )}
       <div className="w-full max-w-xs px-2">
         <Slider
           value={[dragProgress !== null ? dragProgress : progress]}
-          onValueChange={isParticipant ? undefined : handleSeekDrag}
-          onValueCommit={isParticipant ? undefined : handleSeekCommit}
+          onValueChange={handleSeekDrag}
+          onValueCommit={handleSeekCommit}
           max={100}
           step={0.1}
-          className={`transition-opacity duration-300 ${isParticipant ? 'opacity-40 pointer-events-none' : isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
+          className={`transition-opacity duration-300 ${isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
           data-testid="slider-home-audio-progress"
         />
         <div className="flex justify-between text-[11px] text-white/70 mt-1 px-0.5 drop-shadow tabular-nums">
@@ -436,7 +422,6 @@ export default function Home() {
   const dayCompleteKeyRef = useRef('');
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
   const { isAuthenticated, user } = useAuth();
-  const isAdmin = user?.id === '54059218';
 
   const { data: journeyData } = useQuery<{ lastJourneyDayCompletedAt?: string | null; bibleCompletions?: number; currentStreak?: number; journeyDaysCompleted?: number; currentRunNumber?: number }>({
     queryKey: ['/api/progress/journey'],
@@ -497,9 +482,6 @@ export default function Home() {
   const currentTrackRef = useRef(globalAudio.currentTrack);
   currentTrackRef.current = globalAudio.currentTrack;
 
-  const { role: sessionRole, code: sessionCode, participantCount: sessionParticipantCount, hostDisplayName: sessionHostDisplayName, leaveSession } = useListeningSession();
-  const [showListenTogetherModal, setShowListenTogetherModal] = useState(false);
-  const [showOpenMyRoom, setShowOpenMyRoom] = useState(false);
 
   const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
   const personalPlanStartChapter = userSettings?.personalPlanStartChapter || 1;
@@ -1563,29 +1545,6 @@ export default function Home() {
 
   return (
     <div className="max-w-2xl mx-auto space-y-7">
-      {/* Participant banner — shown when user has joined someone else's session */}
-      {sessionRole === 'participant' && sessionCode && (
-        <div
-          className="flex items-center gap-3 px-4 py-3 rounded-2xl mx-1"
-          style={{ background: 'hsl(var(--primary) / 0.07)', border: '1px solid hsl(var(--primary) / 0.18)' }}
-          data-testid="banner-session-participant"
-        >
-          <Radio className="w-4 h-4 text-primary flex-shrink-0 animate-pulse" />
-          <div className="flex-1 min-w-0">
-            <p className="text-sm font-medium text-foreground truncate">
-              Listening with {sessionHostDisplayName || 'someone'}
-            </p>
-            <p className="text-xs text-muted-foreground">{sessionParticipantCount} listening together</p>
-          </div>
-          <button
-            onClick={leaveSession}
-            className="text-xs text-muted-foreground hover:text-red-400 transition-colors underline underline-offset-2 flex-shrink-0"
-            data-testid="button-leave-session-home"
-          >
-            Leave
-          </button>
-        </div>
-      )}
 
       {/*
         Pre-hero header — always occupies its natural height so the hero card below
@@ -1895,26 +1854,6 @@ export default function Home() {
               >
                 {t('home.replayTodaysReading', 'Replay Today\u2019s Reading')}
               </button>
-              {ENABLE_ROOMS && isAuthenticated && (
-                <button
-                  onClick={() => setShowOpenMyRoom(true)}
-                  className="font-medium text-sm flex items-center justify-center gap-1.5 transition-all active:bg-[rgba(212,175,55,0.08)]"
-                  style={{
-                    padding: '14px 14px',
-                    borderRadius: '16px',
-                    background: 'rgba(255,255,255,0.02)',
-                    border: sessionRole === 'host' ? '1px solid rgba(74,222,128,0.35)' : '1px solid rgba(212,175,55,0.15)',
-                    color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.85)',
-                    flexShrink: 0,
-                  }}
-                  data-testid="button-open-my-room-replay"
-                >
-                  {sessionRole === 'host'
-                    ? <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                    : <Radio className="w-4 h-4" />
-                  }
-                </button>
-              )}
             </div>
           )}
 
@@ -2012,34 +1951,6 @@ export default function Home() {
               >
                 {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
               </button>
-              {ENABLE_ROOMS && isAuthenticated && (
-                <button
-                  onClick={() => setShowOpenMyRoom(true)}
-                  className="w-full font-medium text-sm flex items-center justify-center gap-2 transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
-                  style={{
-                    padding: '11px 16px',
-                    borderRadius: '16px',
-                    background: 'rgba(255,255,255,0.02)',
-                    border: sessionRole === 'host' ? '1px solid rgba(74,222,128,0.30)' : '1px solid rgba(212,175,55,0.15)',
-                    color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.85)',
-                    textAlign: 'center',
-                    marginTop: 8,
-                  }}
-                  data-testid="button-open-my-room-home"
-                >
-                  {sessionRole === 'host' ? (
-                    <>
-                      <span className="w-2 h-2 rounded-full bg-green-400 animate-pulse" />
-                      {t('room.listeningNow', 'Listening now')}
-                    </>
-                  ) : (
-                    <>
-                      <Radio className="w-3.5 h-3.5" />
-                      {t('room.openMyRoom', 'Open My Room')}
-                    </>
-                  )}
-                </button>
-              )}
             </div>
           )}
         </div>
@@ -2149,19 +2060,6 @@ export default function Home() {
         </div>
       )}
 
-      {ENABLE_ROOMS && (
-        <ListenTogetherModal
-          isOpen={showListenTogetherModal}
-          onClose={() => setShowListenTogetherModal(false)}
-        />
-      )}
-
-      {ENABLE_ROOMS && (
-        <OpenMyRoomModal
-          isOpen={showOpenMyRoom}
-          onClose={() => setShowOpenMyRoom(false)}
-        />
-      )}
     </div>
   );
 }

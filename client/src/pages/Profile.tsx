@@ -18,9 +18,6 @@ import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER } from "@/lib/badges";
 import { useToast } from "@/hooks/use-toast";
 import { StageAvatar } from "@/components/StageAvatar";
-import { useListeningSession } from "@/contexts/ListeningSessionContext";
-import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
-import { ENABLE_ROOMS } from "@/lib/featureFlags";
 
 
 
@@ -36,7 +33,6 @@ function formatTimeInWord(seconds: number): string {
 export default function Profile() {
   const { t } = useTranslation();
   const { user, logout, isAuthenticated } = useAuth();
-  const isInstitutional = (user as any)?.isInstitutional === true;
   const { data: userData } = useCurrentUser();
   const { data: progress } = useProgress();
   const [editOpen, setEditOpen] = useState(false);
@@ -81,9 +77,7 @@ export default function Profile() {
   const [innerRoomView, setInnerRoomView] = useState<'landing' | 'questions' | 'words'>('landing');
   const [showAllQuestions, setShowAllQuestions] = useState(false);
   const [expandedVerseId, setExpandedVerseId] = useState<number | null>(null);
-  const [roomModalOpen, setRoomModalOpen] = useState(false);
   const tabScrollPositions = useRef<{ progress: number; walk: number }>({ progress: 0, walk: 0 });
-  const { role: sessionRole, participantCount: sessionParticipantCount } = useListeningSession();
 
   const switchTab = (tab: 'progress' | 'walk') => {
     tabScrollPositions.current[activeTab] = window.scrollY;
@@ -98,10 +92,6 @@ export default function Profile() {
       });
     });
   };
-
-  useEffect(() => {
-    if (isInstitutional) setActiveTab('walk');
-  }, [isInstitutional]);
 
   useEffect(() => {
     if (!verseCollections) return;
@@ -269,36 +259,6 @@ export default function Profile() {
                 </div>
               )}
 
-              {ENABLE_ROOMS && sessionRole !== 'participant' && (
-                <div className="mt-2.5">
-                  {sessionRole === 'host' ? (
-                    <button
-                      onClick={() => setRoomModalOpen(true)}
-                      className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 transition-colors hover:bg-muted/20"
-                      style={{ border: '1px solid rgba(74,222,128,0.28)', color: 'rgba(74,222,128,0.85)' }}
-                      data-testid="button-listening-now"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-                      {t('room.listeningNow', 'Listening now')}
-                      {sessionParticipantCount > 1 && (
-                        <span style={{ color: 'rgba(74,222,128,0.55)' }}>
-                          · {sessionParticipantCount}
-                        </span>
-                      )}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => setRoomModalOpen(true)}
-                      className="flex items-center gap-1.5 text-xs rounded-lg px-2.5 py-1.5 transition-colors hover:bg-primary/10"
-                      style={{ border: '1px solid rgba(212,175,55,0.25)', color: 'rgba(212,175,55,0.70)' }}
-                      data-testid="button-open-my-room"
-                    >
-                      <Radio className="w-3 h-3" />
-                      {t('room.openMyRoom', 'Open My Room')}
-                    </button>
-                  )}
-                </div>
-              )}
             </div>
             <Button
               variant="ghost"
@@ -312,7 +272,7 @@ export default function Profile() {
           </div>
 
           {/* Title progression track */}
-          {!isInstitutional && !achievementsLoading && achievements && (() => {
+          {!achievementsLoading && achievements && (() => {
             const titleInfo = getTitleInfo(achievements.currentTitle);
             const NODE_W   = 34;
             const GAP      = 10;
@@ -378,7 +338,7 @@ export default function Profile() {
 
       {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
       <div className="flex border-b mt-4" style={{ borderColor: 'rgba(255,255,255,0.10)' }} role="tablist">
-        {(['progress', 'walk'] as const).filter(tab => !isInstitutional || tab === 'walk').map(tab => {
+        {(['progress', 'walk'] as const).map(tab => {
           const isActive = activeTab === tab;
           return (
             <button
@@ -908,12 +868,6 @@ export default function Profile() {
         currentAvatarSrc={avatarSrc}
       />
 
-      {ENABLE_ROOMS && (
-        <OpenMyRoomModal
-          isOpen={roomModalOpen}
-          onClose={() => setRoomModalOpen(false)}
-        />
-      )}
     </div>
   );
 }

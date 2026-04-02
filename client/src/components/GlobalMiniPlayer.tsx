@@ -1,15 +1,12 @@
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
 import { useTranslation } from "react-i18next";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { useListeningSession } from "@/contexts/ListeningSessionContext";
-import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { Play, Pause, X, Loader2, AlertCircle, RotateCcw, RotateCw, Radio, Users } from "lucide-react";
+import { Play, Pause, X, Loader2, AlertCircle, RotateCcw, RotateCw } from "lucide-react";
 import { useLocation } from "wouter";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { getTitleStyle } from "@/lib/badges";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
-import { ParticipantRoomPanel } from "@/components/ParticipantRoomPanel";
 
 export function GlobalMiniPlayer() {
   const { t } = useTranslation();
@@ -29,8 +26,6 @@ export function GlobalMiniPlayer() {
     seekRelative,
     setSuppressMiniPlayer,
   } = useGlobalAudio();
-  const { role, code, participantCount, hostDisplayName, leaveSession } = useListeningSession();
-  const [showRoomPanel, setShowRoomPanel] = useState(false);
   const [location, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
 
@@ -95,9 +90,6 @@ export function GlobalMiniPlayer() {
     ? `0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28), ${ts.boxShadow.replace('0 0 20px', '0 -6px 20px')}`
     : '0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28)';
 
-  const isParticipant = role === 'participant';
-  const isHost = role === 'host';
-
   return (
     <div
       className={`fixed left-0 right-0 z-[65] ${readAlongActive ? '' : 'mini-player-position'}`}
@@ -111,32 +103,6 @@ export function GlobalMiniPlayer() {
       }}
       data-testid="global-mini-player"
     >
-      {/* Room banner — participant or host indicator */}
-      {ENABLE_ROOMS && (isParticipant || isHost) && code && (
-        <div
-          className={`flex items-center gap-2 px-4 py-1.5 border-b border-primary/10 ${isParticipant ? 'cursor-pointer active:opacity-80' : ''}`}
-          style={{ background: 'hsl(var(--primary) / 0.06)' }}
-          onClick={isParticipant ? () => setShowRoomPanel(true) : undefined}
-          data-testid="banner-room-mini"
-        >
-          <Radio className="w-3 h-3 text-primary flex-shrink-0 animate-pulse" />
-          <span className="text-xs text-primary/80 flex-1 truncate">
-            {isParticipant
-              ? `Listening with ${hostDisplayName || 'someone'}`
-              : `Hosting room ${code}`}
-          </span>
-          <span className="flex items-center gap-1 text-xs text-muted-foreground">
-            <Users className="w-3 h-3" />
-            {participantCount}
-          </span>
-          {isParticipant && (
-            <span className="text-[10px] text-muted-foreground ml-1 opacity-60">tap</span>
-          )}
-        </div>
-      )}
-
-      {ENABLE_ROOMS && <ParticipantRoomPanel isOpen={showRoomPanel} onClose={() => setShowRoomPanel(false)} />}
-
       {/* Progress line */}
       <div className="relative h-0.5 w-full bg-muted/40 overflow-hidden">
         <div
@@ -187,7 +153,7 @@ export function GlobalMiniPlayer() {
         <div className="flex items-center gap-1">
           <button
             onClick={() => seekRelative(-15)}
-            disabled={isLoading || isParticipant}
+            disabled={isLoading}
             className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all disabled:opacity-30"
             data-testid="button-mini-player-rewind"
             aria-label={t('player.rewind')}
@@ -197,7 +163,7 @@ export function GlobalMiniPlayer() {
 
           <button
             onClick={isPlaying ? pause : resume}
-            disabled={isLoading || isParticipant}
+            disabled={isLoading}
             className="w-10 h-10 flex items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-90 shadow-md shadow-primary/30 transition-all disabled:opacity-50"
             data-testid="button-mini-player-play-pause"
             aria-label={isPlaying ? t('player.pause') : t('player.play')}
@@ -213,7 +179,7 @@ export function GlobalMiniPlayer() {
 
           <button
             onClick={() => seekRelative(15)}
-            disabled={isLoading || isParticipant}
+            disabled={isLoading}
             className="w-9 h-9 flex items-center justify-center rounded-full text-foreground/70 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all disabled:opacity-30"
             data-testid="button-mini-player-forward"
             aria-label={t('player.forward')}
@@ -223,7 +189,6 @@ export function GlobalMiniPlayer() {
 
           <button
             onClick={() => { stop(); setSuppressMiniPlayer(true); }}
-            disabled={isParticipant}
             className="w-9 h-9 flex items-center justify-center rounded-full text-muted-foreground/60 hover:text-foreground hover:bg-muted/60 active:scale-90 transition-all ml-0.5 disabled:opacity-30"
             data-testid="button-mini-player-dismiss"
             aria-label={t('player.dismiss')}

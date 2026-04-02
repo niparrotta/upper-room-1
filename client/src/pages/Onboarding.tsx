@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, ChevronLeft, Building2 } from "lucide-react";
+import { Loader2, ChevronLeft } from "lucide-react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { apiRequest } from "@/lib/queryClient";
 import { useLocation } from "wouter";
@@ -21,7 +21,7 @@ interface OnboardingProps {
   onComplete?: () => void;
 }
 
-type Step = "path" | "personal-setup" | "institution-setup";
+type Step = "path" | "personal-setup";
 type StartingPoint = "beginning" | "choose" | "continue";
 
 interface UserSettings {
@@ -31,14 +31,6 @@ interface UserSettings {
 }
 
 const DAILY_GOALS = [1, 3, 5, 10, 15, 20, 25];
-
-const INSTITUTION_TYPES = [
-  { value: "church", label: "Church" },
-  { value: "school", label: "School" },
-  { value: "ministry", label: "Ministry" },
-  { value: "retreat", label: "Retreat" },
-  { value: "organization", label: "Organization" },
-];
 
 const selectedCardStyle = {
   boxShadow: "0 0 0 1px hsl(var(--primary) / 0.35), 0 8px 32px hsl(var(--primary) / 0.18)",
@@ -57,10 +49,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
   const [selectedBook, setSelectedBook] = useState("Genesis");
   const [dailyGoal, setDailyGoal] = useState(5);
 
-  const [instName, setInstName] = useState("");
-  const [instType, setInstType] = useState("church");
-  const [instLocation, setInstLocation] = useState("");
-
   const { data: settings } = useQuery<UserSettings>({ queryKey: ["/api/user/settings"] });
 
   const hasHistory = !!(settings?.personalPlanCurrentBook);
@@ -78,32 +66,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       } else {
         setLocation("/");
       }
-    },
-  });
-
-  const institutionMutation = useMutation({
-    mutationFn: async (data: { name: string; type: string; location?: string }) => {
-      const res = await apiRequest("POST", "/api/institutions/self-serve", data);
-      return res.json() as Promise<{ slug: string; [key: string]: any }>;
-    },
-    onSuccess: (data) => {
-      queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/auth/user"] });
-      queryClient.invalidateQueries({ queryKey: ["/api/institutions"] });
-      if (data?.slug) {
-        setLocation(`/institutions/${data.slug}`);
-      } else {
-        setLocation("/institutions");
-      }
-    },
-    onError: (e: any) => {
-      let msg = "Could not create institution. Please try again.";
-      const raw = e?.message ?? "";
-      const jsonStart = raw.indexOf('{');
-      if (jsonStart !== -1) {
-        try { msg = JSON.parse(raw.slice(jsonStart)).error ?? msg; } catch {}
-      }
-      toast({ title: msg, variant: "destructive" });
     },
   });
 
@@ -145,18 +107,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
       onboardingComplete: true,
       localDate: localYMD(),
     } as any);
-  };
-
-  const handleInstitutionContinue = () => {
-    if (!instName.trim()) {
-      toast({ title: t("onboarding.institutionNameLabel", "Institution name") + " is required", variant: "destructive" });
-      return;
-    }
-    institutionMutation.mutate({
-      name: instName.trim(),
-      type: instType,
-      location: instLocation.trim() || undefined,
-    });
   };
 
   if (step === "personal-setup") {
@@ -308,113 +258,6 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
               <Loader2 className="w-5 h-5 animate-spin" />
             ) : (
               t("onboarding.continue", "Continue")
-            )}
-          </Button>
-        </div>
-      </div>
-    );
-  }
-
-  if (step === "institution-setup") {
-    return (
-      <div className="min-h-screen flex flex-col">
-        <div className="flex items-center gap-2 px-5 pt-12 pb-2">
-          <button
-            onClick={() => setStep("path")}
-            className="p-2 -ml-2 rounded-xl text-muted-foreground hover:text-foreground transition-colors"
-            data-testid="button-back-to-path-from-institution"
-          >
-            <ChevronLeft className="w-5 h-5" />
-          </button>
-          <span className="text-sm text-muted-foreground">{t("onboarding.institutionSetupSubtitle", "Institution setup")}</span>
-        </div>
-
-        <div className="flex-1 overflow-y-auto px-5 pt-6 pb-6 space-y-8">
-          <div className="flex items-center gap-3">
-            <div
-              className="w-12 h-12 rounded-2xl flex items-center justify-center flex-shrink-0"
-              style={{ background: "hsl(45 50% 40% / 0.15)", border: "1px solid hsl(45 50% 40% / 0.25)" }}
-            >
-              <Building2 className="w-6 h-6" style={{ color: "hsl(45 65% 58%)" }} />
-            </div>
-            <div>
-              <h2 className="text-2xl font-display font-bold text-foreground leading-tight">
-                {t("onboarding.institutionSetupTitle", "Register your institution")}
-              </h2>
-              <p className="text-sm text-muted-foreground mt-0.5">
-                {t("onboarding.institutionSetupDesc", "Set up your church, school, or ministry")}
-              </p>
-            </div>
-          </div>
-
-          <div className="space-y-4">
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                {t("onboarding.institutionNameLabel", "Institution name")}
-              </label>
-              <Input
-                value={instName}
-                onChange={e => setInstName(e.target.value)}
-                placeholder={t("onboarding.institutionNamePlaceholder", "e.g. Grace Community Church")}
-                className="h-12 text-base rounded-xl"
-                style={{ background: "hsl(220 30% 12%)", border: "1px solid hsl(45 40% 35% / 0.3)" }}
-                data-testid="input-institution-name"
-                autoFocus
-              />
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                {t("onboarding.institutionTypeLabel", "Type")}
-              </label>
-              <div className="flex flex-wrap gap-2">
-                {INSTITUTION_TYPES.map(typeOpt => (
-                  <button
-                    key={typeOpt.value}
-                    onClick={() => setInstType(typeOpt.value)}
-                    className="px-4 py-2 rounded-xl text-sm font-semibold transition-all"
-                    style={{
-                      background: instType === typeOpt.value ? "hsl(44 65% 42% / 0.18)" : "hsl(220 30% 12%)",
-                      border: `1px solid ${instType === typeOpt.value ? "hsl(44 65% 42% / 0.5)" : "hsl(45 40% 35% / 0.25)"}`,
-                      color: instType === typeOpt.value ? "hsl(44 65% 60%)" : "hsl(var(--muted-foreground) / 0.7)",
-                    }}
-                    data-testid={`button-inst-type-${typeOpt.value}`}
-                  >
-                    {t(`onboarding.instType_${typeOpt.value}`, typeOpt.label)}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold uppercase tracking-wide text-muted-foreground/60">
-                {t("onboarding.institutionLocationLabel", "Location")}{" "}
-                <span className="font-normal normal-case">{t("onboarding.institutionLocationOptional", "(optional)")}</span>
-              </label>
-              <Input
-                value={instLocation}
-                onChange={e => setInstLocation(e.target.value)}
-                placeholder={t("onboarding.institutionLocationPlaceholder", "e.g. New York, NY")}
-                className="h-12 text-base rounded-xl"
-                style={{ background: "hsl(220 30% 12%)", border: "1px solid hsl(45 40% 35% / 0.3)" }}
-                data-testid="input-institution-location"
-              />
-            </div>
-          </div>
-        </div>
-
-        <div className="px-5 pb-10 pt-4 border-t border-border/30">
-          <Button
-            onClick={handleInstitutionContinue}
-            className="w-full h-12 text-base font-semibold rounded-2xl"
-            disabled={institutionMutation.isPending || !instName.trim()}
-            style={{ background: "hsl(44 65% 42%)", color: "hsl(220 30% 10%)" }}
-            data-testid="button-continue-institution"
-          >
-            {institutionMutation.isPending ? (
-              <Loader2 className="w-5 h-5 animate-spin" />
-            ) : (
-              t("onboarding.institutionCreateBtn", "Create Institution")
             )}
           </Button>
         </div>

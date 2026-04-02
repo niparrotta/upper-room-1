@@ -1,5 +1,4 @@
 import { useState, useEffect, useMemo } from "react";
-import { ENABLE_ROOMS } from "@/lib/featureFlags";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,7 +7,6 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link } from "lucide-react";
-import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -75,11 +73,10 @@ interface AppNotification {
 }
 
 
-function FriendCard({ friend, liveCode }: { friend: FriendProgress; liveCode?: string }) {
+function FriendCard({ friend }: { friend: FriendProgress }) {
   const [, navigate] = useLocation();
   const { toast } = useToast();
   const { t: rawT } = useTranslation();
-  const { joinSession } = useListeningSession();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
   const [showMessages, setShowMessages] = useState(false);
   const [encouraged, setEncouraged] = useState(false);
@@ -174,19 +171,6 @@ function FriendCard({ friend, liveCode }: { friend: FriendProgress; liveCode?: s
         </div>
 
         <div className="flex items-center gap-2 flex-shrink-0">
-          {ENABLE_ROOMS && liveCode && (
-            <button
-              onClick={(e) => {
-                e.stopPropagation();
-                joinSession(liveCode);
-              }}
-              className="flex items-center gap-1 text-xs px-2.5 py-1.5 rounded-lg border border-green-500/30 bg-green-500/8 text-green-400 transition-all active:scale-95"
-              data-testid={`button-join-room-${friend.userId}`}
-            >
-              <span className="w-1.5 h-1.5 rounded-full bg-green-400 animate-pulse" />
-              {t('room.join', 'Join')}
-            </button>
-          )}
           <button
             onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
@@ -452,18 +436,6 @@ export default function Friends() {
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
   });
-
-  const { data: friendsLive } = useQuery<{ userId: string; code: string }[]>({
-    queryKey: ['/api/sessions/friends-live'],
-    enabled: ENABLE_ROOMS && isAuthenticated,
-    refetchInterval: 60 * 1000,
-    staleTime: 30 * 1000,
-  });
-
-  const liveCodeByUserId = (friendsLive ?? []).reduce<Record<string, string>>(
-    (acc, entry) => { acc[entry.userId] = entry.code; return acc; },
-    {}
-  );
 
   const { data: pending } = useQuery<PendingRequest[]>({
     queryKey: ['/api/social/friends/pending'],
@@ -940,7 +912,7 @@ export default function Friends() {
               {activeToday.length > 0 && (
                 <div className="space-y-1.5">
                   {activeToday.map((f) => (
-                    <FriendCard key={f.userId} friend={f} liveCode={liveCodeByUserId[f.userId]} />
+                    <FriendCard key={f.userId} friend={f} />
                   ))}
                 </div>
               )}
@@ -955,7 +927,7 @@ export default function Friends() {
                   )}
                   <div className="space-y-1.5">
                     {notActiveToday.map((f) => (
-                      <FriendCard key={f.userId} friend={f} liveCode={liveCodeByUserId[f.userId]} />
+                      <FriendCard key={f.userId} friend={f} />
                     ))}
                   </div>
                   {activeToday.length === 0 && (

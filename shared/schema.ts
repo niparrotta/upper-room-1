@@ -453,39 +453,6 @@ export type AchievementsResponse = {
   badges: StoredBadge[];
 };
 
-// Listening Sessions (Listen Together / group listening)
-export interface SessionTrack {
-  audioUrl: string;
-  title: string;
-  subtitle?: string;
-  bookName?: string;
-  chapter?: number;
-  fullReference?: string;
-  sourceRoute?: string;
-}
-
-export const listeningSessions = pgTable("listening_sessions", {
-  id: serial("id").primaryKey(),
-  code: text("code").notNull().unique(),
-  hostUserId: text("host_user_id").notNull(),
-  currentTrack: jsonb("current_track").$type<SessionTrack | null>(),
-  isPlaying: boolean("is_playing").default(false).notNull(),
-  positionSeconds: integer("position_seconds").default(0).notNull(),
-  updatedAt: timestamp("updated_at").defaultNow(),
-  expiresAt: timestamp("expires_at").notNull(),
-});
-
-export const sessionParticipants = pgTable("session_participants", {
-  id: serial("id").primaryKey(),
-  sessionId: integer("session_id").notNull(),
-  userId: text("user_id"),
-  guestToken: text("guest_token"),
-  joinedAt: timestamp("joined_at").defaultNow(),
-  lastSeenAt: timestamp("last_seen_at").defaultNow(),
-});
-
-export type ListeningSession = typeof listeningSessions.$inferSelect;
-export type SessionParticipant = typeof sessionParticipants.$inferSelect;
 
 // Device push tokens for APNs (iOS) and FCM (Android)
 export const deviceTokens = pgTable("device_tokens", {
@@ -554,80 +521,6 @@ export type ScriptureQuestion = typeof scriptureQuestions.$inferSelect;
 export const insertScriptureQuestionSchema = createInsertSchema(scriptureQuestions).omit({ id: true, createdAt: true, answeredAt: true });
 export type InsertScriptureQuestion = z.infer<typeof insertScriptureQuestionSchema>;
 
-// ─── Institution Profiles ────────────────────────────────────────────────────
-
-export const institutions = pgTable("institutions", {
-  id: serial("id").primaryKey(),
-  name: text("name").notNull(),
-  slug: text("slug").notNull().unique(),
-  type: text("type").notNull().default("church"), // church | school | ministry | retreat | organization
-  bio: text("bio"),
-  location: text("location"),
-  profileImageUrl: text("profile_image_url"),
-  coverImageUrl: text("cover_image_url"),
-  createdByUserId: text("created_by_user_id").notNull(),
-  totalListeningSeconds: integer("total_listening_seconds").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-export const insertInstitutionSchema = createInsertSchema(institutions).omit({ id: true, createdAt: true, totalListeningSeconds: true });
-export type InsertInstitution = z.infer<typeof insertInstitutionSchema>;
-export type Institution = typeof institutions.$inferSelect;
-
-export const institutionMemberships = pgTable("institution_memberships", {
-  id: serial("id").primaryKey(),
-  institutionId: integer("institution_id").notNull(),
-  userId: text("user_id").notNull(),
-  role: text("role").notNull().default("member"), // owner | admin | member
-  joinedAt: timestamp("joined_at").defaultNow(),
-});
-export type InstitutionMembership = typeof institutionMemberships.$inferSelect;
-
-export const institutionRooms = pgTable("institution_rooms", {
-  id: serial("id").primaryKey(),
-  institutionId: integer("institution_id").notNull(),
-  startedByUserId: text("started_by_user_id").notNull(),
-  status: text("status").notNull().default("live"), // live | ended
-  streamType: text("stream_type").notNull().default("today"), // today | continuous | scheduled
-  currentTrack: jsonb("current_track").$type<SessionTrack | null>(),
-  isPlaying: boolean("is_playing").notNull().default(false),
-  positionSeconds: integer("position_seconds").notNull().default(0),
-  startedAt: timestamp("started_at").defaultNow(),
-  endedAt: timestamp("ended_at"),
-});
-export type InstitutionRoom = typeof institutionRooms.$inferSelect;
-
-export const institutionRoomParticipants = pgTable("institution_room_participants", {
-  id: serial("id").primaryKey(),
-  roomId: integer("room_id").notNull(),
-  userId: text("user_id").notNull(),
-  joinedAt: timestamp("joined_at").defaultNow(),
-  lastPingAt: timestamp("last_ping_at").defaultNow(),
-});
-export type InstitutionRoomParticipant = typeof institutionRoomParticipants.$inferSelect;
-
-export const institutionListeningSessions = pgTable("institution_listening_sessions", {
-  id: serial("id").primaryKey(),
-  institutionId: integer("institution_id").notNull(),
-  roomId: integer("room_id"),
-  userId: text("user_id").notNull(),
-  durationSeconds: integer("duration_seconds").notNull().default(0),
-  loggedAt: timestamp("logged_at").defaultNow(),
-});
-export type InstitutionListeningSession = typeof institutionListeningSessions.$inferSelect;
-
-// ─── Institution aggregate types ─────────────────────────────────────────────
-
-export type InstitutionWithStats = Institution & {
-  memberCount: number;
-  activeNow: number;
-  countriesCount: number;
-  todayListeningSeconds: number;
-  userRole: string | null; // null if not a member
-  activeRoom: InstitutionRoom | null;
-};
-
-// ─────────────────────────────────────────────────────────────────────────────
-
 export type UserProgress = {
   totalScriptureTime: number;
   todayScriptureTime: number;
@@ -642,25 +535,3 @@ export type UserProgress = {
   lastListenedDate: string | null;
 };
 
-export const institutionPosts = pgTable("institution_posts", {
-  id: serial("id").primaryKey(),
-  institutionId: integer("institution_id").notNull(),
-  authorUserId: text("author_user_id").notNull(),
-  type: text("type").notNull().default("encouragement"), // announcement | scripture | encouragement
-  text: text("text").notNull(),
-  scriptureReference: text("scripture_reference"),
-  scriptureText: text("scripture_text"),
-  amenCount: integer("amen_count").notNull().default(0),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-export const insertInstitutionPostSchema = createInsertSchema(institutionPosts).omit({ id: true, createdAt: true, amenCount: true });
-export type InsertInstitutionPost = z.infer<typeof insertInstitutionPostSchema>;
-export type InstitutionPost = typeof institutionPosts.$inferSelect;
-
-export const institutionPostAmens = pgTable("institution_post_amens", {
-  id: serial("id").primaryKey(),
-  postId: integer("post_id").notNull(),
-  userId: text("user_id").notNull(),
-  createdAt: timestamp("created_at").defaultNow(),
-});
-export type InstitutionPostAmen = typeof institutionPostAmens.$inferSelect;

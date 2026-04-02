@@ -22,7 +22,6 @@ const resources = {
         signIn: "Sign In",
         home: "Home",
         aboutUs: "About Us",
-        institutions: "Institutions"
       },
       home: {
         title: "Today's Scripture",
@@ -35,7 +34,6 @@ const resources = {
         todaysReadingEveryone: "Today's Reading with Everyone",
         todaysReadingEveryoneDesc: "Join the community reading",
         joinCommunityReading: "Join Community Reading",
-        listenTogether: "Listen Together",
         chaptersToday: "{{count}} chapters today",
         dayNumber: "Day {{day}}",
         audioBibleTitle: "Audio Bible",
@@ -184,24 +182,6 @@ const resources = {
         selectBook: "Select book",
         continueLeftOff: "Continue where you left off",
         chaptersPerDay: "How many chapters each day?",
-        institutionLabel: "Institution",
-        institutionTagline: "Register your church or school",
-        institutionDesc: "Create a community space for your congregation or group",
-        institutionSetupTitle: "Register your institution",
-        institutionSetupSubtitle: "Institution setup",
-        institutionSetupDesc: "Set up your church, school, or ministry",
-        institutionNameLabel: "Institution name",
-        institutionNamePlaceholder: "e.g. Grace Community Church",
-        institutionTypeLabel: "Type",
-        institutionLocationLabel: "Location",
-        institutionLocationOptional: "(optional)",
-        institutionLocationPlaceholder: "e.g. New York, NY",
-        instType_church: "Church",
-        instType_school: "School",
-        instType_ministry: "Ministry",
-        instType_retreat: "Retreat",
-        instType_organization: "Organization",
-        institutionCreateBtn: "Create Institution"
       },
       info: {
         whyTitle: "Why Five Chapters Per Day?",
@@ -744,8 +724,6 @@ const resources = {
         walkingToday: "walking today",
         world: "World",
         now: "now",
-        institutions: "Institutions",
-        institutionsDesc: "Churches, schools, ministries & groups"
       },
       friends: {
         title: "Friends",
@@ -1155,7 +1133,6 @@ const resources = {
         signIn: "Iniciar Sesión",
         home: "Inicio",
         aboutUs: "Sobre Nosotros",
-        institutions: "Instituciones"
       },
       home: {
         title: "Escritura de Hoy",
@@ -1168,7 +1145,6 @@ const resources = {
         todaysReadingEveryone: "Lectura de Hoy con Todos",
         todaysReadingEveryoneDesc: "Únete a la lectura comunitaria",
         joinCommunityReading: "Únete a la Lectura Comunitaria",
-        listenTogether: "Escuchar Juntos",
         chaptersToday: "{{count}} capítulos hoy",
         dayNumber: "Día {{day}}",
         audioBibleTitle: "Biblia en Audio",
@@ -1317,24 +1293,6 @@ const resources = {
         selectBook: "Seleccionar libro",
         continueLeftOff: "Continuar donde lo dejaste",
         chaptersPerDay: "¿Cuántos capítulos al día?",
-        institutionLabel: "Institución",
-        institutionTagline: "Registra tu iglesia o escuela",
-        institutionDesc: "Crea un espacio comunitario para tu congregación o grupo",
-        institutionSetupTitle: "Registra tu institución",
-        institutionSetupSubtitle: "Configuración de institución",
-        institutionSetupDesc: "Configura tu iglesia, escuela o ministerio",
-        institutionNameLabel: "Nombre de la institución",
-        institutionNamePlaceholder: "ej. Iglesia Bautista Central",
-        institutionTypeLabel: "Tipo",
-        institutionLocationLabel: "Ubicación",
-        institutionLocationOptional: "(opcional)",
-        institutionLocationPlaceholder: "ej. Madrid, España",
-        instType_church: "Iglesia",
-        instType_school: "Escuela",
-        instType_ministry: "Ministerio",
-        instType_retreat: "Retiro",
-        instType_organization: "Organización",
-        institutionCreateBtn: "Crear Institución"
       },
       info: {
         whyTitle: "¿Por Qué Cinco Capítulos al Día?",
@@ -1877,8 +1835,6 @@ const resources = {
         walkingToday: "caminando hoy",
         world: "Mundo",
         now: "ahora",
-        institutions: "Instituciones",
-        institutionsDesc: "Iglesias, escuelas, ministerios y grupos"
       },
       friends: {
         title: "Amigos",
@@ -2284,7 +2240,6 @@ const resources = {
         signIn: "Accedi",
         home: "Home",
         aboutUs: "Chi Siamo",
-        institutions: "Istituzioni"
       },
       home: {
         title: "Scrittura di Oggi",
@@ -2297,7 +2252,6 @@ const resources = {
         todaysReadingEveryone: "Lettura di Oggi con Tutti",
         todaysReadingEveryoneDesc: "Unisciti alla lettura comunitaria",
         joinCommunityReading: "Unisciti alla Lettura Comunitaria",
-        listenTogether: "Ascolta Insieme",
         chaptersToday: "{{count}} capitoli oggi",
         dayNumber: "Giorno {{day}}",
         audioBibleTitle: "Bibbia Audio",
@@ -2446,24 +2400,6 @@ const resources = {
         selectBook: "Seleziona libro",
         continueLeftOff: "Continua da dove eri rimasto",
         chaptersPerDay: "Quanti capitoli al giorno?",
-        institutionLabel: "Istituzione",
-        institutionTagline: "Registra la tua chiesa o scuola",
-        institutionDesc: "Crea uno spazio comunitario per la tua congregazione o gruppo",
-        institutionSetupTitle: "Registra la tua istituzione",
-        institutionSetupSubtitle: "Configurazione istituzione",
-        institutionSetupDesc: "Configura la tua chiesa, scuola o ministero",
-        institutionNameLabel: "Nome dell'istituzione",
-        institutionNamePlaceholder: "es. Chiesa Battista Centrale",
-        institutionTypeLabel: "Tipo",
-        institutionLocationLabel: "Posizione",
-        institutionLocationOptional: "(facoltativo)",
-        institutionLocationPlaceholder: "es. Roma, Italia",
-        instType_church: "Chiesa",
-        instType_school: "Scuola",
-        instType_ministry: "Ministero",
-        instType_retreat: "Ritiro",
-        instType_organization: "Organizzazione",
-        institutionCreateBtn: "Crea Istituzione"
       },
       info: {
         whyTitle: "Perché Cinque Capitoli al Giorno?",
@@ -3006,8 +2942,6 @@ const resources = {
         walkingToday: "camminando oggi",
         world: "Mondo",
         now: "ora",
-        institutions: "Istituzioni",
-        institutionsDesc: "Chiese, scuole, ministeri e gruppi"
       },
       friends: {
         title: "Amici",

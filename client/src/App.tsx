@@ -17,13 +17,9 @@ const StartPage = lazy(() => import("@/pages/StartPage"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Friends = lazy(() => import("@/pages/Friends"));
 const UserProfile = lazy(() => import("@/pages/UserProfile"));
-const Join = lazy(() => import("@/pages/Join"));
-const Institutions = lazy(() => import("@/pages/Institutions"));
-const InstitutionProfile = lazy(() => import("@/pages/InstitutionProfile"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { ListeningSessionProvider } from "@/contexts/ListeningSessionContext";
 import { RealtimeProvider } from "@/contexts/RealtimeContext";
 import { LevelUpProvider } from "@/contexts/LevelUpContext";
 import { LevelUpOverlay } from "@/components/LevelUpOverlay";
@@ -313,23 +309,11 @@ function Router() {
       <Route path="/user/:userId">
         <AppLayout><UserProfile /></AppLayout>
       </Route>
-      <Route path="/institutions">
-        <AppLayout><Institutions /></AppLayout>
-      </Route>
-      <Route path="/institution/:slug">
-        <AppLayout><InstitutionProfile /></AppLayout>
-      </Route>
       <Route path="/landing">
         <Redirect to="/start" />
       </Route>
       <Route path="/start">
         <StartPage />
-      </Route>
-      <Route path="/join/:code">
-        <Join />
-      </Route>
-      <Route path="/join">
-        <Join />
       </Route>
       <Route component={NotFound} />
     </Switch>
@@ -378,7 +362,6 @@ function App() {
       <QueryClientProvider client={queryClient}>
         <RealtimeProvider>
         <GlobalAudioProvider>
-          <ListeningSessionProvider>
             <LevelUpProvider>
               <TooltipProvider>
                 <Toaster />
@@ -392,7 +375,6 @@ function App() {
                 <PushNotificationInitializer />
               </TooltipProvider>
             </LevelUpProvider>
-          </ListeningSessionProvider>
         </GlobalAudioProvider>
         </RealtimeProvider>
       </QueryClientProvider>

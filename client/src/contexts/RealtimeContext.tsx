@@ -10,9 +10,6 @@ type RealtimeEvent =
   | { type: "friend_declined"; fromUserId: string }
   | { type: "encouragement"; fromUserId: string; message: string }
   | { type: "verse_message"; fromUserId: string; verseReference: string }
-  | { type: "session_live"; hostUserId: string; hostName: string; code: string }
-  | { type: "institution_post"; institutionSlug: string; institutionId: number; postId: number }
-  | { type: "institution_amen"; institutionSlug: string; institutionId: number; postId: number };
 
 interface RealtimeContextValue {
   isConnected: boolean;
@@ -75,19 +72,6 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
         queryClient.invalidateQueries({ queryKey: ["/api/social/notifications"] });
         break;
 
-      case "session_live":
-        queryClient.invalidateQueries({ queryKey: ["/api/sessions"] });
-        break;
-
-      case "institution_post":
-        queryClient.invalidateQueries({ queryKey: [`/api/institutions/${event.institutionSlug}/posts`] });
-        queryClient.invalidateQueries({ queryKey: ["/api/institutions", event.institutionSlug, "posts"] });
-        break;
-
-      case "institution_amen":
-        queryClient.invalidateQueries({ queryKey: [`/api/institutions/${event.institutionSlug}/posts`] });
-        queryClient.invalidateQueries({ queryKey: ["/api/institutions", event.institutionSlug, "posts"] });
-        break;
     }
   }
 

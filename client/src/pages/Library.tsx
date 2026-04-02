@@ -14,10 +14,7 @@ import { queryClient } from "@/lib/queryClient";
 import { BIBLE_CURRICULUM, BookCurriculum } from "@/lib/bibleCurriculum";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-import { useListeningSession } from "@/contexts/ListeningSessionContext";
-import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
-import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { estimateTimingData, getVerseAtTime, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
+import { estimateTimingData, getVerseAtTime, auditDrift, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
@@ -182,8 +179,6 @@ function SingleChapterPlayer({
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
   const { setReadAlongActive, resetReadAlongActive } = globalAudio;
-  const { role: sessionRole, code: sessionCode, participantCount, hostDisplayName, leaveSession } = useListeningSession();
-  const [showRoomModal, setShowRoomModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
   const readAlongEnabled = globalAudio.readAlongActive;
@@ -691,15 +686,10 @@ function SingleChapterPlayer({
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
 
-            {sessionRole === 'participant' && (
-              <p className="text-[11px] text-primary/80 font-medium mb-1">
-                Following {hostDisplayName || 'Host'}
-              </p>
-            )}
             <div className="flex items-center gap-5">
               <button
                 onClick={() => globalAudio.seekRelative(-15)}
-                disabled={isLoading || sessionRole === 'participant'}
+                disabled={isLoading}
                 className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-rewind-15"
               >
@@ -707,17 +697,14 @@ function SingleChapterPlayer({
               </button>
 
               <button
-                onClick={sessionRole === 'participant' ? undefined : togglePlay}
-                disabled={isLoading || sessionRole === 'participant'}
+                onClick={togglePlay}
+                disabled={isLoading}
                 className={`w-16 h-16 sm:w-18 sm:h-18 rounded-full bg-primary flex items-center justify-center transition-all duration-300 disabled:opacity-60 ${
-                  sessionRole === 'participant'
-                    ? 'cursor-not-allowed'
-                    : isPlaying
+                  isPlaying
                     ? 'shadow-2xl shadow-primary/60 ring-4 ring-primary/30 scale-105 hover:scale-110'
                     : 'shadow-2xl shadow-primary/40 hover:scale-105 active:scale-95'
                 }`}
                 data-testid="button-play-audio"
-                aria-disabled={sessionRole === 'participant'}
               >
                 {isLoading ? (
                   <Loader2 className="w-7 h-7 text-primary-foreground animate-spin" />
@@ -730,7 +717,7 @@ function SingleChapterPlayer({
 
               <button
                 onClick={() => globalAudio.seekRelative(15)}
-                disabled={isLoading || sessionRole === 'participant'}
+                disabled={isLoading}
                 className="w-10 h-10 flex items-center justify-center rounded-full text-white/70 hover:text-white hover:bg-white/10 transition-colors disabled:opacity-40"
                 data-testid="button-forward-15"
               >
@@ -788,11 +775,11 @@ function SingleChapterPlayer({
           <>
             <Slider
               value={[dragProgress !== null ? dragProgress : progress]}
-              onValueChange={sessionRole === 'participant' ? undefined : handleSeekDrag}
-              onValueCommit={sessionRole === 'participant' ? undefined : handleSeekCommit}
+              onValueChange={handleSeekDrag}
+              onValueCommit={handleSeekCommit}
               max={100}
               step={0.1}
-              className={`transition-opacity duration-300 ${sessionRole === 'participant' ? 'opacity-40 pointer-events-none' : isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
+              className={`transition-opacity duration-300 ${isPlaying ? 'cursor-pointer opacity-100' : 'cursor-pointer opacity-70'}`}
               data-testid="slider-audio-progress"
             />
             <div className="flex justify-between text-xs text-muted-foreground/60 tabular-nums">
@@ -830,42 +817,6 @@ function SingleChapterPlayer({
         </button>
       </div>
 
-      {/* Session banner in Library player */}
-      {ENABLE_ROOMS && (sessionRole === 'participant' || sessionRole === 'host') && sessionCode && (
-        <div className="flex items-center gap-2 px-4 py-2 rounded-xl mx-1"
-          style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.15)' }}
-        >
-          <Radio className="w-3.5 h-3.5 text-primary flex-shrink-0 animate-pulse" />
-          <span className="text-xs text-primary/80 flex-1 truncate">
-            {sessionRole === 'participant' ? `Listening with ${hostDisplayName || 'someone'}` : `Hosting room ${sessionCode}`}
-          </span>
-          <span className="text-xs text-muted-foreground">{participantCount} listening</span>
-          {sessionRole === 'participant' && (
-            <button onClick={leaveSession} className="text-xs text-red-400/70 hover:text-red-400 underline underline-offset-2 transition-colors" data-testid="button-leave-session-library">
-              Leave
-            </button>
-          )}
-        </div>
-      )}
-
-      {/* Open My Room button */}
-      {ENABLE_ROOMS && chapterData?.audioUrl && sessionRole !== 'participant' && (
-        <button
-          onClick={() => setShowRoomModal(true)}
-          className="w-full flex items-center justify-center gap-2 py-2 rounded-xl text-xs font-medium transition-all active:scale-[0.98]"
-          style={{
-            background: sessionRole === 'host' ? 'rgba(74,222,128,0.06)' : 'rgba(212,175,55,0.05)',
-            border: `1px solid ${sessionRole === 'host' ? 'rgba(74,222,128,0.20)' : 'rgba(212,175,55,0.18)'}`,
-            color: sessionRole === 'host' ? 'rgba(74,222,128,0.85)' : 'rgba(212,175,55,0.75)',
-          }}
-          data-testid="button-open-my-room-library"
-        >
-          <Radio className={`w-3.5 h-3.5 ${sessionRole === 'host' ? 'animate-pulse' : ''}`} />
-          {sessionRole === 'host' ? 'My Room' : 'Open My Room'}
-        </button>
-      )}
-
-      {ENABLE_ROOMS && <OpenMyRoomModal isOpen={showRoomModal} onClose={() => setShowRoomModal(false)} />}
 
       {/* Chapter Chips - short books only (≤20 chapters), hidden in reading mode */}
       {!isLongBook && !readAlongEnabled && (
