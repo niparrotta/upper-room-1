@@ -19,11 +19,11 @@ class ViewController: CAPBridgeViewController {
         view.backgroundColor = darkNavy
         webView?.backgroundColor = darkNavy
         webView?.isOpaque = false
-
         webView?.scrollView.backgroundColor = darkNavy
         webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.alwaysBounceHorizontal = false
         webView?.scrollView.indicatorStyle = .white
-        webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
