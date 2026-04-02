@@ -253,7 +253,7 @@ export interface IStorage {
     bio: string | null;
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
-    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; currentStage: number; badges: { id: string; unlockedAt: string }[] } | null;
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; currentStage: number; totalScriptureTime: number; badges: { id: string; unlockedAt: string }[] } | null;
     lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
