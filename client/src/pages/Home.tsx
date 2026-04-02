@@ -1396,7 +1396,7 @@ export default function Home() {
       setIsAutoPlaying(true);
     } else if (!hasShownModalRef.current) {
       hasShownModalRef.current = true;
-      if (isAuthenticated && isViewingToday) {
+      if (isAuthenticated && isViewingToday && !hasRequestedReplayRef.current) {
         apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
           .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
           .catch(() => {});
@@ -1404,6 +1404,7 @@ export default function Home() {
       const nextDay = displayDay + 1;
       if (nextDay <= READING_PLAN.length) {
         if (isViewingToday) {
+          hasRequestedReplayRef.current = false;
           globalAudio.stop();
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
@@ -1419,6 +1420,7 @@ export default function Home() {
         }
       } else {
         if (isViewingToday) {
+          hasRequestedReplayRef.current = false;
           globalAudio.stop();
           globalAudio.clearChapterQueue();
           setIsAutoPlaying(false);
@@ -1476,10 +1478,12 @@ export default function Home() {
 
   const handleReplayStart = useCallback(() => {
     hasRequestedReplayRef.current = true;
+    sessionCompletedChapters.clear();
+    setGenuineCompletedIndices(new Set());
     setTodayCompleted(false);
     setHadCompletedBeforeReplay(true);
     setCurrentChapterIndex(0);
-    hasShownModalRef.current = true;
+    hasShownModalRef.current = false;
     setHasStartedPlaying(true);
     setIsAutoPlaying(true);
     setTimeout(() => {
@@ -1540,6 +1544,7 @@ export default function Home() {
 
   const triggerTodayComplete = useCallback(() => {
     if (todayCompletedRef.current) return;
+    if (hasRequestedReplayRef.current) return;
     if (!isViewingTodayRef.current || !isAuthenticatedRef.current) return;
     const chapters = activeAllChaptersRef.current;
     if (!chapters.length) return;
