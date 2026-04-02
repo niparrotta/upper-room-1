@@ -52,7 +52,6 @@ interface UserSettings {
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
   socialNotificationsEnabled: boolean;
-  milestoneNotificationsEnabled: boolean;
   dailyGoalChapters: number;
   planType: string;
   personalPlanStartBook: string | null;
@@ -81,7 +80,6 @@ export default function Settings() {
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
   const [socialNotificationsEnabled, setSocialNotificationsEnabled] = useState(true);
-  const [milestoneNotificationsEnabled, setMilestoneNotificationsEnabled] = useState(true);
 
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'success'>('idle');
@@ -158,7 +156,6 @@ export default function Settings() {
       setNotificationsEnabled(settings.notificationsEnabled ?? true);
       setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
       setSocialNotificationsEnabled(settings.socialNotificationsEnabled ?? true);
-      setMilestoneNotificationsEnabled(settings.milestoneNotificationsEnabled ?? true);
 
       // Plan settings — hydrated separately and tracked with their own "saved" mirrors
       const pt = (settings.planType as 'community' | 'personal') || 'community';
@@ -242,8 +239,7 @@ export default function Settings() {
       const notifChanged =
         notificationsEnabled !== (settings.notificationsEnabled ?? true) ||
         scriptureReminderEnabled !== (settings.scriptureReminderEnabled ?? true) ||
-        socialNotificationsEnabled !== (settings.socialNotificationsEnabled ?? true) ||
-        milestoneNotificationsEnabled !== (settings.milestoneNotificationsEnabled ?? true);
+        socialNotificationsEnabled !== (settings.socialNotificationsEnabled ?? true);
 
       if (!langOrVersionChanged && !notifChanged) {
         toast({ title: t('settings.noChangesToSave', 'No changes to save'), description: t('settings.alreadyUpToDate', 'Everything is already up to date') });
@@ -259,7 +255,6 @@ export default function Settings() {
         notificationsEnabled,
         scriptureReminderEnabled,
         socialNotificationsEnabled,
-        milestoneNotificationsEnabled,
       });
 
       savedLanguageRef.current = language;
@@ -787,20 +782,6 @@ export default function Settings() {
                 />
               </div>
 
-              <div className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-3">
-                  <Trophy className="w-3.5 h-3.5 text-primary/60" />
-                  <div>
-                    <p className="text-sm font-medium text-foreground">{t('settings.milestoneNotifications')}</p>
-                    <p className="text-xs text-muted-foreground/60">{t('settings.milestoneNotificationsDesc')}</p>
-                  </div>
-                </div>
-                <Switch
-                  checked={milestoneNotificationsEnabled}
-                  onCheckedChange={setMilestoneNotificationsEnabled}
-                  data-testid="toggle-milestone-notifications"
-                />
-              </div>
             </div>
           </CardContent>
         </Card>

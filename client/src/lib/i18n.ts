@@ -586,8 +586,6 @@ const resources = {
         dailyReminderDesc: "Today's reading is ready",
         socialNotifications: "Friend Activity",
         socialNotificationsDesc: "Encouragements and friend requests",
-        milestoneNotifications: "Milestones",
-        milestoneNotificationsDesc: "New badges and level-ups",
         mobileAppPassword: "Mobile App Password",
         mobileAppPasswordDesc: "Set a password here to sign in to the iOS app with your email and password. This does not affect your browser sign-in.",
         appPassword: {
@@ -1725,8 +1723,6 @@ const resources = {
         dailyReminderDesc: "La lectura de hoy está lista",
         socialNotifications: "Actividad de Amigos",
         socialNotificationsDesc: "Alientos y solicitudes de amistad",
-        milestoneNotifications: "Hitos",
-        milestoneNotificationsDesc: "Nuevas insignias y subidas de nivel",
         mobileAppPassword: "Contraseña de la App Móvil",
         mobileAppPasswordDesc: "Establece una contraseña aquí para iniciar sesión en la app de iOS con tu correo y contraseña. Esto no afecta el inicio de sesión en el navegador.",
         appPassword: {
@@ -2860,8 +2856,6 @@ const resources = {
         dailyReminderDesc: "La lettura di oggi è pronta",
         socialNotifications: "Attività Amici",
         socialNotificationsDesc: "Incoraggiamenti e richieste di amicizia",
-        milestoneNotifications: "Traguardi",
-        milestoneNotificationsDesc: "Nuovi badge e avanzamenti di livello",
         mobileAppPassword: "Password App Mobile",
         mobileAppPasswordDesc: "Imposta una password qui per accedere all'app iOS con la tua email e password. Questo non influisce sull'accesso dal browser.",
         appPassword: {

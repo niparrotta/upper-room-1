@@ -4,7 +4,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
 import { useToast } from "@/hooks/use-toast";
-import { getTitleI18nKey, getTitleStyle, BADGE_DEFINITIONS, MILESTONE_SECTIONS } from "@/lib/badges";
+import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { parseApiError } from "@/lib/feedback";
 import { StageAvatar } from "@/components/StageAvatar";
 import { translateBookName } from "@/lib/bookUtils";
@@ -12,7 +12,6 @@ import { useTranslation } from "react-i18next";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Loader2, ArrowLeft, Heart, UserPlus, UserMinus, Clock, ChevronRight, Headphones } from "lucide-react";
-import { BadgePng } from "@/components/BadgePng";
 import { Link } from "wouter";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { EncourageSheet } from "@/components/EncourageSheet";
@@ -402,91 +401,6 @@ export default function UserProfile() {
         </Card>
       )}
 
-      {/* ── Section 3: Best Milestones ──────────────────────────────────────── */}
-      {/* Strongest achievement per category with level progression               */}
-      {/* Consistency = Longest Path, Time = hours, Completion = Bible/books      */}
-      {/* Action = level only (counts not exposed for friend privacy)             */}
-      {profile.stats && profile.stats.badges.length > 0 && (() => {
-        const CATEGORY_ORDER = ['consistency', 'time', 'completion', 'action'] as const;
-        const earnedIds  = new Set(profile.stats!.badges.map(b => b.id));
-        const earnedMap  = new Map(profile.stats!.badges.map(b => [b.id, b.unlockedAt]));
-
-        const categoryLabels: Record<string, string> = {
-          consistency: t('milestones.consistency', 'Consistency'),
-          time:        t('milestones.time', 'Time'),
-          completion:  t('milestones.completion', 'Completion'),
-          action:      t('milestones.action', 'Action'),
-        };
-
-        const summaryBadges = CATEGORY_ORDER.map(cat => {
-          const section = MILESTONE_SECTIONS.find(s => s.key === cat);
-          if (!section) return null;
-          const allInSection = section.badgeIds
-            .map(id => BADGE_DEFINITIONS.find(d => d.id === id))
-            .filter((d): d is typeof BADGE_DEFINITIONS[0] => !!d && !!d.imagePath);
-          const earned = allInSection.filter(d => earnedIds.has(d.id));
-          if (earned.length === 0) return null;
-          const highest = earned[earned.length - 1];
-
-          // Milestone value = the badge's own threshold label (what was earned).
-          // Milestones must represent earned thresholds, not mirror live stats.
-          const achievementValue = highest.name;
-
-          return {
-            def: highest,
-            category: cat,
-            catLabel: categoryLabels[cat] ?? cat,
-            earnedCount: earned.length,
-            total: allInSection.length,
-            achievementValue,
-          };
-        }).filter((b): b is NonNullable<typeof b> => b !== null);
-
-        if (!summaryBadges.length) return null;
-
-        return (
-          <div data-testid="section-milestones-friend">
-            <h2 className="text-xs font-semibold text-muted-foreground/50 uppercase tracking-wider mb-3 px-1">
-              {t('userProfile.milestones')}
-            </h2>
-            <div className="flex gap-3 justify-center">
-              {summaryBadges.map(({ def, category, catLabel, earnedCount, total, achievementValue }) => (
-                <div
-                  key={category}
-                  className="flex flex-col items-center gap-2"
-                  style={{ width: 74 }}
-                  data-testid={`milestone-friend-${category}`}
-                >
-                  <div className="w-[64px] h-[64px] flex items-center justify-center flex-shrink-0">
-                    {def.imagePath && (
-                      <BadgePng imagePath={def.imagePath} alt={def.name} size="large" earned />
-                    )}
-                  </div>
-                  <div className="text-center space-y-0.5 w-full">
-                    <p
-                      className="text-[10px] font-bold uppercase tracking-[0.14em] leading-none"
-                      style={{ color: 'rgba(212,175,55,0.72)' }}
-                    >
-                      {catLabel}
-                    </p>
-                    {achievementValue ? (
-                      <p
-                        className="text-[11px] font-semibold text-foreground/80 leading-tight tabular-nums"
-                        data-testid={`milestone-friend-value-${category}`}
-                      >
-                        {achievementValue}
-                      </p>
-                    ) : null}
-                    <p className="text-[9px] text-muted-foreground/28 tabular-nums leading-tight">
-                      {t('milestones.levelOf', 'Level')} {earnedCount} {t('milestones.of', 'of')} {total}
-                    </p>
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-        );
-      })()}
 
       {!isAuthenticated ? (
         <Card className="bg-card/60 border-primary/15 backdrop-blur-sm">

@@ -104,17 +104,6 @@ export async function sendSocialNotification(userId: string, title: string, body
   await sendPushToUser(userId, { title, body, data: { path } });
 }
 
-export async function sendMilestoneNotification(userId: string, title: string, body: string): Promise<void> {
-  const [settings] = await db.select({
-    notificationsEnabled: userSettings.notificationsEnabled,
-    milestoneNotificationsEnabled: (userSettings as any).milestoneNotificationsEnabled,
-  }).from(userSettings).where(eq(userSettings.userId, userId));
-
-  if (!settings?.notificationsEnabled) return;
-  if (settings?.milestoneNotificationsEnabled === false) return;
-
-  await sendPushToUser(userId, { title, body, data: { path: '/profile' } });
-}
 
 export function isApnsConfigured(): boolean {
   return !!(process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID && process.env.APNS_PRIVATE_KEY);

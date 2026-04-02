@@ -1,13 +1,10 @@
 import { sql } from "drizzle-orm";
-import { and, eq, count } from "drizzle-orm";
+import { eq, count } from "drizzle-orm";
 import { db } from "./db";
-import { sendMilestoneNotification } from "./pushNotifications";
 import {
   chapterCompletions,
   userJourney,
   scriptureProgress,
-  encouragements,
-  friends,
 } from "../shared/schema";
 
 // ─── CONSTANTS ────────────────────────────────────────────────────────────────
@@ -213,196 +210,6 @@ export function computeTitle(params: {
   return "Seeker";
 }
 
-// ─── BADGE DEFINITIONS ────────────────────────────────────────────────────────
-
-export interface BadgeDef {
-  id: string;
-  name: string;
-  description: string;
-  category: "consistency" | "time" | "completion" | "action";
-  icon: string;
-}
-
-export const BADGE_DEFINITIONS: BadgeDef[] = [
-  // Consistency — streak milestones
-  { id: "streak_3",            name: "3 Days",                 description: "Active 3 days in a row",                   category: "consistency", icon: "flame" },
-  { id: "streak_7",            name: "7 Days",                 description: "Active 7 days in a row",                   category: "consistency", icon: "flame" },
-  { id: "streak_14",           name: "14 Days",                description: "Active 14 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "streak_33",           name: "33 Days",                description: "Active 33 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "streak_66",           name: "66 Days",                description: "Active 66 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "streak_100",          name: "100 Days",               description: "Active 100 days in a row",                 category: "consistency", icon: "flame" },
-  { id: "streak_180",          name: "180 Days",               description: "Active 180 days in a row",                 category: "consistency", icon: "flame" },
-  { id: "streak_365",          name: "365 Days",               description: "Active 365 days in a row",                 category: "consistency", icon: "flame" },
-  { id: "identity_faithful",   name: "Faithful",               description: "Consistently faithful over the long term", category: "consistency", icon: "flame" },
-  { id: "identity_steadfast",  name: "Steadfast",              description: "Unwavering in your commitment",            category: "consistency", icon: "flame" },
-  { id: "identity_rooted",     name: "Rooted",                 description: "Deeply rooted in the Word",                category: "consistency", icon: "flame" },
-  // Time in the Word — hour-based milestones
-  { id: "hours_1",             name: "1 Hour",                 description: "1 hour in the Word",                       category: "time", icon: "clock" },
-  { id: "hours_3",             name: "3 Hours",                description: "3 hours in the Word",                      category: "time", icon: "clock" },
-  { id: "hours_10",            name: "10 Hours",               description: "10 hours in the Word",                     category: "time", icon: "clock" },
-  { id: "hours_33",            name: "33 Hours",               description: "33 hours in the Word",                     category: "time", icon: "clock" },
-  { id: "hours_66",            name: "66 Hours",               description: "66 hours in the Word",                     category: "time", icon: "clock" },
-  { id: "hours_100",           name: "100 Hours",              description: "100 hours in the Word",                    category: "time", icon: "clock" },
-  { id: "hours_300",           name: "300 Hours",              description: "300 hours in the Word",                    category: "time", icon: "clock" },
-  { id: "hours_1000",          name: "1,000 Hours",            description: "1,000 hours in the Word",                  category: "time", icon: "clock" },
-  // Completion — books (66 books excluded: that moment belongs to full Bible completion)
-  { id: "books_1",             name: "First Book",             description: "Completed 1 book of the Bible",            category: "completion", icon: "book" },
-  { id: "books_10",            name: "10 Books",               description: "Completed 10 books of the Bible",          category: "completion", icon: "book" },
-  { id: "books_33",            name: "33 Books",               description: "Completed 33 books of the Bible",          category: "completion", icon: "book" },
-  { id: "completion_1",        name: "First Completion",       description: "Completed the full Bible once",            category: "completion", icon: "crown" },
-  { id: "completion_3",        name: "3 Completions",          description: "Completed the full Bible 3 times",         category: "completion", icon: "crown" },
-  { id: "completion_5",        name: "5 Completions",          description: "Completed the full Bible 5 times",         category: "completion", icon: "crown" },
-  { id: "completion_10",       name: "10 Completions",         description: "Completed the full Bible 10 times",        category: "completion", icon: "crown" },
-  { id: "completion_33",       name: "33 Completions",         description: "Completed the full Bible 33 times",        category: "completion", icon: "crown" },
-  // Action
-  { id: "encouraged_1",        name: "First Encouragement",    description: "Encouraged someone",                       category: "action", icon: "heart" },
-  { id: "encouraged_10",       name: "10 Encouragements",      description: "Encouraged 10 people",                     category: "action", icon: "heart" },
-  { id: "encouraged_33",       name: "33 Encouragements",      description: "Encouraged 33 people",                     category: "action", icon: "heart" },
-  { id: "invite_1",            name: "First Friend",           description: "Connected with a friend",                  category: "action", icon: "heart" },
-  { id: "invite_3",            name: "Three Friends",          description: "Three accepted connections",               category: "action", icon: "heart" },
-  { id: "invite_10",           name: "Ten Friends",            description: "Ten accepted connections",                 category: "action", icon: "heart" },
-  { id: "invite_33",           name: "Thirty-Three Friends",   description: "Thirty-three accepted connections",        category: "action", icon: "heart" },
-  { id: "invite_66",           name: "Sixty-Six Friends",      description: "Sixty-six accepted connections",           category: "action", icon: "heart" },
-  { id: "invite_100",          name: "One Hundred Friends",    description: "One hundred accepted connections",         category: "action", icon: "heart" },
-  // Legacy badges — kept for backward compatibility, not shown in milestone sections
-  { id: "streak_30",           name: "30 Days",                description: "Active 30 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "streak_60",           name: "60 Days",                description: "Active 60 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "streak_90",           name: "90 Days",                description: "Active 90 days in a row",                  category: "consistency", icon: "flame" },
-  { id: "minutes_33",          name: "33 Minutes",             description: "Listened for 33 minutes total",            category: "time", icon: "clock" },
-  { id: "minutes_100",         name: "100 Minutes",            description: "Listened for 100 minutes total",           category: "time", icon: "clock" },
-  { id: "minutes_300",         name: "300 Minutes",            description: "Listened for 300 minutes total",           category: "time", icon: "clock" },
-  { id: "minutes_1000",        name: "1,000 Minutes",          description: "Listened for 1,000 minutes total",         category: "time", icon: "clock" },
-  { id: "minutes_10000",       name: "10,000 Minutes",         description: "Listened for 10,000 minutes total",        category: "time", icon: "clock" },
-  { id: "chapters_33",         name: "33 Chapters",            description: "33 chapters heard",                        category: "completion", icon: "book" },
-  { id: "chapters_333",        name: "333 Chapters",           description: "333 chapters heard",                       category: "completion", icon: "book" },
-];
-
-export function getBadgeDef(id: string): BadgeDef | undefined {
-  return BADGE_DEFINITIONS.find(b => b.id === id);
-}
-
-// ─── ACHIEVEMENT STATS & NEW BADGE LOGIC ─────────────────────────────────────
-
-export interface AchievementStats {
-  longestStreak: number;
-  totalHoursListened: number;
-  totalChaptersLifetime: number;
-  totalBooksLifetime: number;
-  bibleCompletions: number;
-  encouragementsSent: number;
-  acceptedFriendsCount: number;
-}
-
-export function getNewBadges(stats: AchievementStats, existing: string[]): string[] {
-  const existingSet = new Set(existing);
-  const toUnlock: string[] = [];
-
-  const check = (id: string, condition: boolean) => {
-    if (condition && !existingSet.has(id)) toUnlock.push(id);
-  };
-
-  const {
-    longestStreak, totalHoursListened, totalBooksLifetime,
-    totalChaptersLifetime, bibleCompletions, encouragementsSent,
-    acceptedFriendsCount,
-  } = stats;
-
-  // Consistency
-  check("streak_3",            longestStreak >= 3);
-  check("streak_7",            longestStreak >= 7);
-  check("streak_14",           longestStreak >= 14);
-  check("streak_30",           longestStreak >= 30);
-  check("streak_33",           longestStreak >= 33);
-  check("streak_60",           longestStreak >= 60);
-  check("streak_66",           longestStreak >= 66);
-  check("streak_90",           longestStreak >= 90);
-  check("streak_100",          longestStreak >= 100);
-  check("streak_180",          longestStreak >= 180);
-  check("streak_365",          longestStreak >= 365);
-  check("identity_faithful",   longestStreak >= 365);
-  check("identity_steadfast",  longestStreak >= 365 && totalHoursListened >= 100);
-  check("identity_rooted",     longestStreak >= 365 && bibleCompletions >= 1);
-
-  // Time (hours)
-  check("hours_1",             totalHoursListened >= 1);
-  check("hours_3",             totalHoursListened >= 3);
-  check("hours_10",            totalHoursListened >= 10);
-  check("hours_33",            totalHoursListened >= 33);
-  check("hours_66",            totalHoursListened >= 66);
-  check("hours_100",           totalHoursListened >= 100);
-  check("hours_300",           totalHoursListened >= 300);
-  check("hours_1000",          totalHoursListened >= 1000);
-
-  // Legacy minute-based (kept for backward compat)
-  const totalMinutesListened = totalHoursListened * 60;
-  check("minutes_33",          totalMinutesListened >= 33);
-  check("minutes_100",         totalMinutesListened >= 100);
-  check("minutes_300",         totalMinutesListened >= 300);
-  check("minutes_1000",        totalMinutesListened >= 1000);
-  check("minutes_10000",       totalMinutesListened >= 10000);
-
-  // Completion — books (66 books excluded: that moment belongs to full Bible completion)
-  check("books_1",             totalBooksLifetime >= 1);
-  check("books_10",            totalBooksLifetime >= 10);
-  check("books_33",            totalBooksLifetime >= 33);
-
-  // Legacy chapter-based
-  check("chapters_33",         totalChaptersLifetime >= 33);
-  check("chapters_333",        totalChaptersLifetime >= 333);
-
-  // Completion — full Bible cycles
-  check("completion_1",        bibleCompletions >= 1);
-  check("completion_3",        bibleCompletions >= 3);
-  check("completion_5",        bibleCompletions >= 5);
-  check("completion_10",       bibleCompletions >= 10);
-  check("completion_33",       bibleCompletions >= 33);
-
-  // Action - encouragements sent
-  check("encouraged_1",        encouragementsSent >= 1);
-  check("encouraged_10",       encouragementsSent >= 10);
-  check("encouraged_33",       encouragementsSent >= 33);
-
-  // Action - accepted friend connections (invite count)
-  check("invite_1",            acceptedFriendsCount >= 1);
-  check("invite_3",            acceptedFriendsCount >= 3);
-  check("invite_10",           acceptedFriendsCount >= 10);
-  check("invite_33",           acceptedFriendsCount >= 33);
-  check("invite_66",           acceptedFriendsCount >= 66);
-  check("invite_100",          acceptedFriendsCount >= 100);
-
-  return toUnlock;
-}
-
-// ─── STORED BADGE TYPE ────────────────────────────────────────────────────────
-
-export interface StoredBadge {
-  id: string;
-  unlockedAt: string;
-}
-
-// ─── TIME BADGE RECONCILIATION ────────────────────────────────────────────────
-// Time badges (hours_N, minutes_N) are measurement-based: if the canonical
-// deduplicated time total drops below a threshold (e.g. due to duplicate-session
-// cleanup), the badge no longer reflects a real achievement and must be removed.
-// All other badge categories (streak, completion, action) represent discrete
-// historical events that cannot be undone, so they remain permanent.
-export function reconcileTimeBadges(stats: AchievementStats, badges: StoredBadge[]): StoredBadge[] {
-  const totalMinutes = stats.totalHoursListened * 60;
-
-  return badges.filter(b => {
-    // hours_N badge: keep only if canonical hours >= N
-    const hoursMatch = b.id.match(/^hours_(\d+)$/);
-    if (hoursMatch) return stats.totalHoursListened >= Number(hoursMatch[1]);
-
-    // minutes_N badge: keep only if canonical minutes >= N
-    const minutesMatch = b.id.match(/^minutes_(\d+)$/);
-    if (minutesMatch) return totalMinutes >= Number(minutesMatch[1]);
-
-    // All other badge types are permanent
-    return true;
-  });
-}
-
 // ─── BOOK CHAPTER TOTALS ──────────────────────────────────────────────────────
 
 export const BOOK_TOTALS: Record<string, number> = {
@@ -442,26 +249,14 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
       .groupBy(chapterCompletions.bookName, chapterCompletions.runNumber);
 
     let booksInCurrentCycle = 0;
-    let totalBooksLifetime = 0;
     for (const row of completionsByBook) {
       const total = BOOK_TOTALS[row.bookName] ?? 0;
       if (total > 0 && Number(row.c) >= total) {
-        totalBooksLifetime++;
         if (Number(row.runNumber) === j.currentRunNumber) booksInCurrentCycle++;
       }
     }
 
-    // 2. Total chapters lifetime
-    const [lifeRow] = await db
-      .select({ c: count() })
-      .from(chapterCompletions)
-      .where(eq(chapterCompletions.userId, userId));
-    const totalChaptersLifetime = Number(lifeRow?.c ?? 0);
-
-    // 3. Total time listened (seconds → hours)
-    // CANONICAL: each row capped at 3600s (1 hour) before summing, identical to
-    // getTotalScriptureTime() in storage.ts and all leaderboard/profile queries.
-    // This prevents legacy large-chunk rows from inflating badge thresholds.
+    // 2. Total time listened (seconds → hours)
     const [secRow] = await db
       .select({ s: sql<number>`COALESCE(SUM(LEAST(${scriptureProgress.durationSeconds}, 3600)), 0)` })
       .from(scriptureProgress)
@@ -469,79 +264,26 @@ export async function checkAndUpdateAchievements(userId: string): Promise<void> 
     const totalSeconds = Number(secRow?.s ?? 0);
     const totalHoursListened = totalSeconds / 3600;
 
-    // 4. Encouragements sent
-    const [encRow] = await db
-      .select({ c: count() })
-      .from(encouragements)
-      .where(eq(encouragements.fromUserId, userId));
-    const encouragementsSent = Number(encRow?.c ?? 0);
-
-    // 5. accepted friend connections count
-    const [friendRow] = await db
-      .select({ c: count() })
-      .from(friends)
-      .where(and(eq(friends.userId, userId), eq(friends.status, "accepted")));
-    const acceptedFriendsCount = Number(friendRow?.c ?? 0);
-
-    // 8. Compute title + stage
+    // 3. Compute title + stage for "Your Journey"
     const { title: newTitle, stage: newStage } = computeTitleAndStage({
-      booksInCycle:    booksInCurrentCycle,
-      totalHours:      totalHoursListened,
-      activeDays:      j.journeyDaysCompleted,
+      booksInCycle:     booksInCurrentCycle,
+      totalHours:       totalHoursListened,
+      activeDays:       j.journeyDaysCompleted,
       bibleCompletions: j.bibleCompletions,
     });
 
-    // 9. Compute new badges
-    const rawExistingBadges: StoredBadge[] = (j.badges as StoredBadge[]) ?? [];
-    const stats: AchievementStats = {
-      longestStreak:       j.longestStreak,
-      totalHoursListened,
-      totalChaptersLifetime,
-      totalBooksLifetime,
-      bibleCompletions:    j.bibleCompletions,
-      encouragementsSent,
-      acceptedFriendsCount,
-    };
-
-    // Reconcile time badges: remove hours_N / minutes_N entries that the canonical
-    // deduplicated time total no longer supports. This keeps milestone display and
-    // the "Time in the Word" stat in sync — both derive from the same source.
-    const reconciledBadges = reconcileTimeBadges(stats, rawExistingBadges);
-    const reconciledIds = reconciledBadges.map(b => b.id);
-    const newIds = getNewBadges(stats, reconciledIds);
-    const now = new Date().toISOString();
-    const updatedBadges: StoredBadge[] = [
-      ...reconciledBadges,
-      ...newIds.map(id => ({ id, unlockedAt: now })),
-    ];
-
-    // 10. Persist if something changed
+    // 4. Persist if title or stage changed
     const titleChanged = newTitle !== j.currentTitle;
     const stageChanged = newStage !== j.currentStage;
-    const badgesChanged =
-      newIds.length > 0 ||
-      reconciledBadges.length !== rawExistingBadges.length;
 
-    if (titleChanged || stageChanged || badgesChanged) {
-      if (reconciledBadges.length !== rawExistingBadges.length) {
-        const removed = rawExistingBadges.length - reconciledBadges.length;
-        console.log(`[achievements] reconciled ${removed} stale time badge(s) for user ${userId}`);
-      }
+    if (titleChanged || stageChanged) {
       await db
         .update(userJourney)
         .set({
           ...(titleChanged ? { currentTitle: newTitle } : {}),
           ...(stageChanged ? { currentStage: newStage } : {}),
-          ...(badgesChanged ? { badges: updatedBadges } : {}),
         })
         .where(eq(userJourney.userId, userId));
-
-      // Fire milestone push notifications (non-blocking)
-      if (titleChanged && newTitle) {
-        sendMilestoneNotification(userId, 'The Upper Room', `You reached the title: ${newTitle}`).catch(() => {});
-      } else if (newIds.length > 0) {
-        sendMilestoneNotification(userId, 'The Upper Room', `You unlocked a new badge!`).catch(() => {});
-      }
     }
   } catch (err) {
     console.error("[achievements] checkAndUpdateAchievements error:", err);

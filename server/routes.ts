@@ -26,7 +26,7 @@ import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS } from "./achievements";
 import { restoreListeningTime } from "./scripts/restore-time";
-import { sendSocialNotification, sendMilestoneNotification, isApnsConfigured } from "./pushNotifications";
+import { sendSocialNotification, isApnsConfigured } from "./pushNotifications";
 
 function localMidnightFromTz(timezone?: string): Date {
   const now = new Date();

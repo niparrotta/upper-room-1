@@ -24,10 +24,10 @@ import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { ListeningSessionProvider } from "@/contexts/ListeningSessionContext";
-import { MilestoneProvider } from "@/contexts/MilestoneContext";
 import { RealtimeProvider } from "@/contexts/RealtimeContext";
-import { MilestoneOverlay } from "@/components/MilestoneOverlay";
-import { MilestoneDetector } from "@/components/MilestoneDetector";
+import { LevelUpProvider } from "@/contexts/LevelUpContext";
+import { LevelUpOverlay } from "@/components/LevelUpOverlay";
+import { LevelUpDetector } from "@/components/LevelUpDetector";
 import { useChapterTracking } from "@/hooks/use-chapter-tracking";
 import { useAuth } from "@/hooks/use-auth";
 import { Loader2, X, MessageCircle } from "lucide-react";
@@ -379,7 +379,7 @@ function App() {
         <RealtimeProvider>
         <GlobalAudioProvider>
           <ListeningSessionProvider>
-            <MilestoneProvider>
+            <LevelUpProvider>
               <TooltipProvider>
                 <Toaster />
                 <Suspense fallback={<PageLoader />}>
@@ -387,11 +387,11 @@ function App() {
                 </Suspense>
                 <GlobalMiniPlayer />
                 <ChapterTracker />
-                <MilestoneDetector />
-                <MilestoneOverlay />
+                <LevelUpDetector />
+                <LevelUpOverlay />
                 <PushNotificationInitializer />
               </TooltipProvider>
-            </MilestoneProvider>
+            </LevelUpProvider>
           </ListeningSessionProvider>
         </GlobalAudioProvider>
         </RealtimeProvider>

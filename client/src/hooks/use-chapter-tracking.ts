@@ -3,7 +3,6 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
-import { useMilestone } from "@/contexts/MilestoneContext";
 
 const userTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
 
@@ -34,7 +33,6 @@ const TRANSITION_GUARD_MS = 2500;
 export function useChapterTracking() {
   const { currentTrack, isPlaying, currentTime, duration, hasEnded } = useGlobalAudio();
   const { isAuthenticated } = useAuth();
-  const { notifyBibleCompleted } = useMilestone();
   const completedChaptersRef = useRef<Set<string>>(new Set());
   const lastSavedTimeRef = useRef<number>(0);
   const currentTimeRef = useRef(currentTime);
@@ -94,13 +92,6 @@ export function useChapterTracking() {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
       window.dispatchEvent(new CustomEvent('chapter-completed', { detail: { bookName, chapter } }));
 
-      try {
-        const data = await response.json() as { success: boolean; bibleCompleted?: boolean; bibleCompletions?: number };
-        if (data.bibleCompleted && typeof data.bibleCompletions === 'number') {
-          notifyBibleCompleted(data.bibleCompletions);
-        }
-      } catch {
-      }
 
       const totalChapters = bookTotalChaptersMap.get(bookName);
       if (totalChapters && chapter >= totalChapters) {
@@ -108,7 +99,7 @@ export function useChapterTracking() {
       }
     } catch {
     }
-  }, [advancePlaybackToNextBook, notifyBibleCompleted]);
+  }, [advancePlaybackToNextBook]);
 
   const markCompleteBeacon = useCallback((bookName: string, chapter: number) => {
     const key = `${bookName}-${chapter}`;
