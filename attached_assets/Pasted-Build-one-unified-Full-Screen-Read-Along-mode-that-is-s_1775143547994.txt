@@ -1,0 +1,71 @@
+Build one unified Full Screen Read Along mode that is shared by both Today’s Reading and Audio Bible. Do not create separate layouts or separate logic for each screen. Both players must open the exact same immersive reader overlay.
+
+Goal:
+When Read Along is turned on, the user should enter a true full screen Scripture reading experience. The screen should be filled by Scripture text only, with the book art as a subtle background. The old player UI must not remain visible underneath or behind the overlay.
+
+What must happen:
+1. Read Along ON from either Today’s Reading or Audio Bible opens the same shared Full Screen Read Along overlay.
+2. The overlay must cover the entire viewport from top to bottom and left to right on iPhone. No half screen layout. No partial modal. No underlying player visible. No dead zones.
+3. The Scripture text should be the main focus and take up most of the screen.
+4. The active verse should stay centered automatically while audio is playing, unless the user manually scrolls.
+5. If the user manually scrolls, auto centering should pause.
+6. Add a clear Recenter button that instantly jumps back to the active verse and resumes follow mode.
+7. Add a clear Close button at the top right so the user can always exit the immersive reader safely.
+8. Add audio controls inside this overlay only:
+   pause or play
+   15 seconds rewind (whatever it is on the player)
+   15 seconds advance (whatever it is on the player)
+9. The user must never get stuck in the overlay.
+10. When closed, the user returns to the exact chapter and playback state they were already in.
+
+Important fixes:
+1. Do not modify the Today’s Reading player and Audio Bible player separately.
+2. Build one reusable component such as FullScreenReadAlongOverlay and use it in both places.
+3. The existing player screen should remain unchanged until the overlay is opened.
+4. Remove any half screen implementation.
+5. Remove any version where the old player is still visible behind the text.
+6. Prevent pointer event issues that trap the user inside the overlay.
+7. Make sure the overlay has the highest z index and uses fixed positioning with inset 0.
+8. Make sure body and app scrolling are locked while the overlay is open.
+9. Respect safe areas on iPhone so buttons are visible and tappable.
+10. Make the background art dim and elegant so text is easy to read.
+
+Exact UX:
+Top right:
+Close button
+
+Top or floating controls:
+Recenter button
+
+Bottom controls:
+15 seconds back  (whatever it is on the player)
+Pause or Play
+15 seconds forward (whatever it is on the player)
+
+Text behavior:
+Large readable Scripture text
+Generous line height
+Comfortable side padding
+Smooth auto follow on active verse
+Manual scroll pauses follow mode
+Recenter resumes follow mode
+
+Technical requirements:
+Use one shared state source for chapter, verse timing, current playback position, and active verse.
+Do not duplicate logic across Today’s Reading and Audio Bible.
+The overlay must mount above the entire app, not inside a small card or player container.
+Use position fixed, inset 0, width 100vw, height 100vh or 100dvh.
+Ensure overflow is handled inside the text container only.
+The overlay must unmount cleanly when closed.
+
+Definition of done:
+1. Turning on Read Along from Today’s Reading opens a true full screen immersive Scripture reader.
+2. Turning on Read Along from Audio Bible opens the exact same full screen immersive Scripture reader.
+3. User can always close it.
+4. User can always recenter on the active verse.
+5. User can pause and advance and rewind 15 seconds (whatever it is on the player)  from inside the overlay.
+6. No half screen bug.
+7. No trapped overlay bug.
+8. No duplicate implementations.
+
+Please implement this now by replacing the current broken Read Along behavior with one shared full screen immersive overlay.

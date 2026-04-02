@@ -1,6 +1,6 @@
 import { useState, useEffect, useRef, useMemo } from "react";
 import { getTitleStyle } from "@/lib/badges";
-import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, ChevronUp, Radio, BookMarked, ArrowUpRight, LocateFixed, ChevronsUp } from "lucide-react";
+import { ArrowLeft, ArrowRight, Book, Play, Pause, Search, Loader2, BookOpen, Volume2, Undo2, Redo2, CheckCircle2, ChevronDown, ChevronUp, Radio, BookMarked, ArrowUpRight } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -17,11 +17,11 @@ import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useListeningSession } from "@/contexts/ListeningSessionContext";
 import { OpenMyRoomModal } from "@/components/OpenMyRoomModal";
 import { ENABLE_ROOMS } from "@/lib/featureFlags";
-import { estimateTimingData, getVerseAtTime, auditDrift, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
+import { estimateTimingData, getVerseAtTime, isLastChapter, type VerseTimingData } from "@/lib/verseTimingEngine";
 import { useAuth } from "@/hooks/use-auth";
 import { Slider } from "@/components/ui/slider";
 import type { BookProgress as BookProgressType } from "@shared/schema";
-import { SaveVerseSheet } from "@/components/SaveVerseSheet";
+import { FullScreenReadAlongOverlay } from "@/components/FullScreenReadAlongOverlay";
 
 const BOOK_ALIASES: Record<string, string> = {
   'ge': 'Genesis', 'gen': 'Genesis',
@@ -189,8 +189,6 @@ function SingleChapterPlayer({
   const readAlongEnabled = globalAudio.readAlongActive;
   const [showChapterNav, setShowChapterNav] = useState(false);
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
-  const [selectedVerse, setSelectedVerse] = useState('');
-  const [showSaveSheet, setShowSaveSheet] = useState(false);
   const [pendingShareFriendId, setPendingShareFriendId] = useState<string | null>(() => {
     try {
       const stored = sessionStorage.getItem('pendingShareFriend');
@@ -201,8 +199,6 @@ function SingleChapterPlayer({
     } catch {}
     return null;
   });
-  const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const wasPlayingRef = useRef(false);
   const [expandedRange, setExpandedRange] = useState<number | null>(null);
   const [dragProgress, setDragProgress] = useState<number | null>(null);
   const pendingAutoPlay = useRef(false);
@@ -214,21 +210,10 @@ function SingleChapterPlayer({
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
   const chipScrollRef = useRef<HTMLDivElement>(null);
-  const activeReadAlongRef = useRef<HTMLParagraphElement | null>(null);
-  const prevReadAlongIdx = useRef(-1);
   const playerControlsRef = useRef<HTMLDivElement | null>(null);
-  const prevReadAlongEnabled = useRef(false);
-  const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
-  const [autoFollow, setAutoFollow] = useState(true);
   const [playerOutOfView, setPlayerOutOfView] = useState(false);
   const [targetHighlightIdx, setTargetHighlightIdx] = useState<number | null>(null);
   const targetVerseScrolledRef = useRef(false);
-  const readAlongContainerRef = useRef<HTMLDivElement | null>(null);
-  const isProgrammaticScrollRef = useRef(false);
-  const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const autoFollowResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [floatingButtonsVisible, setFloatingButtonsVisible] = useState(true);
-  const floatingButtonsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -351,60 +336,11 @@ function SingleChapterPlayer({
     return idx; // -1 = still in pre-verse intro, suppress highlighting
   }, [isThisChapterPlaying, currentTime, readAlongTiming]);
 
-  const programmaticScrollTo = (el: HTMLElement | null, options?: ScrollIntoViewOptions) => {
-    if (!el) return;
-    isProgrammaticScrollRef.current = true;
-    if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
-    el.scrollIntoView(options ?? { behavior: 'smooth', block: 'center' });
-    programmaticScrollTimerRef.current = setTimeout(() => {
-      isProgrammaticScrollRef.current = false;
-    }, 700);
-  };
-
-  useEffect(() => {
-    if (!readAlongTiming || !isThisChapterPlaying) return;
-
-    const { driftDetected } = auditDrift(
-      readAlongTiming,
-      currentTime,
-      prevReadAlongIdx.current,
-    );
-    if (driftDetected) {
-      console.log(`[ReadAlong] current highlighted verse: ${activeReadAlongIdx} at t=${currentTime.toFixed(2)}s`);
-    }
-
-    if (activeReadAlongIdx !== prevReadAlongIdx.current) {
-      if (activeReadAlongIdx === -1) {
-        activeReadAlongRef.current = null;
-      } else if (activeReadAlongRef.current && autoFollow) {
-        programmaticScrollTo(activeReadAlongRef.current, { behavior: 'smooth', block: 'center' });
-      }
-      prevReadAlongIdx.current = activeReadAlongIdx;
-    }
-  }, [activeReadAlongIdx, currentTime, readAlongTiming, isThisChapterPlaying, autoFollow]);
-
-  useEffect(() => {
-    const wasEnabled = prevReadAlongEnabled.current;
-    prevReadAlongEnabled.current = readAlongEnabled;
-    if (!readAlongEnabled || wasEnabled) return;
-    setAutoFollow(true);
-    const raf = requestAnimationFrame(() => {
-      const target = activeReadAlongRef.current ?? firstVerseRef.current;
-      if (target) programmaticScrollTo(target, { behavior: 'smooth', block: 'center' });
-    });
-    return () => cancelAnimationFrame(raf);
-  }, [readAlongEnabled]);
-
-  useEffect(() => {
-    setAutoFollow(true);
-  }, [bookName, chapter]);
-
-  // Scroll to and highlight target verse after chapter data loads
+  // Highlight target verse after chapter data loads (overlay handles the scroll)
   useEffect(() => {
     if (targetVerseNumber === undefined || targetVerseScrolledRef.current) return;
     if (readAlongParagraphs.length === 0) return;
 
-    // Match common leading verse formats: "2 text", "[2] text", "2. text", "2) text"
     const versePattern = new RegExp(`^\\[?${targetVerseNumber}\\]?[.)]?[\\s\\u00a0]`);
     const idx = readAlongParagraphs.findIndex(p => versePattern.test(p.trim()));
     if (idx === -1) return;
@@ -412,65 +348,12 @@ function SingleChapterPlayer({
     targetVerseScrolledRef.current = true;
     setTargetHighlightIdx(idx);
 
-    // Scroll to it after a short delay to allow render; scope lookup to container
-    const timer = setTimeout(() => {
-      const container = readAlongContainerRef.current;
-      const el = container
-        ? (container.querySelector(`[data-verse-idx="${idx}"]`) as HTMLElement | null)
-        : (document.querySelector(`[data-verse-idx="${idx}"]`) as HTMLElement | null);
-      if (el) programmaticScrollTo(el, { behavior: 'smooth', block: 'center' });
-    }, 350);
-
-    // Fade out highlight after 3.5s
     const fadeTimer = setTimeout(() => {
       setTargetHighlightIdx(null);
     }, 3500);
 
-    return () => { clearTimeout(timer); clearTimeout(fadeTimer); };
+    return () => { clearTimeout(fadeTimer); };
   }, [targetVerseNumber, readAlongParagraphs]);
-
-  useEffect(() => {
-    if (!readAlongEnabled) return;
-    const showButtons = () => {
-      setFloatingButtonsVisible(true);
-      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
-      floatingButtonsTimerRef.current = setTimeout(() => setFloatingButtonsVisible(false), 3000);
-    };
-    const onScroll = () => {
-      showButtons();
-      if (!isProgrammaticScrollRef.current) {
-        setAutoFollow(false);
-        if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
-        autoFollowResumeTimerRef.current = setTimeout(() => {
-          setAutoFollow(true);
-        }, 3500);
-      }
-    };
-    showButtons();
-    const container = readAlongContainerRef.current;
-    if (container) {
-      container.addEventListener('scroll', onScroll, { passive: true });
-      container.addEventListener('touchstart', showButtons, { passive: true });
-      container.addEventListener('pointerdown', showButtons, { passive: true });
-      return () => {
-        container.removeEventListener('scroll', onScroll);
-        container.removeEventListener('touchstart', showButtons);
-        container.removeEventListener('pointerdown', showButtons);
-        if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
-        if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
-      };
-    }
-    window.addEventListener('scroll', onScroll, { passive: true });
-    window.addEventListener('touchstart', showButtons, { passive: true });
-    window.addEventListener('pointerdown', showButtons, { passive: true });
-    return () => {
-      window.removeEventListener('scroll', onScroll);
-      window.removeEventListener('touchstart', showButtons);
-      window.removeEventListener('pointerdown', showButtons);
-      if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
-      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
-    };
-  }, [readAlongEnabled]);
 
   useEffect(() => {
     const el = playerControlsRef.current;
@@ -1149,171 +1032,22 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Read Along — full-screen immersive overlay when active */}
+
+      {/* Read Along overlay */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
-        <>
-          {/* Full-screen immersive overlay — verse text only */}
-          <div
-            className="fixed inset-0 z-[60] flex flex-col"
-            style={{ background: 'hsl(var(--background) / 0.92)' }}
-            data-testid="overlay-read-along"
-          >
-            {/* Scrollable verse text */}
-            <div
-              ref={readAlongContainerRef}
-              className="flex-1 overflow-y-auto px-4"
-              style={{
-                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-                paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
-              }}
-            >
-              {isAuthenticated && (
-                <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
-              )}
-              <div>
-                {readAlongParagraphs.map((paragraph, i) => {
-                  const isActive = i === activeReadAlongIdx;
-                  const isTargetHighlighted = i === targetHighlightIdx;
-                  return (
-                    <p
-                      key={i}
-                      data-verse-idx={i}
-                      ref={el => {
-                        if (isActive) activeReadAlongRef.current = el;
-                        if (i === 0) firstVerseRef.current = el;
-                      }}
-                      className="leading-9 mb-5 text-[15px] relative pl-5 pb-1"
-                      style={{
-                        color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
-                        WebkitUserSelect: 'none',
-                        userSelect: 'none',
-                        borderRadius: '8px',
-                        backgroundColor: isTargetHighlighted ? 'hsl(var(--primary) / 0.12)' : 'transparent',
-                        boxShadow: isTargetHighlighted ? '0 0 0 2px hsl(var(--primary) / 0.25), 0 0 16px hsl(var(--primary) / 0.15)' : 'none',
-                        transition: 'background-color 1.5s ease, box-shadow 1.5s ease, color 0.5s',
-                      }}
-                      onMouseDown={() => {
-                        if (!isAuthenticated) return;
-                        longPressTimer.current = setTimeout(() => {
-                          if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
-                          setSelectedVerse(paragraph);
-                          sessionStorage.removeItem('pendingShareFriend');
-                          setShowSaveSheet(true);
-                        }, 500);
-                      }}
-                      onMouseUp={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                      onMouseLeave={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                      onTouchStart={() => {
-                        if (!isAuthenticated) return;
-                        longPressTimer.current = setTimeout(() => {
-                          if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
-                          setSelectedVerse(paragraph);
-                          sessionStorage.removeItem('pendingShareFriend');
-                          setShowSaveSheet(true);
-                        }, 500);
-                      }}
-                      onTouchEnd={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                      onTouchMove={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                      onContextMenu={(e) => e.preventDefault()}
-                      data-testid={`text-verse-${i}`}
-                    >
-                      {isActive && (
-                        <Volume2
-                          aria-hidden="true"
-                          style={{
-                            position: 'absolute',
-                            left: 0,
-                            top: '0.55em',
-                            width: '12px',
-                            height: '12px',
-                            color: 'hsl(var(--primary))',
-                          }}
-                        />
-                      )}
-                      {paragraph}
-                      {isActive && <span key={`ul-lib-${i}`} className="verse-active-underline" aria-hidden="true" />}
-                    </p>
-                  );
-                })}
-              </div>
-            </div>
-
-            {/* Floating action buttons — auto-hide after inactivity */}
-            <div
-              className="fixed flex flex-col gap-2 transition-opacity duration-500"
-              style={{
-                zIndex: 61,
-                bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
-                right: '14px',
-                opacity: floatingButtonsVisible ? 1 : 0,
-                pointerEvents: floatingButtonsVisible ? 'auto' : 'none',
-              }}
-            >
-              {/* Center on current verse — always available */}
-              <button
-                onClick={() => {
-                  setAutoFollow(true);
-                  if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
-                  programmaticScrollTo(activeReadAlongRef.current ?? firstVerseRef.current, { behavior: 'smooth', block: 'center' });
-                }}
-                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
-                style={{
-                  background: 'hsl(var(--primary) / 0.15)',
-                  border: '1px solid hsl(var(--primary) / 0.28)',
-                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
-                }}
-                aria-label="Center on current verse"
-                data-testid="button-center-on-verse"
-              >
-                <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
-              </button>
-
-              {/* Back to top */}
-              <button
-                onClick={() => {
-                  const container = readAlongContainerRef.current;
-                  if (!container) return;
-                  isProgrammaticScrollRef.current = true;
-                  if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
-                  container.scrollTo({ top: 0, behavior: 'smooth' });
-                  programmaticScrollTimerRef.current = setTimeout(() => {
-                    isProgrammaticScrollRef.current = false;
-                  }, 700);
-                }}
-                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
-                style={{
-                  background: 'hsl(var(--card) / 0.70)',
-                  border: '1px solid hsl(var(--border) / 0.22)',
-                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
-                }}
-                aria-label="Back to top"
-                data-testid="button-scroll-to-top"
-              >
-                <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
-              </button>
-            </div>
-          </div>
-
-          {showSaveSheet && bookName && chapter && (
-            <SaveVerseSheet
-              open={showSaveSheet}
-              onClose={() => {
-                setShowSaveSheet(false);
-                setPendingShareFriendId(null);
-                if (wasPlayingRef.current) {
-                  wasPlayingRef.current = false;
-                  globalAudio.resume();
-                }
-              }}
-              verseText={selectedVerse}
-              bookName={bookName}
-              chapter={chapter}
-              verseReference={`${bookName} ${chapter}`}
-              initialView={pendingShareFriendId ? 'send' : undefined}
-              preselectedFriendId={pendingShareFriendId ?? undefined}
-            />
-          )}
-        </>
+        <FullScreenReadAlongOverlay
+          paragraphs={readAlongParagraphs}
+          activeIdx={activeReadAlongIdx}
+          bookName={bookName}
+          chapter={chapter}
+          targetHighlightIdx={targetHighlightIdx}
+          pendingShareFriendId={pendingShareFriendId}
+          onClose={() => setReadAlongActive(false)}
+          onSaveSheetClose={() => {
+            setPendingShareFriendId(null);
+            sessionStorage.removeItem('pendingShareFriend');
+          }}
+        />
       )}
 
     </div>
