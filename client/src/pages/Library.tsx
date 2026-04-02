@@ -226,6 +226,9 @@ function SingleChapterPlayer({
   const readAlongContainerRef = useRef<HTMLDivElement | null>(null);
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoFollowResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [floatingButtonsVisible, setFloatingButtonsVisible] = useState(true);
+  const floatingButtonsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const allBooksFlat = useMemo(() =>
     [...BIBLE_CURRICULUM["Old Testament"], ...BIBLE_CURRICULUM["New Testament"]],
@@ -428,18 +431,45 @@ function SingleChapterPlayer({
 
   useEffect(() => {
     if (!readAlongEnabled) return;
+    const showButtons = () => {
+      setFloatingButtonsVisible(true);
+      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
+      floatingButtonsTimerRef.current = setTimeout(() => setFloatingButtonsVisible(false), 3000);
+    };
     const onScroll = () => {
+      showButtons();
       if (!isProgrammaticScrollRef.current) {
         setAutoFollow(false);
+        if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
+        autoFollowResumeTimerRef.current = setTimeout(() => {
+          setAutoFollow(true);
+        }, 3500);
       }
     };
+    showButtons();
     const container = readAlongContainerRef.current;
     if (container) {
       container.addEventListener('scroll', onScroll, { passive: true });
-      return () => container.removeEventListener('scroll', onScroll);
+      container.addEventListener('touchstart', showButtons, { passive: true });
+      container.addEventListener('pointerdown', showButtons, { passive: true });
+      return () => {
+        container.removeEventListener('scroll', onScroll);
+        container.removeEventListener('touchstart', showButtons);
+        container.removeEventListener('pointerdown', showButtons);
+        if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
+        if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
+      };
     }
     window.addEventListener('scroll', onScroll, { passive: true });
-    return () => window.removeEventListener('scroll', onScroll);
+    window.addEventListener('touchstart', showButtons, { passive: true });
+    window.addEventListener('pointerdown', showButtons, { passive: true });
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('touchstart', showButtons);
+      window.removeEventListener('pointerdown', showButtons);
+      if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
+      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
+    };
   }, [readAlongEnabled]);
 
   useEffect(() => {
@@ -1133,8 +1163,8 @@ function SingleChapterPlayer({
         <>
           {/* Full-screen immersive overlay — verse text only */}
           <div
-            className="fixed inset-0 z-50 flex flex-col"
-            style={{ background: 'hsl(var(--background))' }}
+            className="fixed inset-0 z-[60] flex flex-col"
+            style={{ background: 'hsl(var(--background) / 0.92)' }}
             data-testid="overlay-read-along"
           >
             {/* Scrollable verse text */}
@@ -1143,7 +1173,7 @@ function SingleChapterPlayer({
               className="flex-1 overflow-y-auto px-4"
               style={{
                 paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-                paddingBottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 140px)',
+                paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
               }}
             >
               {isAuthenticated && (
@@ -1217,19 +1247,22 @@ function SingleChapterPlayer({
               </div>
             </div>
 
-            {/* Two always-visible floating action buttons — sit above overlay */}
+            {/* Floating action buttons — auto-hide after inactivity */}
             <div
-              className="fixed flex flex-col gap-2"
+              className="fixed flex flex-col gap-2 transition-opacity duration-500"
               style={{
-                zIndex: 51,
-                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 88px)',
+                zIndex: 61,
+                bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
                 right: '14px',
+                opacity: floatingButtonsVisible ? 1 : 0,
+                pointerEvents: floatingButtonsVisible ? 'auto' : 'none',
               }}
             >
               {/* Center on current verse — always available */}
               <button
                 onClick={() => {
                   setAutoFollow(true);
+                  if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
                   programmaticScrollTo(activeReadAlongRef.current ?? firstVerseRef.current, { behavior: 'smooth', block: 'center' });
                 }}
                 className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
@@ -1385,17 +1418,17 @@ export default function Library() {
   const userNavigatedBack = useRef(false);
   const [chapterIsManual, setChapterIsManual] = useState(false);
   const { isAuthenticated } = useAuth();
-  const { setSuppressMiniPlayer } = useGlobalAudio();
+  const { setSuppressMiniPlayer, readAlongActive } = useGlobalAudio();
 
-  // Hide the mini player when the full SingleChapterPlayer is visible.
-  // Restore it when leaving that view or unmounting.
+  // Hide the mini player when the full SingleChapterPlayer is visible,
+  // but keep it visible when read-along is active so it floats above the overlay.
   useEffect(() => {
     const isFullPlayerOpen = selectedBook !== null && selectedChapter !== null;
-    setSuppressMiniPlayer(isFullPlayerOpen);
+    setSuppressMiniPlayer(isFullPlayerOpen && !readAlongActive);
     return () => {
       setSuppressMiniPlayer(false);
     };
-  }, [selectedBook, selectedChapter, setSuppressMiniPlayer]);
+  }, [selectedBook, selectedChapter, readAlongActive, setSuppressMiniPlayer]);
 
   const { data: bookProgressData } = useQuery<BookProgressType[]>({
     queryKey: ['/api/progress/books'],

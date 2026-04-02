@@ -66,7 +66,10 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
   const wasPlayingRef = useRef(false);
   const isProgrammaticScrollRef = useRef(false);
   const programmaticScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const autoFollowResumeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
+  const [floatingButtonsVisible, setFloatingButtonsVisible] = useState(true);
+  const floatingButtonsTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedVerse, setSelectedVerse] = useState('');
   const [showSaveSheet, setShowSaveSheet] = useState(false);
 
@@ -130,18 +133,36 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
     setAutoFollow(true);
   }, [bookName, chapter]);
 
-  // Detect manual scroll within the container — disable autoFollow until user
-  // explicitly returns to the live verse (matches Library behavior exactly).
+  // Detect manual scroll within the container — pause autoFollow, resume after 3.5s inactivity.
   useEffect(() => {
     const el = containerRef.current;
     if (!el) return;
+    const showButtons = () => {
+      setFloatingButtonsVisible(true);
+      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
+      floatingButtonsTimerRef.current = setTimeout(() => setFloatingButtonsVisible(false), 3000);
+    };
     const onScroll = () => {
+      showButtons();
       if (!isProgrammaticScrollRef.current) {
         setAutoFollow(false);
+        if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
+        autoFollowResumeTimerRef.current = setTimeout(() => {
+          setAutoFollow(true);
+        }, 3500);
       }
     };
+    showButtons();
     el.addEventListener('scroll', onScroll, { passive: true });
-    return () => el.removeEventListener('scroll', onScroll);
+    el.addEventListener('touchstart', showButtons, { passive: true });
+    el.addEventListener('pointerdown', showButtons, { passive: true });
+    return () => {
+      el.removeEventListener('scroll', onScroll);
+      el.removeEventListener('touchstart', showButtons);
+      el.removeEventListener('pointerdown', showButtons);
+      if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
+      if (floatingButtonsTimerRef.current) clearTimeout(floatingButtonsTimerRef.current);
+    };
   }, []);
 
   const startLongPress = (text: string) => {
@@ -166,8 +187,8 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
     <>
       {/* Full-screen immersive read-along overlay — verse text only */}
       <div
-        className="fixed inset-0 z-50 flex flex-col"
-        style={{ background: 'hsl(var(--background))' }}
+        className="fixed inset-0 z-[60] flex flex-col"
+        style={{ background: 'hsl(var(--background) / 0.92)' }}
         data-testid="overlay-read-along-home"
       >
         {/* Scrollable verse text */}
@@ -176,7 +197,7 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
           className="flex-1 overflow-y-auto px-4"
           style={{
             paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
-            paddingBottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 140px)',
+            paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
           }}
         >
           {isAuthenticated && (
@@ -229,19 +250,22 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
           </div>
         </div>
 
-        {/* Two always-visible floating action buttons — sit above overlay */}
+        {/* Floating action buttons — auto-hide after inactivity */}
         <div
-          className="fixed flex flex-col gap-2"
+          className="fixed flex flex-col gap-2 transition-opacity duration-500"
           style={{
-            zIndex: 51,
-            bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 88px)',
+            zIndex: 61,
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 96px)',
             right: '14px',
+            opacity: floatingButtonsVisible ? 1 : 0,
+            pointerEvents: floatingButtonsVisible ? 'auto' : 'none',
           }}
         >
           {/* Center on current verse — always available */}
           <button
             onClick={() => {
               setAutoFollow(true);
+              if (autoFollowResumeTimerRef.current) clearTimeout(autoFollowResumeTimerRef.current);
               programmaticScrollTo(activeParaRef.current ?? firstVerseRef.current, { behavior: 'smooth', block: 'center' });
             }}
             className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"

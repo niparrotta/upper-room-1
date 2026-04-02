@@ -100,13 +100,14 @@ export function GlobalMiniPlayer() {
 
   return (
     <div
-      className="fixed left-0 right-0 mini-player-position z-50"
+      className={`fixed left-0 right-0 z-[65] ${readAlongActive ? '' : 'mini-player-position'}`}
       style={{
         background: 'hsl(var(--card) / 0.97)',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',
         borderTop: `1px solid ${ts.borderColor}`,
         boxShadow: playerShadow,
+        ...(readAlongActive ? { bottom: 0 } : {}),
       }}
       data-testid="global-mini-player"
     >

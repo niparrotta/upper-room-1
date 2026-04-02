@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
 import { APP_LOGO } from "@/lib/logo";
 import { useQuery } from "@tanstack/react-query";
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 
 interface Profile {
   profileImageUrl: string | null;
@@ -153,6 +154,7 @@ export function MobileBottomNav() {
   const [location] = useLocation();
   const { user, isAuthenticated } = useAuth();
   const { t } = useTranslation();
+  const { readAlongActive } = useGlobalAudio();
 
   const { data: notifData } = useQuery<{ unreadCount: number }>({
     queryKey: ['/api/social/notifications'],
@@ -169,6 +171,8 @@ export function MobileBottomNav() {
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
   const isAdmin = user?.id === '54059218';
 
+  if (readAlongActive) return null;
+
   return (
     <nav
       className="md:hidden px-1 backdrop-blur-xl"
@@ -179,7 +183,7 @@ export function MobileBottomNav() {
         right: 0,
         bottom: 0,
         width: '100%',
-        zIndex: 50,
+        zIndex: 40,
         paddingBottom: 'env(safe-area-inset-bottom, 34px)',
         backgroundColor: 'hsl(220, 35%, 10%)',
       }}
