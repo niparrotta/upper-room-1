@@ -373,6 +373,19 @@ function HomeAudioBiblePlayer({
     }
   }, [chapterData?.textContent, onTextLoaded]);
 
+  // Stamp lastPlayedChapter as soon as this chapter is confirmed playing —
+  // whether it started via the React play effect below OR via autoAdvanceTrack
+  // in GlobalAudioContext. Without this, the pendingAutoPlay effect below sees
+  // lastPlayedChapter = '' when isThisChapterPlaying flips false (at the next
+  // chapter advance), treats the chapter as "never played", sets pendingAutoPlay,
+  // and the play effect immediately restarts the chapter that just finished —
+  // causing the rapid oscillation between chapters.
+  useEffect(() => {
+    if (isThisChapterPlaying && lastPlayedChapter.current !== chapterKey) {
+      lastPlayedChapter.current = chapterKey;
+    }
+  }, [isThisChapterPlaying, chapterKey]);
+
   useEffect(() => {
     if (autoPlay && chapterKey !== lastPlayedChapter.current && !isThisChapterPlaying) {
       pendingAutoPlay.current = true;
