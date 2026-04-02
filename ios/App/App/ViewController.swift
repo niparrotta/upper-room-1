@@ -5,19 +5,20 @@ class ViewController: CAPBridgeViewController {
 
     override func viewDidLoad() {
         super.viewDidLoad()
-        applyDarkBackground()
+        applyFullScreen()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
-        applyDarkBackground()
+        applyFullScreen()
     }
 
-    private func applyDarkBackground() {
+    private func applyFullScreen() {
         view.backgroundColor = UIColor.clear
         webView?.backgroundColor = UIColor.clear
         webView?.isOpaque = false
         webView?.scrollView.backgroundColor = UIColor.clear
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         webView?.scrollView.indicatorStyle = .white
     }
 
