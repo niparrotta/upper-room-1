@@ -16,8 +16,8 @@ class ViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-            self?.webView?.setNeedsLayout()
-            self?.webView?.layoutIfNeeded()
+            self?.view.setNeedsLayout()
+            self?.view.layoutIfNeeded()
             self?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
         }
     }
