@@ -14,7 +14,9 @@ class ViewController: CAPBridgeViewController {
     }
 
     private func applyFullScreen() {
-        view.backgroundColor = UIColor.clear
+        let darkNavy = UIColor(red: 12/255, green: 21/255, blue: 40/255, alpha: 1.0)
+
+        view.backgroundColor = darkNavy
         webView?.backgroundColor = UIColor.clear
         webView?.isOpaque = false
         webView?.scrollView.backgroundColor = UIColor.clear
