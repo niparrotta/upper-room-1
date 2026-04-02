@@ -291,6 +291,7 @@ export interface IStorage {
   markNotificationsRead(userId: string): Promise<void>;
   getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
   getAllUserIds(): Promise<string[]>;
+  getUsersEligibleForReminder(utcHHMM: string): Promise<string[]>;
 
   // Listening Sessions
   createListeningSession(hostUserId: string, track: any, isPlaying: boolean, positionSeconds: number): Promise<import("@shared/schema").ListeningSession>;
@@ -2517,6 +2518,23 @@ export class DatabaseStorage implements IStorage {
   async getAllUserIds(): Promise<string[]> {
     const rows = await db.select({ id: users.id }).from(users);
     return rows.map(r => r.id);
+  }
+
+  async getUsersEligibleForReminder(utcHHMM: string): Promise<string[]> {
+    // Only return users that (a) have the matching reminder time with both flags enabled
+    // AND (b) have at least one registered iOS device token — avoids N+1 in sendPushToUser.
+    const rows = await db.selectDistinct({ userId: userSettings.userId })
+      .from(userSettings)
+      .innerJoin(deviceTokens, eq(deviceTokens.userId, userSettings.userId))
+      .where(
+        and(
+          eq(userSettings.notificationsEnabled, true),
+          eq(userSettings.scriptureReminderEnabled, true),
+          eq(userSettings.scriptureReminderTime, utcHHMM),
+          eq(deviceTokens.platform, 'ios'),
+        )
+      );
+    return rows.map(r => r.userId);
   }
 
   // ==================== END SOCIAL FEATURES ====================

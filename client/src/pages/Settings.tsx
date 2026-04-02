@@ -79,6 +79,7 @@ export default function Settings() {
   const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
+  const [scriptureReminderTime, setScriptureReminderTime] = useState('06:33');
   const [socialNotificationsEnabled, setSocialNotificationsEnabled] = useState(true);
 
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
@@ -155,6 +156,7 @@ export default function Settings() {
       if (settings.bibleVersionId) setBibleVersionId(settings.bibleVersionId);
       setNotificationsEnabled(settings.notificationsEnabled ?? true);
       setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
+      setScriptureReminderTime(settings.scriptureReminderTime || '06:33');
       setSocialNotificationsEnabled(settings.socialNotificationsEnabled ?? true);
 
       // Plan settings — hydrated separately and tracked with their own "saved" mirrors
@@ -239,6 +241,7 @@ export default function Settings() {
       const notifChanged =
         notificationsEnabled !== (settings.notificationsEnabled ?? true) ||
         scriptureReminderEnabled !== (settings.scriptureReminderEnabled ?? true) ||
+        scriptureReminderTime !== (settings.scriptureReminderTime || '06:33') ||
         socialNotificationsEnabled !== (settings.socialNotificationsEnabled ?? true);
 
       if (!langOrVersionChanged && !notifChanged) {
@@ -254,6 +257,7 @@ export default function Settings() {
         bibleVersionId,
         notificationsEnabled,
         scriptureReminderEnabled,
+        scriptureReminderTime,
         socialNotificationsEnabled,
       });
 
@@ -766,6 +770,22 @@ export default function Settings() {
                   data-testid="toggle-scripture-reminder"
                 />
               </div>
+
+              {scriptureReminderEnabled && (
+                <div className="flex items-center justify-between gap-4 pl-7">
+                  <div>
+                    <p className="text-xs font-medium text-foreground">{t('settings.reminderTime', 'Reminder Time')}</p>
+                    <p className="text-xs text-muted-foreground/60">{t('settings.reminderTimeDesc', 'UTC time for your daily reminder')}</p>
+                  </div>
+                  <input
+                    type="time"
+                    value={scriptureReminderTime}
+                    onChange={(e) => setScriptureReminderTime(e.target.value)}
+                    data-testid="input-reminder-time"
+                    className="bg-background/50 border border-border rounded-md px-2 py-1 text-sm text-foreground"
+                  />
+                </div>
+              )}
 
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">

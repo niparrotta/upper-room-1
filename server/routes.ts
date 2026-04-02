@@ -254,7 +254,7 @@ const userSettingsUpdateSchema = z.object({
   bibleVersionId: z.string().optional(),
   notificationsEnabled: z.boolean().optional(),
   scriptureReminderEnabled: z.boolean().optional(),
-  scriptureReminderTime: z.string().optional(),
+  scriptureReminderTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).optional(),
   onboardingComplete: z.boolean().optional(),
   dailyGoalChapters: z.number().int().min(1).max(25).optional(),
   planType: z.enum(['community', 'personal']).optional(),

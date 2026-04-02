@@ -3,6 +3,8 @@ import { registerRoutes } from "./routes";
 import { serveStatic } from "./static";
 import { createServer } from "http";
 import path from "path";
+import { storage } from "./storage";
+import { sendPushToUser } from "./pushNotifications";
 
 const app = express();
 const httpServer = createServer(app);
@@ -65,6 +67,51 @@ app.use((req, res, next) => {
 
 (async () => {
   await registerRoutes(httpServer, app);
+
+  // Daily reminder scheduler — runs every minute to check which users have
+  // a reminder time matching the current UTC HH:MM and sends them a push.
+  function startDailyReminderScheduler() {
+    const TITLE = 'Time in the Word 📖';
+    const BODY = 'Your daily reading is waiting for you.';
+
+    function getCurrentUTCHHMM(): string {
+      const now = new Date();
+      const hh = String(now.getUTCHours()).padStart(2, '0');
+      const mm = String(now.getUTCMinutes()).padStart(2, '0');
+      return `${hh}:${mm}`;
+    }
+
+    async function fireReminders() {
+      const currentTime = getCurrentUTCHHMM();
+      try {
+        const userIds = await storage.getUsersEligibleForReminder(currentTime);
+        if (userIds.length === 0) return;
+        log(`[reminder] Sending daily reminder to ${userIds.length} user(s) at UTC ${currentTime}`, 'scheduler');
+        for (const userId of userIds) {
+          try {
+            await sendPushToUser(userId, { title: TITLE, body: BODY, data: { path: '/' } });
+          } catch (err) {
+            console.error(`[reminder] Failed to send to user ${userId}:`, err);
+          }
+        }
+      } catch (err) {
+        console.error('[reminder] Scheduler error:', err);
+      }
+    }
+
+    // Schedule to fire at the start of every minute
+    const now = new Date();
+    const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+
+    setTimeout(() => {
+      fireReminders();
+      setInterval(fireReminders, 60_000);
+    }, msUntilNextMinute);
+
+    log(`Daily reminder scheduler started (fires every minute, next tick in ${Math.round(msUntilNextMinute / 1000)}s)`, 'scheduler');
+  }
+
+  startDailyReminderScheduler();
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
