@@ -8,7 +8,6 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
-        webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -16,7 +15,11 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
-        webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
+            self?.webView?.setNeedsLayout()
+            self?.webView?.layoutIfNeeded()
+            self?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
+        }
     }
 
     private func applyBackground() {
