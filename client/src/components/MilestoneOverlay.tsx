@@ -1,7 +1,6 @@
 import { motion, AnimatePresence } from "framer-motion";
 import { useMilestone, type MilestoneType } from "@/contexts/MilestoneContext";
 import { getMilestoneImagePath } from "@/components/BadgePng";
-import { LEVELS } from "@/lib/levels";
 
 function getMilestoneContent(m: MilestoneType): { title: string; sub: string } {
   if (m.kind === "bible_complete") {
@@ -218,8 +217,7 @@ function MilestoneText({ milestone }: { milestone: MilestoneType }) {
   );
 }
 
-// Map Tailwind text-color classes used in LEVELS to actual CSS color values
-// so they can be used in inline styles for the level-up overlay.
+// Map Tailwind text-color classes to actual CSS color values for inline styles.
 const LEVEL_COLOR_MAP: Record<string, string> = {
   'text-slate-400':  '#94a3b8',
   'text-blue-400':   '#60a5fa',
@@ -237,8 +235,18 @@ function getLevelCssColor(tailwindClass: string): string {
   return LEVEL_COLOR_MAP[tailwindClass] ?? '#d4af37';
 }
 
-// Ordered level keys for detecting position (used to find index)
-const LEVEL_KEYS = LEVELS.map(l => l.key);
+// Ordered title names matching the real title progression (server/achievements.ts).
+// These are the same keys used as levelKey in checkLevelMilestone.
+const TITLE_ORDER = [
+  "Seeker",
+  "Listener",
+  "Disciple",
+  "Builder",
+  "Shepherd",
+  "Steward",
+  "Elder",
+  "Overcomer",
+];
 
 function LevelUpOverlay({
   milestone,
@@ -248,7 +256,7 @@ function LevelUpOverlay({
   onDismiss: () => void;
 }) {
   const accentColor = getLevelCssColor(milestone.levelColor);
-  const levelIndex = LEVEL_KEYS.indexOf(milestone.levelKey);
+  const levelIndex = TITLE_ORDER.indexOf(milestone.levelKey);
 
   return (
     <motion.div

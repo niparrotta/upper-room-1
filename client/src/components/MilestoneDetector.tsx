@@ -2,7 +2,28 @@ import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { useAuth } from "@/hooks/use-auth";
 import { useMilestone } from "@/contexts/MilestoneContext";
-import { getLevel } from "@/lib/levels";
+
+const TITLE_ORDER = [
+  "Seeker",
+  "Listener",
+  "Disciple",
+  "Builder",
+  "Shepherd",
+  "Steward",
+  "Elder",
+  "Overcomer",
+] as const;
+
+const TITLE_COLOR_MAP: Record<string, string> = {
+  Seeker:    "text-slate-400",
+  Listener:  "text-blue-400",
+  Disciple:  "text-green-400",
+  Builder:   "text-teal-400",
+  Shepherd:  "text-amber-400",
+  Steward:   "text-cyan-400",
+  Elder:     "text-purple-400",
+  Overcomer: "text-primary",
+};
 
 interface JourneyData {
   journeyDaysCompleted: number;
@@ -11,7 +32,7 @@ interface JourneyData {
   currentRunNumber: number;
   encouragementsSent: number;
   acceptedFriendsCount: number;
-  journeyScore?: number;
+  currentTitle?: string;
 }
 
 interface ProgressData {
@@ -57,9 +78,10 @@ export function MilestoneDetector() {
       checkActionMilestones(journey.encouragementsSent, journey.acceptedFriendsCount);
     }
 
-    if (typeof journey.journeyScore === 'number') {
-      const level = getLevel(journey.journeyScore);
-      checkLevelMilestone(level.key, level.name, level.color);
+    if (typeof journey.currentTitle === 'string' && TITLE_ORDER.includes(journey.currentTitle as typeof TITLE_ORDER[number])) {
+      const title = journey.currentTitle;
+      const color = TITLE_COLOR_MAP[title] ?? "text-primary";
+      checkLevelMilestone(title, title, color);
     }
   }, [journey, progress, checkJourneyMilestones, notifyBibleCompleted, checkBookMilestones, checkActionMilestones, checkLevelMilestone]);
 
