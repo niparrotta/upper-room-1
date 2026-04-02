@@ -14,10 +14,16 @@ class ViewController: CAPBridgeViewController {
     }
 
     private func applyBackground() {
-        view.backgroundColor = UIColor.clear
-        webView?.backgroundColor = UIColor.clear
+        let darkNavy = UIColor(red: 12/255, green: 21/255, blue: 40/255, alpha: 1.0)
+
+        view.backgroundColor = darkNavy
+        webView?.backgroundColor = darkNavy
         webView?.isOpaque = false
-        webView?.scrollView.backgroundColor = UIColor.clear
+        webView?.scrollView.backgroundColor = darkNavy
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.alwaysBounceHorizontal = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         webView?.scrollView.indicatorStyle = .white
     }
 
