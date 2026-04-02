@@ -23,6 +23,7 @@ class ViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         webView?.scrollView.alwaysBounceHorizontal = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         webView?.scrollView.indicatorStyle = .white
     }
 
