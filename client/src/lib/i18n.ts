@@ -634,7 +634,7 @@ const resources = {
         sending: "Sending...",
         appName: "The Upper Room",
         appTagline: "Building strong relationships with God, ourselves, and others through daily time in the Word",
-        appMotto: "The Upper Room"
+        appMotto: "Jack of All, Master on One"
       },
       share: {
         title: "Share Your Journey",
@@ -886,7 +886,7 @@ const resources = {
       },
       landing: {
         appName: "The Upper Room",
-        appMotto: "The Upper Room",
+        appMotto: "Jack of All, Master on One",
         appTagline: "Building strong relationships with God, ourselves, and others through daily time in the Word",
         heroSubtitle: "A daily space where we guide people in building healthier relationships with God, themselves, and others through scripture.",
         heroDescription: "",
@@ -1745,7 +1745,7 @@ const resources = {
         sending: "Enviando...",
         appName: "The Upper Room",
         appTagline: "Construyendo relaciones fuertes con Dios, nosotros mismos y los demas a traves del tiempo diario en la Palabra",
-        appMotto: "The Upper Room"
+        appMotto: "Jack of All, Master on One"
       },
       share: {
         title: "Comparte Tu Camino",
@@ -1997,7 +1997,7 @@ const resources = {
       },
       landing: {
         appName: "The Upper Room",
-        appMotto: "The Upper Room",
+        appMotto: "Jack of All, Master on One",
         appTagline: "Construyendo relaciones fuertes con Dios, nosotros mismos y los demas a traves del tiempo diario en la Palabra",
         heroSubtitle: "Un espacio diario donde guiamos a las personas a construir relaciones mas saludables con Dios, consigo mismas y con los demas a traves de las escrituras.",
         heroDescription: "",
@@ -2852,7 +2852,7 @@ const resources = {
         sending: "Invio...",
         appName: "The Upper Room",
         appTagline: "Costruire relazioni forti con Dio, noi stessi e gli altri attraverso il tempo quotidiano nella Parola",
-        appMotto: "The Upper Room"
+        appMotto: "Jack of All, Master on One"
       },
       share: {
         title: "Condividi il Tuo Cammino",
@@ -3104,7 +3104,7 @@ const resources = {
       },
       landing: {
         appName: "The Upper Room",
-        appMotto: "The Upper Room",
+        appMotto: "Jack of All, Master on One",
         appTagline: "Costruire relazioni forti con Dio, noi stessi e gli altri attraverso il tempo quotidiano nella Parola",
         heroSubtitle: "Uno spazio quotidiano dove guidiamo le persone a costruire relazioni piu sane con Dio, se stessi e gli altri attraverso le scritture.",
         heroDescription: "",
