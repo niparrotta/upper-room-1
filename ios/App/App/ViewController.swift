@@ -8,6 +8,7 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
     override func viewDidAppear(_ animated: Bool) {
@@ -15,6 +16,7 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
     private func applyBackground() {
