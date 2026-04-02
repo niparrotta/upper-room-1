@@ -793,15 +793,6 @@ function SingleChapterPlayer({
           </div>
         ) : (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-            {isLongBook && (
-              <button
-                onClick={() => setShowChapterNav(true)}
-                className="absolute top-3 right-3 w-8 h-8 flex items-center justify-center rounded-full bg-black/25 text-white/70 hover:text-white transition-colors"
-                data-testid="button-open-chapter-nav"
-              >
-                <ChevronDown className="w-4 h-4" />
-              </button>
-            )}
 
             {sessionRole === 'participant' && (
               <p className="text-[11px] text-primary/80 font-medium mb-1">
