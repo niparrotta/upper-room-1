@@ -18,6 +18,7 @@ export function Navigation() {
   const [location] = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const { t } = useTranslation();
+  const { readAlongActive } = useGlobalAudio();
 
   const { data: notifData } = useQuery<{ unreadCount: number }>({
     queryKey: ['/api/social/notifications'],
@@ -32,6 +33,8 @@ export function Navigation() {
   });
 
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
+
+  if (readAlongActive) return null;
 
   const navLinks = [
     { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
@@ -165,7 +168,7 @@ export function MobileBottomNav() {
 
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
-  if (readAlongActive && location === '/library') return null;
+  if (readAlongActive) return null;
 
   return (
     <nav

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useAuth } from "@/hooks/use-auth";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
@@ -29,7 +30,7 @@ export function FullScreenReadAlongOverlay({
   onSaveSheetClose,
 }: FullScreenReadAlongOverlayProps) {
   const { isAuthenticated } = useAuth();
-  const { isPlaying, isLoading, pause, resume, seekRelative } = useGlobalAudio();
+  const { isPlaying, isLoading, pause, resume, seekRelative, setSuppressMiniPlayer } = useGlobalAudio();
 
   const containerRef = useRef<HTMLDivElement>(null);
   const activeVerseRef = useRef<HTMLParagraphElement | null>(null);
@@ -54,8 +55,12 @@ export function FullScreenReadAlongOverlay({
 
   useEffect(() => {
     document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = ''; };
-  }, []);
+    setSuppressMiniPlayer(true);
+    return () => {
+      document.body.style.overflow = '';
+      setSuppressMiniPlayer(false);
+    };
+  }, [setSuppressMiniPlayer]);
 
   const programmaticScrollTo = (el: HTMLElement | null, options?: ScrollIntoViewOptions) => {
     if (!el) return;
@@ -153,7 +158,7 @@ export function FullScreenReadAlongOverlay({
 
   const displayTitle = title ?? (bookName && chapter != null ? `${bookName} ${chapter}` : '');
 
-  return (
+  return createPortal(
     <>
       <div
         className="fixed inset-0 flex flex-col"
@@ -359,5 +364,6 @@ export function FullScreenReadAlongOverlay({
         />
       )}
     </>
+  , document.body
   );
 }

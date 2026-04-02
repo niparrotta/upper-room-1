@@ -1,0 +1,61 @@
+Fix Full Screen Read Along properly.
+
+Right now Today’s Reading and Audio Bible are opening different broken versions of Read Along. They must both open the exact same shared Full Screen Read Along screen.
+
+Correct behavior:
+
+When a user opens Read Along from anywhere in the app, show one single immersive full screen reader.
+
+Inside that full screen reader:
+1. Show Scripture text as the main focus
+2. Show subtle book art in the background
+3. Show one close button at the top right
+4. Show one recenter button
+5. Show one audio control area only
+6. No bottom navigation
+7. No mini player
+8. No duplicate player
+9. No old screen UI showing underneath
+10. User must always be able to close it safely
+
+Important:
+The bottom nav and mini player should disappear only while Full Screen Read Along is open.
+They must remain normal everywhere else in the app.
+Do not remove them globally.
+Hide or unmount them only for the duration of the immersive reader.
+
+Problems to fix right now:
+1. Today’s Reading version is wrong because the nav bar and mini player are still showing on top of the immersive screen
+2. Audio Bible version is wrong because the mini player is covering the correct player
+3. Today’s Reading and Audio Bible are not using the same shared Read Along screen
+4. There must never be two players visible at once
+
+Implementation requirements:
+1. Create one shared component such as FullScreenReadAlongOverlay
+2. Use that same component for both Today’s Reading and Audio Bible
+3. Mount it as a true top layer overlay
+4. When this overlay is open, temporarily hide or unmount:
+   bottom navigation
+   mini player
+5. When this overlay closes, restore:
+   bottom navigation
+   mini player
+6. Preserve exact playback state and chapter state when opening and closing
+7. Do not let any overlay styles leak into the rest of the app
+8. Do not change the normal layout of the rest of the app
+
+Visual goal:
+It should look like the Joshua example.
+A clean full screen reading experience with text, elegant background, one close button, and one audio control area at the bottom.
+No second mini player covering it.
+No bottom nav inside it.
+
+Definition of done:
+1. Open Read Along from Today’s Reading and it looks correct
+2. Open Read Along from Audio Bible and it looks identical
+3. No bottom nav while Read Along is open
+4. No mini player while Read Along is open
+5. No duplicate controls
+6. Close Read Along and the normal app returns exactly as before
+
+Please fix this by replacing the current separate broken implementations with one shared immersive overlay.

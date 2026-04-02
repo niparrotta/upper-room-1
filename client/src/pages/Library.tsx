@@ -1116,11 +1116,12 @@ export default function Library() {
     };
   }, [resetReadAlongActive]);
 
-  // Hide the mini player when the full SingleChapterPlayer is visible,
-  // but keep it visible when read-along is active so it floats above the overlay.
+  // Hide the mini player when the full SingleChapterPlayer is visible.
+  // When read-along is active, the overlay manages suppressMiniPlayer itself.
   useEffect(() => {
+    if (readAlongActive) return;
     const isFullPlayerOpen = selectedBook !== null && selectedChapter !== null;
-    setSuppressMiniPlayer(isFullPlayerOpen && !readAlongActive);
+    setSuppressMiniPlayer(isFullPlayerOpen);
     return () => {
       setSuppressMiniPlayer(false);
     };
