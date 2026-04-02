@@ -3,20 +3,24 @@ import Capacitor
 
 class ViewController: CAPBridgeViewController {
 
+    override func loadView() {
+        super.loadView()
+        enforceScrollBehavior()
+    }
+
     override func viewDidLoad() {
         super.viewDidLoad()
         applyBackground()
-        webView?.scrollView.contentInsetAdjustmentBehavior = .never
-        webView?.scrollView.bounces = false
-        webView?.scrollView.alwaysBounceVertical = false
+        enforceScrollBehavior()
+        DispatchQueue.main.async { [weak self] in
+            self?.enforceScrollBehavior()
+        }
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         applyBackground()
-        webView?.scrollView.contentInsetAdjustmentBehavior = .never
-        webView?.scrollView.bounces = false
-        webView?.scrollView.alwaysBounceVertical = false
+        enforceScrollBehavior()
     }
 
     private func applyBackground() {
@@ -26,6 +30,12 @@ class ViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.scrollView.backgroundColor = bg
         webView?.scrollView.indicatorStyle = .white
+    }
+
+    private func enforceScrollBehavior() {
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
     }
 
     override var preferredStatusBarStyle: UIStatusBarStyle {
