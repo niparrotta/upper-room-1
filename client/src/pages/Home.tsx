@@ -669,9 +669,6 @@ export default function Home() {
   const [todayCompleted, setTodayCompleted] = useState(false);
   const [hadCompletedBeforeReplay, setHadCompletedBeforeReplay] = useState(false);
   const [genuineCompletedIndices, setGenuineCompletedIndices] = useState<Set<number>>(new Set());
-  const [followAlongEnabled, setFollowAlongEnabled] = useState(() => {
-    try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
-  });
   const hasShownModalRef = useRef(false);
   const isAutoAdvancingRef = useRef(false);
   const hasRestoredRef = useRef(false);
@@ -740,6 +737,7 @@ export default function Home() {
   const pace = userSettings?.dailyGoalChapters ?? 5;
   const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
+  const followAlongEnabled = globalAudio.readAlongActive;
   // Stable ref kept current every render so the displayDay effect can read
   // the latest currentTrack without adding it to its dep array (which would
   // fire the full reset whenever the track changes, not just on day changes).
@@ -1284,14 +1282,6 @@ export default function Home() {
     try { if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(12); } catch {}
   }, [currentChapterIndex]);
 
-  useEffect(() => {
-    try { localStorage.setItem('readAlong', followAlongEnabled ? 'true' : 'false'); } catch {}
-  }, [followAlongEnabled]);
-
-  useEffect(() => {
-    globalAudio.setReadAlongActive(followAlongEnabled && hasStartedPlaying && !todayCompleted);
-    return () => { globalAudio.setReadAlongActive(false); };
-  }, [followAlongEnabled, hasStartedPlaying, todayCompleted]);
 
   useEffect(() => {
     const el = playerRef.current;
@@ -2180,7 +2170,7 @@ export default function Home() {
                   <Switch
                     id="follow-along-toggle-inline"
                     checked={followAlongEnabled}
-                    onCheckedChange={setFollowAlongEnabled}
+                    onCheckedChange={globalAudio.setReadAlongActive}
                     data-testid="switch-follow-along"
                   />
                 </div>

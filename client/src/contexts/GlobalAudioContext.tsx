@@ -108,7 +108,15 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // currentTime right after audio.src changes, before the element resets to 0.
   const isTransitioningRef = useRef(false);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
-  const [readAlongActive, setReadAlongActive] = useState(false);
+  const [readAlongActive, setReadAlongActiveState] = useState(() => {
+    try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
+  });
+
+  const setReadAlongActive = useCallback((active: boolean) => {
+    try { localStorage.setItem('readAlong', active ? 'true' : 'false'); } catch {}
+    setReadAlongActiveState(active);
+  }, []);
+
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);

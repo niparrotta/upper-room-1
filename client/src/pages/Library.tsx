@@ -186,10 +186,7 @@ function SingleChapterPlayer({
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
   const continuousPlay = true;
-  const [readAlongEnabled, setReadAlongEnabled] = useState(() => {
-    if (targetVerseNumber !== undefined) return true;
-    try { return localStorage.getItem('readAlong') === 'true'; } catch { return false; }
-  });
+  const readAlongEnabled = globalAudio.readAlongActive;
   const [showChapterNav, setShowChapterNav] = useState(false);
   const [modalView, setModalView] = useState<'chapters' | 'books'>('chapters');
   const [selectedVerse, setSelectedVerse] = useState('');
@@ -304,11 +301,11 @@ function SingleChapterPlayer({
 
   useEffect(() => {
     if (targetVerseNumber !== undefined) {
-      setReadAlongEnabled(true);
+      setReadAlongActive(true);
       targetVerseScrolledRef.current = false;
       setTargetHighlightIdx(null);
     }
-  }, [targetVerseNumber]);
+  }, [targetVerseNumber, setReadAlongActive]);
 
   useEffect(() => {
     if (chapterData?.textContent) {
@@ -321,14 +318,6 @@ function SingleChapterPlayer({
     lastPlayedChapter.current = '';
   }, [bookName]);
 
-  useEffect(() => {
-    try { localStorage.setItem('readAlong', readAlongEnabled ? 'true' : 'false'); } catch {}
-  }, [readAlongEnabled]);
-
-  useEffect(() => {
-    setReadAlongActive(readAlongEnabled);
-    return () => { setReadAlongActive(false); };
-  }, [readAlongEnabled, setReadAlongActive]);
 
   const readAlongText = (chapterData?.textContent || currentTextContent) ?? '';
   const readAlongParagraphs = useMemo(
@@ -867,7 +856,7 @@ function SingleChapterPlayer({
               <Switch
                 id="read-along-toggle-inline"
                 checked={readAlongEnabled}
-                onCheckedChange={setReadAlongEnabled}
+                onCheckedChange={setReadAlongActive}
                 data-testid="switch-read-along"
               />
             </div>
@@ -1133,7 +1122,7 @@ function SingleChapterPlayer({
           <Switch
             id="read-along-toggle"
             checked={readAlongEnabled}
-            onCheckedChange={setReadAlongEnabled}
+            onCheckedChange={setReadAlongActive}
             data-testid="switch-read-along"
           />
         </div>
