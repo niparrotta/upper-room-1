@@ -32,6 +32,7 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
             bridge.webView?.isOpaque = false
             bridge.webView?.scrollView.backgroundColor = bg
             bridge.webView?.scrollView.bounces = false
+            bridge.webView?.scrollView.contentInsetAdjustmentBehavior = .never
         }
     }
 

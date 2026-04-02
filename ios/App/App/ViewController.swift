@@ -6,6 +6,7 @@ class ViewController: CAPBridgeViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         applyBackground()
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
     }
@@ -13,16 +14,17 @@ class ViewController: CAPBridgeViewController {
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         applyBackground()
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
     }
 
     private func applyBackground() {
-        let navyColor = UIColor(red: 0.047, green: 0.082, blue: 0.157, alpha: 1)
-        view.backgroundColor = navyColor
-        webView?.backgroundColor = navyColor
+        let bg = UIColor(red: 8.0/255.0, green: 18.0/255.0, blue: 37.0/255.0, alpha: 1.0)
+        view.backgroundColor = bg
+        webView?.backgroundColor = bg
         webView?.isOpaque = false
-        webView?.scrollView.backgroundColor = navyColor
+        webView?.scrollView.backgroundColor = bg
         webView?.scrollView.indicatorStyle = .white
     }
 
