@@ -2,6 +2,7 @@ import { createContext, useContext, useState, useRef, useCallback, useEffect, Re
 import { getBookImage } from "@/lib/bookImages";
 import { saveListeningProgress, getListeningProgress } from "@/lib/listeningProgress";
 import { toCanonicalBook } from "@/lib/bookUtils";
+import { queryClient } from "@/lib/queryClient";
 
 function canonicalChapterString(track: { type: string; title: string; bookName?: string; chapter?: number }): string {
   if (track.type !== 'scripture') return track.title;
@@ -25,6 +26,12 @@ export interface AudioTrack {
   artwork?: string;
   fullReference?: string;
   sourceRoute?: string;
+}
+
+export interface TodayReadingChapter {
+  bookName: string;
+  chapter: number;
+  title: string;
 }
 
 export type PlaybackContext = 'audio_bible' | 'today_reading';
@@ -56,6 +63,7 @@ interface GlobalAudioContextType {
   clearChapterQueue: () => void;
   setSuppressMiniPlayer: (suppress: boolean) => void;
   setPlaybackContext: (ctx: PlaybackContext) => void;
+  seedTodayReadingQueue: (chapters: TodayReadingChapter[], language: string) => void;
 }
 
 const GlobalAudioContext = createContext<GlobalAudioContextType | null>(null);
@@ -75,6 +83,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const playbackContextRef = useRef<PlaybackContext | null>(null);
   const isSeekingRef = useRef(false);
   const handleEndedRef = useRef<(() => void) | null>(null);
+  // AbortController for the in-flight seedTodayReadingQueue fetch loop.
+  // Replaced each time seedTodayReadingQueue is called so that stale seed
+  // operations (e.g. from a previous day or plan switch) are cancelled.
+  const seedQueueAbortRef = useRef<AbortController | null>(null);
   // Tracks the last audio src URL that was manually advanced (via visibility/heartbeat
   // foreground sync) to prevent a race where both the native 'ended' event and the
   // foreground sync both call handleEnded for the same chapter.
@@ -206,6 +218,30 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       if (nextTrack) {
         autoAdvanceTrackRef.current = null;
         console.log('[GlobalAudio] Auto-advancing to:', nextTrack.title, '| context:', ctx ?? 'none');
+        // Keep the chapter queue in sync: if the front of the queue is the same
+        // track we are now advancing to (it was pre-registered by HomeAudioBiblePlayer
+        // AND also pushed into the queue by Home.tsx), remove it from the queue so
+        // it is not replayed when the queue is consumed after the next navigation.
+        if (
+          ctx === 'today_reading' &&
+          chapterQueueRef.current.length > 0 &&
+          chapterQueueRef.current[0].audioUrl === nextTrack.audioUrl
+        ) {
+          chapterQueueRef.current = chapterQueueRef.current.slice(1);
+          setChapterQueueLength(chapterQueueRef.current.length);
+          console.log('[GlobalAudio] Queue synced after autoAdvance — remaining queue:', chapterQueueRef.current.length);
+        }
+      }
+
+      // If no single-step auto-advance is registered (e.g. the user navigated away
+      // from Home while Today's Reading was playing, causing the HomeAudioBiblePlayer
+      // cleanup to clear autoAdvanceTrackRef), fall back to the chapter queue which
+      // was populated when playback started and persists across navigation.
+      if (!nextTrack && ctx === 'today_reading' && chapterQueueRef.current.length > 0) {
+        nextTrack = chapterQueueRef.current[0];
+        chapterQueueRef.current = chapterQueueRef.current.slice(1);
+        setChapterQueueLength(chapterQueueRef.current.length);
+        console.log('[GlobalAudio] Auto-advancing from queue to:', nextTrack.title, '| remaining queue:', chapterQueueRef.current.length);
       }
 
       if (!nextTrack) {
@@ -600,17 +636,104 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const setChapterQueue = useCallback((tracks: AudioTrack[]) => {
     chapterQueueRef.current = tracks;
     setChapterQueueLength(tracks.length);
-    // Clear any leftover single-track auto-advance (e.g. set by Library.tsx) so
-    // the queue is the sole authority on what plays next. Without this, finishing
-    // the last chapter in today's plan falls through to a stale Library auto-advance
-    // and continues playing past the plan's selected chapters.
-    autoAdvanceTrackRef.current = null;
+    // Do NOT clear autoAdvanceTrackRef here — HomeAudioBiblePlayer may have just
+    // registered the immediately-next chapter via setAutoAdvanceTrack for the iOS
+    // session-keep-alive benefit. Wiping it would defeat that registration.
+    // Library.tsx auto-advance is isolated by setPlaybackContext('audio_bible') which
+    // clears the queue; similarly setPlaybackContext('today_reading') already clears
+    // any stale Library auto-advance ref, so no extra clearing is needed here.
   }, []);
 
   const clearChapterQueue = useCallback(() => {
     chapterQueueRef.current = [];
     setChapterQueueLength(0);
     autoAdvanceTrackRef.current = null;
+    // Cancel any in-flight seed operation
+    if (seedQueueAbortRef.current) {
+      seedQueueAbortRef.current.abort();
+      seedQueueAbortRef.current = null;
+    }
+  }, []);
+
+  // Fetch audio URLs for all remaining Today's Reading chapters and build the
+  // chapter queue inside GlobalAudioContext so it persists across navigation.
+  // Chapters whose audio URL fetch fails are silently skipped — the queue may
+  // be partial but never blocks playback (autoAdvanceTrackRef is the primary
+  // advance path; the queue is the durable off-Home fallback).
+  const seedTodayReadingQueue = useCallback((chapters: TodayReadingChapter[], language: string) => {
+    // Cancel any previous seed operation
+    if (seedQueueAbortRef.current) {
+      seedQueueAbortRef.current.abort();
+    }
+    const ctrl = new AbortController();
+    seedQueueAbortRef.current = ctrl;
+
+    // Reset queue immediately so we start fresh
+    chapterQueueRef.current = [];
+    setChapterQueueLength(0);
+
+    console.log('[GlobalAudio] Seeding today\'s reading queue:', chapters.map(c => c.title));
+
+    // Build the queue for each chapter, preferring the TanStack Query cache
+    // (already populated by Home.tsx's prefetch effect) before falling back to
+    // a live network fetch. Using the cache avoids redundant network traffic and
+    // makes the first few queue entries available immediately.
+    (async () => {
+      for (const ch of chapters) {
+        if (ctrl.signal.aborted) break;
+
+        // Check TanStack Query cache first
+        const cached = queryClient.getQueryData<{ audioUrl?: string | null }>(
+          ['/api/bible/chapter', ch.bookName, ch.chapter, language]
+        );
+        if (cached?.audioUrl) {
+          if (ctrl.signal.aborted) break;
+          const track: AudioTrack = {
+            type: 'scripture',
+            audioUrl: cached.audioUrl,
+            title: ch.title,
+            subtitle: 'Audio Bible',
+            bookName: ch.bookName,
+            chapter: ch.chapter,
+            sourceRoute: '/',
+          };
+          chapterQueueRef.current = [...chapterQueueRef.current, track];
+          setChapterQueueLength(chapterQueueRef.current.length);
+          console.log('[GlobalAudio] Queue seeded (cache) +', ch.title, '→ queue length:', chapterQueueRef.current.length);
+          continue;
+        }
+
+        // Cache miss — fetch from API
+        try {
+          const res = await fetch(
+            `/api/bible/chapter/${encodeURIComponent(ch.bookName)}/${ch.chapter}?language=${encodeURIComponent(language)}`,
+            { signal: ctrl.signal }
+          );
+          if (!res.ok) continue;
+          const data: { audioUrl?: string | null } = await res.json();
+          if (!data.audioUrl) continue;
+          if (ctrl.signal.aborted) break;
+          const track: AudioTrack = {
+            type: 'scripture',
+            audioUrl: data.audioUrl,
+            title: ch.title,
+            subtitle: 'Audio Bible',
+            bookName: ch.bookName,
+            chapter: ch.chapter,
+            sourceRoute: '/',
+          };
+          chapterQueueRef.current = [...chapterQueueRef.current, track];
+          setChapterQueueLength(chapterQueueRef.current.length);
+          console.log('[GlobalAudio] Queue seeded (fetch) +', ch.title, '→ queue length:', chapterQueueRef.current.length);
+        } catch (err: unknown) {
+          if (err instanceof Error && err.name === 'AbortError') break;
+          console.warn('[GlobalAudio] seedTodayReadingQueue: fetch failed for', ch.title, err instanceof Error ? err.message : String(err));
+        }
+      }
+      if (!ctrl.signal.aborted) {
+        console.log('[GlobalAudio] Queue seed complete. Total:', chapterQueueRef.current.length);
+      }
+    })();
   }, []);
 
   const setPlaybackContext = useCallback((ctx: PlaybackContext) => {
@@ -618,7 +741,13 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     playbackContextRef.current = ctx;
     if (ctx === 'audio_bible') {
       // Audio Bible is now authoritative — clear any Today's Reading queue so
-      // it cannot interfere with canonical Bible order continuation.
+      // it cannot interfere with canonical Bible order continuation. Also cancel
+      // any in-flight seedTodayReadingQueue fetch so it does not race against the
+      // now-active audio_bible context.
+      if (seedQueueAbortRef.current) {
+        seedQueueAbortRef.current.abort();
+        seedQueueAbortRef.current = null;
+      }
       chapterQueueRef.current = [];
       setChapterQueueLength(0);
       processedEndedSrcRef.current = null;
@@ -1061,6 +1190,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         clearChapterQueue,
         setSuppressMiniPlayer,
         setPlaybackContext,
+        seedTodayReadingQueue,
       }}
     >
       {children}

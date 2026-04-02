@@ -463,9 +463,12 @@ function HomeAudioBiblePlayer({
       chapter: nextChapterPreloadInfo.chapter,
       sourceRoute: nextChapterPreloadInfo.sourceRoute ?? '/',
     });
-    return () => {
-      globalAudio.setAutoAdvanceTrack(null);
-    };
+    // NOTE: intentionally no cleanup that calls setAutoAdvanceTrack(null).
+    // Removing the cleanup ensures that navigating away from Home (which unmounts
+    // this component) does not wipe the pre-registered next chapter. The
+    // GlobalAudioContext chapter queue is the durable fallback for chapters beyond
+    // the immediately-next one; the single-step registration here covers the first
+    // advance and keeps the iOS audio session alive during the transition.
   }, [isThisChapterPlaying, nextChapterPreloadInfo, nextChapterData?.audioUrl, globalAudio.setAutoAdvanceTrack, t]);
 
   useEffect(() => {
@@ -962,6 +965,26 @@ export default function Home() {
       });
     });
   }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage]);
+
+  // Seed the durable GlobalAudioContext chapter queue with all remaining chapters
+  // whenever the chapter index advances. seedTodayReadingQueue lives in the global
+  // context and fetches audio URLs independently, so the queue persists and advances
+  // even when the user navigates away from Home (which would unmount this component).
+  useEffect(() => {
+    if (!hasStartedPlaying) return;
+    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
+      ? personalInlineChapters : inlineChapters;
+    // Pass all chapters AFTER the current one. The queue is the off-Home fallback;
+    // HomeAudioBiblePlayer still registers the immediately-next chapter via
+    // setAutoAdvanceTrack for the iOS session-keep-alive benefit. handleEnded in
+    // GlobalAudioContext prefers autoAdvanceTrackRef and syncs the queue accordingly.
+    const remaining = chapters.slice(currentChapterIndex + 1).map(ch => ({
+      bookName: ch.bookName,
+      chapter: ch.chapter,
+      title: `${t(`bibleBooks.${ch.bookName}`, ch.bookName)} ${ch.chapter}`,
+    }));
+    globalAudio.seedTodayReadingQueue(remaining, audioBibleLanguage);
+  }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage, globalAudio.seedTodayReadingQueue, t]);
 
   useEffect(() => {
     const track = globalAudio.currentTrack;
