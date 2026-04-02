@@ -1503,6 +1503,11 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
     try {
       // Validate request body
       const validatedData = userSettingsUpdateSchema.parse(req.body);
+
+      // Auto-assign the correct Bible version whenever the language is set
+      if (validatedData.language) {
+        validatedData.bibleVersionId = getDefaultBibleIdForLanguage(validatedData.language);
+      }
       
       let settings = await storage.getUserSettings(userId);
       if (!settings) {

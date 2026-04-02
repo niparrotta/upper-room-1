@@ -34,14 +34,6 @@ function isNativePlatform(): boolean {
   }
 }
 
-interface BibleVersion {
-  id: string;
-  name: string;
-  nameLocal: string;
-  abbreviation: string;
-  description: string;
-}
-
 interface UserSettings {
   id: number;
   userId: string;
@@ -76,7 +68,6 @@ export default function Settings() {
   const [language, setLanguage] = useState('en');
   const savedLanguageRef = useRef('en');
   const settingsLoadedRef = useRef(false);
-  const [bibleVersionId, setBibleVersionId] = useState<string>('');
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
   const [scriptureReminderTime, setScriptureReminderTime] = useState('06:33');
@@ -133,15 +124,6 @@ export default function Settings() {
     { title: t('settings.preferencesUpdated', 'Preferences updated'), description: t('settings.stayTheCourse', 'Stay the course') },
   ];
 
-  const { data: bibleVersions, isLoading: versionsLoading } = useQuery<{ versions: BibleVersion[]; defaultVersionId: string }>({
-    queryKey: ['/api/bible/versions', language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/versions?language=${language}`);
-      if (!res.ok) throw new Error('Failed to fetch Bible versions');
-      return res.json();
-    }
-  });
-
   // -------------------------------------------------------------------------
   // Hydration — runs once when settings first arrive from the server
   // -------------------------------------------------------------------------
@@ -153,7 +135,6 @@ export default function Settings() {
       const lang = settings.language || 'en';
       setLanguage(lang);
       savedLanguageRef.current = lang;
-      if (settings.bibleVersionId) setBibleVersionId(settings.bibleVersionId);
       setNotificationsEnabled(settings.notificationsEnabled ?? true);
       setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
       setScriptureReminderTime(settings.scriptureReminderTime || '06:33');
@@ -179,15 +160,6 @@ export default function Settings() {
       setShowOnLeaderboard(leaderboardSettings.showOnLeaderboard ?? true);
     }
   }, [leaderboardSettings]);
-
-  useEffect(() => {
-    if (bibleVersions && bibleVersions.defaultVersionId && !bibleVersionId) {
-      setBibleVersionId(bibleVersions.defaultVersionId);
-      if (isAuthenticated) {
-        updateSettingsMutation.mutate({ bibleVersionId: bibleVersions.defaultVersionId });
-      }
-    }
-  }, [bibleVersions, bibleVersionId]);
 
   // -------------------------------------------------------------------------
   // Mutations
@@ -220,7 +192,6 @@ export default function Settings() {
   // -------------------------------------------------------------------------
   const handleLanguageChange = async (lang: string) => {
     setLanguage(lang);
-    setBibleVersionId('');
     await i18n.changeLanguage(lang);
     localStorage.setItem('i18nextLng', lang);
     document.documentElement.lang = lang;
@@ -229,15 +200,10 @@ export default function Settings() {
     queryClient.invalidateQueries({ queryKey: ['/api/bible/chapter'] });
   };
 
-  const handleBibleVersionChange = (versionId: string) => {
-    setBibleVersionId(versionId);
-  };
-
   const handleSave = async () => {
     if (isAuthenticated && settings) {
       const langOrVersionChanged =
-        language !== savedLanguageRef.current ||
-        bibleVersionId !== (settings.bibleVersionId || '');
+        language !== savedLanguageRef.current;
       const notifChanged =
         notificationsEnabled !== (settings.notificationsEnabled ?? true) ||
         scriptureReminderEnabled !== (settings.scriptureReminderEnabled ?? true) ||
@@ -254,7 +220,6 @@ export default function Settings() {
       // Only general/profile fields — plan fields are intentionally excluded
       await updateSettingsMutation.mutateAsync({
         language,
-        bibleVersionId,
         notificationsEnabled,
         scriptureReminderEnabled,
         scriptureReminderTime,
@@ -428,37 +393,6 @@ export default function Settings() {
               <SelectItem value="it" data-testid="option-language-it">{t('settings.languageItalian')}</SelectItem>
             </SelectContent>
           </Select>
-        </CardContent>
-      </Card>
-
-      {/* Bible Version */}
-      <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-            <Book className="w-4 h-4 text-primary" />
-            {t('settings.bibleVersion')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-xs text-muted-foreground/70 mb-3">{t('settings.bibleVersionDesc')}</p>
-          {versionsLoading ? (
-            <Skeleton className="h-10 w-full" />
-          ) : bibleVersions?.versions && bibleVersions.versions.length > 0 ? (
-            <Select value={bibleVersionId} onValueChange={handleBibleVersionChange}>
-              <SelectTrigger className="w-full" data-testid="select-bible-version">
-                <SelectValue placeholder={t('settings.selectBibleVersion')} />
-              </SelectTrigger>
-              <SelectContent>
-                {bibleVersions.versions.map((version) => (
-                  <SelectItem key={version.id} value={version.id} data-testid={`option-bible-${version.abbreviation}`}>
-                    {version.nameLocal || version.name} ({version.abbreviation})
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : (
-            <p className="text-sm text-muted-foreground">{t('settings.noBibleVersions')}</p>
-          )}
         </CardContent>
       </Card>
 

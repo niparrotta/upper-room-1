@@ -1,4 +1,5 @@
 import { db } from "./db";
+import { getDefaultBibleIdForLanguage } from "./bible-api";
 import { createHash } from 'crypto';
 import { 
   profiles, dailyReadings, communityMessages, courses,
@@ -667,7 +668,8 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createUserSettings(userId: string, language = 'en'): Promise<UserSettings> {
-    const [settings] = await db.insert(userSettings).values({ userId, language }).returning();
+    const bibleVersionId = getDefaultBibleIdForLanguage(language);
+    const [settings] = await db.insert(userSettings).values({ userId, language, bibleVersionId }).returning();
     return settings;
   }
 
