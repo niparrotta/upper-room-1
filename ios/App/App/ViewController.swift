@@ -3,11 +3,6 @@ import Capacitor
 
 class ViewController: CAPBridgeViewController {
 
-    override func loadView() {
-        super.loadView()
-        enforceScrollBehavior()
-    }
-
     override func viewDidLoad() {
         super.viewDidLoad()
         applyBackground()
