@@ -44,7 +44,7 @@ export function Navigation() {
   ];
 
   return (
-    <nav className="hidden md:flex flex-col w-64 border-r border-border/40 backdrop-blur-xl h-screen fixed left-0 top-0 z-40" style={{ backgroundColor: 'rgba(12, 21, 40, 0.82)', backdropFilter: 'blur(20px)', WebkitBackdropFilter: 'blur(20px)' }} data-testid="nav-sidebar">
+    <nav className="hidden md:flex flex-col w-64 border-r border-border/40 bg-sidebar backdrop-blur-xl h-screen fixed left-0 top-0 z-40" data-testid="nav-sidebar">
       <div className="p-8 pb-4">
         <div className="flex items-center gap-3 mb-8">
           <Link href="/start" data-testid="nav-home-logo">
@@ -182,9 +182,7 @@ export function MobileBottomNav() {
         width: '100%',
         zIndex: 40,
         paddingBottom: 'env(safe-area-inset-bottom, 34px)',
-        backgroundColor: 'rgba(12, 21, 40, 0.88)',
-        backdropFilter: 'blur(16px)',
-        WebkitBackdropFilter: 'blur(16px)',
+        backgroundColor: 'hsl(220, 35%, 10%)',
       }}
     >
       <div className="flex justify-around items-center py-2">
