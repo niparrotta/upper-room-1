@@ -14,6 +14,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Slider } from "@/components/ui/slider";
+import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
 import { useQuery } from "@tanstack/react-query";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -2142,34 +2143,18 @@ export default function Home() {
                 >
                   {translateBook(activeInlineChapter.bookName)} {activeInlineChapter.chapter}
                 </h2>
-                {/* Follow Along toggle — moved here from below */}
-                <button
-                  onClick={() => setFollowAlongEnabled(v => !v)}
-                  title={t('home.followAlong', 'Follow Along')}
-                  data-testid="button-follow-along-toggle"
-                  style={{
-                    flexShrink: 0,
-                    width: '32px',
-                    height: '32px',
-                    borderRadius: '8px',
-                    border: followAlongEnabled ? '1px solid hsl(var(--primary) / 0.45)' : '1px solid rgba(255,255,255,0.08)',
-                    background: followAlongEnabled ? 'hsl(var(--primary) / 0.1)' : 'rgba(255,255,255,0.03)',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    transition: 'all 0.2s',
-                  }}
-                >
-                  <BookOpen
-                    style={{
-                      width: '14px',
-                      height: '14px',
-                      color: followAlongEnabled ? 'hsl(var(--primary))' : 'rgba(255,255,255,0.35)',
-                      transition: 'color 0.2s',
-                    }}
+                {/* Follow Along toggle — matched to Library Audio Bible style */}
+                <div className="flex items-center gap-2">
+                  <span className="text-[10px] font-medium text-primary/60 tracking-wide uppercase">
+                    {t('home.readAlong', 'Read Along')}
+                  </span>
+                  <Switch
+                    id="follow-along-toggle-inline"
+                    checked={followAlongEnabled}
+                    onCheckedChange={setFollowAlongEnabled}
+                    data-testid="switch-follow-along"
                   />
-                </button>
+                </div>
               </div>
               <div style={{ display: 'flex', alignItems: 'center', gap: '10px', marginTop: '4px', flexWrap: 'wrap' }}>
                 <p
