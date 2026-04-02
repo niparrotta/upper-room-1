@@ -48,6 +48,7 @@ interface GlobalAudioContextType {
   sleepTimerRemaining: number | null;
   chapterQueueLength: number;
   suppressMiniPlayer: boolean;
+  readAlongActive: boolean;
   play: (track: AudioTrack) => void;
   loadTrack: (track: AudioTrack, startTime?: number) => void;
   pause: () => void;
@@ -62,6 +63,7 @@ interface GlobalAudioContextType {
   setChapterQueue: (tracks: AudioTrack[]) => void;
   clearChapterQueue: () => void;
   setSuppressMiniPlayer: (suppress: boolean) => void;
+  setReadAlongActive: (active: boolean) => void;
   setPlaybackContext: (ctx: PlaybackContext) => void;
   seedTodayReadingQueue: (chapters: TodayReadingChapter[], language: string) => void;
 }
@@ -106,6 +108,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // currentTime right after audio.src changes, before the element resets to 0.
   const isTransitioningRef = useRef(false);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
+  const [readAlongActive, setReadAlongActive] = useState(false);
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
@@ -1175,6 +1178,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         sleepTimerRemaining,
         chapterQueueLength,
         suppressMiniPlayer,
+        readAlongActive,
         play,
         loadTrack,
         pause,
@@ -1189,6 +1193,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         setChapterQueue,
         clearChapterQueue,
         setSuppressMiniPlayer,
+        setReadAlongActive,
         setPlaybackContext,
         seedTodayReadingQueue,
       }}

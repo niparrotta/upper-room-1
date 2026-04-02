@@ -164,9 +164,21 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
 
   return (
     <>
-      <div className="relative">
-        <div ref={containerRef} className="max-h-[420px] overflow-y-auto px-1">
-          <h4 className="text-xs font-semibold text-primary/70 uppercase tracking-wider mb-3">{title}</h4>
+      {/* Full-screen immersive read-along overlay — verse text only */}
+      <div
+        className="fixed inset-0 z-50 flex flex-col"
+        style={{ background: 'hsl(var(--background))' }}
+        data-testid="overlay-read-along-home"
+      >
+        {/* Scrollable verse text */}
+        <div
+          ref={containerRef}
+          className="flex-1 overflow-y-auto px-4"
+          style={{
+            paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+            paddingBottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 140px)',
+          }}
+        >
           {isAuthenticated && (
             <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
           )}
@@ -180,9 +192,9 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
                     if (isActive) activeParaRef.current = el;
                     if (i === 0) firstVerseRef.current = el;
                   }}
-                  className="leading-8 mb-4 text-sm relative pl-5 transition-colors duration-500 pb-1"
+                  className="leading-9 mb-5 text-[15px] relative pl-5 transition-colors duration-500 pb-1"
                   style={{
-                    color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.85)',
+                    color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
                     WebkitUserSelect: 'none',
                     userSelect: 'none',
                   }}
@@ -217,52 +229,59 @@ function FollowAlongText({ textContent, title, bookName, chapter }: { textConten
           </div>
         </div>
 
-        {/* Floating buttons — appear when user manually scrolls away from live verse */}
-        {!autoFollow && (
-          <div className="absolute bottom-3 right-2 z-10 flex flex-col gap-2">
-            {activeIdx >= 0 && (
-              <button
-                onClick={() => {
-                  setAutoFollow(true);
-                  programmaticScrollTo(activeParaRef.current, { behavior: 'smooth', block: 'center' });
-                }}
-                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
-                style={{
-                  background: 'hsl(var(--primary) / 0.15)',
-                  border: '1px solid hsl(var(--primary) / 0.28)',
-                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
-                }}
-                aria-label="Return to live verse"
-                data-testid="button-return-to-live-verse"
-              >
-                <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
-              </button>
-            )}
-            <button
-              onClick={() => {
-                const el = containerRef.current;
-                if (!el) return;
-                isProgrammaticScrollRef.current = true;
-                if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
-                el.scrollTo({ top: 0, behavior: 'smooth' });
-                programmaticScrollTimerRef.current = setTimeout(() => {
-                  isProgrammaticScrollRef.current = false;
-                }, 700);
-              }}
-              className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
-              style={{
-                background: 'hsl(var(--card) / 0.70)',
-                border: '1px solid hsl(var(--border) / 0.22)',
-                boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
-              }}
-              aria-label="Go to top"
-              data-testid="button-scroll-to-top-follow"
-            >
-              <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
-            </button>
-          </div>
-        )}
+        {/* Two always-visible floating action buttons — sit above overlay */}
+        <div
+          className="fixed flex flex-col gap-2"
+          style={{
+            zIndex: 51,
+            bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 88px)',
+            right: '14px',
+          }}
+        >
+          {/* Center on current verse — always available */}
+          <button
+            onClick={() => {
+              setAutoFollow(true);
+              programmaticScrollTo(activeParaRef.current ?? firstVerseRef.current, { behavior: 'smooth', block: 'center' });
+            }}
+            className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+            style={{
+              background: 'hsl(var(--primary) / 0.15)',
+              border: '1px solid hsl(var(--primary) / 0.28)',
+              boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+            }}
+            aria-label="Center on current verse"
+            data-testid="button-center-on-verse-home"
+          >
+            <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+          </button>
+
+          {/* Back to top */}
+          <button
+            onClick={() => {
+              const el = containerRef.current;
+              if (!el) return;
+              isProgrammaticScrollRef.current = true;
+              if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+              el.scrollTo({ top: 0, behavior: 'smooth' });
+              programmaticScrollTimerRef.current = setTimeout(() => {
+                isProgrammaticScrollRef.current = false;
+              }, 700);
+            }}
+            className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+            style={{
+              background: 'hsl(var(--card) / 0.70)',
+              border: '1px solid hsl(var(--border) / 0.22)',
+              boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
+            }}
+            aria-label="Back to top"
+            data-testid="button-scroll-to-top-follow"
+          >
+            <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
+          </button>
+        </div>
       </div>
+
       {showSaveSheet && bookName && chapter !== undefined && (
         <SaveVerseSheet
           open={showSaveSheet}
@@ -1268,6 +1287,11 @@ export default function Home() {
   useEffect(() => {
     try { localStorage.setItem('readAlong', followAlongEnabled ? 'true' : 'false'); } catch {}
   }, [followAlongEnabled]);
+
+  useEffect(() => {
+    globalAudio.setReadAlongActive(followAlongEnabled && hasStartedPlaying && !todayCompleted);
+    return () => { globalAudio.setReadAlongActive(false); };
+  }, [followAlongEnabled, hasStartedPlaying, todayCompleted]);
 
   useEffect(() => {
     const el = playerRef.current;
@@ -2325,97 +2349,6 @@ export default function Home() {
         </div>
       )}
 
-      {/* Floating playback controls — visible when player card scrolls out of view during read-along */}
-      {(() => {
-        const isThisPlaying = globalAudio.currentTrack?.type === 'scripture' &&
-          globalAudio.currentTrack?.bookName === activeInlineChapter?.bookName &&
-          globalAudio.currentTrack?.chapter === activeInlineChapter?.chapter;
-        const isPlayingNow = isThisPlaying && globalAudio.isPlaying;
-        const floatCurrentTime = isThisPlaying ? globalAudio.currentTime : 0;
-        const floatDuration = isThisPlaying ? globalAudio.duration : 0;
-        const floatProgress = floatDuration > 0 ? (floatCurrentTime / floatDuration) * 100 : 0;
-        const floatIsLoading = isThisPlaying && globalAudio.isLoading;
-        const isParticipant = sessionRole === 'participant';
-        if (!playerOutOfView || !hasStartedPlaying || !followAlongEnabled || !activeInlineChapter || todayCompleted) return null;
-        return (
-          <div
-            className="fixed z-20 left-0 right-0 flex items-center gap-3 px-4"
-            style={{
-              bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 72px)',
-            }}
-            data-testid="bar-floating-playback-controls-home"
-          >
-            <div
-              className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-2xl backdrop-blur-xl"
-              style={{
-                background: 'hsl(var(--card) / 0.92)',
-                border: '1px solid hsl(var(--border) / 0.40)',
-                boxShadow: '0 4px 24px hsl(220 50% 5% / 0.35)',
-              }}
-            >
-              <button
-                onClick={() => globalAudio.seekRelative(-15)}
-                disabled={!isThisPlaying || isParticipant}
-                className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
-                aria-label="Rewind 15 seconds"
-                data-testid="button-floating-home-rewind-15"
-              >
-                <Undo2 className="w-4 h-4" />
-              </button>
-
-              <button
-                onClick={isParticipant ? undefined : () => {
-                  if (isPlayingNow) {
-                    globalAudio.pause();
-                  } else if (isThisPlaying) {
-                    globalAudio.resume();
-                  }
-                }}
-                disabled={isParticipant}
-                className="w-9 h-9 flex items-center justify-center rounded-full bg-primary flex-shrink-0 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
-                style={{ boxShadow: '0 2px 12px hsl(var(--primary) / 0.40)' }}
-                aria-label={isPlayingNow ? 'Pause' : 'Play'}
-                data-testid="button-floating-home-play"
-              >
-                {floatIsLoading ? (
-                  <Loader2 className="w-4 h-4 text-primary-foreground animate-spin" />
-                ) : isPlayingNow ? (
-                  <Pause className="w-4 h-4 text-primary-foreground" />
-                ) : (
-                  <Play className="w-4 h-4 text-primary-foreground ml-0.5" />
-                )}
-              </button>
-
-              <button
-                onClick={() => globalAudio.seekRelative(15)}
-                disabled={!isThisPlaying || isParticipant}
-                className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
-                aria-label="Forward 15 seconds"
-                data-testid="button-floating-home-forward-15"
-              >
-                <Redo2 className="w-4 h-4" />
-              </button>
-
-              <div className="flex-1 flex flex-col gap-0.5 min-w-0">
-                <Slider
-                  value={[floatProgress]}
-                  onValueChange={isParticipant || !isThisPlaying ? undefined : (v) => {
-                    if (floatDuration > 0) globalAudio.seek((v[0] / 100) * floatDuration);
-                  }}
-                  max={100}
-                  step={0.1}
-                  className={`transition-opacity duration-300 ${isParticipant || !isThisPlaying ? 'opacity-40 pointer-events-none' : 'cursor-pointer opacity-100'}`}
-                  data-testid="slider-floating-home-audio-progress"
-                />
-                <div className="flex justify-between text-[10px] text-muted-foreground/50 tabular-nums px-0.5">
-                  <span>{(() => { const m = Math.floor(floatCurrentTime / 60); const s = Math.floor(floatCurrentTime % 60); return `${m}:${s.toString().padStart(2, '0')}`; })()}</span>
-                  <span>{(() => { const m = Math.floor(floatDuration / 60); const s = Math.floor(floatDuration % 60); return `${m}:${s.toString().padStart(2, '0')}`; })()}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        );
-      })()}
 
       {showSignupPill && !isAuthenticated && (
         <div className="fixed bottom-20 left-4 right-4 z-40 animate-in fade-in slide-in-from-bottom-2 duration-500 max-w-sm mx-auto" data-testid="pill-early-signup">

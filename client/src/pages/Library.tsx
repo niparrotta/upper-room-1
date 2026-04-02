@@ -179,6 +179,7 @@ function SingleChapterPlayer({
   const language = i18n.language?.split('-')[0] || 'en';
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
+  const { setReadAlongActive } = globalAudio;
   const { role: sessionRole, code: sessionCode, participantCount, hostDisplayName, leaveSession } = useListeningSession();
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
@@ -322,6 +323,11 @@ function SingleChapterPlayer({
     try { localStorage.setItem('readAlong', readAlongEnabled ? 'true' : 'false'); } catch {}
   }, [readAlongEnabled]);
 
+  useEffect(() => {
+    setReadAlongActive(readAlongEnabled);
+    return () => { setReadAlongActive(false); };
+  }, [readAlongEnabled, setReadAlongActive]);
+
   const readAlongText = (chapterData?.textContent || currentTextContent) ?? '';
   const readAlongParagraphs = useMemo(
     () => readAlongText.split('\n').filter(p => p.trim()),
@@ -436,6 +442,11 @@ function SingleChapterPlayer({
         setAutoFollow(false);
       }
     };
+    const container = readAlongContainerRef.current;
+    if (container) {
+      container.addEventListener('scroll', onScroll, { passive: true });
+      return () => container.removeEventListener('scroll', onScroll);
+    }
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, [readAlongEnabled]);
@@ -1126,200 +1137,148 @@ function SingleChapterPlayer({
         </div>
       )}
 
-      {/* Read Along Text — full-screen, no artificial height cap.
-          The text flows naturally from below the compact controls to
-          the bottom of the page with safe-area padding for the mini player. */}
+      {/* Read Along — full-screen immersive overlay when active */}
       {readAlongParagraphs.length > 0 && readAlongEnabled && (
         <>
-          {!autoFollow && (
+          {/* Full-screen immersive overlay — verse text only */}
+          <div
+            className="fixed inset-0 z-50 flex flex-col"
+            style={{ background: 'hsl(var(--background))' }}
+            data-testid="overlay-read-along"
+          >
+            {/* Scrollable verse text */}
             <div
-              className="fixed z-20 flex flex-col gap-2"
+              ref={readAlongContainerRef}
+              className="flex-1 overflow-y-auto px-4"
               style={{
-                bottom: playerOutOfView
-                  ? 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px + 68px)'
-                  : 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px)',
-                right: '14px',
-                transition: 'bottom 0.25s ease',
+                paddingTop: 'calc(env(safe-area-inset-top, 0px) + 12px)',
+                paddingBottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 140px)',
               }}
             >
-              {isThisChapterPlaying && activeReadAlongIdx >= 0 && (
-                <button
-                  onClick={() => {
-                    setAutoFollow(true);
-                    programmaticScrollTo(activeReadAlongRef.current, { behavior: 'smooth', block: 'center' });
-                  }}
-                  className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
-                  style={{
-                    background: 'hsl(var(--primary) / 0.15)',
-                    border: '1px solid hsl(var(--primary) / 0.28)',
-                    boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
-                  }}
-                  aria-label="Return to live verse"
-                  data-testid="button-return-to-live-verse"
-                >
-                  <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
-                </button>
+              {isAuthenticated && (
+                <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
               )}
+              <div>
+                {readAlongParagraphs.map((paragraph, i) => {
+                  const isActive = i === activeReadAlongIdx;
+                  const isTargetHighlighted = i === targetHighlightIdx;
+                  return (
+                    <p
+                      key={i}
+                      data-verse-idx={i}
+                      ref={el => {
+                        if (isActive) activeReadAlongRef.current = el;
+                        if (i === 0) firstVerseRef.current = el;
+                      }}
+                      className="leading-9 mb-5 text-[15px] relative pl-5 pb-1"
+                      style={{
+                        color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
+                        WebkitUserSelect: 'none',
+                        userSelect: 'none',
+                        borderRadius: '8px',
+                        backgroundColor: isTargetHighlighted ? 'hsl(var(--primary) / 0.12)' : 'transparent',
+                        boxShadow: isTargetHighlighted ? '0 0 0 2px hsl(var(--primary) / 0.25), 0 0 16px hsl(var(--primary) / 0.15)' : 'none',
+                        transition: 'background-color 1.5s ease, box-shadow 1.5s ease, color 0.5s',
+                      }}
+                      onMouseDown={() => {
+                        if (!isAuthenticated) return;
+                        longPressTimer.current = setTimeout(() => {
+                          if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
+                          setSelectedVerse(paragraph);
+                          sessionStorage.removeItem('pendingShareFriend');
+                          setShowSaveSheet(true);
+                        }, 500);
+                      }}
+                      onMouseUp={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                      onMouseLeave={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                      onTouchStart={() => {
+                        if (!isAuthenticated) return;
+                        longPressTimer.current = setTimeout(() => {
+                          if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
+                          setSelectedVerse(paragraph);
+                          sessionStorage.removeItem('pendingShareFriend');
+                          setShowSaveSheet(true);
+                        }, 500);
+                      }}
+                      onTouchEnd={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                      onTouchMove={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
+                      onContextMenu={(e) => e.preventDefault()}
+                      data-testid={`text-verse-${i}`}
+                    >
+                      {isActive && (
+                        <Volume2
+                          aria-hidden="true"
+                          style={{
+                            position: 'absolute',
+                            left: 0,
+                            top: '0.55em',
+                            width: '12px',
+                            height: '12px',
+                            color: 'hsl(var(--primary))',
+                          }}
+                        />
+                      )}
+                      {paragraph}
+                      {isActive && <span key={`ul-lib-${i}`} className="verse-active-underline" aria-hidden="true" />}
+                    </p>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Two always-visible floating action buttons — sit above overlay */}
+            <div
+              className="fixed flex flex-col gap-2"
+              style={{
+                zIndex: 51,
+                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 88px)',
+                right: '14px',
+              }}
+            >
+              {/* Center on current verse — always available */}
               <button
-                onClick={() => programmaticScrollTo(playerControlsRef.current, { behavior: 'smooth', block: 'start' })}
+                onClick={() => {
+                  setAutoFollow(true);
+                  programmaticScrollTo(activeReadAlongRef.current ?? firstVerseRef.current, { behavior: 'smooth', block: 'center' });
+                }}
+                className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
+                style={{
+                  background: 'hsl(var(--primary) / 0.15)',
+                  border: '1px solid hsl(var(--primary) / 0.28)',
+                  boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+                }}
+                aria-label="Center on current verse"
+                data-testid="button-center-on-verse"
+              >
+                <LocateFixed className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+              </button>
+
+              {/* Back to top */}
+              <button
+                onClick={() => {
+                  const container = readAlongContainerRef.current;
+                  if (!container) return;
+                  isProgrammaticScrollRef.current = true;
+                  if (programmaticScrollTimerRef.current) clearTimeout(programmaticScrollTimerRef.current);
+                  container.scrollTo({ top: 0, behavior: 'smooth' });
+                  programmaticScrollTimerRef.current = setTimeout(() => {
+                    isProgrammaticScrollRef.current = false;
+                  }, 700);
+                }}
                 className="w-9 h-9 flex items-center justify-center rounded-full backdrop-blur-md transition-all active:scale-95"
                 style={{
                   background: 'hsl(var(--card) / 0.70)',
                   border: '1px solid hsl(var(--border) / 0.22)',
                   boxShadow: '0 2px 12px hsl(220 50% 5% / 0.30)',
                 }}
-                aria-label="Go to top"
+                aria-label="Back to top"
                 data-testid="button-scroll-to-top"
               >
                 <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
               </button>
             </div>
-          )}
-
-          {/* Floating playback controls — visible when player card is scrolled out of view */}
-          {playerOutOfView && chapterData?.audioUrl && (
-            <div
-              className="animate-fade-in-up fixed z-20 left-0 right-0 flex items-center gap-3 px-4"
-              style={{
-                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 72px)',
-              }}
-              data-testid="bar-floating-playback-controls"
-            >
-              <div
-                className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-2xl backdrop-blur-xl"
-                style={{
-                  background: 'hsl(var(--card) / 0.92)',
-                  border: '1px solid hsl(var(--border) / 0.40)',
-                  boxShadow: '0 4px 24px hsl(220 50% 5% / 0.35)',
-                }}
-              >
-                <button
-                  onClick={() => globalAudio.seekRelative(-15)}
-                  disabled={isLoading || sessionRole === 'participant'}
-                  className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
-                  aria-label="Rewind 15 seconds"
-                  data-testid="button-floating-rewind-15"
-                >
-                  <Undo2 className="w-4 h-4" />
-                </button>
-
-                <button
-                  onClick={togglePlay}
-                  disabled={isLoading || sessionRole === 'participant'}
-                  className="w-9 h-9 flex items-center justify-center rounded-full bg-primary flex-shrink-0 transition-all disabled:opacity-60 active:scale-95"
-                  style={{ boxShadow: '0 2px 12px hsl(var(--primary) / 0.40)' }}
-                  aria-label={isPlaying ? 'Pause' : 'Play'}
-                  data-testid="button-floating-play"
-                >
-                  {isLoading ? (
-                    <Loader2 className="w-4 h-4 text-primary-foreground animate-spin" />
-                  ) : isPlaying ? (
-                    <Pause className="w-4 h-4 text-primary-foreground" />
-                  ) : (
-                    <Play className="w-4 h-4 text-primary-foreground ml-0.5" />
-                  )}
-                </button>
-
-                <button
-                  onClick={() => globalAudio.seekRelative(15)}
-                  disabled={isLoading || sessionRole === 'participant'}
-                  className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
-                  aria-label="Forward 15 seconds"
-                  data-testid="button-floating-forward-15"
-                >
-                  <Redo2 className="w-4 h-4" />
-                </button>
-
-                <div className="flex-1 flex flex-col gap-0.5 min-w-0">
-                  <Slider
-                    value={[dragProgress !== null ? dragProgress : progress]}
-                    onValueChange={sessionRole === 'participant' ? undefined : handleSeekDrag}
-                    onValueCommit={sessionRole === 'participant' ? undefined : handleSeekCommit}
-                    max={100}
-                    step={0.1}
-                    className={`transition-opacity duration-300 ${sessionRole === 'participant' ? 'opacity-40 pointer-events-none' : 'cursor-pointer opacity-100'}`}
-                    data-testid="slider-floating-audio-progress"
-                  />
-                  <div className="flex justify-between text-[10px] text-muted-foreground/50 tabular-nums px-0.5">
-                    <span>{formatTime(dragProgress !== null ? (dragProgress / 100) * duration : currentTime)}</span>
-                    <span>{formatTime(duration)}</span>
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
-
-          <div ref={readAlongContainerRef} className="px-2 pb-32">
-            {isAuthenticated && (
-              <p className="text-[10px] text-muted-foreground/35 mb-3 leading-relaxed">Hold a verse to save or share</p>
-            )}
-            <div>
-              {readAlongParagraphs.map((paragraph, i) => {
-                const isActive = i === activeReadAlongIdx;
-                const isTargetHighlighted = i === targetHighlightIdx;
-                return (
-                  <p
-                    key={i}
-                    data-verse-idx={i}
-                    ref={el => {
-                      if (isActive) activeReadAlongRef.current = el;
-                      if (i === 0) firstVerseRef.current = el;
-                    }}
-                    className="leading-9 mb-5 text-[15px] relative pl-5 pb-1"
-                    style={{
-                      color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--foreground) / 0.88)',
-                      WebkitUserSelect: 'none',
-                      userSelect: 'none',
-                      borderRadius: '8px',
-                      backgroundColor: isTargetHighlighted ? 'hsl(var(--primary) / 0.12)' : 'transparent',
-                      boxShadow: isTargetHighlighted ? '0 0 0 2px hsl(var(--primary) / 0.25), 0 0 16px hsl(var(--primary) / 0.15)' : 'none',
-                      transition: 'background-color 1.5s ease, box-shadow 1.5s ease, color 0.5s',
-                    }}
-                    onMouseDown={() => {
-                      if (!isAuthenticated) return;
-                      longPressTimer.current = setTimeout(() => {
-                        if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
-                        setSelectedVerse(paragraph);
-                        sessionStorage.removeItem('pendingShareFriend');
-                        setShowSaveSheet(true);
-                      }, 500);
-                    }}
-                    onMouseUp={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                    onMouseLeave={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                    onTouchStart={() => {
-                      if (!isAuthenticated) return;
-                      longPressTimer.current = setTimeout(() => {
-                        if (globalAudio.isPlaying) { wasPlayingRef.current = true; globalAudio.pause(); }
-                        setSelectedVerse(paragraph);
-                        sessionStorage.removeItem('pendingShareFriend');
-                        setShowSaveSheet(true);
-                      }, 500);
-                    }}
-                    onTouchEnd={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                    onTouchMove={() => { if (longPressTimer.current) { clearTimeout(longPressTimer.current); longPressTimer.current = null; } }}
-                    onContextMenu={(e) => e.preventDefault()}
-                    data-testid={`text-verse-${i}`}
-                  >
-                    {isActive && (
-                      <Volume2
-                        aria-hidden="true"
-                        style={{
-                          position: 'absolute',
-                          left: 0,
-                          top: '0.55em',
-                          width: '12px',
-                          height: '12px',
-                          color: 'hsl(var(--primary))',
-                        }}
-                      />
-                    )}
-                    {paragraph}
-                    {isActive && <span key={`ul-lib-${i}`} className="verse-active-underline" aria-hidden="true" />}
-                  </p>
-                );
-              })}
-            </div>
           </div>
+
           {showSaveSheet && bookName && chapter && (
             <SaveVerseSheet
               open={showSaveSheet}
