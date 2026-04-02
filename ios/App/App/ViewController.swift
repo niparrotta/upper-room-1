@@ -21,6 +21,8 @@ class ViewController: CAPBridgeViewController {
         webView?.isOpaque = false
         webView?.scrollView.backgroundColor = UIColor.clear
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
         webView?.scrollView.indicatorStyle = .white
     }
 
