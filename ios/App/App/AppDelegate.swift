@@ -26,7 +26,13 @@ class AppDelegate: UIResponder, UIApplicationDelegate {
     }
 
     func applicationDidBecomeActive(_ application: UIApplication) {
-        // Restart any tasks that were paused (or not yet started) while the application was inactive. If the application was previously in the background, optionally refresh the user interface.
+        let bg = UIColor(red: 8.0/255.0, green: 18.0/255.0, blue: 37.0/255.0, alpha: 1.0)
+        if let bridge = window?.rootViewController as? CAPBridgeViewController {
+            bridge.webView?.backgroundColor = bg
+            bridge.webView?.isOpaque = false
+            bridge.webView?.scrollView.backgroundColor = bg
+            bridge.webView?.scrollView.bounces = false
+        }
     }
 
     func applicationWillTerminate(_ application: UIApplication) {
