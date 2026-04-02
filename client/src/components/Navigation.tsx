@@ -171,7 +171,7 @@ export function MobileBottomNav() {
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
   const isAdmin = user?.id === '54059218';
 
-  if (readAlongActive) return null;
+  if (readAlongActive && location === '/library') return null;
 
   return (
     <nav

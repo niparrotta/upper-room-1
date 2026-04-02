@@ -181,7 +181,7 @@ function SingleChapterPlayer({
   const language = i18n.language?.split('-')[0] || 'en';
   const { isAuthenticated } = useAuth();
   const globalAudio = useGlobalAudio();
-  const { setReadAlongActive } = globalAudio;
+  const { setReadAlongActive, resetReadAlongActive } = globalAudio;
   const { role: sessionRole, code: sessionCode, participantCount, hostDisplayName, leaveSession } = useListeningSession();
   const [showRoomModal, setShowRoomModal] = useState(false);
   const [currentTextContent, setCurrentTextContent] = useState<string>('');
@@ -288,12 +288,26 @@ function SingleChapterPlayer({
   const isLoading = isThisChapterPlaying && globalAudio.isLoading;
 
   useEffect(() => {
+    try {
+      if (localStorage.getItem('readAlong') === 'true') {
+        setReadAlongActive(true);
+      }
+    } catch {}
+  }, [setReadAlongActive]);
+
+  useEffect(() => {
     if (targetVerseNumber !== undefined) {
       setReadAlongActive(true);
       targetVerseScrolledRef.current = false;
       setTargetHighlightIdx(null);
     }
   }, [targetVerseNumber, setReadAlongActive]);
+
+  useEffect(() => {
+    return () => {
+      resetReadAlongActive();
+    };
+  }, [resetReadAlongActive]);
 
   useEffect(() => {
     if (chapterData?.textContent) {
@@ -1143,7 +1157,13 @@ export default function Library() {
   const userNavigatedBack = useRef(false);
   const [chapterIsManual, setChapterIsManual] = useState(false);
   const { isAuthenticated } = useAuth();
-  const { setSuppressMiniPlayer, readAlongActive } = useGlobalAudio();
+  const { setSuppressMiniPlayer, readAlongActive, resetReadAlongActive } = useGlobalAudio();
+
+  useEffect(() => {
+    return () => {
+      resetReadAlongActive();
+    };
+  }, [resetReadAlongActive]);
 
   // Hide the mini player when the full SingleChapterPlayer is visible,
   // but keep it visible when read-along is active so it floats above the overlay.

@@ -64,6 +64,7 @@ interface GlobalAudioContextType {
   clearChapterQueue: () => void;
   setSuppressMiniPlayer: (suppress: boolean) => void;
   setReadAlongActive: (active: boolean) => void;
+  resetReadAlongActive: () => void;
   setPlaybackContext: (ctx: PlaybackContext) => void;
   seedTodayReadingQueue: (chapters: TodayReadingChapter[], language: string) => void;
 }
@@ -115,6 +116,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const setReadAlongActive = useCallback((active: boolean) => {
     try { localStorage.setItem('readAlong', active ? 'true' : 'false'); } catch {}
     setReadAlongActiveState(active);
+  }, []);
+
+  const resetReadAlongActive = useCallback(() => {
+    setReadAlongActiveState(false);
   }, []);
 
   const [currentTrack, setCurrentTrack] = useState<AudioTrack | null>(null);
@@ -1242,6 +1247,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         clearChapterQueue,
         setSuppressMiniPlayer,
         setReadAlongActive,
+        resetReadAlongActive,
         setPlaybackContext,
         seedTodayReadingQueue,
       }}
