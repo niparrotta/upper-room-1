@@ -2693,7 +2693,7 @@ export class DatabaseStorage implements IStorage {
       byUser.get(col.userId)!.push(col);
     }
     for (const cols of Array.from(byUser.values())) {
-      const insightCols = (cols as { id: number; userId: string; name: string; createdAt: Date | null }[]).filter(c => c.name === CANONICAL || LEGACY.includes(c.name));
+      const insightCols = cols.filter(c => c.name === CANONICAL || LEGACY.includes(c.name));
       if (insightCols.length === 0) continue;
       const target = insightCols.find(c => c.name === CANONICAL) ?? insightCols[0];
       for (const col of insightCols) {
