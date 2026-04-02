@@ -2,13 +2,25 @@ import UIKit
 import Capacitor
 
 class ViewController: CAPBridgeViewController {
+    private var scrollBehaviorObserver: NSKeyValueObservation?
 
     override func viewDidLoad() {
         super.viewDidLoad()
         applyBackground()
         enforceScrollBehavior()
-        DispatchQueue.main.async { [weak self] in
-            self?.enforceScrollBehavior()
+
+        if let scrollView = webView?.scrollView {
+            scrollBehaviorObserver = scrollView.observe(
+                \.contentInsetAdjustmentBehavior,
+                options: [.new]
+            ) { [weak self] sv, change in
+                guard sv.contentInsetAdjustmentBehavior != .never else { return }
+                DispatchQueue.main.async {
+                    sv.contentInsetAdjustmentBehavior = .never
+                    sv.bounces = false
+                    sv.alwaysBounceVertical = false
+                }
+            }
         }
     }
 
