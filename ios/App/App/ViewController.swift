@@ -16,9 +16,12 @@ class ViewController: CAPBridgeViewController {
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
-            self?.view.setNeedsLayout()
-            self?.view.layoutIfNeeded()
-            self?.webView?.evaluateJavaScript("window.dispatchEvent(new Event('resize'))", completionHandler: nil)
+            guard let self = self, let webView = self.webView else { return }
+            let frame = webView.frame
+            webView.frame = CGRect(x: frame.minX, y: frame.minY,
+                                   width: frame.width,
+                                   height: frame.height - 1)
+            webView.frame = frame
         }
     }
 
