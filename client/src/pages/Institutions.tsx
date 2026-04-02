@@ -165,7 +165,7 @@ function CreateInstitutionDialog({ onClose }: { onClose: () => void }) {
               value={type}
               onChange={e => setType(e.target.value)}
               className="w-full px-3 py-2 rounded-lg text-sm text-foreground outline-none focus:ring-1"
-              style={{ background: 'hsl(220 28% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)', ringColor: 'hsl(45 60% 55%)' }}
+              style={{ background: 'hsl(220 28% 14%)', border: '1px solid hsl(45 40% 35% / 0.3)' }}
               data-testid="select-institution-type"
             >
               {INSTITUTION_TYPES.map(t => (

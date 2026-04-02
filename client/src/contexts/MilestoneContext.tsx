@@ -111,7 +111,7 @@ function getUnlockedSet(): Set<string> {
 function markUnlocked(key: string): void {
   const set = getUnlockedSet();
   set.add(key);
-  localStorage.setItem(MILESTONE_UNLOCKED_KEY, JSON.stringify([...set]));
+  localStorage.setItem(MILESTONE_UNLOCKED_KEY, JSON.stringify(Array.from(set)));
 }
 
 function isUnlocked(key: string): boolean {

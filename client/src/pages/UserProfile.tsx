@@ -55,6 +55,7 @@ interface PublicProfile {
     bibleCompletions: number;
     daysOnJourney: number;
     currentTitle?: string;
+    currentStage?: number;
     totalScriptureTime?: number;
     badges: { id: string; unlockedAt: string }[];
   } | null;

@@ -24,7 +24,7 @@ import { fetchBibleBooks, fetchBookChapters, fetchChapterContent, searchBible, f
 import * as iqBible from "./iq-bible-api";
 import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
-import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS, TITLES } from "./achievements";
+import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS } from "./achievements";
 import { restoreListeningTime } from "./scripts/restore-time";
 import { sendSocialNotification, sendMilestoneNotification, isApnsConfigured } from "./pushNotifications";
 
@@ -92,7 +92,7 @@ function broadcastToSession(code: string, data: any) {
   const clients = sessionClients.get(code);
   if (!clients || clients.size === 0) return;
   const msg = `data: ${JSON.stringify(data)}\n\n`;
-  for (const client of clients) {
+  for (const client of Array.from(clients)) {
     try {
       client.write(msg);
     } catch {
@@ -104,7 +104,7 @@ function broadcastToSession(code: string, data: any) {
 
 function broadcastStats(stats: any) {
   const data = `data: ${JSON.stringify(stats)}\n\n`;
-  for (const client of statsClients) {
+  for (const client of Array.from(statsClients)) {
     try {
       client.write(data);
     } catch {
@@ -116,15 +116,15 @@ function broadcastStats(stats: any) {
 export async function broadcastUpdatedStats() {
   try {
     const tzSet = new Set<string | undefined>();
-    for (const client of statsClients) {
+    for (const client of Array.from(statsClients)) {
       tzSet.add((client as any).__tz);
     }
     const statsCache = new Map<string, any>();
-    for (const tz of tzSet) {
+    for (const tz of Array.from(tzSet)) {
       const key = tz || '__default';
       statsCache.set(key, await storage.getGlobalListenerStats(tz));
     }
-    for (const client of statsClients) {
+    for (const client of Array.from(statsClients)) {
       try {
         const key = (client as any).__tz || '__default';
         const stats = statsCache.get(key);
@@ -2738,7 +2738,7 @@ export function registerBibleApiRoutes(app: Express) {
       const unreadCount = await storage.getUnreadNotificationCount(userId);
 
       // Enrich each notification with sender info and pending friend request id
-      const uniqueSenderIds = [...new Set(notifs.filter(n => n.fromUserId).map(n => n.fromUserId!))];
+      const uniqueSenderIds = Array.from(new Set(notifs.filter(n => n.fromUserId).map(n => n.fromUserId!)));
       const senderInfoMap: Record<string, { displayName: string; profileImage: string | null }> = {};
       await Promise.all(uniqueSenderIds.map(async (sid) => {
         const info = await storage.getBasicUserInfo(sid);

@@ -11,7 +11,7 @@ const wsTokenRegistry = new Map<string, { userId: string; expires: number }>();
 // Clean expired tokens every minute
 setInterval(() => {
   const now = Date.now();
-  for (const [token, entry] of wsTokenRegistry.entries()) {
+  for (const [token, entry] of Array.from(wsTokenRegistry.entries())) {
     if (now > entry.expires) wsTokenRegistry.delete(token);
   }
 }, 60_000);
@@ -93,7 +93,7 @@ export function sendToUser(userId: string, event: object): void {
   const conns = userConnections.get(userId);
   if (!conns || conns.size === 0) return;
   const payload = JSON.stringify(event);
-  for (const ws of conns) {
+  for (const ws of Array.from(conns)) {
     if (ws.readyState === WebSocket.OPEN) {
       try { ws.send(payload); } catch {}
     }
@@ -106,7 +106,7 @@ export function sendToUsers(userIds: string[], event: object): void {
   for (const userId of userIds) {
     const conns = userConnections.get(userId);
     if (!conns) continue;
-    for (const ws of conns) {
+    for (const ws of Array.from(conns)) {
       if (ws.readyState === WebSocket.OPEN) {
         try { ws.send(payload); } catch {}
       }
@@ -115,5 +115,5 @@ export function sendToUsers(userIds: string[], event: object): void {
 }
 
 export function getConnectedUserIds(): string[] {
-  return [...userConnections.keys()];
+  return Array.from(userConnections.keys());
 }

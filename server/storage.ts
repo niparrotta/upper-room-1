@@ -1654,7 +1654,7 @@ export class DatabaseStorage implements IStorage {
       byBook.set(c.bookName, (byBook.get(c.bookName) || 0) + 1);
     }
     let booksCompleted = 0;
-    for (const [bookName, count] of byBook) {
+    for (const [bookName, count] of Array.from(byBook)) {
       const total = DatabaseStorage.BOOK_CHAPTER_COUNTS[bookName];
       if (total && count >= total) {
         booksCompleted++;
@@ -1824,7 +1824,7 @@ export class DatabaseStorage implements IStorage {
     let usersProcessed = 0;
     let completionsCreated = 0;
 
-    for (const [userId, chapters] of userChapterMap) {
+    for (const [userId, chapters] of Array.from(userChapterMap)) {
       const journey = await this.getOrCreateJourney(userId);
       const runNumber = journey.currentRunNumber;
 
@@ -1840,7 +1840,7 @@ export class DatabaseStorage implements IStorage {
       const existingSet = new Set(existingCompletions.map(c => `${c.bookName}:${c.chapter}`));
 
       const toInsert: { userId: string; bookName: string; chapter: number; runNumber: number }[] = [];
-      for (const [key] of chapters) {
+      for (const [key] of Array.from(chapters)) {
         if (existingSet.has(key)) continue;
         const [bookName, chapterStr] = key.split(':');
         toInsert.push({ userId, bookName, chapter: parseInt(chapterStr, 10), runNumber });
@@ -1856,7 +1856,7 @@ export class DatabaseStorage implements IStorage {
       usersProcessed++;
     }
 
-    for (const [userId] of userChapterMap) {
+    for (const [userId] of Array.from(userChapterMap)) {
       this.checkAndCompleteBibleRun(userId).catch(() => {});
     }
 
@@ -2058,7 +2058,8 @@ export class DatabaseStorage implements IStorage {
     bio: string | null;
     isOwnProfile: boolean;
     friendshipStatus: 'none' | 'pending_sent' | 'pending_received' | 'friends';
-    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number } | null;
+    stats: { journeyScore: number; currentStreak: number; longestStreak: number; bibleCompletions: number; daysOnJourney: number; currentTitle: string; currentStage: number; totalScriptureTime: number; badges: { id: string; unlockedAt: string }[] } | null;
+    lastListened: { bookName: string; chapter: number; updatedAt: string } | null;
   }> {
     const [displayInfo, prof, journey, targetSettings, latestProgress, scrTotal] = await Promise.all([
       this.getUserDisplayInfo(targetId),
@@ -2691,8 +2692,8 @@ export class DatabaseStorage implements IStorage {
       if (!byUser.has(col.userId)) byUser.set(col.userId, []);
       byUser.get(col.userId)!.push(col);
     }
-    for (const cols of byUser.values()) {
-      const insightCols = cols.filter(c => c.name === CANONICAL || LEGACY.includes(c.name));
+    for (const cols of Array.from(byUser.values())) {
+      const insightCols = (cols as { id: number; userId: string; name: string; createdAt: Date | null }[]).filter(c => c.name === CANONICAL || LEGACY.includes(c.name));
       if (insightCols.length === 0) continue;
       const target = insightCols.find(c => c.name === CANONICAL) ?? insightCols[0];
       for (const col of insightCols) {
@@ -2755,7 +2756,7 @@ export class DatabaseStorage implements IStorage {
 
   async getReceivedVerseMessages(userId: string): Promise<Array<VerseMessage & { senderName: string | null; senderImage: string | null }>> {
     const msgs = await db.select().from(verseMessages).where(eq(verseMessages.toUserId, userId)).orderBy(desc(verseMessages.sentAt));
-    const senderIds = [...new Set(msgs.map(m => m.fromUserId))];
+    const senderIds = Array.from(new Set(msgs.map(m => m.fromUserId)));
     const profileRows = senderIds.length
       ? await db.select({ userId: profiles.userId, displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl }).from(profiles).where(inArray(profiles.userId, senderIds))
       : [];
@@ -2793,7 +2794,7 @@ export class DatabaseStorage implements IStorage {
         )
       )
       .orderBy(asc(verseMessages.sentAt));
-    const senderIds = [...new Set(msgs.map(m => m.fromUserId))];
+    const senderIds = Array.from(new Set(msgs.map(m => m.fromUserId)));
     const profileRows = senderIds.length
       ? await db.select({ userId: profiles.userId, displayName: profiles.displayName, profileImageUrl: profiles.profileImageUrl })
           .from(profiles).where(inArray(profiles.userId, senderIds))

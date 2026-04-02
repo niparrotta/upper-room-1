@@ -1374,6 +1374,13 @@ export default function Home() {
   }, [currentChapterIndex]);
 
   useEffect(() => {
+    if (!completedChaptersData) return;
+    for (const c of completedChaptersData) {
+      sessionCompletedChapters.add(`${c.bookName}-${c.chapter}`);
+    }
+  }, [completedChaptersData]);
+
+  useEffect(() => {
     if (activeAllChaptersRef.current.length === 0) return;
     const apiSet = new Set<string>(
       (completedChaptersData ?? []).map(c => `${c.bookName}-${c.chapter}`)

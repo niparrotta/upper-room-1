@@ -1042,7 +1042,7 @@ export default function Friends() {
                             className={`text-[10.5px] font-semibold ${isMe ? 'text-right' : 'text-left'}`}
                             style={{ color: isMe ? 'rgba(212,175,55,0.65)' : 'rgba(255,255,255,0.35)' }}
                           >
-                            {translateVerseReference(msg.verseReference, t)}
+                            {translateVerseReference(msg.verseReference, t as (key: string, fallback?: string) => string)}
                           </p>
                           <blockquote
                             className="text-sm text-foreground/85 leading-relaxed italic pl-2 border-l-2"
@@ -1215,7 +1215,7 @@ export default function Friends() {
                       </div>
                     </div>
                     <p className="text-[11px] text-muted-foreground/55 truncate">
-                      {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{translateVerseReference(conv.lastVerseRef, t)}
+                      {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{translateVerseReference(conv.lastVerseRef, t as (key: string, fallback?: string) => string)}
                     </p>
                     {conv.lastVerseText && (
                       <p className="text-[10.5px] italic truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.28)' }}>
