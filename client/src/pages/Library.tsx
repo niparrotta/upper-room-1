@@ -165,6 +165,7 @@ function SingleChapterPlayer({
   completedChapters,
   onSelectBook,
   targetVerseNumber,
+  initialIsManual,
 }: { 
   bookName: string; 
   chapter: number;
@@ -174,6 +175,7 @@ function SingleChapterPlayer({
   completedChapters: Set<number>;
   onSelectBook?: (bookName: string, chapter: number) => void;
   targetVerseNumber?: number;
+  initialIsManual?: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const language = i18n.language?.split('-')[0] || 'en';
@@ -211,7 +213,7 @@ function SingleChapterPlayer({
   // Set to true when the user explicitly taps a chapter or book selector.
   // The savedPlaybackState effect checks this flag and skips restoring a saved
   // position when the selection is manual — manual plays always start at 0:00.
-  const manualSelectRef = useRef(false);
+  const manualSelectRef = useRef(initialIsManual === true);
   const chapterKey = `${bookName}-${chapter}`;
   const lastPlayedChapter = useRef<string>('');
   const chipScrollRef = useRef<HTMLDivElement>(null);
@@ -1392,6 +1394,7 @@ export default function Library() {
   const [targetVerseNumber, setTargetVerseNumber] = useState<number | undefined>(undefined);
   const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
   const userNavigatedBack = useRef(false);
+  const [chapterIsManual, setChapterIsManual] = useState(false);
   const { isAuthenticated } = useAuth();
   const { setSuppressMiniPlayer } = useGlobalAudio();
 
@@ -1515,7 +1518,8 @@ export default function Library() {
         chapter={selectedChapter}
         totalChapters={selectedBook.totalChapters}
         targetVerseNumber={targetVerseNumber}
-        onSelectChapter={(ch) => { userNavigatedBack.current = false; setTargetVerseNumber(undefined); setSelectedChapter(ch); }}
+        initialIsManual={chapterIsManual}
+        onSelectChapter={(ch) => { userNavigatedBack.current = false; setTargetVerseNumber(undefined); setChapterIsManual(false); setSelectedChapter(ch); }}
         onBack={() => { userNavigatedBack.current = true; setTargetVerseNumber(undefined); setSelectedChapter(null); }}
         completedChapters={getCompletedChaptersSet(selectedBook.name)}
         onSelectBook={(bookName, ch) => {
@@ -1537,7 +1541,7 @@ export default function Library() {
         book={selectedBook.name} 
         totalChapters={selectedBook.totalChapters}
         onBack={() => { userNavigatedBack.current = true; setSelectedBook(null); }}
-        onSelectChapter={(ch) => { userNavigatedBack.current = false; setSelectedChapter(ch); }}
+        onSelectChapter={(ch) => { userNavigatedBack.current = false; setChapterIsManual(true); setSelectedChapter(ch); }}
         completedChapters={getCompletedChaptersSet(selectedBook.name)}
       />
     );

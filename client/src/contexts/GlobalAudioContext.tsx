@@ -494,9 +494,31 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       }, STEP_MS);
     };
 
+    // Safety timeout: if no play/playing event fires within 5 seconds, clear
+    // the transition guard so timeupdate events are not dropped permanently.
+    const safetyTimeoutId = setTimeout(() => {
+      if (isTransitioningRef.current) {
+        console.warn('[GlobalAudio] Safety timeout: clearing stuck isTransitioningRef');
+        isTransitioningRef.current = false;
+        if (audioRef.current && audioRef.current.volume === 0) {
+          audioRef.current.volume = 1;
+        }
+      }
+    }, 5000);
+
+    // Safety timeout for volume: force volume to 1 if fade hasn't started within 3s.
+    const volumeSafetyTimeoutId = setTimeout(() => {
+      if (audioRef.current && audioRef.current.volume === 0 && !fadeIntervalRef.current) {
+        console.warn('[GlobalAudio] Volume safety timeout: restoring volume to 1');
+        audioRef.current.volume = 1;
+      }
+    }, 3000);
+
     const attemptPlay = () => {
       audio.play()
         .then(() => {
+          clearTimeout(safetyTimeoutId);
+          clearTimeout(volumeSafetyTimeoutId);
           console.log('[GlobalAudio] Play started successfully');
           startFade();
         })
@@ -504,6 +526,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
           console.error('[GlobalAudio] Play failed:', err.name, err.message);
 
           if (err.name === 'NotAllowedError') {
+            clearTimeout(safetyTimeoutId);
+            clearTimeout(volumeSafetyTimeoutId);
+            isTransitioningRef.current = false;
+            audio.volume = 1;
             setError('Tap anywhere to enable audio, then try again');
             setIsLoading(false);
           } else if (err.name === 'AbortError') {
@@ -514,12 +540,18 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
               audio.removeEventListener('canplay', retryOnReady);
               audio.play()
                 .then(() => {
+                  clearTimeout(safetyTimeoutId);
+                  clearTimeout(volumeSafetyTimeoutId);
                   console.log('[GlobalAudio] Retry play succeeded');
                   startFade();
                 })
                 .catch((retryErr) => {
                   if (retryErr.name !== 'AbortError') {
+                    clearTimeout(safetyTimeoutId);
+                    clearTimeout(volumeSafetyTimeoutId);
                     console.error('[GlobalAudio] Retry play failed:', retryErr.name);
+                    isTransitioningRef.current = false;
+                    audio.volume = 1;
                     setError('Audio playback failed. Please try again.');
                     setIsLoading(false);
                   }
@@ -527,9 +559,17 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
             };
             audio.addEventListener('canplay', retryOnReady);
           } else if (err.name === 'NotSupportedError') {
+            clearTimeout(safetyTimeoutId);
+            clearTimeout(volumeSafetyTimeoutId);
+            isTransitioningRef.current = false;
+            audio.volume = 1;
             setError('Audio format not supported');
             setIsLoading(false);
           } else {
+            clearTimeout(safetyTimeoutId);
+            clearTimeout(volumeSafetyTimeoutId);
+            isTransitioningRef.current = false;
+            audio.volume = 1;
             setError('Audio playback failed. Please try again.');
             setIsLoading(false);
           }
