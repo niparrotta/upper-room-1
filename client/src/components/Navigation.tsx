@@ -171,6 +171,16 @@ export function MobileBottomNav() {
   if (readAlongActive) return null;
 
   return (
+    <>
+    <div style={{
+      position: 'fixed',
+      left: 0,
+      right: 0,
+      bottom: 0,
+      height: 'env(safe-area-inset-bottom, 34px)',
+      backgroundColor: 'hsl(220, 35%, 10%)',
+      zIndex: 39,
+    }} />
     <nav
       className="md:hidden px-1 backdrop-blur-xl"
       data-testid="nav-mobile"
@@ -252,5 +262,6 @@ export function MobileBottomNav() {
         )}
       </div>
     </nav>
+    </>
   );
 }
