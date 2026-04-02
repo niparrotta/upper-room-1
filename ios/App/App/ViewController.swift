@@ -8,26 +8,45 @@ class ViewController: CAPBridgeViewController {
         super.viewDidLoad()
         applyBackground()
         enforceScrollBehavior()
+        setupScrollObserver()
+    }
 
-        if let scrollView = webView?.scrollView {
-            scrollBehaviorObserver = scrollView.observe(
-                \.contentInsetAdjustmentBehavior,
-                options: [.new]
-            ) { [weak self] sv, change in
-                guard sv.contentInsetAdjustmentBehavior != .never else { return }
-                DispatchQueue.main.async {
-                    sv.contentInsetAdjustmentBehavior = .never
-                    sv.bounces = false
-                    sv.alwaysBounceVertical = false
-                }
-            }
-        }
+    override func viewWillAppear(_ animated: Bool) {
+        super.viewWillAppear(animated)
+        applyBackground()
+        enforceScrollBehavior()
+        setupScrollObserver()
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         applyBackground()
         enforceScrollBehavior()
+    }
+
+    private func setupScrollObserver() {
+        guard scrollBehaviorObserver == nil, let scrollView = webView?.scrollView else { return }
+
+        scrollBehaviorObserver = scrollView.observe(
+            \.contentInsetAdjustmentBehavior,
+            options: [.new]
+        ) { sv, _ in
+            guard sv.contentInsetAdjustmentBehavior != .never else { return }
+            // Reset synchronously if on main thread so no layout pass slips through
+            if Thread.isMainThread {
+                sv.contentInsetAdjustmentBehavior = .never
+                sv.contentInset = .zero
+                sv.bounces = false
+                sv.alwaysBounceVertical = false
+            } else {
+                DispatchQueue.main.async {
+                    sv.contentInsetAdjustmentBehavior = .never
+                    sv.contentInset = .zero
+                    sv.bounces = false
+                    sv.alwaysBounceVertical = false
+                }
+            }
+        }
     }
 
     private func applyBackground() {
@@ -41,6 +60,7 @@ class ViewController: CAPBridgeViewController {
 
     private func enforceScrollBehavior() {
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
+        webView?.scrollView.contentInset = .zero
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
     }
