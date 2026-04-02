@@ -32,7 +32,7 @@ export function LevelUpProvider({ children }: { children: ReactNode }) {
 
     if (!bootstrappedRef.current) {
       bootstrappedRef.current = true;
-      if (curIdx > prevIdx) {
+      if (prevIdx !== -1 && curIdx > prevIdx) {
         lastSeenRef.current = levelKey;
         try { localStorage.setItem(LEVEL_SEEN_KEY, levelKey); } catch {}
         setCurrentLevelUp({ levelKey, levelName, levelColor });
