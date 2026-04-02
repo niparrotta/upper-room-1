@@ -172,15 +172,6 @@ export function MobileBottomNav() {
 
   return (
     <>
-    <div style={{
-      position: 'fixed',
-      left: 0,
-      right: 0,
-      bottom: 0,
-      height: 'env(safe-area-inset-bottom, 34px)',
-      backgroundColor: 'hsl(220, 35%, 10%)',
-      zIndex: 39,
-    }} />
     <nav
       className="md:hidden px-1 backdrop-blur-xl"
       data-testid="nav-mobile"
@@ -191,7 +182,7 @@ export function MobileBottomNav() {
         bottom: 0,
         width: '100%',
         zIndex: 40,
-        paddingBottom: 'env(safe-area-inset-bottom, 34px)',
+        paddingBottom: '34px',
         backgroundColor: 'hsl(220, 35%, 10%)',
       }}
     >
