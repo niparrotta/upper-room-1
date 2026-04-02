@@ -115,10 +115,16 @@ function estimatePreVerseOffset(bookName: string, chapter: number, audioDuration
   // Narrators often pause briefly after the announcement — tuned to 0.8 s (was 0.6)
   const pauseSecs = 0.8;
 
-  const totalOffset = baseAnnounceSecs + preambleSecs + bookIntroSecs + pauseSecs;
+  // Syllable-estimated portion — cap at 15% of the track so it never swamps short tracks.
+  const estimatedOffset = baseAnnounceSecs + preambleSecs + bookIntroSecs + pauseSecs;
+  const cappedEstimate = Math.min(estimatedOffset, audioDuration * 0.15);
 
-  // Safety: never consume more than 15 % of the track as "intro" (was 12%)
-  return Math.min(totalOffset, audioDuration * 0.15);
+  // Psalms recordings have a fixed ~10 s musical/spoken intro before verse 1 begins.
+  // This is added after the 15% cap so the Psalm intro is always fully preserved,
+  // even for short tracks where the cap would otherwise clip it below 10 s.
+  const psalmIntroSecs = bookName === 'Psalms' ? 10.0 : 0;
+
+  return cappedEstimate + psalmIntroSecs;
 }
 
 // ---------------------------------------------------------------------------
