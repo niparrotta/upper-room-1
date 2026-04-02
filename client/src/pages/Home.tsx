@@ -657,6 +657,7 @@ export default function Home() {
   const hasRestoredRef = useRef(false);
   const hasRequestedReplayRef = useRef(false);
   const playerRef = useRef<HTMLDivElement>(null);
+  const [playerOutOfView, setPlayerOutOfView] = useState(false);
   const chapterScrollRef = useRef<HTMLDivElement>(null);
   const todayCompletedRef = useRef(false);
   const isViewingTodayRef = useRef(false);
@@ -1266,6 +1267,22 @@ export default function Home() {
   useEffect(() => {
     try { localStorage.setItem('readAlong', followAlongEnabled ? 'true' : 'false'); } catch {}
   }, [followAlongEnabled]);
+
+  useEffect(() => {
+    const el = playerRef.current;
+    if (!el || !followAlongEnabled || !hasStartedPlaying) {
+      setPlayerOutOfView(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setPlayerOutOfView(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [followAlongEnabled, hasStartedPlaying]);
 
   useEffect(() => {
     const frame = requestAnimationFrame(() => {
@@ -2322,6 +2339,98 @@ export default function Home() {
           />
         </div>
       )}
+
+      {/* Floating playback controls — visible when player card scrolls out of view during read-along */}
+      {(() => {
+        const isThisPlaying = globalAudio.currentTrack?.type === 'scripture' &&
+          globalAudio.currentTrack?.bookName === activeInlineChapter?.bookName &&
+          globalAudio.currentTrack?.chapter === activeInlineChapter?.chapter;
+        const isPlayingNow = isThisPlaying && globalAudio.isPlaying;
+        const floatCurrentTime = isThisPlaying ? globalAudio.currentTime : 0;
+        const floatDuration = isThisPlaying ? globalAudio.duration : 0;
+        const floatProgress = floatDuration > 0 ? (floatCurrentTime / floatDuration) * 100 : 0;
+        const floatIsLoading = isThisPlaying && globalAudio.isLoading;
+        const isParticipant = sessionRole === 'participant';
+        if (!playerOutOfView || !hasStartedPlaying || !followAlongEnabled || !activeInlineChapter || todayCompleted) return null;
+        return (
+          <div
+            className="fixed z-20 left-0 right-0 flex items-center gap-3 px-4"
+            style={{
+              bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 72px)',
+            }}
+            data-testid="bar-floating-playback-controls-home"
+          >
+            <div
+              className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-2xl backdrop-blur-xl"
+              style={{
+                background: 'hsl(var(--card) / 0.92)',
+                border: '1px solid hsl(var(--border) / 0.40)',
+                boxShadow: '0 4px 24px hsl(220 50% 5% / 0.35)',
+              }}
+            >
+              <button
+                onClick={() => globalAudio.seekRelative(-15)}
+                disabled={!isThisPlaying || isParticipant}
+                className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
+                aria-label="Rewind 15 seconds"
+                data-testid="button-floating-home-rewind-15"
+              >
+                <Undo2 className="w-4 h-4" />
+              </button>
+
+              <button
+                onClick={isParticipant ? undefined : () => {
+                  if (isPlayingNow) {
+                    globalAudio.pause();
+                  } else if (isThisPlaying) {
+                    globalAudio.resume();
+                  }
+                }}
+                disabled={isParticipant}
+                className="w-9 h-9 flex items-center justify-center rounded-full bg-primary flex-shrink-0 transition-all active:scale-95 disabled:opacity-60 disabled:cursor-not-allowed"
+                style={{ boxShadow: '0 2px 12px hsl(var(--primary) / 0.40)' }}
+                aria-label={isPlayingNow ? 'Pause' : 'Play'}
+                data-testid="button-floating-home-play"
+              >
+                {floatIsLoading ? (
+                  <Loader2 className="w-4 h-4 text-primary-foreground animate-spin" />
+                ) : isPlayingNow ? (
+                  <Pause className="w-4 h-4 text-primary-foreground" />
+                ) : (
+                  <Play className="w-4 h-4 text-primary-foreground ml-0.5" />
+                )}
+              </button>
+
+              <button
+                onClick={() => globalAudio.seekRelative(15)}
+                disabled={!isThisPlaying || isParticipant}
+                className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
+                aria-label="Forward 15 seconds"
+                data-testid="button-floating-home-forward-15"
+              >
+                <Redo2 className="w-4 h-4" />
+              </button>
+
+              <div className="flex-1 flex flex-col gap-0.5 min-w-0">
+                <Slider
+                  value={[floatProgress]}
+                  onValueChange={isParticipant || !isThisPlaying ? undefined : (v) => {
+                    if (floatDuration > 0) globalAudio.seek((v[0] / 100) * floatDuration);
+                  }}
+                  max={100}
+                  step={0.1}
+                  className={`transition-opacity duration-300 ${isParticipant || !isThisPlaying ? 'opacity-40 pointer-events-none' : 'cursor-pointer opacity-100'}`}
+                  data-testid="slider-floating-home-audio-progress"
+                />
+                <div className="flex justify-between text-[10px] text-muted-foreground/50 tabular-nums px-0.5">
+                  <span>{(() => { const m = Math.floor(floatCurrentTime / 60); const s = Math.floor(floatCurrentTime % 60); return `${m}:${s.toString().padStart(2, '0')}`; })()}</span>
+                  <span>{(() => { const m = Math.floor(floatDuration / 60); const s = Math.floor(floatDuration % 60); return `${m}:${s.toString().padStart(2, '0')}`; })()}</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      })()}
 
       {showSignupPill && !isAuthenticated && (
         <div className="fixed bottom-20 left-4 right-4 z-40 animate-in fade-in slide-in-from-bottom-2 duration-500 max-w-sm mx-auto" data-testid="pill-early-signup">

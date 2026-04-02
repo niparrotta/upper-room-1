@@ -220,6 +220,7 @@ function SingleChapterPlayer({
   const prevReadAlongEnabled = useRef(false);
   const firstVerseRef = useRef<HTMLParagraphElement | null>(null);
   const [autoFollow, setAutoFollow] = useState(true);
+  const [playerOutOfView, setPlayerOutOfView] = useState(false);
   const [targetHighlightIdx, setTargetHighlightIdx] = useState<number | null>(null);
   const targetVerseScrolledRef = useRef(false);
   const readAlongContainerRef = useRef<HTMLDivElement | null>(null);
@@ -437,6 +438,22 @@ function SingleChapterPlayer({
     };
     window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
+  }, [readAlongEnabled]);
+
+  useEffect(() => {
+    const el = playerControlsRef.current;
+    if (!el || !readAlongEnabled) {
+      setPlayerOutOfView(false);
+      return;
+    }
+    const observer = new IntersectionObserver(
+      ([entry]) => {
+        setPlayerOutOfView(!entry.isIntersecting);
+      },
+      { threshold: 0 }
+    );
+    observer.observe(el);
+    return () => observer.disconnect();
   }, [readAlongEnabled]);
 
   useEffect(() => {
@@ -1118,8 +1135,11 @@ function SingleChapterPlayer({
             <div
               className="fixed z-20 flex flex-col gap-2"
               style={{
-                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px)',
+                bottom: playerOutOfView
+                  ? 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px + 68px)'
+                  : 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 82px)',
                 right: '14px',
+                transition: 'bottom 0.25s ease',
               }}
             >
               {isThisChapterPlaying && activeReadAlongIdx >= 0 && (
@@ -1153,6 +1173,79 @@ function SingleChapterPlayer({
               >
                 <ChevronsUp className="w-4 h-4" style={{ color: 'hsl(var(--muted-foreground) / 0.55)' }} />
               </button>
+            </div>
+          )}
+
+          {/* Floating playback controls — visible when player card is scrolled out of view */}
+          {playerOutOfView && chapterData?.audioUrl && (
+            <div
+              className="animate-fade-in-up fixed z-20 left-0 right-0 flex items-center gap-3 px-4"
+              style={{
+                bottom: 'calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 0px) + 72px)',
+              }}
+              data-testid="bar-floating-playback-controls"
+            >
+              <div
+                className="flex-1 flex items-center gap-3 px-3 py-2.5 rounded-2xl backdrop-blur-xl"
+                style={{
+                  background: 'hsl(var(--card) / 0.92)',
+                  border: '1px solid hsl(var(--border) / 0.40)',
+                  boxShadow: '0 4px 24px hsl(220 50% 5% / 0.35)',
+                }}
+              >
+                <button
+                  onClick={() => globalAudio.seekRelative(-15)}
+                  disabled={isLoading || sessionRole === 'participant'}
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
+                  aria-label="Rewind 15 seconds"
+                  data-testid="button-floating-rewind-15"
+                >
+                  <Undo2 className="w-4 h-4" />
+                </button>
+
+                <button
+                  onClick={togglePlay}
+                  disabled={isLoading || sessionRole === 'participant'}
+                  className="w-9 h-9 flex items-center justify-center rounded-full bg-primary flex-shrink-0 transition-all disabled:opacity-60 active:scale-95"
+                  style={{ boxShadow: '0 2px 12px hsl(var(--primary) / 0.40)' }}
+                  aria-label={isPlaying ? 'Pause' : 'Play'}
+                  data-testid="button-floating-play"
+                >
+                  {isLoading ? (
+                    <Loader2 className="w-4 h-4 text-primary-foreground animate-spin" />
+                  ) : isPlaying ? (
+                    <Pause className="w-4 h-4 text-primary-foreground" />
+                  ) : (
+                    <Play className="w-4 h-4 text-primary-foreground ml-0.5" />
+                  )}
+                </button>
+
+                <button
+                  onClick={() => globalAudio.seekRelative(15)}
+                  disabled={isLoading || sessionRole === 'participant'}
+                  className="w-8 h-8 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors disabled:opacity-40 flex-shrink-0"
+                  aria-label="Forward 15 seconds"
+                  data-testid="button-floating-forward-15"
+                >
+                  <Redo2 className="w-4 h-4" />
+                </button>
+
+                <div className="flex-1 flex flex-col gap-0.5 min-w-0">
+                  <Slider
+                    value={[dragProgress !== null ? dragProgress : progress]}
+                    onValueChange={sessionRole === 'participant' ? undefined : handleSeekDrag}
+                    onValueCommit={sessionRole === 'participant' ? undefined : handleSeekCommit}
+                    max={100}
+                    step={0.1}
+                    className={`transition-opacity duration-300 ${sessionRole === 'participant' ? 'opacity-40 pointer-events-none' : 'cursor-pointer opacity-100'}`}
+                    data-testid="slider-floating-audio-progress"
+                  />
+                  <div className="flex justify-between text-[10px] text-muted-foreground/50 tabular-nums px-0.5">
+                    <span>{formatTime(dragProgress !== null ? (dragProgress / 100) * duration : currentTime)}</span>
+                    <span>{formatTime(duration)}</span>
+                  </div>
+                </div>
+              </div>
             </div>
           )}
 
