@@ -1,4 +1,3 @@
-import { useState, useEffect } from "react";
 import { Link, useLocation } from "wouter";
 import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
@@ -8,10 +7,6 @@ import { useTranslation } from "react-i18next";
 import { APP_LOGO } from "@/lib/logo";
 import { useQuery } from "@tanstack/react-query";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
-
-function isNativePlatform(): boolean {
-  return (window as any).Capacitor?.isNativePlatform?.() === true;
-}
 
 interface Profile {
   profileImageUrl: string | null;
@@ -158,14 +153,6 @@ export function MobileBottomNav() {
   const { user, isAuthenticated } = useAuth();
   const { t } = useTranslation();
   const { readAlongActive } = useGlobalAudio();
-  const [navReady, setNavReady] = useState(!isNativePlatform());
-
-  useEffect(() => {
-    if (isNativePlatform() && !navReady) {
-      const timer = setTimeout(() => setNavReady(true), 400);
-      return () => clearTimeout(timer);
-    }
-  }, []);
 
   const { data: notifData } = useQuery<{ unreadCount: number }>({
     queryKey: ['/api/social/notifications'],
@@ -181,7 +168,7 @@ export function MobileBottomNav() {
 
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
-  if (!navReady || readAlongActive) return null;
+  if (readAlongActive) return null;
 
   return (
     <nav
