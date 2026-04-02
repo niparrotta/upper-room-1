@@ -6,18 +6,23 @@ class ViewController: CAPBridgeViewController {
     override func viewDidLoad() {
         super.viewDidLoad()
         applyBackground()
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
     }
 
     override func viewDidAppear(_ animated: Bool) {
         super.viewDidAppear(animated)
         applyBackground()
+        webView?.scrollView.bounces = false
+        webView?.scrollView.alwaysBounceVertical = false
     }
 
     private func applyBackground() {
-        view.backgroundColor = UIColor.clear
-        webView?.backgroundColor = UIColor.clear
+        let navyColor = UIColor(red: 0.047, green: 0.082, blue: 0.157, alpha: 1)
+        view.backgroundColor = navyColor
+        webView?.backgroundColor = navyColor
         webView?.isOpaque = false
-        webView?.scrollView.backgroundColor = UIColor.clear
+        webView?.scrollView.backgroundColor = navyColor
         webView?.scrollView.indicatorStyle = .white
     }
 
