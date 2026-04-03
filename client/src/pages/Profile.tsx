@@ -147,21 +147,6 @@ export default function Profile() {
     },
   });
 
-  if (!isAuthenticated) {
-    return (
-      <div className="max-w-2xl mx-auto flex flex-col items-center justify-center py-20 space-y-6">
-        <div className="w-20 h-20 rounded-full bg-primary/10 flex items-center justify-center">
-          <User className="w-10 h-10 text-primary/50" />
-        </div>
-        <h1 className="text-2xl font-display font-bold text-foreground">{t('profile.title')}</h1>
-        <p className="text-muted-foreground text-center max-w-sm">{t('profile.signInPrompt', 'Sign in to view your profile and track your progress.')}</p>
-        <a href={getLoginUrl()}>
-          <Button data-testid="button-signin-profile">{t('nav.signIn', 'Sign In')}</Button>
-        </a>
-      </div>
-    );
-  }
-
   const bibleCompletions = journey?.bibleCompletions || 0;
   const journeyScore     = journey?.journeyScore || 0;
   const activeDays       = journey?.journeyDaysCompleted || 0;
@@ -209,6 +194,24 @@ export default function Profile() {
           animation: 'profileGlowDrift 16s ease-in-out infinite alternate',
         }}
       />
+
+      {/* ── Guest CTA banner ──────────────────────────────────────────────── */}
+      {!isAuthenticated && (
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl px-4 py-3 mb-4"
+          style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.18)' }}
+          data-testid="banner-guest-profile"
+        >
+          <p className="text-sm text-foreground/75">
+            {t('profile.guestCta', 'Sign in to track your journey')}
+          </p>
+          <a href={getLoginUrl()}>
+            <Button size="sm" className="text-xs px-3 h-7" data-testid="button-signin-profile">
+              {t('nav.signIn', 'Sign In')}
+            </Button>
+          </a>
+        </div>
+      )}
 
       {/* ── Identity card ─────────────────────────────────────────────────── */}
       <Card className="bg-card/70 backdrop-blur-sm overflow-hidden" style={{ borderColor: titleStyle.borderColor, boxShadow: `${titleStyle.boxShadow ? titleStyle.boxShadow + ', ' : ''}inset 0 1px 0 rgba(255,255,255,0.05)` }}>
@@ -260,15 +263,17 @@ export default function Profile() {
               )}
 
             </div>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => setEditOpen(true)}
-              className="flex-shrink-0 text-muted-foreground hover:text-foreground -mt-0.5"
-              data-testid="button-edit-profile"
-            >
-              <Pencil className="w-3.5 h-3.5" />
-            </Button>
+            {isAuthenticated && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setEditOpen(true)}
+                className="flex-shrink-0 text-muted-foreground hover:text-foreground -mt-0.5"
+                data-testid="button-edit-profile"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+              </Button>
+            )}
           </div>
 
           {/* Title progression track */}
@@ -835,30 +840,32 @@ export default function Profile() {
       </div>
 
       {/* ── Footer: Settings / Admin / Sign out ─────────────────────────────── */}
-      <div className="mt-8 pt-6 border-t space-y-0.5" style={{ borderColor: 'rgba(255,255,255,0.07)', opacity: 0.62 }}>
-        <Link href="/settings" className="block">
-          <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/20 transition-colors" data-testid="link-profile-settings">
-            <Settings className="w-4 h-4" />
-            {t('settings.title')}
-          </button>
-        </Link>
-        {userData?.isAdmin && (
-          <Link href="/admin" className="block">
-            <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/20 transition-colors" data-testid="link-profile-admin">
-              <Shield className="w-4 h-4" />
-              {t('profile.adminPanel')}
+      {isAuthenticated && (
+        <div className="mt-8 pt-6 border-t space-y-0.5" style={{ borderColor: 'rgba(255,255,255,0.07)', opacity: 0.62 }}>
+          <Link href="/settings" className="block">
+            <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/20 transition-colors" data-testid="link-profile-settings">
+              <Settings className="w-4 h-4" />
+              {t('settings.title')}
             </button>
           </Link>
-        )}
-        <button
-          className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-destructive/70 hover:text-destructive rounded-lg hover:bg-destructive/5 transition-colors"
-          onClick={() => logout()}
-          data-testid="button-profile-logout"
-        >
-          <LogOut className="w-4 h-4" />
-          {t('nav.signOut')}
-        </button>
-      </div>
+          {userData?.isAdmin && (
+            <Link href="/admin" className="block">
+              <button className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-muted-foreground hover:text-foreground rounded-lg hover:bg-muted/20 transition-colors" data-testid="link-profile-admin">
+                <Shield className="w-4 h-4" />
+                {t('profile.adminPanel')}
+              </button>
+            </Link>
+          )}
+          <button
+            className="w-full flex items-center gap-2.5 px-2 py-2.5 text-sm text-destructive/70 hover:text-destructive rounded-lg hover:bg-destructive/5 transition-colors"
+            onClick={() => logout()}
+            data-testid="button-profile-logout"
+          >
+            <LogOut className="w-4 h-4" />
+            {t('nav.signOut')}
+          </button>
+        </div>
+      )}
 
       <EditProfileSheet
         open={editOpen}

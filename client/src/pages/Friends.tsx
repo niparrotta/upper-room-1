@@ -633,6 +633,10 @@ export default function Friends() {
 
 
   const handleSearch = async () => {
+    if (!isAuthenticated) {
+      toast({ description: t('friends.signInToSearch', 'Sign in to search for friends') });
+      return;
+    }
     if (!searchQuery.trim() || searchQuery.length < 2) return;
     setIsSearching(true);
     try {
@@ -668,26 +672,6 @@ export default function Friends() {
     },
   });
 
-  if (!isAuthenticated) {
-    return (
-      <div className="max-w-2xl mx-auto px-4 py-12 text-center">
-        <Users className="w-12 h-12 text-primary/40 mx-auto mb-4" />
-        <h2 className="text-2xl font-display font-bold text-foreground mb-2">
-          {t('friends.accountabilityTitle', 'Accountability with Friends')}
-        </h2>
-        <p className="text-muted-foreground mb-6">
-          {t('friends.accountabilityDesc', 'Sign in to connect with friends, encourage each other, and stay consistent in the Word.')}
-        </p>
-        <a href={getLoginUrl()}>
-          <Button className="gap-2" data-testid="button-sign-in-friends">
-            <UserPlus className="w-4 h-4" />
-            {t('friends.signInToConnect', 'Sign In to Connect')}
-          </Button>
-        </a>
-      </div>
-    );
-  }
-
   const activeToday = (friends || [])
     .filter(f => f.activeToday)
     .sort((a, b) => {
@@ -714,6 +698,25 @@ export default function Friends() {
           {t('friends.subtitle', 'Stay consistent together')}
         </p>
       </div>
+
+      {/* ── Guest CTA banner ──────────────────────────────────────────────── */}
+      {!isAuthenticated && (
+        <div
+          className="flex items-center justify-between gap-3 rounded-xl px-4 py-3"
+          style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.18)' }}
+          data-testid="banner-guest-friends"
+        >
+          <p className="text-sm text-foreground/75">
+            {t('friends.guestCta', 'Sign in to connect with friends')}
+          </p>
+          <a href={getLoginUrl()}>
+            <Button size="sm" className="gap-1.5 text-xs px-3 h-7" data-testid="button-sign-in-friends">
+              <UserPlus className="w-3 h-3" />
+              {t('friends.signInToConnect', 'Sign In to Connect')}
+            </Button>
+          </a>
+        </div>
+      )}
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-border/60 pb-1">
