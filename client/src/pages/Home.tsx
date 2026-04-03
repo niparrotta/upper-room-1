@@ -1504,11 +1504,16 @@ export default function Home() {
 
       {showSignupPill && !isAuthenticated && (
         <div className="fixed bottom-20 left-4 right-4 z-40 animate-in fade-in slide-in-from-bottom-2 duration-500 max-w-sm mx-auto" data-testid="pill-early-signup">
-          <div className="bg-card/97 border border-primary/20 rounded-2xl px-4 pt-3.5 pb-4 shadow-xl backdrop-blur-sm">
-            <div className="flex items-start justify-between gap-3 mb-3">
-              <p className="text-xs text-muted-foreground/70 leading-snug" data-testid="text-signup-progress-warning">
-                {t('earlySignup.progressWarning')}
-              </p>
+          <div className="bg-card/97 border border-primary/20 rounded-2xl px-4 py-3 shadow-xl backdrop-blur-sm">
+            <div className="flex items-center gap-3">
+              <a href={getLoginUrl()} className="block flex-1">
+                <button
+                  className="w-full px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold shadow-md shadow-primary/20 hover:bg-primary/90 transition-colors"
+                  data-testid="button-early-signup"
+                >
+                  {t('earlySignup.createAccount')}
+                </button>
+              </a>
               <button
                 onClick={() => {
                   setSignupPillDismissed(true);
@@ -1517,23 +1522,12 @@ export default function Home() {
                     sessionStorage.setItem(`signup_pill_dismissed_${localYMD()}`, 'true');
                   } catch {}
                 }}
-                className="flex-shrink-0 p-0.5 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
+                className="flex-shrink-0 p-1 text-muted-foreground/30 hover:text-muted-foreground/60 transition-colors"
                 data-testid="button-dismiss-signup-pill"
               >
-                <X className="w-3.5 h-3.5" />
+                <X className="w-4 h-4" />
               </button>
             </div>
-            <a href={getLoginUrl()} className="block">
-              <button
-                className="w-full px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold shadow-md shadow-primary/20 hover:bg-primary/90 transition-colors"
-                data-testid="button-early-signup"
-              >
-                {t('earlySignup.createAccount')}
-              </button>
-            </a>
-            <p className="text-center text-[11px] text-muted-foreground/40 mt-2.5" data-testid="text-signup-track-time">
-              {t('earlySignup.trackTime')}
-            </p>
           </div>
         </div>
       )}
