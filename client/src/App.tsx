@@ -92,6 +92,10 @@ function AppLayout({ children }: { children: ReactNode }) {
   const { isAuthenticated, isLoading: authLoading } = useAuth();
   const { t } = useTranslation();
 
+  useEffect(() => {
+    sessionStorage.setItem('app_has_history', '1');
+  }, []);
+
   const { data: settings, isLoading: settingsLoading } = useQuery<UserSettings>({
     queryKey: ['/api/user/settings'],
     enabled: isAuthenticated

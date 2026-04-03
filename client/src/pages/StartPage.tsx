@@ -7,7 +7,7 @@ import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { triggerLogin } from "@/lib/auth-utils";
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle } from "lucide-react";
+import { Loader2, AlertCircle, ChevronLeft } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 function isNativePlatform(): boolean {
@@ -212,10 +212,23 @@ export default function StartPage() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
   const [native, setNative] = useState(false);
+  const [canGoBack, setCanGoBack] = useState(false);
 
   useEffect(() => {
     setNative(isNativePlatform());
+    // Show back button only when the user navigated from within the app.
+    // AppLayout sets this sessionStorage key when any in-app page mounts,
+    // so it reliably reflects whether the user has an in-app history entry.
+    setCanGoBack(sessionStorage.getItem('app_has_history') === '1');
   }, []);
+
+  const handleBack = () => {
+    if (canGoBack) {
+      window.history.back();
+    } else {
+      navigate('/');
+    }
+  };
 
   const handleSignIn = () => {
     trackEvent('start_signin');
@@ -229,6 +242,17 @@ export default function StartPage() {
 
   return (
     <div className="min-h-screen text-foreground flex flex-col items-center justify-center overflow-hidden px-6 relative">
+
+      {canGoBack && (
+        <button
+          onClick={handleBack}
+          className="absolute top-4 left-4 z-20 flex items-center justify-center w-10 h-10 rounded-full text-foreground/60 hover:text-foreground/90 hover:bg-white/10 transition-colors"
+          aria-label={t('common.back', 'Back')}
+          data-testid="button-start-back"
+        >
+          <ChevronLeft className="w-6 h-6" />
+        </button>
+      )}
 
       <div
         className="fixed inset-0 -z-10"
