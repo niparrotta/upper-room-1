@@ -23,7 +23,6 @@ import { APP_LOGO } from "@/lib/logo";
 import type { GlobalListenerStats } from "@shared/schema";
 import type { ChapterVideo } from "@shared/schema";
 import { getCurrentReadingDay, getTodaysReading, formatReadingReference, getTotalChaptersForDay, READING_PLAN, READING_PLAN_START_DATE, localYMD } from "@/lib/readingPlan";
-import { formatChapterRange, ChapterRef, getPersonalPlanCycleTotalDays, getPersonalPlanCycleDayChapters, getPersonalPlanCycleDayStart, findPersonalPlanCycleDayNumber } from "@/lib/bibleOrder";
 import { addDays } from "date-fns";
 import { getBookImage, getBookImagePosition } from "@/lib/bookImages";
 import { useAuth } from "@/hooks/use-auth";
@@ -428,20 +427,12 @@ export default function Home() {
     enabled: isAuthenticated,
   });
 
-  const { data: userSettings, isLoading: userSettingsLoading } = useQuery<{
-    dailyGoalChapters: number;
-    planType: string;
-    personalPlanStartBook: string | null;
-    personalPlanStartChapter: number | null;
-    personalPlanStartDate: string | null;
-    personalPlanCurrentBook: string | null;
-    personalPlanCurrentChapter: number | null;
-  }>({
+  const { data: userSettings } = useQuery<{ dailyGoalChapters: number }>({
     queryKey: ['/api/settings'],
     enabled: isAuthenticated,
   });
 
-  const { data: savedPlaybackState, isLoading: savedPlaybackStateLoading } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
+  const { data: savedPlaybackState } = useQuery<{ bookName: string; chapter: number; timeSeconds: number } | null>({
     queryKey: ['/api/progress/playback-state'],
     enabled: isAuthenticated,
     staleTime: 1000 * 60 * 5,
@@ -461,19 +452,6 @@ export default function Home() {
   });
   useLiveStats();
 
-  const [viewMode, setViewMode] = useState<'personal' | 'community'>('community');
-  const [personalViewingBase, setPersonalViewingBase] = useState<{ bookName: string; chapter: number } | null>(null);
-  const [completionStep, setCompletionStep] = useState<'choose' | 'pace'>('choose');
-  const [completionChoice, setCompletionChoice] = useState<'same' | 'genesis' | null>(null);
-  const [completionNewPace, setCompletionNewPace] = useState<number>(5);
-  const [completionLoading, setCompletionLoading] = useState(false);
-  const [cycleCelebrationDismissed, setCycleCelebrationDismissed] = useState(false);
-  const newCycleFiredRef = useRef<number>(-1);
-  const lastSyncedPlanTypeRef = useRef<string | null>(null);
-  const modeLoading = isAuthenticated && userSettingsLoading;
-
-  const pace = userSettings?.dailyGoalChapters ?? 5;
-  const planType = userSettings?.planType ?? 'community';
   const globalAudio = useGlobalAudio();
   const followAlongEnabled = globalAudio.readAlongActive;
   // Stable ref kept current every render so the displayDay effect can read
@@ -483,167 +461,10 @@ export default function Home() {
   currentTrackRef.current = globalAudio.currentTrack;
 
 
-  const personalPlanStartBook = userSettings?.personalPlanStartBook || 'Genesis';
-  const personalPlanStartChapter = userSettings?.personalPlanStartChapter || 1;
-  const personalPlanBaseBook = userSettings?.personalPlanCurrentBook
-    || personalPlanStartBook;
-  const personalPlanBaseChapter = userSettings?.personalPlanCurrentChapter
-    || personalPlanStartChapter;
-
-  const effectivePersonalBase = personalViewingBase ?? { bookName: personalPlanBaseBook, chapter: personalPlanBaseChapter };
-
-  const personalPlanTotalDays = useMemo(() => {
-    if (planType !== 'personal') return 0;
-    return getPersonalPlanCycleTotalDays(personalPlanStartBook, personalPlanStartChapter, pace);
-  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter]);
-
-  const isGenesisStart = personalPlanStartBook === 'Genesis' && personalPlanStartChapter === 1;
-
-  // Raw calendar days elapsed since plan start (0 = first day).
-  const personalElapsed = useMemo(() => {
-    if (planType !== 'personal') return 0;
-    const startDateStr = userSettings?.personalPlanStartDate;
-    if (!startDateStr) return 0;
-    const start = new Date(startDateStr + 'T00:00:00');
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    start.setHours(0, 0, 0, 0);
-    return Math.floor((today.getTime() - start.getTime()) / (1000 * 60 * 60 * 24));
-  }, [planType, userSettings?.personalPlanStartDate]);
-
-  // Calendar-based day number: days elapsed since the plan start date + 1.
-  // Genesis-start plans cap at total days (hard end). Non-Genesis plans wrap
-  // modularly so the plan cycles automatically without a dead-end screen.
-  const todayDayNum = useMemo(() => {
-    if (planType !== 'personal') return 1;
-    const startDateStr = userSettings?.personalPlanStartDate;
-    if (startDateStr) {
-      const rawDayNum = Math.max(1, personalElapsed + 1);
-      if (personalPlanTotalDays <= 0) return rawDayNum;
-      if (isGenesisStart) {
-        return Math.min(rawDayNum, personalPlanTotalDays);
-      }
-      return ((rawDayNum - 1) % personalPlanTotalDays) + 1;
-    }
-    return findPersonalPlanCycleDayNumber(
-      personalPlanStartBook, personalPlanStartChapter,
-      personalPlanBaseBook, personalPlanBaseChapter,
-      pace
-    );
-  }, [planType, userSettings?.personalPlanStartDate, personalPlanStartBook, personalPlanStartChapter, personalPlanBaseBook, personalPlanBaseChapter, pace, personalPlanTotalDays, personalElapsed, isGenesisStart]);
-
-  // True only for Genesis-start plans once the full Bible is passed.
-  // Non-Genesis plans never exhaust; they cycle automatically.
-  const personalPlanExhausted = useMemo(() => {
-    if (planType !== 'personal' || !isAuthenticated || personalPlanTotalDays <= 0) return false;
-    if (!isGenesisStart) return false;
-    const startDateStr = userSettings?.personalPlanStartDate;
-    if (!startDateStr) return false;
-    return (personalElapsed + 1) > personalPlanTotalDays;
-  }, [planType, isAuthenticated, userSettings?.personalPlanStartDate, personalPlanTotalDays, isGenesisStart, personalElapsed]);
-
-  // True on the first day of each new cycle for non-Genesis plans.
-  // Fires on day cycleTotalDays + 1, 2*cycleTotalDays + 1, etc.
-  const cycleJustCompleted = useMemo(() => {
-    if (planType !== 'personal' || !isAuthenticated || personalPlanTotalDays <= 0) return false;
-    if (isGenesisStart) return false;
-    const startDateStr = userSettings?.personalPlanStartDate;
-    if (!startDateStr) return false;
-    return personalElapsed > 0 && personalElapsed % personalPlanTotalDays === 0;
-  }, [planType, isAuthenticated, personalPlanTotalDays, isGenesisStart, personalElapsed, userSettings?.personalPlanStartDate]);
-
-  // Display day number: today's fixed day when not browsing, browsed day otherwise.
-  const personalPlanDayNum = useMemo(() => {
-    if (planType !== 'personal') return 1;
-    if (personalViewingBase !== null) {
-      return findPersonalPlanCycleDayNumber(
-        personalPlanStartBook, personalPlanStartChapter,
-        personalViewingBase.bookName, personalViewingBase.chapter,
-        pace
-      );
-    }
-    return todayDayNum;
-  }, [planType, pace, personalPlanStartBook, personalPlanStartChapter, personalViewingBase, todayDayNum]);
-
-  // Both today and browse mode use the pre-computed plan keyed by day number.
-  // This ensures chapter lists are always consistent with navigation.
-  const personalChapters: ChapterRef[] = useMemo(() => {
-    if (planType !== 'personal') return [];
-    const dayNum = personalViewingBase !== null
-      ? findPersonalPlanCycleDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace)
-      : todayDayNum;
-    return getPersonalPlanCycleDayChapters(personalPlanStartBook, personalPlanStartChapter, pace, dayNum);
-  }, [planType, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, todayDayNum]);
-
-  const personalInlineChapters: ChapterInfo[] = personalChapters.map(ch => ({
-    bookName: ch.bookName,
-    chapter: ch.chapter,
-    title: `${t(`bibleBooks.${ch.bookName}`, ch.bookName)} ${ch.chapter}`,
-  }));
-  const currentPersonalInlineChapter = personalInlineChapters[currentChapterIndex] || null;
-
-  const handleHeroPlayPersonal = () => {
-    if (personalChapters.length === 0) return;
-    if (isDismissed && dismissedChapterInList) {
-      globalAudio.resume();
-      setHasStartedPlaying(true);
-    } else {
-      setHasStartedPlaying(true);
-      setIsAutoPlaying(true);
-    }
-    setTimeout(() => {
-      playerRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-    }, 300);
-  };
-
   const currentDay = getCurrentReadingDay();
   const displayDay = viewingDay ?? currentDay;
-  const dayCompleteKey = (planType === 'personal' && userSettings?.personalPlanStartDate)
-    ? `completed_personal_${userSettings.personalPlanStartDate}_day_${displayDay}`
-    : `completed_day_${displayDay}`;
+  const dayCompleteKey = `completed_day_${displayDay}`;
 
-  const goToNextPersonalChapter = useCallback(() => {
-    if (currentChapterIndex < personalInlineChapters.length - 1) {
-      setGenuineCompletedIndices(prev => { const next = new Set(prev); next.add(currentChapterIndex); return next; });
-      setCurrentChapterIndex(i => i + 1);
-      setIsAutoPlaying(true);
-    } else if (!hasShownModalRef.current) {
-      hasShownModalRef.current = true;
-      if (personalViewingBase !== null) {
-        // Browse mode: advance to next plan day using the pre-computed plan.
-        // For non-Genesis plans, wrap modularly so finishing the last browse day
-        // advances to day 1 (consistent with arrow wrap behavior).
-        const browsingDayNum = findPersonalPlanCycleDayNumber(personalPlanStartBook, personalPlanStartChapter, personalViewingBase.bookName, personalViewingBase.chapter, pace);
-        const cycleDays = personalPlanTotalDays;
-        const nextBrowsingDayNum = !isGenesisStart && cycleDays > 0
-          ? (browsingDayNum % cycleDays) + 1
-          : browsingDayNum + 1;
-        const next = getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, nextBrowsingDayNum);
-        if (next) setPersonalViewingBase(next);
-        hasShownModalRef.current = false;
-      } else if (isAuthenticated) {
-        // Today's fixed assignment is complete. Record the journey day but
-        // do NOT advance the cursor — tomorrow's chapters are determined by
-        // the calendar date, not by a cursor stored in the database.
-        apiRequest('POST', '/api/progress/journey/complete-day', { tz: userTz })
-          .then(() => queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] }))
-          .catch(() => {});
-        hasShownModalRef.current = false;
-        globalAudio.stop();
-        globalAudio.clearChapterQueue();
-        setIsAutoPlaying(false);
-        setTodayCompleted(true);
-        try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
-        queryClient.refetchQueries({ queryKey: ['/api/progress'] }).catch(() => {});
-      } else {
-        globalAudio.stop();
-        globalAudio.clearChapterQueue();
-        setIsAutoPlaying(false);
-        setTodayCompleted(true);
-        try { localStorage.setItem(dayCompleteKey, 'true'); } catch {}
-      }
-    }
-  }, [currentChapterIndex, personalInlineChapters.length, isAuthenticated, pace, personalViewingBase, personalPlanStartBook, personalPlanStartChapter, globalAudio, displayDay, dayCompleteKey]);
 
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
   const [showSignupPill, setShowSignupPill] = useState(false);
@@ -685,7 +506,7 @@ export default function Home() {
       })
     : [];
   const currentInlineChapter = inlineChapters[currentChapterIndex] || null;
-  const activeInlineChapter = viewMode === 'personal' ? currentPersonalInlineChapter : currentInlineChapter;
+  const activeInlineChapter = currentInlineChapter;
   const audioBibleLanguage = i18n.language?.split('-')[0] || 'en';
   const { data: activeChapterQueryData } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', activeInlineChapter?.bookName, activeInlineChapter?.chapter, audioBibleLanguage],
@@ -719,9 +540,7 @@ export default function Home() {
   // before the next URL has loaded.
   useEffect(() => {
     if (!hasStartedPlaying) return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters : inlineChapters;
-    chapters.slice(currentChapterIndex + 1).forEach(ch => {
+    inlineChapters.slice(currentChapterIndex + 1).forEach(ch => {
       queryClient.prefetchQuery({
         queryKey: ['/api/bible/chapter', ch.bookName, ch.chapter, audioBibleLanguage],
         queryFn: async () => {
@@ -732,7 +551,7 @@ export default function Home() {
         staleTime: 1000 * 60 * 60,
       });
     });
-  }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage]);
+  }, [hasStartedPlaying, currentChapterIndex, inlineChapters, audioBibleLanguage]);
 
   // Seed the durable GlobalAudioContext chapter queue with all remaining chapters
   // whenever the chapter index advances. seedTodayReadingQueue lives in the global
@@ -740,19 +559,13 @@ export default function Home() {
   // even when the user navigates away from Home (which would unmount this component).
   useEffect(() => {
     if (!hasStartedPlaying) return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters : inlineChapters;
-    // Pass all chapters AFTER the current one. The queue is the off-Home fallback;
-    // HomeAudioBiblePlayer still registers the immediately-next chapter via
-    // setAutoAdvanceTrack for the iOS session-keep-alive benefit. handleEnded in
-    // GlobalAudioContext prefers autoAdvanceTrackRef and syncs the queue accordingly.
-    const remaining = chapters.slice(currentChapterIndex + 1).map(ch => ({
+    const remaining = inlineChapters.slice(currentChapterIndex + 1).map(ch => ({
       bookName: ch.bookName,
       chapter: ch.chapter,
       title: `${t(`bibleBooks.${ch.bookName}`, ch.bookName)} ${ch.chapter}`,
     }));
     globalAudio.seedTodayReadingQueue(remaining, audioBibleLanguage);
-  }, [hasStartedPlaying, currentChapterIndex, viewMode, personalInlineChapters, inlineChapters, audioBibleLanguage, globalAudio.seedTodayReadingQueue, t]);
+  }, [hasStartedPlaying, currentChapterIndex, inlineChapters, audioBibleLanguage, globalAudio.seedTodayReadingQueue, t]);
 
   useEffect(() => {
     const track = globalAudio.currentTrack;
@@ -816,66 +629,6 @@ export default function Home() {
     }
   }, [isAuthenticated]);
 
-  useEffect(() => {
-    if (!isAuthenticated || !userSettings) return;
-    const incoming = userSettings.planType as string;
-    if (incoming === lastSyncedPlanTypeRef.current) return;
-    lastSyncedPlanTypeRef.current = incoming;
-    if (incoming === 'personal') {
-      setViewMode('personal');
-    } else {
-      setViewMode('community');
-    }
-  }, [isAuthenticated, userSettings]);
-
-  // Auto-fire /api/progress/new-cycle exactly once per cycle crossing for non-Genesis plans.
-  // Idempotency layers: in-memory ref + localStorage (client-side), plus expectedRunNumber
-  // guard on the backend. journeyData must be loaded (currentRunNumber known) before firing.
-  useEffect(() => {
-    if (!cycleJustCompleted || !isAuthenticated || personalPlanTotalDays <= 0) return;
-    if (journeyData === undefined) return;
-    const userId = user?.id ?? '';
-    const startDate = userSettings?.personalPlanStartDate ?? '';
-    if (!userId || !startDate) return;
-    const cycleNum = Math.floor(personalElapsed / personalPlanTotalDays);
-    const storageKey = `new-cycle:${userId}:${startDate}:${cycleNum}`;
-
-    if (newCycleFiredRef.current === cycleNum) return;
-
-    try {
-      if (localStorage.getItem(storageKey)) {
-        newCycleFiredRef.current = cycleNum;
-        return;
-      }
-    } catch {}
-
-    newCycleFiredRef.current = cycleNum;
-    const expectedRunNumber = journeyData.currentRunNumber ?? 0;
-    apiRequest('POST', '/api/progress/new-cycle', { expectedRunNumber })
-      .then(r => r.json())
-      .then((body: { ok: boolean; skipped?: boolean }) => {
-        try { localStorage.setItem(storageKey, '1'); } catch {}
-        if (!body.skipped) {
-          queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
-          queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
-        }
-      })
-      .catch(() => {
-        newCycleFiredRef.current = -1;
-      });
-  }, [cycleJustCompleted, isAuthenticated, personalPlanTotalDays, personalElapsed, user?.id, userSettings?.personalPlanStartDate, journeyData]);
-
-  // Reset celebration dismissed flag when a new cycle crossing event occurs.
-  useEffect(() => {
-    if (!cycleJustCompleted) setCycleCelebrationDismissed(false);
-  }, [cycleJustCompleted]);
-
-  // Auto-dismiss the cycle celebration card after 5 seconds so the plan continues.
-  useEffect(() => {
-    if (!cycleJustCompleted || cycleCelebrationDismissed) return;
-    const timer = setTimeout(() => setCycleCelebrationDismissed(true), 5000);
-    return () => clearTimeout(timer);
-  }, [cycleJustCompleted, cycleCelebrationDismissed]);
 
   // Show a recovery toast if the page reloaded mid-session
   useEffect(() => {
@@ -1008,14 +761,6 @@ export default function Home() {
   }, [globalAudio.isPlaying, globalAudio.currentTrack, todayCompleted, hasStartedPlaying]);
 
 
-  useEffect(() => {
-    if (personalViewingBase === null) return;
-    setCurrentChapterIndex(0);
-    setCurrentTextContent('');
-    setIsAutoPlaying(false);
-    setHasStartedPlaying(false);
-    setTodayCompleted(false);
-  }, [personalViewingBase]);
 
   useEffect(() => {
     setCurrentTextContent('');
@@ -1057,11 +802,8 @@ export default function Home() {
     const track = globalAudio.currentTrack;
     if (!track || track.sourceRoute !== '/') return;
     if (globalAudio.suppressMiniPlayer) return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters
-      : inlineChapters;
-    if (!chapters.length) return;
-    const idx = chapters.findIndex(
+    if (!inlineChapters.length) return;
+    const idx = inlineChapters.findIndex(
       ch => ch.bookName === track.bookName && ch.chapter === track.chapter
     );
     setHasStartedPlaying(true);
@@ -1069,20 +811,17 @@ export default function Home() {
       hasRestoredRef.current = true;
       setCurrentChapterIndex(idx);
     }
-  }, [globalAudio.currentTrack, globalAudio.suppressMiniPlayer, inlineChapters, personalInlineChapters, viewMode]);
+  }, [globalAudio.currentTrack, globalAudio.suppressMiniPlayer, inlineChapters]);
 
   useEffect(() => {
     if (!globalAudio.suppressMiniPlayer || !globalAudio.currentTrack) return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters
-      : inlineChapters;
-    if (!chapters.length) return;
-    const idx = chapters.findIndex(
+    if (!inlineChapters.length) return;
+    const idx = inlineChapters.findIndex(
       ch => ch.bookName === globalAudio.currentTrack!.bookName && ch.chapter === globalAudio.currentTrack!.chapter
     );
     if (idx < 0 || idx === currentChapterIndex) return;
     setCurrentChapterIndex(idx);
-  }, [globalAudio.suppressMiniPlayer, globalAudio.currentTrack, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex]);
+  }, [globalAudio.suppressMiniPlayer, globalAudio.currentTrack, inlineChapters, currentChapterIndex]);
 
   useEffect(() => {
     // This effect only restores the chapter position on initial page load before
@@ -1096,17 +835,14 @@ export default function Home() {
     if (hasRestoredRef.current) return;
     if (!savedPlaybackState || savedPlaybackState.timeSeconds <= 0) return;
     if (!isViewingToday) return;
-    const chapters = viewMode === 'personal' && personalInlineChapters.length > 0
-      ? personalInlineChapters
-      : inlineChapters;
-    if (!chapters.length) return;
-    const idx = chapters.findIndex(
+    if (!inlineChapters.length) return;
+    const idx = inlineChapters.findIndex(
       ch => ch.bookName === savedPlaybackState.bookName && ch.chapter === savedPlaybackState.chapter
     );
     if (idx < 0 || idx === currentChapterIndex) return;
     console.log('[Home] Restoring chapter index from savedPlaybackState:', savedPlaybackState.bookName, savedPlaybackState.chapter, 'idx:', idx);
     setCurrentChapterIndex(idx);
-  }, [hasStartedPlaying, globalAudio.currentTrack, savedPlaybackState, inlineChapters, personalInlineChapters, viewMode, currentChapterIndex, isViewingToday]);
+  }, [hasStartedPlaying, globalAudio.currentTrack, savedPlaybackState, inlineChapters, currentChapterIndex, isViewingToday]);
 
   const goToNextChapter = useCallback(() => {
     const completedChapter = inlineChapters[currentChapterIndex];
@@ -1190,7 +926,7 @@ export default function Home() {
       }
     });
     setGenuineCompletedIndices(indices);
-  }, [displayDay, viewMode, completedChaptersData]);
+  }, [displayDay, completedChaptersData]);
 
   useEffect(() => {
     const handler = (e: CustomEvent<{ bookName: string; chapter: number }>) => {
@@ -1258,16 +994,12 @@ export default function Home() {
   const cachedCount = downloadableUrls.filter(url => url && isMediaCached(url)).length;
   const allCached = downloadableUrls.length > 0 && cachedCount === downloadableUrls.length;
 
-  const earlyEffectiveViewMode = (viewMode === 'personal' && personalChapters.length > 0) ? 'personal' : 'community';
-  const earlyIsViewingCurrentContent = earlyEffectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
-  const earlyActiveAllChapters = earlyEffectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
-
   todayCompletedRef.current = todayCompleted;
-  isViewingTodayRef.current = earlyIsViewingCurrentContent;
+  isViewingTodayRef.current = isViewingToday;
   isAuthenticatedRef.current = isAuthenticated;
   displayDayRef.current = displayDay;
   dayCompleteKeyRef.current = dayCompleteKey;
-  activeAllChaptersRef.current = earlyActiveAllChapters;
+  activeAllChaptersRef.current = inlineChapters;
 
   const stopAudio = globalAudio.stop;
   const clearQueue = globalAudio.clearChapterQueue;
@@ -1313,7 +1045,7 @@ export default function Home() {
     if (!isAuthenticatedRef.current || !isViewingTodayRef.current || todayCompletedRef.current) return;
     if (!activeAllChaptersRef.current.length) return;
     triggerTodayComplete();
-  }, [isAuthenticated, earlyIsViewingCurrentContent, earlyActiveAllChapters, todayCompleted, triggerTodayComplete]);
+  }, [isAuthenticated, isViewingToday, inlineChapters, todayCompleted, triggerTodayComplete]);
 
   const handleDownloadChapters = async () => {
     if (!isServiceWorkerReady || downloadableUrls.length === 0) {
@@ -1377,21 +1109,15 @@ export default function Home() {
 
   const readingRef = staticReading ? formatReadingReference(staticReading, translateBook) : '';
 
-  const effectiveViewMode = (viewMode === 'personal' && personalChapters.length > 0) ? 'personal' : 'community';
-
-  const activeBookName = effectiveViewMode === 'personal'
-    ? (personalChapters[currentChapterIndex]?.bookName || personalChapters[0]?.bookName || '')
-    : (staticReading?.readings[0]?.book || '');
+  const activeBookName = staticReading?.readings[0]?.book || '';
   const activeBookImage = getBookImage(activeBookName);
   const activeBookImagePosition = getBookImagePosition(activeBookName);
 
-  const activeTitleText = effectiveViewMode === 'personal'
-    ? formatChapterRange(personalChapters)
-    : (staticReadingTitle || t('home.todaysReading'));
+  const activeTitleText = staticReadingTitle || t('home.todaysReading');
 
-  const activeGoToNext = effectiveViewMode === 'personal' ? goToNextPersonalChapter : goToNextChapter;
-  const activeFullRef = effectiveViewMode === 'personal' ? formatChapterRange(personalChapters) : readingRef;
-  const activeAllChapters = effectiveViewMode === 'personal' ? personalInlineChapters : inlineChapters;
+  const activeGoToNext = goToNextChapter;
+  const activeFullRef = readingRef;
+  const activeAllChapters = inlineChapters;
 
   const isDismissed = globalAudio.suppressMiniPlayer && !!globalAudio.currentTrack;
   const dismissedChapterInList = isDismissed && activeAllChapters.some(
@@ -1420,119 +1146,33 @@ export default function Home() {
     return `${m}:${s.toString().padStart(2, '0')}`;
   };
 
-  const displayPlanChapters = (planType === 'personal' && isAuthenticated)
-    ? (personalChapters.length > 0 ? personalChapters.length : pace)
-    : (staticChapterCount || 5);
-  const unifiedDayNum = effectiveViewMode === 'personal' ? personalPlanDayNum : dayNumber;
-  const unifiedTotalDays = effectiveViewMode === 'personal' ? personalPlanTotalDays : READING_PLAN.length;
-  const todayDateStr = format(new Date(), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
+  const displayPlanChapters = staticChapterCount || 5;
+  const isViewingCurrentContent = isViewingToday;
 
-  const personalStillLoading = viewMode === 'personal' && savedPlaybackStateLoading && personalChapters.length === 0;
-
-  const isViewingCurrentContent = effectiveViewMode === 'community' ? isViewingToday : personalViewingBase === null;
-
-  // For non-Genesis plans, browse can wrap so day 233 (last) is just "yesterday"
-  // relative to day 1. Use shortest-path diff around the cycle to get correct labels.
-  const personalDayDiff = (() => {
-    const raw = personalPlanDayNum - todayDayNum;
-    if (!isGenesisStart && personalPlanTotalDays > 0) {
-      if (raw > personalPlanTotalDays / 2) return raw - personalPlanTotalDays;
-      if (raw < -personalPlanTotalDays / 2) return raw + personalPlanTotalDays;
-    }
-    return raw;
-  })();
-  const personalViewingDateStr = format(addDays(new Date(), personalDayDiff), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') });
-  const isViewingTodayContent = effectiveViewMode === 'community' ? isViewingToday : personalDayDiff === 0;
-
-  // Non-Genesis plans wrap modularly at cycle boundaries (prev from day 1 goes to last
-  // cycle day; next from last day goes to day 1). Genesis-start plans keep the original
-  // non-wrapping behavior so the hard-end exhausted-state UX is unchanged.
-  const prevBrowseDayNum = !isGenesisStart && personalPlanTotalDays > 0
-    ? ((personalPlanDayNum - 2 + personalPlanTotalDays) % personalPlanTotalDays) + 1
-    : personalPlanDayNum - 1;
-  const nextBrowseDayNum = !isGenesisStart && personalPlanTotalDays > 0
-    ? (personalPlanDayNum % personalPlanTotalDays) + 1
-    : personalPlanDayNum + 1;
-
-  const prevPersonalBase = effectiveViewMode === 'personal'
-    ? getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, prevBrowseDayNum)
-    : null;
-  const nextPersonalBase = effectiveViewMode === 'personal'
-    ? getPersonalPlanCycleDayStart(personalPlanStartBook, personalPlanStartChapter, pace, nextBrowseDayNum)
-    : null;
-
-  const canNavigatePrev = effectiveViewMode === 'community' ? displayDay > 1 : prevPersonalBase !== null;
-  const canNavigateNext = effectiveViewMode === 'community' ? displayDay < READING_PLAN.length : nextPersonalBase !== null;
+  const canNavigatePrev = displayDay > 1;
+  const canNavigateNext = displayDay < READING_PLAN.length;
 
   const handlePrevDay = () => {
-    if (effectiveViewMode === 'community') {
-      if (displayDay > 1) {
-        setViewingDay(displayDay - 1);
-        setTodayCompleted(false);
-      }
-    } else if (prevPersonalBase) {
-      setPersonalViewingBase(prevPersonalBase);
+    if (displayDay > 1) {
+      setViewingDay(displayDay - 1);
+      setTodayCompleted(false);
     }
   };
 
   const handleNextDay = () => {
-    if (effectiveViewMode === 'community') {
-      if (displayDay < READING_PLAN.length) {
-        setViewingDay(displayDay + 1);
-        setTodayCompleted(false);
-      }
-    } else if (nextPersonalBase) {
-      setPersonalViewingBase(nextPersonalBase);
+    if (displayDay < READING_PLAN.length) {
+      setViewingDay(displayDay + 1);
+      setTodayCompleted(false);
     }
   };
 
   const dayViewLabel = (() => {
-    if (effectiveViewMode === 'personal') {
-      if (personalDayDiff === 0) return t('home.todaySession', "Today's reading");
-      if (personalDayDiff === -1) return t('home.yesterday', 'Yesterday');
-      if (personalDayDiff === 1) return t('home.tomorrow', 'Tomorrow');
-      return t('home.dayNumber', { day: personalPlanDayNum });
-    }
     if (isViewingToday) return t('home.todaySession', "Today's reading");
     const diff = displayDay - currentDay;
     if (diff === -1) return t('home.yesterday', 'Yesterday');
     if (diff === 1) return t('home.tomorrow', 'Tomorrow');
     return t('home.dayNumber', { day: displayDay });
   })();
-
-  const handleRestartPersonalPlan = async (startBook: string) => {
-    setCompletionLoading(true);
-    try {
-      await apiRequest('POST', '/api/progress/new-cycle', {});
-      await apiRequest('PATCH', '/api/settings', {
-        planType: 'personal',
-        personalPlanStartBook: startBook,
-        personalPlanStartChapter: 1,
-        dailyGoalChapters: completionNewPace,
-        localDate: localYMD(),
-      });
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/progress/books'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
-      setCompletionStep('choose');
-      setCompletionChoice(null);
-      setPersonalViewingBase(null);
-    } finally {
-      setCompletionLoading(false);
-    }
-  };
-
-  const handleSwitchToCommunity = async () => {
-    setCompletionLoading(true);
-    try {
-      await apiRequest('PATCH', '/api/settings', { planType: 'community' });
-      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
-      setCompletionStep('choose');
-      setCompletionChoice(null);
-    } finally {
-      setCompletionLoading(false);
-    }
-  };
 
   return (
     <div className="max-w-2xl mx-auto space-y-7">
@@ -1552,14 +1192,12 @@ export default function Home() {
           </p>
         )}
 
-        {!modeLoading && !personalStillLoading && (
+        {!isLoading && (
           <div className="text-center space-y-2 pt-2">
             <div className="flex items-center justify-center gap-2 text-muted-foreground/50">
               <Calendar className="w-3 h-3" />
               <span className="text-[11px] font-medium tracking-widest uppercase">
-                {effectiveViewMode === 'community'
-                  ? format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })
-                  : personalViewingDateStr}
+                {format(addDays(READING_PLAN_START_DATE, displayDay - 1), "EEEE, MMMM d, yyyy", { locale: getDateFnsLocale(i18n.language || 'en') })}
               </span>
             </div>
             <div className="flex items-center justify-center gap-2">
@@ -1577,24 +1215,15 @@ export default function Home() {
                   {dayViewLabel}
                 </Badge>
                 <span className="text-[10px] text-muted-foreground/40">
-                  {effectiveViewMode === 'personal' ? t('home.personalPlan', 'Personal Plan') : t('home.communityReading')}
+                  {t('home.communityReading')}
                 </span>
-                {effectiveViewMode === 'community' && !isViewingToday && (
+                {!isViewingToday && (
                   <button
                     onClick={() => setViewingDay(null)}
                     className="text-[9px] text-primary/60 hover:text-primary transition-colors mt-0.5"
                     data-testid="button-go-to-today"
                   >
                     {t('home.goToToday', 'Go to Today')}
-                  </button>
-                )}
-                {effectiveViewMode === 'personal' && personalDayDiff !== 0 && (
-                  <button
-                    onClick={() => setPersonalViewingBase(null)}
-                    className="text-[9px] text-primary/60 hover:text-primary transition-colors mt-0.5"
-                    data-testid="button-go-to-current-day"
-                  >
-                    {t('home.currentDay', 'Current Day')}
                   </button>
                 )}
               </div>
@@ -1612,158 +1241,17 @@ export default function Home() {
         )}
       </div>
 
-      {(modeLoading || personalStillLoading) && (
-        <div
-          className="relative rounded-2xl overflow-hidden bg-card border border-border h-64 sm:h-72 flex items-center justify-center"
-          data-testid="card-loading-player"
-        >
-          <Loader2 className="w-8 h-8 text-primary/40 animate-spin" />
-        </div>
-      )}
-
-      {(() => {
-        const showExhausted = !modeLoading && !personalStillLoading && personalPlanExhausted && personalViewingBase === null && viewMode === 'personal' && isAuthenticated;
-        const showCycleCard = !modeLoading && !personalStillLoading && cycleJustCompleted && !cycleCelebrationDismissed && personalViewingBase === null && viewMode === 'personal' && isAuthenticated;
-        if (!showExhausted && !showCycleCard) return null;
-        return (
-          <div className="relative rounded-2xl overflow-hidden bg-card border border-primary/20 text-center animate-in fade-in slide-in-from-bottom-1 duration-500" data-testid="card-plan-complete">
-            <div className="absolute inset-0 bg-gradient-to-b from-primary/10 via-transparent to-transparent pointer-events-none" />
-            <div className="absolute top-0 left-1/2 -translate-x-1/2 w-64 h-32 bg-primary/8 rounded-full blur-3xl pointer-events-none" />
-
-            <div className="relative px-8 pt-10 pb-8 space-y-6">
-              <div className="flex flex-col items-center gap-4">
-                <div className="relative">
-                  <div className="absolute inset-0 rounded-full bg-primary/20 blur-lg scale-150" />
-                  <div className="relative w-16 h-16 rounded-full bg-primary/15 border border-primary/30 flex items-center justify-center">
-                    <CheckCircle className="w-9 h-9 text-primary" />
-                  </div>
-                </div>
-                <div className="space-y-1">
-                  <h2 className="text-2xl font-display font-bold text-foreground" data-testid="text-cycle-complete-title">
-                    {t('home.youFinishedTheWord', 'You Finished the Word')}
-                  </h2>
-                  <p className="text-sm text-muted-foreground">
-                    {t('home.fromBeginningToEnd', 'From beginning to end.')}
-                  </p>
-                </div>
-              </div>
-
-              {(journeyData?.bibleCompletions ?? 0) > 0 && (
-                <div className="flex justify-center gap-3 flex-wrap">
-                  {(progress?.totalScriptureTime ?? 0) > 0 && (
-                    <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-total-time">
-                      <p className="text-lg font-bold text-primary">{formatTime(progress!.totalScriptureTime)}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('home.timeInWord', 'time in the Word')}</p>
-                    </div>
-                  )}
-                  {(journeyData?.journeyDaysCompleted ?? 0) > 0 && (
-                    <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-active-days">
-                      <p className="text-lg font-bold text-primary">{journeyData!.journeyDaysCompleted}</p>
-                      <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{t('home.activeDays', 'active days')}</p>
-                    </div>
-                  )}
-                  <div className="bg-background/40 border border-primary/15 rounded-xl px-4 py-3 space-y-0.5" data-testid="stat-completions">
-                    <p className="text-lg font-bold text-primary">{journeyData!.bibleCompletions}</p>
-                    <p className="text-[10px] text-muted-foreground uppercase tracking-wide">{(journeyData!.bibleCompletions ?? 0) === 1 ? t('home.completion', 'completion') : t('home.completions', 'completions')}</p>
-                  </div>
-                </div>
-              )}
-
-              {showCycleCard ? (
-                <button
-                  onClick={() => setCycleCelebrationDismissed(true)}
-                  data-testid="button-continue-reading"
-                  className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity"
-                >
-                  {t('home.continueReading', 'Continue reading')}
-                </button>
-              ) : (
-                <>
-                  <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium pt-1">{t('home.whatWouldYouLikeNext', 'What would you like to do next?')}</p>
-
-                  {completionStep === 'choose' && (
-                    <div className="space-y-3">
-                      <button
-                        onClick={() => { setCompletionChoice('same'); setCompletionStep('pace'); }}
-                        disabled={completionLoading}
-                        data-testid="button-restart-same-book"
-                        className="w-full py-3 px-4 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50"
-                      >
-                        {t('home.restartSameBook', 'Restart from {{book}}', { book: personalPlanStartBook })}
-                      </button>
-                      <button
-                        onClick={() => { setCompletionChoice('genesis'); setCompletionStep('pace'); }}
-                        disabled={completionLoading}
-                        data-testid="button-restart-genesis"
-                        className="w-full py-3 px-4 rounded-xl bg-card border border-primary/30 text-foreground text-sm font-semibold hover:border-primary/60 transition-colors disabled:opacity-50"
-                      >
-                        {t('home.restartFromGenesis', 'Start fresh from Genesis')}
-                      </button>
-                      <button
-                        onClick={handleSwitchToCommunity}
-                        disabled={completionLoading}
-                        data-testid="button-switch-community"
-                        className="w-full py-3 px-4 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground hover:border-primary/30 transition-colors disabled:opacity-50"
-                      >
-                        {completionLoading ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('home.joinCommunityPlan', 'Follow the Community Plan')}
-                      </button>
-                    </div>
-                  )}
-
-                  {completionStep === 'pace' && (
-                    <div className="space-y-4">
-                      <p className="text-xs text-muted-foreground/60 uppercase tracking-widest font-medium">{t('home.selectPace', 'Chapters per day for new cycle')}</p>
-                      <div className="grid grid-cols-4 gap-2">
-                        {[1, 3, 5, 10, 15, 20, 25].map(p => (
-                          <button
-                            key={p}
-                            onClick={() => setCompletionNewPace(p)}
-                            data-testid={`button-pace-${p}`}
-                            className={`py-2 rounded-lg text-sm font-semibold transition-all ${completionNewPace === p ? 'bg-primary text-primary-foreground shadow-md' : 'bg-card border border-primary/20 text-muted-foreground hover:border-primary/50'}`}
-                          >
-                            {p}
-                          </button>
-                        ))}
-                      </div>
-                      <div className="flex gap-2">
-                        <button
-                          onClick={() => setCompletionStep('choose')}
-                          disabled={completionLoading}
-                          data-testid="button-back-to-choose"
-                          className="flex-1 py-3 rounded-xl bg-card border border-border text-muted-foreground text-sm font-semibold hover:text-foreground transition-colors disabled:opacity-50"
-                        >
-                          {t('home.back', 'Back')}
-                        </button>
-                        <button
-                          onClick={() => handleRestartPersonalPlan(completionChoice === 'genesis' ? 'Genesis' : personalPlanStartBook)}
-                          disabled={completionLoading}
-                          data-testid="button-confirm-restart"
-                          className="flex-2 flex-1 py-3 px-6 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:opacity-90 transition-opacity disabled:opacity-50 flex items-center justify-center gap-2"
-                        >
-                          {completionLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : t('home.startNewCycle', 'Begin New Cycle')}
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </>
-              )}
-            </div>
-          </div>
-        );
-      })()}
-
-      {!modeLoading && !personalStillLoading && !((personalPlanExhausted || (cycleJustCompleted && !cycleCelebrationDismissed)) && personalViewingBase === null && viewMode === 'personal' && isAuthenticated) && (
-        <div
-          ref={playerRef}
-          className="animate-in fade-in slide-in-from-bottom-1 duration-500"
-          data-testid="card-todays-reading"
+      <div
+        ref={playerRef}
+        className="animate-in fade-in slide-in-from-bottom-1 duration-500"
+        data-testid="card-todays-reading"
         >
           {/* Cinematic hero image — full-width, no overlay when idle */}
           <div
             className={`relative overflow-hidden h-52${!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent) ? ' cursor-pointer' : ''}`}
             style={{ margin: '0 16px', width: 'calc(100% - 32px)', borderRadius: '18px' }}
             onClick={!hasStartedPlaying && !(todayCompleted && isViewingCurrentContent)
-              ? (effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay)
+              ? handleHeroPlay
               : undefined}
             data-testid="img-book-hero"
           >
@@ -1928,7 +1416,7 @@ export default function Home() {
                 )}
               </p>
               <button
-                onClick={effectiveViewMode === 'personal' ? handleHeroPlayPersonal : handleHeroPlay}
+                onClick={handleHeroPlay}
                 className="w-full font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
                 style={{
                   padding: '14px 16px',
@@ -1944,8 +1432,7 @@ export default function Home() {
               </button>
             </div>
           )}
-        </div>
-      )}
+      </div>
 
       {hasStartedPlaying && activeAllChapters.length > 1 && !todayCompleted && (
         <div

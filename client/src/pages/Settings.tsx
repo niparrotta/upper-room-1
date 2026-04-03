@@ -6,7 +6,6 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Badge } from "@/components/ui/badge";
 import {
   AlertDialog,
   AlertDialogAction,
@@ -18,13 +17,11 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Target, Users, User, Smartphone, Bell, BellOff, Heart, Trophy } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useAuth } from "@/hooks/use-auth";
-import { localYMD } from "@/lib/readingPlan";
-import { BIBLE_BOOKS_IN_ORDER } from "@/lib/bibleOrder";
 
 function isNativePlatform(): boolean {
   try {
@@ -44,12 +41,6 @@ interface UserSettings {
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
   socialNotificationsEnabled: boolean;
-  dailyGoalChapters: number;
-  planType: string;
-  personalPlanStartBook: string | null;
-  personalPlanStartChapter: number | null;
-  personalPlanCurrentBook: string | null;
-  personalPlanCurrentChapter: number | null;
 }
 
 export default function Settings() {
@@ -82,33 +73,6 @@ export default function Settings() {
   const passwordTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [showOnLeaderboard, setShowOnLeaderboard] = useState(true);
 
-  // -------------------------------------------------------------------------
-  // Reading plan state — fully decoupled from general settings
-  // -------------------------------------------------------------------------
-  const [planType, setPlanType] = useState<'community' | 'personal'>('community');
-  const [dailyGoal, setDailyGoal] = useState(5);
-  const [startBook, setStartBook] = useState<string>('Genesis');
-
-  // Mirrors of last-saved plan values, used to detect unsaved changes
-  const [savedPlanType, setSavedPlanType] = useState<'community' | 'personal'>('community');
-  const [savedDailyGoal, setSavedDailyGoal] = useState(5);
-  const [savedStartBook, setSavedStartBook] = useState<string>('Genesis');
-
-  const [planSaveState, setPlanSaveState] = useState<'idle' | 'saving' | 'success'>('idle');
-  const planSaveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const [planConfirmOpen, setPlanConfirmOpen] = useState(false);
-
-  // Unsaved plan detection
-  const hasPlanChanges =
-    planType !== savedPlanType ||
-    (planType === 'personal' && dailyGoal !== savedDailyGoal) ||
-    (planType === 'personal' && startBook !== savedStartBook);
-
-  // Whether the pending change requires a confirmation modal
-  // (plan type switch or start-book change resets reading position)
-  const planChangeNeedsConfirmation =
-    planType !== savedPlanType ||
-    (planType === 'personal' && startBook !== savedStartBook);
 
   // -------------------------------------------------------------------------
   // Queries
@@ -131,7 +95,6 @@ export default function Settings() {
     if (settings && !settingsLoadedRef.current) {
       settingsLoadedRef.current = true;
 
-      // General settings
       const lang = settings.language || 'en';
       setLanguage(lang);
       savedLanguageRef.current = lang;
@@ -139,19 +102,6 @@ export default function Settings() {
       setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
       setScriptureReminderTime(settings.scriptureReminderTime || '06:33');
       setSocialNotificationsEnabled(settings.socialNotificationsEnabled ?? true);
-
-      // Plan settings — hydrated separately and tracked with their own "saved" mirrors
-      const pt = (settings.planType as 'community' | 'personal') || 'community';
-      const dg = settings.dailyGoalChapters || 5;
-      const sb = settings.personalPlanStartBook || 'Genesis';
-
-      setPlanType(pt);
-      setDailyGoal(dg);
-      setStartBook(sb);
-
-      setSavedPlanType(pt);
-      setSavedDailyGoal(dg);
-      setSavedStartBook(sb);
     }
   }, [settings]);
 
@@ -247,68 +197,6 @@ export default function Settings() {
     }
   };
 
-  // -------------------------------------------------------------------------
-  // Plan save — separate from general save, with confirmation when needed
-  // -------------------------------------------------------------------------
-  const executePlanSave = async () => {
-    setPlanSaveState('saving');
-    try {
-      const payload: Partial<UserSettings> = {
-        planType,
-        dailyGoalChapters: dailyGoal,
-      };
-
-      if (planType === 'personal') {
-        payload.personalPlanStartBook = startBook;
-        // Send the user's local date so the server stamps the correct personalPlanStartDate
-        (payload as any).localDate = localYMD();
-        // Only reset position if the start book actually changed or plan type changed
-        const bookChanged = startBook !== savedStartBook;
-        const typeChanged = planType !== savedPlanType;
-        if (bookChanged || typeChanged) {
-          payload.personalPlanStartChapter = 1;
-          payload.personalPlanCurrentBook = startBook;
-          payload.personalPlanCurrentChapter = 1;
-        }
-      }
-
-      await updateSettingsMutation.mutateAsync(payload);
-
-      // Update saved-plan mirrors so unsaved-change indicator resets
-      setSavedPlanType(planType);
-      setSavedDailyGoal(dailyGoal);
-      setSavedStartBook(startBook);
-
-      setPlanSaveState('success');
-      if (planSaveTimerRef.current) clearTimeout(planSaveTimerRef.current);
-      planSaveTimerRef.current = setTimeout(() => setPlanSaveState('idle'), 2000);
-
-      toast({
-        title: t('settings.planUpdated', 'Reading plan updated'),
-        description: t('settings.faithByHearing', 'Stay consistent. Faith comes by hearing.'),
-      });
-    } catch {
-      setPlanSaveState('idle');
-      toast({
-        title: t('settings.somethingWentWrong', 'Something went wrong'),
-        description: t('settings.pleaseRetry', 'Please try again'),
-        variant: 'destructive',
-      });
-    }
-  };
-
-  const handleSavePlan = () => {
-    if (!hasPlanChanges) {
-      toast({ title: t('settings.noPlanChangesToSave', 'No plan changes to save'), description: t('settings.planAlreadyUpToDate', 'Your plan is already up to date') });
-      return;
-    }
-    if (planChangeNeedsConfirmation) {
-      setPlanConfirmOpen(true);
-    } else {
-      // Goal-only change — no confirmation needed, save immediately
-      executePlanSave();
-    }
-  };
 
   // -------------------------------------------------------------------------
   // Account
@@ -403,7 +291,7 @@ export default function Settings() {
           className={`w-full py-5 text-base font-semibold transition-all duration-300 ${
             saveState === 'success' ? 'scale-[1.01]' : ''
           }`}
-          disabled={updateSettingsMutation.isPending && planSaveState !== 'saving'}
+          disabled={updateSettingsMutation.isPending}
           style={{
             boxShadow: saveState === 'success'
               ? '0 0 36px hsl(var(--primary) / 0.60), 0 2px 14px hsl(var(--primary) / 0.38)'
@@ -411,7 +299,7 @@ export default function Settings() {
           }}
           data-testid="button-save-settings"
         >
-          {updateSettingsMutation.isPending && planSaveState !== 'saving' ? (
+          {updateSettingsMutation.isPending ? (
             <>
               <Loader2 className="w-4 h-4 mr-2 animate-spin" />
               {t('settings.saving')}
@@ -430,202 +318,6 @@ export default function Settings() {
         </Button>
       )}
 
-      {/* ------------------------------------------------------------------ */}
-      {/* Reading Plan — fully decoupled section with its own Save Plan button */}
-      {/* ------------------------------------------------------------------ */}
-      {isAuthenticated && (
-        <Card className="bg-card/70 border-primary/15 backdrop-blur-sm">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
-              <Target className="w-4 h-4 text-primary" />
-              {t('settings.readingPlan')}
-              {hasPlanChanges && (
-                <Badge
-                  className="ml-auto text-xs px-2 py-0.5"
-                  style={{ background: 'hsl(var(--primary) / 0.15)', color: 'hsl(var(--primary))', border: '1px solid hsl(var(--primary) / 0.25)' }}
-                >
-                  {t('settings.unsavedChanges')}
-                </Badge>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            <p className="text-xs text-muted-foreground/70">
-              {t('settings.communityPlanDesc')}
-            </p>
-            <div className="grid grid-cols-2 gap-3">
-              {/* Community plan card */}
-              <button
-                onClick={() => setPlanType('community')}
-                className="relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left"
-                style={planType === 'community' ? {
-                  borderColor: 'hsl(var(--primary) / 0.65)',
-                  background: 'hsl(var(--primary) / 0.10)',
-                  boxShadow: '0 0 0 1px hsl(var(--primary) / 0.20), 0 0 16px hsl(var(--primary) / 0.12)',
-                } : {
-                  borderColor: 'hsl(var(--border))',
-                  background: 'hsl(var(--card) / 0.60)',
-                  opacity: 0.72,
-                }}
-                data-testid="button-plan-community"
-              >
-                <Users className={`w-6 h-6 ${planType === 'community' ? 'text-primary' : 'text-muted-foreground/60'}`} />
-                <div className="text-center">
-                  <p className={`text-sm font-semibold ${planType === 'community' ? 'text-primary' : 'text-foreground/70'}`}>
-                    {t('settings.communityPlan')}
-                  </p>
-                  <p className="text-xs text-muted-foreground/60 mt-0.5">{t('settings.sharedGlobalReading')}</p>
-                </div>
-                {planType === 'community' && savedPlanType === 'community' && (
-                  <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
-                )}
-              </button>
-
-              {/* Personal plan card */}
-              <button
-                onClick={() => setPlanType('personal')}
-                className="relative flex flex-col items-center gap-2 p-4 rounded-xl border-2 transition-all text-left"
-                style={planType === 'personal' ? {
-                  borderColor: 'hsl(var(--primary) / 0.65)',
-                  background: 'hsl(var(--primary) / 0.10)',
-                  boxShadow: '0 0 0 1px hsl(var(--primary) / 0.20), 0 0 16px hsl(var(--primary) / 0.12)',
-                } : {
-                  borderColor: 'hsl(var(--border))',
-                  background: 'hsl(var(--card) / 0.60)',
-                  opacity: 0.72,
-                }}
-                data-testid="button-plan-personal"
-              >
-                <User className={`w-6 h-6 ${planType === 'personal' ? 'text-primary' : 'text-muted-foreground/60'}`} />
-                <div className="text-center">
-                  <p className={`text-sm font-semibold ${planType === 'personal' ? 'text-primary' : 'text-foreground/70'}`}>
-                    {t('settings.personalPlan')}
-                  </p>
-                  <p className="text-xs text-muted-foreground/60 mt-0.5">{t('settings.yourOwnPace')}</p>
-                </div>
-                {planType === 'personal' && savedPlanType === 'personal' && (
-                  <Badge className="absolute top-2 right-2 text-xs px-1.5 py-0 bg-primary text-primary-foreground">Active</Badge>
-                )}
-              </button>
-            </div>
-
-            {planType === 'community' && (
-              <div className="bg-primary/5 border border-primary/12 rounded-xl p-4 text-xs text-muted-foreground/80 leading-relaxed">
-                {t('settings.communityPlanDesc')}
-              </div>
-            )}
-
-            {/* Personal plan setup — inline when personal is selected */}
-            {planType === 'personal' && (
-              <div className="space-y-5 pt-2 border-t border-border/30">
-                <div>
-                  <p className="text-sm font-medium text-foreground mb-1">{t('settings.dailyChapters')}</p>
-                  <p className="text-xs text-muted-foreground/70 mb-3">{t('settings.dailyChaptersDesc')}</p>
-                  <div className="flex gap-2 flex-wrap">
-                    {[1, 3, 5, 10, 15, 20, 25].map((n) => (
-                      <button
-                        key={n}
-                        onClick={() => setDailyGoal(n)}
-                        className={`px-4 py-2 rounded-full text-sm font-medium transition-colors ${
-                          dailyGoal === n
-                            ? 'bg-primary text-primary-foreground'
-                            : 'bg-muted/70 text-muted-foreground/70 hover:bg-muted/90'
-                        }`}
-                        data-testid={`button-goal-${n}`}
-                      >
-                        {n}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <div>
-                  <p className="text-sm font-medium text-foreground mb-1">{t('settings.startFrom')}</p>
-                  <p className="text-xs text-muted-foreground/70 mb-3">
-                    {t('settings.startFromDesc')}
-                  </p>
-                  <Select value={startBook} onValueChange={(val) => setStartBook(val)}>
-                    <SelectTrigger className="w-full" data-testid="select-start-book">
-                      <SelectValue placeholder="Choose a book" />
-                    </SelectTrigger>
-                    <SelectContent className="max-h-72">
-                      {BIBLE_BOOKS_IN_ORDER.map((book) => (
-                        <SelectItem key={book.name} value={book.name} data-testid={`option-book-${book.name}`}>
-                          {book.name}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {settings?.personalPlanCurrentBook && (
-                  <div className="bg-card/60 border border-border/50 rounded-lg p-3 text-xs text-muted-foreground/70 leading-relaxed">
-                    {t('settings.currentProgress')}: {settings.personalPlanCurrentBook} {settings.personalPlanCurrentChapter}
-                    {startBook !== savedStartBook && (
-                      <span className="text-muted-foreground/50"> ({t('settings.restartFrom', { book: startBook })})</span>
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* Save Plan button */}
-            <div className="pt-2">
-              <AlertDialog open={planConfirmOpen} onOpenChange={setPlanConfirmOpen}>
-                <Button
-                  onClick={handleSavePlan}
-                  disabled={planSaveState === 'saving'}
-                  className={`w-full transition-all duration-300 ${planSaveState === 'success' ? 'scale-[1.01]' : ''}`}
-                  variant={hasPlanChanges ? 'default' : 'outline'}
-                  style={hasPlanChanges ? {
-                    boxShadow: '0 0 18px hsl(var(--primary) / 0.30)',
-                  } : {}}
-                  data-testid="button-save-plan"
-                >
-                  {planSaveState === 'saving' ? (
-                    <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('settings.savingPlan')}</>
-                  ) : planSaveState === 'success' ? (
-                    <><Check className="w-4 h-4 mr-2" />{t('settings.planSaved')}</>
-                  ) : (
-                    <><Target className="w-4 h-4 mr-2" />{t('settings.savePlan')}</>
-                  )}
-                </Button>
-
-                <AlertDialogContent>
-                  <AlertDialogHeader>
-                    <AlertDialogTitle>{t('settings.changeReadingPlanTitle')}</AlertDialogTitle>
-                    <AlertDialogDescription>
-                      {t('settings.changeReadingPlanDesc')}
-                    </AlertDialogDescription>
-                  </AlertDialogHeader>
-                  <AlertDialogFooter>
-                    <AlertDialogCancel
-                      onClick={() => {
-                        setPlanConfirmOpen(false);
-                        setPlanType(savedPlanType);
-                        setDailyGoal(savedDailyGoal);
-                        setStartBook(savedStartBook);
-                      }}
-                      data-testid="button-cancel-plan-change"
-                    >
-                      {t('common.cancel')}
-                    </AlertDialogCancel>
-                    <AlertDialogAction
-                      onClick={() => {
-                        setPlanConfirmOpen(false);
-                        executePlanSave();
-                      }}
-                      data-testid="button-confirm-plan-change"
-                    >
-                      {t('settings.confirmChange')}
-                    </AlertDialogAction>
-                  </AlertDialogFooter>
-                </AlertDialogContent>
-              </AlertDialog>
-            </div>
-          </CardContent>
-        </Card>
-      )}
 
       {/* Leaderboard Privacy */}
       {isAuthenticated && (
