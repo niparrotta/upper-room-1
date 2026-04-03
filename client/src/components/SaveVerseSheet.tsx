@@ -175,13 +175,15 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
       />
 
       <div
-        className="relative z-10 w-full max-w-[360px] rounded-2xl overflow-hidden"
+        className="relative z-10 w-full max-w-[360px] rounded-2xl overflow-y-auto"
         style={{
           background: cardBg,
           border: `1px solid ${cardBorder}`,
           backdropFilter: 'blur(24px)',
           animation: 'verse-modal-in 0.22s ease-out forwards',
           boxShadow: '0 24px 60px hsl(220 50% 3% / 0.6), 0 0 0 0.5px hsl(44 65% 55% / 0.07)',
+          maxHeight: '85vh',
+          WebkitOverflowScrolling: 'touch',
         }}
         onClick={e => e.stopPropagation()}
       >
@@ -611,7 +613,7 @@ function SendView({
           {t('treasures.noFriends', 'No friends yet. Add friends from the Friends page.')}
         </p>
       )}
-      <div className="space-y-2 mb-4">
+      <div className="space-y-2 mb-4 overflow-y-auto" style={{ maxHeight: '40vh', WebkitOverflowScrolling: 'touch' }}>
         {(friends || []).map(friend => {
           const isSelected = selectedFriendIds.has(friend.userId);
           return (
