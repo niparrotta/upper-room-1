@@ -1007,15 +1007,6 @@ export default function Home() {
     }
   }, [globalAudio.isPlaying, globalAudio.currentTrack, todayCompleted, hasStartedPlaying]);
 
-  useEffect(() => {
-    if (planType === 'personal') return;
-    if (hasRequestedReplayRef.current) return;
-    if (!journeyData?.lastJourneyDayCompletedAt) return;
-    if (todayCompleted) return;
-    const lastDate = new Date(journeyData.lastJourneyDayCompletedAt);
-    const completedDate = `${lastDate.getFullYear()}-${String(lastDate.getMonth() + 1).padStart(2, '0')}-${String(lastDate.getDate()).padStart(2, '0')}`;
-    if (completedDate === localYMD()) setTodayCompleted(true);
-  }, [planType, journeyData?.lastJourneyDayCompletedAt, todayCompleted]);
 
   useEffect(() => {
     if (personalViewingBase === null) return;
