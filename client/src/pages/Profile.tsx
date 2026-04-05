@@ -12,7 +12,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
-import { Link } from "wouter";
+import { Link, useLocation } from "wouter";
 import type { UserJourney, Profile, AchievementsResponse } from "@shared/schema";
 import { getLevelProgress, type FaithfulServantContext } from "@/lib/levels";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle, TITLE_ORDER } from "@/lib/badges";
@@ -32,11 +32,19 @@ function formatTimeInWord(seconds: number): string {
 
 export default function Profile() {
   const { t } = useTranslation();
+  const [, navigate] = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
   const { data: userData } = useCurrentUser();
   const { data: progress } = useProgress();
   const [editOpen, setEditOpen] = useState(false);
   const [bioExpanded, setBioExpanded] = useState(false);
+  const [innerRoomTransitioning, setInnerRoomTransitioning] = useState(false);
+
+  const handleEnterInnerRoom = () => {
+    if (innerRoomTransitioning) return;
+    setInnerRoomTransitioning(true);
+    setTimeout(() => navigate('/inner-room'), 780);
+  };
 
   const { data: journey, isLoading: journeyLoading } = useQuery<UserJourney>({
     queryKey: ['/api/progress/journey'],
@@ -111,6 +119,22 @@ export default function Profile() {
         }
         .inner-room-shimmer {
           animation: innerRoomShimmer 7s ease-in-out infinite;
+        }
+        @keyframes portalOverlayIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
+        @keyframes portalLogoReveal {
+          0%   { opacity: 0;    transform: scale(0.78); }
+          45%  { opacity: 1;    transform: scale(1.02); }
+          80%  { opacity: 0.90; transform: scale(1.05); }
+          100% { opacity: 0.70; transform: scale(1.08); }
+        }
+        .portal-overlay {
+          animation: portalOverlayIn 0.22s ease-out both;
+        }
+        .portal-logo {
+          animation: portalLogoReveal 0.78s cubic-bezier(0.25,0.1,0.25,1) 0.08s both;
         }
       `}</style>
       <div
@@ -270,14 +294,15 @@ export default function Profile() {
       {/* ── INNER ROOM sacred entry — primary action below profile card ─────── */}
       {isAuthenticated && (
         <div className="mt-8 mb-8">
-          <Link href="/inner-room">
             <button
+              onClick={handleEnterInnerRoom}
               className="inner-room-btn w-full relative overflow-hidden flex flex-col items-center justify-center py-8 px-6"
               style={{
                 borderRadius: '100px',
                 background: 'linear-gradient(180deg, rgba(12,8,2,0.60) 0%, rgba(6,4,0,0.75) 100%)',
                 border: '1px solid rgba(212,175,55,0.28)',
                 transition: 'transform 0.18s ease',
+                animationPlayState: innerRoomTransitioning ? 'paused' : 'running',
               }}
               data-testid="button-enter-inner-room"
             >
@@ -325,7 +350,6 @@ export default function Profile() {
                 Be still. Listen. Receive.
               </p>
             </button>
-          </Link>
         </div>
       )}
 
@@ -425,6 +449,35 @@ export default function Profile() {
         currentDisplayName={displayName}
         currentAvatarSrc={avatarSrc}
       />
+
+      {/* ── Sacred transition portal overlay ─────────────────────────────────── */}
+      {innerRoomTransitioning && (
+        <div
+          className="portal-overlay"
+          style={{
+            position: 'fixed',
+            inset: 0,
+            zIndex: 300,
+            background: '#060c18',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            pointerEvents: 'none',
+          }}
+        >
+          <img
+            src="/icon-192.png"
+            alt=""
+            className="portal-logo"
+            style={{
+              width: '88px',
+              height: '88px',
+              borderRadius: '22px',
+              boxShadow: '0 0 60px rgba(212,175,55,0.22), 0 0 120px rgba(212,175,55,0.10)',
+            }}
+          />
+        </div>
+      )}
 
     </div>
   );
