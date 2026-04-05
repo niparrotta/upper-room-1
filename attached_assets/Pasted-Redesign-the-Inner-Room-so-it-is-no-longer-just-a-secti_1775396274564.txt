@@ -1,0 +1,117 @@
+Redesign the Inner Room so it is no longer just a section sitting inside the Profile page content. Keep MY INNER ROOM as the entry point inside Profile, but when the user taps it, open a completely separate full screen route that feels like its own sacred space.
+
+Main goal:
+This feature should feel like the most intimate and important part of the app. It should feel quiet, premium, immersive, and set apart from the rest of the app. Right now it feels like normal profile content. I want it to feel like entering another room.
+
+What to change
+
+1. Navigation and layout
+When the user taps MY INNER ROOM from Profile, open a new dedicated page or route.
+Do not keep it embedded in the main Profile layout once opened.
+On the Inner Room route, remove the bottom navigation bar, remove the mini player, remove the profile settings list, and remove anything that makes it feel like the normal app shell.
+This screen should be focused only on the Inner Room experience.
+Keep a simple top header with:
+left side back button
+center title INNER ROOM
+right side action button for adding a new question
+
+2. Visual feeling
+Use the same starry background direction as the rest of the app, but make this screen darker, quieter, and more immersive.
+Add a stronger dark overlay so text is easier to read.
+Reduce visual clutter.
+Use more breathing room and spacing.
+Make it feel premium and sacred, not crowded.
+Do not make it look like stacked settings cards.
+Less boxy. More open. More elegant.
+
+3. Tabs
+Inside the dedicated Inner Room screen, use a clean segmented control near the top with only two tabs:
+ASK
+RECEIVED
+
+Do not keep the current layout where it feels like normal profile cards.
+The segmented control should feel polished, centered, and highly legible.
+The active tab should have a subtle gold emphasis consistent with the brand.
+
+4. ASK tab structure
+This tab is where users save questions they bring before GOD.
+Each item should feel meaningful and easy to scan.
+For each question card show:
+question text
+date created
+status label such as Waiting or Answered
+
+If a question has received an answer, the answer should appear visually connected to that question, not like a random disconnected block.
+Create a clear visual flow from question to answer.
+The user should instantly understand that this verse was saved as the answer to that question.
+
+5. RECEIVED tab structure
+This tab is for saved verses or words HE gave me.
+Each saved verse should be displayed in a clean elegant format with:
+book and chapter
+verse text
+date saved
+
+This tab should feel like a sacred archive or journal of received verses.
+Make it beautiful and simple.
+Do not overcrowd the cards.
+
+6. Answer presentation
+The current answer area has potential but it does not feel important enough.
+When a question has an attached answer verse, make that state feel special.
+Use spacing, typography, subtle glow, soft border treatment, or elegant highlight to make the answered state feel elevated.
+It should feel like a moment of revelation.
+Do not overdo animation, but a subtle premium treatment is welcome.
+
+7. Empty states
+Design beautiful empty states for both tabs.
+
+For ASK with no questions:
+show a peaceful invitation to bring a question before GOD
+
+For RECEIVED with no saved verses:
+show a peaceful invitation to save what HE shows you in Scripture
+
+Keep empty states visually on brand and not generic.
+
+8. Typography and clarity
+Strengthen hierarchy across the entire Inner Room.
+Important text should be easier to read.
+Secondary text should be quieter but still legible.
+Dates and status labels should be elegant and subtle.
+Keep all references to the Father as HE or GOD in all caps where applicable.
+
+9. UX improvements
+The add question action should be obvious and easy to access.
+Do not bury the action.
+The page should feel intuitive without explanation.
+A first time user should immediately understand:
+ASK is where I save questions
+RECEIVED is where I save what HE showed me
+
+10. Profile entry point
+On the Profile page, keep MY INNER ROOM as the entry point card or section, but simplify it.
+It should feel like a doorway into this sacred space, not the full feature itself.
+Tapping it should transition to the dedicated Inner Room screen.
+
+11. Technical expectation
+Do not break the rest of the profile page.
+Do not affect Settings, Admin Panel, or Sign Out on the normal profile screen.
+Only separate the opened Inner Room experience into its own route.
+Make sure safe area spacing is correct on iPhone.
+Make sure the full screen route uses the full available height and width cleanly.
+Make sure nothing is hidden behind the notch or home indicator.
+
+12. Final design intention
+This should feel like entering a private room with GOD.
+Quiet.
+Sacred.
+Clear.
+Premium.
+Emotionally powerful.
+Not like a settings page.
+Not like a generic notes tool.
+It should be one of the most beautiful screens in the app.
+
+Please implement the dedicated Inner Room route and redesign the full experience accordingly.
+Also clean up the current question and answer layout so it feels elegant, intentional, and deeply understandable.

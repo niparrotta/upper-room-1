@@ -1096,16 +1096,37 @@ function BookView({ book, totalChapters, onBack, onSelectChapter, completedChapt
 
 type Testament = "Old Testament" | "New Testament";
 
+// Module-level flat list — safe to use in lazy state initializers.
+const ALL_BOOKS_FLAT: BookCurriculum[] = [
+  ...BIBLE_CURRICULUM["Old Testament"],
+  ...BIBLE_CURRICULUM["New Testament"],
+];
+
+function savedLibTestament(): Testament {
+  try {
+    const v = sessionStorage.getItem('lib_testament');
+    if (v === 'New Testament') return 'New Testament';
+  } catch {}
+  return 'Old Testament';
+}
+
+function savedLibBook(): BookCurriculum | null {
+  try {
+    const name = sessionStorage.getItem('lib_selected_book');
+    if (!name) return null;
+    return ALL_BOOKS_FLAT.find(b => b.name === name) ?? null;
+  } catch { return null; }
+}
 
 export default function Library() {
   const { t, i18n } = useTranslation();
   const searchString = useSearch();
   const [searchQuery, setSearchQuery] = useState("");
   const [debouncedQuery, setDebouncedQuery] = useState("");
-  const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
+  const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(savedLibBook);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [targetVerseNumber, setTargetVerseNumber] = useState<number | undefined>(undefined);
-  const [activeTestament, setActiveTestament] = useState<Testament>("Old Testament");
+  const [activeTestament, setActiveTestament] = useState<Testament>(savedLibTestament);
   const userNavigatedBack = useRef(false);
   const [chapterIsManual, setChapterIsManual] = useState(false);
   const { isAuthenticated } = useAuth();
@@ -1116,6 +1137,34 @@ export default function Library() {
       resetReadAlongActive();
     };
   }, [resetReadAlongActive]);
+
+  // Persist testament + book selection so state survives tab navigation.
+  useEffect(() => {
+    try { sessionStorage.setItem('lib_testament', activeTestament); } catch {}
+  }, [activeTestament]);
+
+  useEffect(() => {
+    try { sessionStorage.setItem('lib_selected_book', selectedBook?.name ?? ''); } catch {}
+  }, [selectedBook]);
+
+  // Save scroll position when navigating away.
+  useEffect(() => {
+    return () => {
+      try { sessionStorage.setItem('lib_scroll_y', String(window.scrollY)); } catch {}
+    };
+  }, []);
+
+  // Restore scroll position whenever the book list is visible (initial mount or
+  // returning from BookView via the Back button).
+  useEffect(() => {
+    if (selectedBook) return;
+    const savedY = (() => {
+      try { return parseInt(sessionStorage.getItem('lib_scroll_y') ?? '0', 10) || 0; } catch { return 0; }
+    })();
+    if (savedY <= 0) return;
+    const id = setTimeout(() => window.scrollTo(0, savedY), 50);
+    return () => clearTimeout(id);
+  }, [selectedBook]);
 
   // Hide the mini player when the full SingleChapterPlayer is visible.
   // When read-along is active, the overlay manages suppressMiniPlayer itself.
