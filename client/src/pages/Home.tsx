@@ -388,6 +388,8 @@ interface ChapterInfo {
   title: string;
 }
 
+const SHOW_BE_STILL = false;
+
 export default function Home() {
   const { data: legacyReading, isLoading: legacyLoading } = useDailyReading();
   const { data: todayPlan, isLoading: planLoading } = useTodayReadingPlan();
@@ -1415,6 +1417,14 @@ export default function Home() {
                   </span>
                 )}
               </p>
+              {SHOW_BE_STILL && !hasSavedPosition && (
+                <p
+                  className="text-center text-foreground/30 mb-3"
+                  style={{ fontSize: '13px', letterSpacing: '0.04em' }}
+                >
+                  Be still
+                </p>
+              )}
               <button
                 onClick={handleHeroPlay}
                 className="w-full font-medium text-sm transition-all active:bg-[rgba(212,175,55,0.08)] active:border-[#D4AF37]"
@@ -1428,7 +1438,7 @@ export default function Home() {
                 }}
                 data-testid="button-start-listening"
               >
-                {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Start Listening')}
+                {hasSavedPosition ? t('home2.continueListening', 'Continue Listening') : t('home2.startListening', 'Begin')}
               </button>
             </div>
           )}
