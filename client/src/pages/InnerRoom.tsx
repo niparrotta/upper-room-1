@@ -121,7 +121,7 @@ export default function InnerRoom() {
 
   return (
     <div
-      className="fixed inset-0 overflow-hidden"
+      className="fixed inset-0 overflow-hidden page-fade-in"
       style={{ background: '#060c18', zIndex: 60 }}
       data-testid="page-inner-room"
     >
@@ -134,7 +134,12 @@ export default function InnerRoom() {
           from { opacity: 0; transform: translateY(6px); }
           to   { opacity: 1; transform: translateY(0); }
         }
+        @keyframes pageFadeIn {
+          from { opacity: 0; }
+          to   { opacity: 1; }
+        }
         .reveal-in { animation: revealFade 0.35s ease both; }
+        .page-fade-in { animation: pageFadeIn 0.40s ease both; }
       `}</style>
 
       {/* Ambient glow layers */}

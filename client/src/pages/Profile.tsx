@@ -6,7 +6,7 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, ChevronDown, ChevronRight, Feather } from "lucide-react";
+import { LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, ChevronDown } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -53,24 +53,6 @@ export default function Profile() {
     enabled: isAuthenticated,
   });
 
-  const [activeTab, setActiveTab] = useState<'progress' | 'walk'>(() => {
-    const stored = (() => { try { return localStorage.getItem('profile_tab'); } catch { return null; } })();
-    if (stored === 'spiritual') return 'walk';
-    if (stored === 'walk' || stored === 'progress') return stored as 'progress' | 'walk';
-    return 'progress';
-  });
-  const tabScrollPositions = useRef<{ progress: number; walk: number }>({ progress: 0, walk: 0 });
-
-  const switchTab = (tab: 'progress' | 'walk') => {
-    tabScrollPositions.current[activeTab] = window.scrollY;
-    setActiveTab(tab);
-    try { localStorage.setItem('profile_tab', tab); } catch {}
-    requestAnimationFrame(() => {
-      requestAnimationFrame(() => {
-        window.scrollTo({ top: tabScrollPositions.current[tab] });
-      });
-    });
-  };
 
   const bibleCompletions = journey?.bibleCompletions || 0;
   const journeyScore     = journey?.journeyScore || 0;
@@ -264,44 +246,53 @@ export default function Profile() {
         </CardContent>
       </Card>
 
-      {/* ── Tab bar ─────────────────────────────────────────────────────────── */}
-      <div className="flex border-b mt-4" style={{ borderColor: 'rgba(255,255,255,0.10)' }} role="tablist">
-        {(['progress', 'walk'] as const).map(tab => {
-          const isActive = activeTab === tab;
-          return (
+      {/* ── INNER ROOM sacred entry — primary action below profile card ─────── */}
+      {isAuthenticated && (
+        <div className="mt-6 mb-6">
+          <Link href="/inner-room">
             <button
-              key={tab}
-              role="tab"
-              aria-selected={isActive}
-              onClick={() => switchTab(tab)}
-              className="flex-1 py-3.5 relative transition-all duration-200"
+              className="w-full flex flex-col items-center justify-center py-7 px-6 transition-all duration-200 active:scale-[0.982]"
               style={{
-                fontSize: isActive ? 15 : 14,
-                fontWeight: isActive ? 700 : 500,
-                letterSpacing: isActive ? '-0.01em' : '0',
-                color: isActive ? 'hsl(var(--primary))' : 'hsl(var(--muted-foreground) / 0.55)',
-                textShadow: isActive ? '0 0 18px hsl(var(--primary) / 0.55)' : 'none',
+                borderRadius: '100px',
+                background: 'linear-gradient(160deg, rgba(212,175,55,0.055) 0%, rgba(180,160,255,0.030) 100%)',
+                border: '1px solid',
+                borderColor: 'rgba(212,175,55,0.32)',
+                boxShadow: '0 0 48px rgba(212,175,55,0.10), 0 0 16px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.10)',
               }}
-              data-testid={`tab-${tab}`}
+              data-testid="button-enter-inner-room"
             >
-              {tab === 'progress'
-                ? t('profile.tabMyWalk', 'My Walk')
-                : t('profile.tabTreasures', 'MY INNER ROOM')}
-              {isActive && (
-                <span
-                  className="absolute bottom-0 left-1/2 -translate-x-1/2 rounded-full"
-                  style={{ width: 48, height: 2.5, background: 'hsl(var(--primary))', boxShadow: '0 0 10px hsl(var(--primary) / 0.60)' }}
-                />
-              )}
+              <p
+                className="text-[11.5px] font-bold tracking-[0.28em] uppercase"
+                style={{ color: 'rgba(212,175,55,0.88)' }}
+              >
+                ENTER YOUR INNER ROOM
+              </p>
+              <p
+                className="text-[12px] mt-1.5"
+                style={{
+                  color: 'rgba(255,255,255,0.32)',
+                  letterSpacing: '0.10em',
+                  fontFamily: 'var(--font-serif)',
+                  fontStyle: 'italic',
+                }}
+              >
+                Ask. Listen. Receive.
+              </p>
             </button>
-          );
-        })}
-      </div>
+          </Link>
+        </div>
+      )}
 
-      {/* ── MY WALK tab ─────────────────────────────────────────────────────── */}
-      <div style={{ display: activeTab === 'progress' ? 'block' : 'none' }} className="mt-5 space-y-5">
+      {/* ── MY WALK stats ─────────────────────────────────────────────────────── */}
+      <div className="mt-2 space-y-3">
+        <p
+          className="text-[9.5px] font-semibold uppercase tracking-[0.20em]"
+          style={{ color: 'rgba(255,255,255,0.22)' }}
+        >
+          {t('profile.tabMyWalk', 'My Walk')}
+        </p>
 
-        {/* Stats 2x2 grid — clean tiles, no heavy borders */}
+        {/* Stats 2x2 grid */}
         {journeyLoading ? (
           <div className="grid grid-cols-2 gap-3">
             {[0,1,2,3].map(i => (
@@ -351,48 +342,6 @@ export default function Profile() {
             </div>
           </div>
         )}
-
-
-      </div>
-
-      {/* ── MY INNER ROOM tab ──────────────────────────────────────────────────── */}
-      <div style={{ display: activeTab === 'walk' ? 'block' : 'none' }}>
-        <div className="pt-8 pb-4">
-          <Link href="/inner-room">
-            <button
-              className="w-full flex items-center gap-5 px-6 py-7 rounded-3xl transition-all active:scale-[0.985]"
-              style={{
-                background: 'linear-gradient(135deg, rgba(212,175,55,0.04) 0%, rgba(180,200,255,0.03) 100%)',
-                border: '1px solid rgba(212,175,55,0.16)',
-                boxShadow: '0 0 36px rgba(212,175,55,0.05)',
-              }}
-              data-testid="button-enter-inner-room"
-            >
-              <div
-                className="w-12 h-12 rounded-full flex items-center justify-center flex-shrink-0"
-                style={{
-                  background: 'rgba(212,175,55,0.07)',
-                  border: '1px solid rgba(212,175,55,0.18)',
-                  boxShadow: '0 0 20px rgba(212,175,55,0.10)',
-                }}
-              >
-                <Feather className="w-5 h-5" style={{ color: 'rgba(212,175,55,0.65)' }} />
-              </div>
-              <div className="flex-1 text-left min-w-0">
-                <p
-                  className="text-[16px] font-semibold"
-                  style={{ color: 'rgba(255,255,255,0.80)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
-                >
-                  Enter Your Inner Room
-                </p>
-                <p className="text-[11.5px] mt-1.5" style={{ color: 'rgba(212,175,55,0.38)', letterSpacing: '0.02em' }}>
-                  Ask. Listen. Receive.
-                </p>
-              </div>
-              <ChevronRight className="w-4 h-4 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.25)' }} />
-            </button>
-          </Link>
-        </div>
       </div>
 
       {/* ── Footer: Settings / Admin / Sign out ─────────────────────────────── */}
