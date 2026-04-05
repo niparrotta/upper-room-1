@@ -91,6 +91,27 @@ export default function Profile() {
           0%   { opacity: 0.55; transform: scale(1); }
           100% { opacity: 1;    transform: scale(1.06); }
         }
+        @keyframes innerRoomBreath {
+          0%   { box-shadow: 0 0 28px rgba(212,175,55,0.10), 0 0 10px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.12); border-color: rgba(212,175,55,0.28); }
+          50%  { box-shadow: 0 0 56px rgba(212,175,55,0.22), 0 0 22px rgba(212,175,55,0.14), inset 0 1px 0 rgba(212,175,55,0.18); border-color: rgba(212,175,55,0.55); }
+          100% { box-shadow: 0 0 28px rgba(212,175,55,0.10), 0 0 10px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.12); border-color: rgba(212,175,55,0.28); }
+        }
+        @keyframes innerRoomShimmer {
+          0%   { opacity: 0.35; }
+          50%  { opacity: 0.65; }
+          100% { opacity: 0.35; }
+        }
+        .inner-room-btn {
+          animation: innerRoomBreath 5s ease-in-out infinite;
+        }
+        .inner-room-btn:active {
+          transform: scale(0.970);
+          box-shadow: 0 0 72px rgba(212,175,55,0.32), 0 0 28px rgba(212,175,55,0.22), inset 0 1px 0 rgba(212,175,55,0.24) !important;
+          border-color: rgba(212,175,55,0.75) !important;
+        }
+        .inner-room-shimmer {
+          animation: innerRoomShimmer 7s ease-in-out infinite;
+        }
       `}</style>
       <div
         className="pointer-events-none absolute inset-0 -z-10"
@@ -248,35 +269,60 @@ export default function Profile() {
 
       {/* ── INNER ROOM sacred entry — primary action below profile card ─────── */}
       {isAuthenticated && (
-        <div className="mt-6 mb-6">
+        <div className="mt-8 mb-8">
           <Link href="/inner-room">
             <button
-              className="w-full flex flex-col items-center justify-center py-7 px-6 transition-all duration-200 active:scale-[0.982]"
+              className="inner-room-btn w-full relative overflow-hidden flex flex-col items-center justify-center py-8 px-6"
               style={{
                 borderRadius: '100px',
-                background: 'linear-gradient(160deg, rgba(212,175,55,0.055) 0%, rgba(180,160,255,0.030) 100%)',
-                border: '1px solid',
-                borderColor: 'rgba(212,175,55,0.32)',
-                boxShadow: '0 0 48px rgba(212,175,55,0.10), 0 0 16px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.10)',
+                background: 'linear-gradient(180deg, rgba(12,8,2,0.60) 0%, rgba(6,4,0,0.75) 100%)',
+                border: '1px solid rgba(212,175,55,0.28)',
+                transition: 'transform 0.18s ease',
               }}
               data-testid="button-enter-inner-room"
             >
+              {/* Subtle star shimmer layer */}
+              <div
+                className="inner-room-shimmer pointer-events-none absolute inset-0"
+                style={{
+                  borderRadius: 'inherit',
+                  backgroundImage: [
+                    'radial-gradient(1px 1px at 18% 30%, rgba(212,175,55,0.55) 0%, transparent 100%)',
+                    'radial-gradient(1px 1px at 72% 20%, rgba(255,255,255,0.30) 0%, transparent 100%)',
+                    'radial-gradient(1px 1px at 42% 68%, rgba(212,175,55,0.40) 0%, transparent 100%)',
+                    'radial-gradient(1px 1px at 88% 55%, rgba(255,255,255,0.22) 0%, transparent 100%)',
+                    'radial-gradient(1px 1px at 28% 82%, rgba(212,175,55,0.30) 0%, transparent 100%)',
+                    'radial-gradient(1.5px 1.5px at 60% 40%, rgba(212,175,55,0.50) 0%, transparent 100%)',
+                  ].join(', '),
+                }}
+              />
+
+              {/* Radial center glow */}
+              <div
+                className="pointer-events-none absolute inset-0"
+                style={{
+                  borderRadius: 'inherit',
+                  background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.07) 0%, transparent 70%)',
+                }}
+              />
+
+              {/* Text content */}
               <p
-                className="text-[11.5px] font-bold tracking-[0.28em] uppercase"
-                style={{ color: 'rgba(212,175,55,0.88)' }}
+                className="relative text-[12.5px] font-bold tracking-[0.30em] uppercase"
+                style={{ color: 'rgba(212,175,55,1.0)', textShadow: '0 0 20px rgba(212,175,55,0.55)' }}
               >
                 ENTER YOUR INNER ROOM
               </p>
               <p
-                className="text-[12px] mt-1.5"
+                className="relative text-[12.5px] mt-2"
                 style={{
-                  color: 'rgba(255,255,255,0.32)',
-                  letterSpacing: '0.10em',
+                  color: 'rgba(255,255,255,0.52)',
+                  letterSpacing: '0.12em',
                   fontFamily: 'var(--font-serif)',
                   fontStyle: 'italic',
                 }}
               >
-                Ask. Listen. Receive.
+                Be still. Listen. Receive.
               </p>
             </button>
           </Link>
