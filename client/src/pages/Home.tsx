@@ -419,6 +419,7 @@ export default function Home() {
   const todayCompletedRef = useRef(false);
   const isViewingTodayRef = useRef(false);
   const isAuthenticatedRef = useRef(false);
+  const prevIsAuthRef = useRef<boolean | null>(null);
   const displayDayRef = useRef(0);
   const dayCompleteKeyRef = useRef('');
   const activeAllChaptersRef = useRef<{ bookName: string; chapter: number }[]>([]);
@@ -465,7 +466,9 @@ export default function Home() {
 
   const currentDay = getCurrentReadingDay();
   const displayDay = viewingDay ?? currentDay;
-  const dayCompleteKey = `completed_day_${displayDay}`;
+  const dayCompleteKey = user?.id
+    ? `completed_day_${displayDay}_u${user.id}`
+    : `guest_completed_day_${displayDay}`;
 
 
   const [cumulativeListenTime, setCumulativeListenTime] = useState(0);
@@ -700,6 +703,20 @@ export default function Home() {
       }
     }
   }, [isAuthenticated, user]);
+
+  // When the user signs out, immediately wipe all completion/progress state so
+  // the previous authenticated session never bleeds into the guest view.
+  useEffect(() => {
+    const wasAuth = prevIsAuthRef.current;
+    prevIsAuthRef.current = isAuthenticated;
+    if (wasAuth === true && !isAuthenticated) {
+      setTodayCompleted(false);
+      setGenuineCompletedIndices(new Set());
+      sessionCompletedChapters.clear();
+      hasShownModalRef.current = false;
+      hasRequestedReplayRef.current = false;
+    }
+  }, [isAuthenticated]);
 
   useEffect(() => {
     setCurrentChapterIndex(0);
