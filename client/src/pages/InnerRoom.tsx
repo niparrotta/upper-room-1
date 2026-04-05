@@ -215,7 +215,7 @@ export default function InnerRoom() {
 
           {/* ── Segmented control ──────────────────────────────────────────── */}
           <div
-            className="flex rounded-2xl p-1 mb-8 mx-auto"
+            className="flex rounded-2xl p-1 mx-auto"
             style={{
               background: 'rgba(255,255,255,0.03)',
               border: '1px solid rgba(255,255,255,0.07)',
@@ -242,6 +242,23 @@ export default function InnerRoom() {
               );
             })}
           </div>
+
+          {/* ── Tab subtitle ───────────────────────────────────────────────── */}
+          <p
+            className="text-center mb-7 mt-2.5"
+            style={{
+              fontSize: '12px',
+              letterSpacing: '0.04em',
+              color: 'rgba(255,255,255,0.42)',
+              fontFamily: 'var(--font-serif)',
+              fontStyle: 'italic',
+              lineHeight: 1.5,
+            }}
+          >
+            {activeTab === 'ask'
+              ? 'Ask anything. Hold a verse to ask through it.'
+              : 'What HE has shown you'}
+          </p>
 
           {/* ── Add question sheet ─────────────────────────────────────────── */}
           {showAddQuestion && (
