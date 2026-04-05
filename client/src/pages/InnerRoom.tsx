@@ -202,15 +202,19 @@ export default function InnerRoom() {
               </p>
             </div>
 
-            <button
-              onClick={() => { setShowAddQuestion(true); setActiveTab('ask'); }}
-              className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
-              style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
-              data-testid="button-inner-room-add-question"
-              aria-label="Add question"
-            >
-              <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
-            </button>
+            {activeTab === 'ask' ? (
+              <button
+                onClick={() => setShowAddQuestion(true)}
+                className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
+                style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
+                data-testid="button-inner-room-add-question"
+                aria-label="Add question"
+              >
+                <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
+              </button>
+            ) : (
+              <div className="w-10 h-10" />
+            )}
           </div>
 
           {/* ── Segmented control ──────────────────────────────────────────── */}
@@ -256,7 +260,7 @@ export default function InnerRoom() {
             }}
           >
             {activeTab === 'ask'
-              ? 'Ask anything. Hold a verse to ask through it.'
+              ? 'Ask the Holy Spirit anything. Hold a verse to ask through it.'
               : 'What HE has shown you'}
           </p>
 
@@ -272,7 +276,7 @@ export default function InnerRoom() {
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="text-[10px] font-semibold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-                  Bring a question before GOD
+                  Ask the Holy Spirit
                 </p>
                 <button
                   onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
@@ -286,7 +290,7 @@ export default function InnerRoom() {
               <textarea
                 value={newQuestionText}
                 onChange={e => setNewQuestionText(e.target.value)}
-                placeholder="What is on your heart?..."
+                placeholder="Write your question…"
                 rows={4}
                 className="w-full rounded-2xl px-4 py-3.5 text-[14.5px] resize-none outline-none"
                 style={{
@@ -299,6 +303,17 @@ export default function InnerRoom() {
                 autoFocus
                 data-testid="textarea-new-question"
               />
+              <p
+                className="mt-2.5 text-[11px]"
+                style={{
+                  color: 'rgba(255,255,255,0.22)',
+                  fontFamily: 'var(--font-serif)',
+                  fontStyle: 'italic',
+                  lineHeight: 1.6,
+                }}
+              >
+                You can also hold a verse to ask through it.
+              </p>
               <div className="flex items-center gap-3 mt-4">
                 <button
                   onClick={() => {
