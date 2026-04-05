@@ -16,6 +16,7 @@ interface FullScreenReadAlongOverlayProps {
   pendingShareFriendId?: string | null;
   onClose: () => void;
   onSaveSheetClose?: () => void;
+  onPlay?: () => void;
 }
 
 export function FullScreenReadAlongOverlay({
@@ -28,6 +29,7 @@ export function FullScreenReadAlongOverlay({
   pendingShareFriendId,
   onClose,
   onSaveSheetClose,
+  onPlay,
 }: FullScreenReadAlongOverlayProps) {
   const { isAuthenticated } = useAuth();
   const { isPlaying, isLoading, pause, resume, seekRelative, setSuppressMiniPlayer } = useGlobalAudio();
@@ -319,7 +321,7 @@ export function FullScreenReadAlongOverlay({
           </button>
 
           <button
-            onClick={isPlaying ? pause : resume}
+            onClick={isPlaying ? pause : (onPlay ?? resume)}
             className="w-16 h-16 flex items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-90 shadow-lg shadow-primary/30 transition-all"
             aria-label={isPlaying ? 'Pause' : 'Play'}
             data-testid="button-overlay-play-pause"

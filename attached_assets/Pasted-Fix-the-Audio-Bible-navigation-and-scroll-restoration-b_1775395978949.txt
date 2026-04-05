@@ -1,0 +1,48 @@
+Fix the Audio Bible navigation and scroll restoration bug across page changes.
+
+Bug:
+If I am in the Audio Bible, scroll down to a book like Jonah, open that book just to view its art/details/chapters, then go to another tab like Profile, and later return to Audio Bible, it brings me back to the top of the Old Testament / Genesis area instead of where I was before.
+
+This is not only a simple back button issue.
+The problem is broader:
+The Audio Bible page is losing the user’s previous position and context when navigating away and returning.
+
+Expected behavior:
+If a user scrolls down the Audio Bible list and opens a book, then navigates elsewhere in the app and comes back, the app should preserve their place in the Audio Bible experience.
+
+There are two states that must be preserved properly:
+
+1. Book list scroll position
+If the user was scrolled far down the Audio Bible list, that scroll position should be remembered.
+
+2. Current book context
+If the user had opened a specific book like Jonah and was viewing that book’s art/details/chapters, returning to Audio Bible should restore them intelligently instead of dumping them back at the top of the full list.
+
+Fix requirements:
+1. Preserve Audio Bible state when switching tabs or navigating to other main sections like Profile
+2. Preserve scroll position of the book list so users are not sent back to Genesis/top of Old Testament every time
+3. Preserve the currently opened Audio Bible book view when appropriate
+4. If the user was viewing a specific book’s chapter list/details, restore that state when they return instead of forcing them back to the top level list
+5. If the intended UX is to always return to the list view instead of the book detail view, then at minimum restore the exact previous scroll position in the list
+6. Do not reset Audio Bible page state unnecessarily on tab changes, route changes, or component remounts
+7. Audit whether this is caused by:
+   - component unmount/remount behavior
+   - route state loss
+   - tab navigation resetting state
+   - forced scroll-to-top logic
+   - list container recreation
+   - missing persisted UI state
+8. Store and restore the necessary Audio Bible UI state using the appropriate approach for this app architecture
+9. Make sure this works for:
+   - Full Bible
+   - Old Testament
+   - New Testament
+   - any filtered list view
+   - book detail / chapter selection view
+10. Make it work in mobile web and inside the iOS app
+11. Do not redesign the UI
+12. Do not change styling
+13. Only fix the state preservation and scroll restoration behavior
+
+Goal:
+A user should be able to scroll deep into Audio Bible, open a book like Jonah, leave the page or switch tabs, come back, and continue from the same place and context instead of being thrown back to the top of the Audio Bible page.

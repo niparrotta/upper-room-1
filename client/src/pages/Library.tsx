@@ -1007,6 +1007,7 @@ function SingleChapterPlayer({
           chapter={chapter}
           targetHighlightIdx={targetHighlightIdx}
           pendingShareFriendId={pendingShareFriendId}
+          onPlay={togglePlay}
           onClose={() => setReadAlongActive(false)}
           onSaveSheetClose={() => {
             setPendingShareFriendId(null);
