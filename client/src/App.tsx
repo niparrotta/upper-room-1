@@ -17,6 +17,7 @@ const StartPage = lazy(() => import("@/pages/StartPage"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Friends = lazy(() => import("@/pages/Friends"));
 const UserProfile = lazy(() => import("@/pages/UserProfile"));
+const InnerRoom = lazy(() => import("@/pages/InnerRoom"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -288,6 +289,9 @@ function Router() {
       </Route>
       <Route path="/profile">
         <AppLayout><Profile /></AppLayout>
+      </Route>
+      <Route path="/inner-room">
+        <Suspense fallback={<PageLoader />}><InnerRoom /></Suspense>
       </Route>
       <Route path="/admin">
         <AdminRoute />
