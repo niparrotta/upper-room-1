@@ -746,21 +746,15 @@ function ReceivedEmptyState() {
       </div>
       <p
         className="text-[16px] font-semibold mb-3"
-        style={{ color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
+        style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
       >
-        What has HE shown you?
+        No answers yet
       </p>
       <p
-        className="text-[12.5px] leading-relaxed max-w-xs"
-        style={{ color: 'rgba(255,255,255,0.25)', lineHeight: 1.75 }}
+        className="text-[12.5px] max-w-[220px]"
+        style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.75 }}
       >
-        Save the verses that speak to you while listening. They will be kept here as your sacred archive.
-      </p>
-      <p
-        className="text-[10px] mt-6 tracking-[0.18em] uppercase"
-        style={{ color: 'rgba(212,175,55,0.25)' }}
-      >
-        Hold any verse while listening to save it
+        Hold a verse to save what HE has shown you
       </p>
     </div>
   );

@@ -52,6 +52,35 @@ export function FullScreenReadAlongOverlay({
   const wasPlayingRef = useRef(false);
   const longPressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
+  const VERSE_HINT_KEY = 'ir_verse_hint_seen';
+  const [verseHintVisible, setVerseHintVisible] = useState(false);
+  const [verseHintExiting, setVerseHintExiting] = useState(false);
+  const verseHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissVerseHint = () => {
+    if (localStorage.getItem(VERSE_HINT_KEY)) return;
+    localStorage.setItem(VERSE_HINT_KEY, '1');
+    if (verseHintTimer.current) clearTimeout(verseHintTimer.current);
+    setVerseHintExiting(true);
+    setTimeout(() => {
+      setVerseHintVisible(false);
+      setVerseHintExiting(false);
+    }, 380);
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    if (localStorage.getItem(VERSE_HINT_KEY)) return;
+    const showTimer = setTimeout(() => {
+      setVerseHintVisible(true);
+      verseHintTimer.current = setTimeout(() => dismissVerseHint(), 3600);
+    }, 1800);
+    return () => {
+      clearTimeout(showTimer);
+      if (verseHintTimer.current) clearTimeout(verseHintTimer.current);
+    };
+  }, [isAuthenticated]);
+
   const bookImage = bookName ? getBookImage(bookName) : null;
   const bookImagePosition = bookName ? getBookImagePosition(bookName) : 'center';
 
@@ -142,6 +171,7 @@ export function FullScreenReadAlongOverlay({
 
   const startLongPress = (text: string) => {
     longPressTimer.current = setTimeout(() => {
+      dismissVerseHint();
       if (isPlaying) {
         wasPlayingRef.current = true;
         pause();
@@ -162,6 +192,55 @@ export function FullScreenReadAlongOverlay({
 
   return createPortal(
     <>
+      <style>{`
+        @keyframes verseHintIn {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes verseHintOut {
+          from { opacity: 1; transform: translateY(0); }
+          to   { opacity: 0; transform: translateY(3px); }
+        }
+        .verse-hint-enter { animation: verseHintIn 0.45s cubic-bezier(0.25,0.1,0.25,1) both; }
+        .verse-hint-exit  { animation: verseHintOut 0.38s ease-in both; }
+      `}</style>
+
+      {verseHintVisible && (
+        <div
+          className={verseHintExiting ? 'verse-hint-exit' : 'verse-hint-enter'}
+          style={{
+            position: 'fixed',
+            bottom: 'calc(env(safe-area-inset-bottom, 0px) + 100px)',
+            left: '50%',
+            transform: 'translateX(-50%)',
+            zIndex: 400,
+            pointerEvents: 'none',
+            whiteSpace: 'nowrap',
+          }}
+        >
+          <div
+            style={{
+              background: 'rgba(10,14,24,0.86)',
+              border: '1px solid rgba(212,175,55,0.22)',
+              borderRadius: '100px',
+              padding: '9px 18px',
+              backdropFilter: 'blur(12px)',
+              boxShadow: '0 4px 24px rgba(0,0,0,0.35), 0 0 16px rgba(212,175,55,0.08)',
+            }}
+          >
+            <p style={{
+              fontSize: '12px',
+              letterSpacing: '0.04em',
+              color: 'rgba(255,255,255,0.58)',
+              fontFamily: 'var(--font-serif)',
+              fontStyle: 'italic',
+            }}>
+              Hold to save to your Inner Room
+            </p>
+          </div>
+        </div>
+      )}
+
       <div
         className="fixed inset-0 flex flex-col"
         style={{
@@ -222,9 +301,6 @@ export function FullScreenReadAlongOverlay({
             paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)',
           }}
         >
-          {isAuthenticated && (
-            <p className="text-[10px] text-muted-foreground/30 mb-4 leading-relaxed">Hold a verse to save or share</p>
-          )}
           <div>
             {paragraphs.map((paragraph, i) => {
               const isActive = i === activeIdx;
