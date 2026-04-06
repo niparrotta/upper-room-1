@@ -178,6 +178,11 @@
   100% { opacity: 1; transform: translateY(0) scale(1); }
 }
 
+@keyframes hintFadeIn {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
 /* Glow effect for buttons */
 .glow-gold {
   box-shadow: 0 0 20px rgba(200, 160, 80, 0.3), 0 0 40px rgba(200, 160, 80, 0.1);

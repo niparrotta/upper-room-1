@@ -629,10 +629,14 @@ function QuestionCard({
               {showHint && (
                 <p
                   className="text-[11px] mt-2 italic"
-                  style={{ color: 'rgba(180,200,255,0.42)', letterSpacing: '0.02em' }}
+                  style={{
+                    color: isExpanded ? 'rgba(180,200,255,0.80)' : 'rgba(180,200,255,0.65)',
+                    letterSpacing: '0.02em',
+                    animation: 'hintFadeIn 0.5s ease both',
+                  }}
                   data-testid={`hint-waiting-${q.id}`}
                 >
-                  Hold a verse to receive the answer
+                  Hold a verse to answer this
                 </p>
               )}
 
