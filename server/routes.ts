@@ -242,12 +242,7 @@ const userSettingsUpdateSchema = z.object({
   scriptureReminderTime: z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d$/).optional(),
   onboardingComplete: z.boolean().optional(),
   dailyGoalChapters: z.number().int().min(1).max(25).optional(),
-  planType: z.enum(['community', 'personal']).optional(),
-  personalPlanStartBook: z.string().nullable().optional(),
-  personalPlanStartChapter: z.number().int().min(1).optional(),
-  personalPlanStartDate: z.string().nullable().optional(),
-  personalPlanCurrentBook: z.string().nullable().optional(),
-  personalPlanCurrentChapter: z.number().int().min(1).optional(),
+  planType: z.enum(['community']).optional(),
   whatsappBannerDismissed: z.boolean().optional(),
 });
 
@@ -281,6 +276,12 @@ export async function registerRoutes(
   storage.markActiveUsersOnboarded().then(count => {
     if (count > 0) console.log(`[startup] Marked ${count} existing users as onboarded`);
   }).catch(() => {});
+
+  // Migrate any users still on personal plan to community
+  db.execute(sql`UPDATE user_settings SET plan_type = 'community' WHERE plan_type = 'personal'`).then((result: any) => {
+    const count = Number(result.rowCount ?? 0);
+    if (count > 0) console.log(`[startup] Migrated ${count} user(s) from personal plan to community`);
+  }).catch(err => console.error('[startup] Personal plan migration error:', err));
 
   // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
   storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
@@ -1503,20 +1504,6 @@ Return your response as JSON with exactly two fields: "subject" (a short subject
         settings = await storage.createUserSettings(userId, detectedLang);
       }
       const updated = await storage.updateUserSettings(userId, validatedData);
-
-      // When the user picks a new personal plan start book, stamp today as the
-      // plan start date so the fixed daily schedule resets from today.
-      // Use the client-supplied local date (req.body.localDate) to avoid UTC offset bugs.
-      if (validatedData.personalPlanStartBook && !validatedData.personalPlanStartDate) {
-        const rawLocalDate = (req.body as any).localDate;
-        const today = (rawLocalDate && /^\d{4}-\d{2}-\d{2}$/.test(rawLocalDate))
-          ? rawLocalDate
-          : new Date().toISOString().split('T')[0];
-        await storage.updateUserSettings(userId, { personalPlanStartDate: today });
-        storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
-      } else if (validatedData.personalPlanStartBook) {
-        storage.syncCycleStartBook(userId, validatedData.personalPlanStartBook).catch(() => {});
-      }
 
       res.json(updated);
     } catch (err) {

@@ -147,13 +147,6 @@ export const userSettings = pgTable("user_settings", {
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
   scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
   dailyGoalChapters: integer("daily_goal_chapters").default(5).notNull(),
-  // Reading plan type
-  planType: text("plan_type").default("community").notNull(), // 'community' | 'personal'
-  personalPlanStartBook: text("personal_plan_start_book"), // book where personal plan begins
-  personalPlanStartChapter: integer("personal_plan_start_chapter").default(1),
-  personalPlanStartDate: text("personal_plan_start_date"), // ISO date YYYY-MM-DD when plan was last reset
-  personalPlanCurrentBook: text("personal_plan_current_book"), // tracks current progress in personal plan
-  personalPlanCurrentChapter: integer("personal_plan_current_chapter").default(1),
   // Activity tracking
   lastListenedAt: timestamp("last_listened_at"),
   // Social / privacy settings

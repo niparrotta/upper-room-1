@@ -86,7 +86,6 @@ interface UserSettings {
   onboardingComplete?: boolean;
   language?: string;
   gender?: string;
-  planType?: string;
   whatsappBannerDismissed?: boolean;
 }
 
