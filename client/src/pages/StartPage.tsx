@@ -5,9 +5,8 @@ import { useLocation } from "wouter";
 import { APP_LOGO } from "@/lib/logo";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
-import { triggerLogin } from "@/lib/auth-utils";
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle, ChevronLeft } from "lucide-react";
+import { Loader2, AlertCircle, ChevronLeft, X } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 function isNativePlatform(): boolean {
@@ -22,9 +21,10 @@ type Mode = 'signin' | 'register';
 
 interface EmailFormProps {
   onSuccess: () => void;
+  onCantSignIn: () => void;
 }
 
-function EmailAuthForm({ onSuccess }: EmailFormProps) {
+function EmailAuthForm({ onSuccess, onCantSignIn }: EmailFormProps) {
   const { t } = useTranslation();
   const [mode, setMode] = useState<Mode>('signin');
   const [email, setEmail] = useState('');
@@ -109,10 +109,17 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
             borderColor: 'hsl(var(--primary) / 0.25)',
           }}
         >
-          <p className="font-semibold text-foreground/90 mb-2">{t('start.oneMoreStep', 'One more step')}</p>
-          <p className="text-foreground/65">
-            {t('start.mobilePasswordNote', 'Your account was created with Replit. To sign in on the app, visit upperroomlearning.com in your browser, sign in, go to Settings, and set a Mobile App Password. Then return here to sign in.')}
+          <p className="font-semibold text-foreground/90 mb-2">{t('start.noPasswordTitle', 'No password set yet')}</p>
+          <p className="text-foreground/65 mb-3">
+            {t('start.noPasswordNote', 'Your account was created with Replit and does not have a password yet. Use the recovery link below to set one.')}
           </p>
+          <button
+            onClick={() => { setNoPasswordSet(false); onCantSignIn(); }}
+            className="text-primary underline underline-offset-2 text-sm font-medium"
+            data-testid="button-recovery-from-no-password"
+          >
+            {t('start.cantSignInLink', "Can't sign in? Get a recovery link")}
+          </button>
         </div>
         <Button
           variant="outline"
@@ -204,6 +211,144 @@ function EmailAuthForm({ onSuccess }: EmailFormProps) {
           mode === 'signin' ? t('start.signIn', 'Sign In') : t('start.createAccount', 'Create Account')
         )}
       </Button>
+
+      {mode === 'signin' && (
+        <button
+          onClick={onCantSignIn}
+          className="w-full text-center text-xs text-foreground/40 hover:text-foreground/60 transition-colors py-1"
+          data-testid="button-cant-sign-in"
+        >
+          {t('start.cantSignIn', "Can't sign in?")}
+        </button>
+      )}
+    </div>
+  );
+}
+
+interface RecoveryFormProps {
+  onBack: () => void;
+}
+
+function RecoveryForm({ onBack }: RecoveryFormProps) {
+  const { t } = useTranslation();
+  const [email, setEmail] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [sent, setSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const handleSubmit = async () => {
+    setError(null);
+    if (!email.trim() || !email.includes('@')) {
+      setError(t('start.errEmailInvalid', 'Please enter a valid email address.'));
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/auth/recovery/request', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        credentials: 'include',
+        body: JSON.stringify({ email: email.trim().toLowerCase() }),
+      });
+
+      if (res.ok) {
+        setSent(true);
+        return;
+      }
+
+      const data = await res.json().catch(() => ({}));
+      setError(data.error || t('start.errGeneric', 'Something went wrong. Please try again.'));
+    } catch {
+      setError(t('start.errConnection', 'Could not connect. Please check your connection and try again.'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  if (sent) {
+    return (
+      <div className="w-full space-y-4">
+        <div
+          className="rounded-xl border p-4 text-sm leading-relaxed"
+          style={{
+            background: 'hsl(var(--card) / 0.60)',
+            borderColor: 'hsl(var(--primary) / 0.25)',
+          }}
+          data-testid="text-recovery-sent"
+        >
+          <p className="font-semibold text-foreground/90 mb-2">{t('start.recoverySentTitle', 'Check your email')}</p>
+          <p className="text-foreground/65">
+            {t('start.recoverySentNote', 'If an account exists for that email, we\'ve sent a sign-in link. It expires in 1 hour.')}
+          </p>
+        </div>
+        <Button
+          variant="outline"
+          className="w-full bg-card/30 border-primary/20 text-foreground/70"
+          onClick={onBack}
+          data-testid="button-back-from-recovery"
+        >
+          {t('start.back', 'Back')}
+        </Button>
+      </div>
+    );
+  }
+
+  return (
+    <div className="w-full space-y-3">
+      <div className="mb-1">
+        <p className="text-sm font-semibold text-foreground/80 mb-1">
+          {t('start.recoveryTitle', "Can't sign in?")}
+        </p>
+        <p className="text-xs text-foreground/50 leading-relaxed">
+          {t('start.recoveryNote', 'Enter your email and we\'ll send you a one-time link to sign in and set a password.')}
+        </p>
+      </div>
+
+      <Input
+        type="email"
+        placeholder={t('start.emailPlaceholder', 'Email')}
+        value={email}
+        onChange={(e) => setEmail(e.target.value)}
+        className="bg-card/40 border-primary/20 text-foreground placeholder:text-foreground/40"
+        data-testid="input-recovery-email"
+        autoCapitalize="none"
+        autoComplete="email"
+        onKeyDown={(e) => { if (e.key === 'Enter') handleSubmit(); }}
+      />
+
+      {error && (
+        <div
+          className="flex items-start gap-2 rounded-lg px-3 py-2.5 text-xs"
+          style={{ background: 'hsl(var(--destructive) / 0.12)', color: 'hsl(var(--destructive))' }}
+          data-testid="text-recovery-error"
+        >
+          <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+          <span>{error}</span>
+        </div>
+      )}
+
+      <Button
+        onClick={handleSubmit}
+        disabled={loading}
+        className="w-full py-5 text-base font-semibold rounded-2xl shadow-lg shadow-primary/25"
+        size="lg"
+        data-testid="button-recovery-submit"
+      >
+        {loading ? (
+          <><Loader2 className="w-4 h-4 mr-2 animate-spin" />{t('start.sending', 'Sending...')}</>
+        ) : (
+          t('start.sendRecoveryLink', 'Send Sign-In Link')
+        )}
+      </Button>
+
+      <button
+        onClick={onBack}
+        className="w-full text-center text-xs text-foreground/40 hover:text-foreground/60 transition-colors py-1"
+        data-testid="button-back-to-login"
+      >
+        {t('start.backToSignIn', 'Back to sign in')}
+      </button>
     </div>
   );
 }
@@ -213,13 +358,17 @@ export default function StartPage() {
   const [, navigate] = useLocation();
   const [native, setNative] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
+  const [showRecovery, setShowRecovery] = useState(false);
+  const [invalidLink, setInvalidLink] = useState(false);
 
   useEffect(() => {
     setNative(isNativePlatform());
-    // Show back button only when the user navigated from within the app.
-    // AppLayout sets this sessionStorage key when any in-app page mounts,
-    // so it reliably reflects whether the user has an in-app history entry.
     setCanGoBack(sessionStorage.getItem('app_has_history') === '1');
+
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('recovery') === 'invalid') {
+      setInvalidLink(true);
+    }
   }, []);
 
   const handleBack = () => {
@@ -228,11 +377,6 @@ export default function StartPage() {
     } else {
       navigate('/');
     }
-  };
-
-  const handleSignIn = () => {
-    trackEvent('start_signin');
-    triggerLogin('/');
   };
 
   const handleContinue = () => {
@@ -304,35 +448,64 @@ export default function StartPage() {
         </p>
 
         <p
-          className="font-serif italic text-sm text-foreground/28 mb-10 tracking-wide text-center"
+          className="font-serif italic text-sm text-foreground/28 mb-8 tracking-wide text-center"
           data-testid="text-start-whisper"
         >
           {t('start.whisper', 'Come as you are')}
         </p>
 
-        <div className="w-full space-y-3">
-          {native ? (
-            <EmailAuthForm onSuccess={() => navigate('/')} />
-          ) : (
-            <Button
-              className="w-full py-6 text-base font-semibold rounded-2xl shadow-lg shadow-primary/25"
-              size="lg"
-              onClick={handleSignIn}
-              data-testid="button-start-signin"
-            >
-              {t('nav.signIn', 'Sign In')}
-            </Button>
-          )}
-
-          <Button
-            variant="outline"
-            className="w-full py-6 text-base font-medium rounded-2xl bg-card/30 backdrop-blur-sm border-primary/20 text-foreground/70 hover:bg-card/50 hover:border-primary/40 hover:text-foreground/90 transition-colors"
-            size="lg"
-            onClick={handleContinue}
-            data-testid="button-start-continue"
+        {invalidLink && !showRecovery && (
+          <div
+            className="w-full mb-4 rounded-xl border px-4 py-3 text-xs flex items-start gap-2 relative"
+            style={{
+              background: 'hsl(var(--destructive) / 0.10)',
+              borderColor: 'hsl(var(--destructive) / 0.25)',
+              color: 'hsl(var(--destructive))',
+            }}
+            data-testid="text-invalid-recovery-link"
           >
-            {t('start.continueReading', "Continue to Today's Reading")}
-          </Button>
+            <AlertCircle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
+            <span>
+              {t('start.invalidLink', 'Your sign-in link has expired or already been used.')}{' '}
+              <button
+                onClick={() => { setInvalidLink(false); setShowRecovery(true); }}
+                className="underline underline-offset-2 font-medium"
+                data-testid="button-request-new-link"
+              >
+                {t('start.requestNewLink', 'Request a new one')}
+              </button>
+            </span>
+            <button
+              onClick={() => setInvalidLink(false)}
+              className="ml-auto shrink-0 opacity-60 hover:opacity-100"
+              data-testid="button-dismiss-invalid-link"
+            >
+              <X className="w-3.5 h-3.5" />
+            </button>
+          </div>
+        )}
+
+        <div className="w-full space-y-3">
+          {showRecovery ? (
+            <RecoveryForm onBack={() => setShowRecovery(false)} />
+          ) : (
+            <>
+              <EmailAuthForm
+                onSuccess={() => navigate('/')}
+                onCantSignIn={() => setShowRecovery(true)}
+              />
+
+              <Button
+                variant="outline"
+                className="w-full py-6 text-base font-medium rounded-2xl bg-card/30 backdrop-blur-sm border-primary/20 text-foreground/70 hover:bg-card/50 hover:border-primary/40 hover:text-foreground/90 transition-colors"
+                size="lg"
+                onClick={handleContinue}
+                data-testid="button-start-continue"
+              >
+                {t('start.continueReading', "Continue to Today's Reading")}
+              </Button>
+            </>
+          )}
         </div>
 
         <p

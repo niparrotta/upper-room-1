@@ -313,6 +313,15 @@ export async function setupAuth(app: Express) {
 
         req.logIn(user, (loginErr) => {
           if (loginErr) return res.redirect("/api/login");
+
+          // Check if this is a recovery flow
+          const recoveryToken = (req.session as any).recoveryToken as string | undefined;
+          if (recoveryToken) {
+            // Keep the recovery token in session so /set-password can use it
+            req.session.save(() => res.redirect("/set-password"));
+            return;
+          }
+
           const returnTo = (req.session as any).returnTo as string | undefined;
           delete (req.session as any).returnTo;
           const safePath = returnTo?.startsWith("/") ? returnTo : "/";

@@ -1,6 +1,7 @@
 import { users, type User, type UpsertUser } from "@shared/models/auth";
+import { recoveryTokens, type RecoveryToken } from "@shared/schema";
 import { db } from "../../db";
-import { eq, sql } from "drizzle-orm";
+import { eq, sql, and, gt } from "drizzle-orm";
 
 const ADMIN_EMAILS = (process.env.ADMIN_EMAILS || "niparrotta@gmail.com").split(",").map(e => e.trim().toLowerCase());
 
@@ -10,6 +11,9 @@ export interface IAuthStorage {
   getUserByEmail(email: string): Promise<User | undefined>;
   setPasswordHash(userId: string, hash: string): Promise<void>;
   createEmailUser(email: string, passwordHash: string, firstName?: string): Promise<User>;
+  createRecoveryToken(email: string, token: string, expiresAt: Date): Promise<RecoveryToken>;
+  getValidRecoveryToken(token: string): Promise<RecoveryToken | undefined>;
+  markRecoveryTokenUsed(token: string): Promise<void>;
 }
 
 class AuthStorage implements IAuthStorage {
@@ -84,6 +88,36 @@ class AuthStorage implements IAuthStorage {
       console.error(`[AUTH] Database error during upsert for user ${userData.id} (${userData.email || 'no email'}):`, err);
       throw err;
     }
+  }
+
+  async createRecoveryToken(email: string, token: string, expiresAt: Date): Promise<RecoveryToken> {
+    const [record] = await db
+      .insert(recoveryTokens)
+      .values({ email: email.toLowerCase().trim(), token, expiresAt })
+      .returning();
+    return record;
+  }
+
+  async getValidRecoveryToken(token: string): Promise<RecoveryToken | undefined> {
+    const now = new Date();
+    const [record] = await db
+      .select()
+      .from(recoveryTokens)
+      .where(
+        and(
+          eq(recoveryTokens.token, token),
+          gt(recoveryTokens.expiresAt, now),
+          sql`${recoveryTokens.usedAt} IS NULL`
+        )
+      );
+    return record;
+  }
+
+  async markRecoveryTokenUsed(token: string): Promise<void> {
+    await db
+      .update(recoveryTokens)
+      .set({ usedAt: new Date() })
+      .where(eq(recoveryTokens.token, token));
   }
 }
 

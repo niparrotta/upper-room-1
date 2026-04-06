@@ -44,22 +44,14 @@ function isNativePlatform(): boolean {
   }
 }
 
-export function getLoginUrl(returnPath?: string) {
+export function getLoginUrl(_returnPath?: string) {
   savePlayerStateBeforeAuth();
-  if (isNativePlatform()) {
-    return '/start';
-  }
-  const returnTo = encodeURIComponent(returnPath ?? window.location.pathname);
-  return `/api/login?returnTo=${returnTo}`;
+  return '/start';
 }
 
-export function triggerLogin(returnPath?: string) {
+export function triggerLogin(_returnPath?: string) {
   savePlayerStateBeforeAuth();
-  if (isNativePlatform()) {
-    window.location.href = '/start';
-    return;
-  }
-  window.location.href = getLoginUrl(returnPath);
+  window.location.href = '/start';
 }
 
 export function redirectToLogin(toast?: (options: { title: string; description: string; variant: string }) => void) {

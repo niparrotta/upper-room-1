@@ -14,6 +14,8 @@ const Admin = lazy(() => import("@/pages/Admin"));
 const Settings = lazy(() => import("@/pages/Settings"));
 const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
 const StartPage = lazy(() => import("@/pages/StartPage"));
+const RecoverPage = lazy(() => import("@/pages/RecoverPage"));
+const SetPasswordPage = lazy(() => import("@/pages/SetPasswordPage"));
 const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Friends = lazy(() => import("@/pages/Friends"));
 const UserProfile = lazy(() => import("@/pages/UserProfile"));
@@ -322,6 +324,12 @@ function Router() {
       </Route>
       <Route path="/start">
         <StartPage />
+      </Route>
+      <Route path="/recover">
+        <Suspense fallback={<PageLoader />}><RecoverPage /></Suspense>
+      </Route>
+      <Route path="/set-password">
+        <Suspense fallback={<PageLoader />}><SetPasswordPage /></Suspense>
       </Route>
       <Route component={NotFound} />
     </Switch>

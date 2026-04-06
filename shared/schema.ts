@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -520,6 +520,17 @@ export const scriptureQuestions = pgTable("scripture_questions", {
 export type ScriptureQuestion = typeof scriptureQuestions.$inferSelect;
 export const insertScriptureQuestionSchema = createInsertSchema(scriptureQuestions).omit({ id: true, createdAt: true, answeredAt: true });
 export type InsertScriptureQuestion = z.infer<typeof insertScriptureQuestionSchema>;
+
+// Recovery tokens for "Can't sign in?" flow (one-time Replit OIDC recovery)
+export const recoveryTokens = pgTable("recovery_tokens", {
+  id: serial("id").primaryKey(),
+  token: varchar("token", { length: 128 }).notNull().unique(),
+  email: text("email").notNull(),
+  usedAt: timestamp("used_at"),
+  expiresAt: timestamp("expires_at").notNull(),
+  createdAt: timestamp("created_at").defaultNow(),
+});
+export type RecoveryToken = typeof recoveryTokens.$inferSelect;
 
 export type UserProgress = {
   totalScriptureTime: number;
