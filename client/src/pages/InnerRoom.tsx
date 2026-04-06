@@ -1000,13 +1000,13 @@ function ReceivedEmptyState() {
         className="text-[16px] font-semibold mb-3"
         style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
       >
-        No answers yet
+        No revelation yet
       </p>
       <p
         className="text-[12.5px] max-w-[220px]"
         style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.75 }}
       >
-        Hold a verse to save what HE has shown you
+        Hold a verse when HE speaks through it
       </p>
     </div>
   );
