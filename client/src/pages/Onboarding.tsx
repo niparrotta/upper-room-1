@@ -19,6 +19,11 @@ export default function Onboarding({ onComplete }: OnboardingProps) {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/user/settings"] });
       queryClient.invalidateQueries({ queryKey: ["/api/settings"] });
+      try {
+        if (typeof (window as any).fbq === 'function') {
+          (window as any).fbq('track', 'CompleteRegistration');
+        }
+      } catch {}
       if (onComplete) {
         onComplete();
       } else {
