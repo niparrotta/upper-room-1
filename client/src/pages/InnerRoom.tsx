@@ -399,20 +399,24 @@ export default function InnerRoom() {
                 <AskEmptyState />
               ) : (
                 <div className="space-y-4">
-                  {(scriptureQuestions || []).map(q => (
-                    <QuestionCard
-                      key={q.id}
-                      q={q}
-                      isExpanded={expandedQuestionId === q.id}
-                      onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
-                      onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
-                      onDeleteAnswer={() => deleteAnswerMutation.mutate(q.id)}
-                      deleteAnswerPending={deleteAnswerMutation.isPending && deleteAnswerMutation.variables === q.id}
-                      isOptionsOpen={optionsOpenId === q.id}
-                      onOpenOptions={() => setOptionsOpenId(optionsOpenId === q.id ? null : q.id)}
-                      onCloseOptions={() => setOptionsOpenId(null)}
-                    />
-                  ))}
+                  {(() => {
+                    const hasAnyAnswer = (scriptureQuestions || []).some(q => q.status === 'answered');
+                    return (scriptureQuestions || []).map(q => (
+                      <QuestionCard
+                        key={q.id}
+                        q={q}
+                        isExpanded={expandedQuestionId === q.id}
+                        onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
+                        onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
+                        onDeleteAnswer={() => deleteAnswerMutation.mutate(q.id)}
+                        deleteAnswerPending={deleteAnswerMutation.isPending && deleteAnswerMutation.variables === q.id}
+                        isOptionsOpen={optionsOpenId === q.id}
+                        onOpenOptions={() => setOptionsOpenId(optionsOpenId === q.id ? null : q.id)}
+                        onCloseOptions={() => setOptionsOpenId(null)}
+                        showHint={q.status !== 'answered' && !hasAnyAnswer}
+                      />
+                    ));
+                  })()}
                 </div>
               )}
             </div>
@@ -546,6 +550,7 @@ function QuestionCard({
   q, isExpanded, onToggle,
   onRequestDeleteQuestion, onDeleteAnswer, deleteAnswerPending,
   isOptionsOpen, onOpenOptions, onCloseOptions,
+  showHint,
 }: {
   q: Question;
   isExpanded: boolean;
@@ -556,6 +561,7 @@ function QuestionCard({
   isOptionsOpen: boolean;
   onOpenOptions: () => void;
   onCloseOptions: () => void;
+  showHint: boolean;
 }) {
   const isAnswered = q.status === 'answered';
   const dateStr = formatDate(q.createdAt);
@@ -620,7 +626,17 @@ function QuestionCard({
                 {q.questionText}
               </p>
 
-              <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.18)', letterSpacing: '0.04em' }}>
+              {showHint && (
+                <p
+                  className="text-[11px] mt-2 italic"
+                  style={{ color: 'rgba(180,200,255,0.42)', letterSpacing: '0.02em' }}
+                  data-testid={`hint-waiting-${q.id}`}
+                >
+                  Hold a verse to receive the answer
+                </p>
+              )}
+
+              <p className="text-[10px] mt-2" style={{ color: 'rgba(255,255,255,0.18)', letterSpacing: '0.04em' }}>
                 {dateStr}
               </p>
             </div>
