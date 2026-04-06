@@ -310,7 +310,7 @@ export interface IStorage {
   // Scripture Questions
   getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]>;
   createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; questionText: string }): Promise<ScriptureQuestion>;
-  updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string; status?: string }): Promise<ScriptureQuestion | null>;
+  updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null>;
   deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
 }
 
@@ -2684,12 +2684,13 @@ export class DatabaseStorage implements IStorage {
     return row;
   }
 
-  async updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string; status?: string }): Promise<ScriptureQuestion | null> {
+  async updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null> {
     const updates: Record<string, unknown> = {};
     if (data.answerText !== undefined) updates.answerText = data.answerText;
     if (data.status !== undefined) updates.status = data.status;
     if (data.answerText && !data.status) updates.status = 'answered';
     if (data.answerText) updates.answeredAt = new Date();
+    if (data.answerText === null) updates.answeredAt = null;
     const [row] = await db.update(scriptureQuestions)
       .set(updates)
       .where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)))

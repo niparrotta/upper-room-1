@@ -7,7 +7,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
   ArrowLeft, Plus, Check, Loader2, Trash2, BookMarked,
-  ChevronDown, Feather, Sparkles, X,
+  ChevronDown, Feather, Sparkles, X, MoreVertical,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -92,11 +92,28 @@ export default function InnerRoom() {
     },
   });
 
+  const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+  const [optionsOpenId, setOptionsOpenId] = useState<number | null>(null);
+
   const deleteQuestionMutation = useMutation({
     mutationFn: (id: number) => apiRequest('DELETE', `/api/scripture-questions/${id}`),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
       setExpandedQuestionId(null);
+      setDeleteConfirmId(null);
+      setOptionsOpenId(null);
+    },
+  });
+
+  const deleteAnswerMutation = useMutation({
+    mutationFn: (id: number) =>
+      apiRequest('PATCH', `/api/scripture-questions/${id}`, { answerText: null, status: 'waiting' }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+      setOptionsOpenId(null);
+    },
+    onError: () => {
+      toast({ title: 'Could not remove answer', variant: 'destructive' });
     },
   });
 
@@ -355,8 +372,12 @@ export default function InnerRoom() {
                       q={q}
                       isExpanded={expandedQuestionId === q.id}
                       onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
-                      onDelete={() => deleteQuestionMutation.mutate(q.id)}
-                      deletePending={deleteQuestionMutation.isPending}
+                      onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
+                      onDeleteAnswer={() => deleteAnswerMutation.mutate(q.id)}
+                      deleteAnswerPending={deleteAnswerMutation.isPending && deleteAnswerMutation.variables === q.id}
+                      isOptionsOpen={optionsOpenId === q.id}
+                      onOpenOptions={() => setOptionsOpenId(optionsOpenId === q.id ? null : q.id)}
+                      onCloseOptions={() => setOptionsOpenId(null)}
                     />
                   ))}
                 </div>
@@ -404,18 +425,87 @@ export default function InnerRoom() {
 
         </div>
       </div>
+
+      {/* ── Delete Question Confirmation Modal ──────────────────────────── */}
+      {deleteConfirmId !== null && (
+        <div
+          className="fixed inset-0 flex items-end justify-center"
+          style={{ zIndex: 200, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
+          onClick={() => setDeleteConfirmId(null)}
+        >
+          <div
+            className="w-full max-w-sm mx-4 mb-10 rounded-3xl overflow-hidden"
+            style={{
+              background: 'rgba(14,22,42,0.98)',
+              border: '1px solid rgba(255,255,255,0.07)',
+              boxShadow: '0 -8px 48px rgba(0,0,0,0.60)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-7 pt-7 pb-6 text-center">
+              <p
+                className="text-[13px] font-semibold mb-1.5"
+                style={{ color: 'rgba(255,255,255,0.82)', letterSpacing: '0.02em' }}
+              >
+                Delete this question?
+              </p>
+              <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.34)' }}>
+                The question, any attached verse, and the date will be permanently removed.
+              </p>
+            </div>
+            <div
+              className="flex"
+              style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}
+            >
+              <button
+                className="flex-1 py-4 text-[13px] font-medium transition-all active:bg-white/5"
+                style={{ color: 'rgba(255,255,255,0.40)', borderRight: '1px solid rgba(255,255,255,0.06)' }}
+                onClick={() => setDeleteConfirmId(null)}
+                data-testid="button-delete-question-cancel"
+              >
+                Cancel
+              </button>
+              <button
+                className="flex-1 py-4 text-[13px] font-semibold transition-all active:bg-red-500/10 disabled:opacity-40"
+                style={{ color: 'rgba(255,80,80,0.85)' }}
+                onClick={() => deleteConfirmId !== null && deleteQuestionMutation.mutate(deleteConfirmId)}
+                disabled={deleteQuestionMutation.isPending}
+                data-testid="button-delete-question-confirm"
+              >
+                {deleteQuestionMutation.isPending ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Global options-menu backdrop: tapping outside closes any open menu */}
+      {optionsOpenId !== null && (
+        <div
+          className="fixed inset-0"
+          style={{ zIndex: 61 }}
+          onClick={() => setOptionsOpenId(null)}
+        />
+      )}
+
     </div>
   );
 }
 
 function QuestionCard({
-  q, isExpanded, onToggle, onDelete, deletePending,
+  q, isExpanded, onToggle,
+  onRequestDeleteQuestion, onDeleteAnswer, deleteAnswerPending,
+  isOptionsOpen, onOpenOptions, onCloseOptions,
 }: {
   q: Question;
   isExpanded: boolean;
   onToggle: () => void;
-  onDelete: () => void;
-  deletePending: boolean;
+  onRequestDeleteQuestion: () => void;
+  onDeleteAnswer: () => void;
+  deleteAnswerPending: boolean;
+  isOptionsOpen: boolean;
+  onOpenOptions: () => void;
+  onCloseOptions: () => void;
 }) {
   const isAnswered = q.status === 'answered';
   const dateStr = formatDate(q.createdAt);
@@ -427,77 +517,133 @@ function QuestionCard({
 
   return (
     <div
-      className="rounded-3xl overflow-hidden"
+      className="rounded-3xl overflow-visible relative"
       style={{
         background: isAnswered
           ? 'rgba(120,200,140,0.025)'
           : 'rgba(180,200,255,0.025)',
         border: `1px solid ${isAnswered ? 'rgba(120,200,140,0.14)' : 'rgba(180,200,255,0.10)'}`,
+        borderRadius: '1.5rem',
       }}
       data-testid={`card-question-${q.id}`}
     >
-      <button
-        className="w-full text-left px-5 pt-5 pb-5"
-        onClick={onToggle}
-        data-testid={`button-expand-question-${q.id}`}
-      >
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            {/* Status badge */}
-            <div className="flex items-center gap-2.5 mb-3">
-              <div
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full"
-                style={{
-                  background: isAnswered ? 'rgba(120,200,140,0.10)' : 'rgba(180,200,255,0.07)',
-                  border: `1px solid ${isAnswered ? 'rgba(120,200,140,0.22)' : 'rgba(180,200,255,0.14)'}`,
-                }}
-              >
+      {/* ── Card header: tap to expand, three-dots for options ─────────── */}
+      <div className="flex items-start px-5 pt-5 pb-5 gap-2">
+        <button
+          className="flex-1 text-left min-w-0"
+          onClick={onToggle}
+          data-testid={`button-expand-question-${q.id}`}
+        >
+          <div className="flex items-start gap-3">
+            <div className="flex-1 min-w-0">
+              {/* Status badge */}
+              <div className="flex items-center gap-2.5 mb-3">
                 <div
-                  className="w-1.5 h-1.5 rounded-full"
-                  style={{ background: isAnswered ? 'rgba(120,200,140,0.80)' : 'rgba(180,200,255,0.50)' }}
-                />
-                <span
-                  className="text-[9.5px] font-semibold uppercase tracking-[0.18em]"
-                  style={{ color: isAnswered ? 'rgba(120,200,140,0.75)' : 'rgba(180,200,255,0.55)' }}
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full"
+                  style={{
+                    background: isAnswered ? 'rgba(120,200,140,0.10)' : 'rgba(180,200,255,0.07)',
+                    border: `1px solid ${isAnswered ? 'rgba(120,200,140,0.22)' : 'rgba(180,200,255,0.14)'}`,
+                  }}
                 >
-                  {isAnswered ? 'Answered' : 'Waiting'}
-                </span>
+                  <div
+                    className="w-1.5 h-1.5 rounded-full"
+                    style={{ background: isAnswered ? 'rgba(120,200,140,0.80)' : 'rgba(180,200,255,0.50)' }}
+                  />
+                  <span
+                    className="text-[9.5px] font-semibold uppercase tracking-[0.18em]"
+                    style={{ color: isAnswered ? 'rgba(120,200,140,0.75)' : 'rgba(180,200,255,0.55)' }}
+                  >
+                    {isAnswered ? 'Answered' : 'Waiting'}
+                  </span>
+                </div>
+                {q.scriptureReference && (
+                  <span className="text-[9px] tracking-wider" style={{ color: 'rgba(180,200,255,0.30)' }}>
+                    {q.scriptureReference}
+                  </span>
+                )}
               </div>
-              {q.scriptureReference && (
-                <span className="text-[9px] tracking-wider" style={{ color: 'rgba(180,200,255,0.30)' }}>
-                  {q.scriptureReference}
-                </span>
-              )}
+
+              <p
+                className="text-[15px] leading-relaxed"
+                style={{ color: 'rgba(255,255,255,0.80)', lineHeight: 1.72, fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
+              >
+                {q.questionText}
+              </p>
+
+              <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.18)', letterSpacing: '0.04em' }}>
+                {dateStr}
+              </p>
             </div>
 
-            <p
-              className="text-[15px] leading-relaxed"
-              style={{ color: 'rgba(255,255,255,0.80)', lineHeight: 1.72, fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
-            >
-              {q.questionText}
-            </p>
-
-            <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.18)', letterSpacing: '0.04em' }}>
-              {dateStr}
-            </p>
+            <ChevronDown
+              className="w-3.5 h-3.5 flex-shrink-0 mt-1 transition-transform duration-300"
+              style={{
+                color: 'rgba(255,255,255,0.15)',
+                transform: isExpanded ? 'rotate(180deg)' : 'none',
+              }}
+            />
           </div>
+        </button>
 
-          <ChevronDown
-            className="w-3.5 h-3.5 flex-shrink-0 mt-1 transition-transform duration-300"
-            style={{
-              color: 'rgba(255,255,255,0.15)',
-              transform: isExpanded ? 'rotate(180deg)' : 'none',
-            }}
-          />
+        {/* Three-dots options button */}
+        <div className="relative flex-shrink-0">
+          <button
+            onClick={e => { e.stopPropagation(); onOpenOptions(); }}
+            className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90"
+            style={{ color: 'rgba(255,255,255,0.18)', background: isOptionsOpen ? 'rgba(255,255,255,0.06)' : 'transparent' }}
+            data-testid={`button-options-question-${q.id}`}
+          >
+            <MoreVertical className="w-3.5 h-3.5" />
+          </button>
+
+          {/* Dropdown menu */}
+          {isOptionsOpen && (
+            <div
+              className="absolute right-0 top-8 rounded-2xl overflow-hidden"
+              style={{
+                zIndex: 62,
+                minWidth: 162,
+                background: 'rgba(14,22,42,0.98)',
+                border: '1px solid rgba(255,255,255,0.09)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.55)',
+              }}
+              onClick={e => e.stopPropagation()}
+            >
+              {isAnswered && (
+                <button
+                  className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-white/5"
+                  style={{ color: 'rgba(255,255,255,0.55)', fontSize: 12.5 }}
+                  onClick={() => { onCloseOptions(); onDeleteAnswer(); }}
+                  disabled={deleteAnswerPending}
+                  data-testid={`button-delete-answer-${q.id}`}
+                >
+                  <Sparkles className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
+                  <span>{deleteAnswerPending ? 'Removing...' : 'Delete Answer'}</span>
+                </button>
+              )}
+              {isAnswered && (
+                <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
+              )}
+              <button
+                className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
+                style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
+                onClick={() => { onCloseOptions(); onRequestDeleteQuestion(); }}
+                data-testid={`button-delete-question-${q.id}`}
+              >
+                <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                <span>Delete Question</span>
+              </button>
+            </div>
+          )}
         </div>
-      </button>
+      </div>
 
       {/* Expanded: Answer revelation block */}
       {isExpanded && (
         <div className="px-5 pb-5 reveal-in">
           {q.answerText && (
             <div
-              className="rounded-2xl p-5 mb-4"
+              className="rounded-2xl p-5"
               style={{
                 background: 'rgba(212,175,55,0.04)',
                 border: '1px solid rgba(212,175,55,0.18)',
@@ -533,19 +679,6 @@ function QuestionCard({
               </p>
             </div>
           )}
-
-          <button
-            onClick={onDelete}
-            disabled={deletePending}
-            className="flex items-center gap-1.5 text-[10px] py-1 transition-all disabled:opacity-30 active:scale-95"
-            style={{ color: 'rgba(255,80,80,0.18)' }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.45)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.18)')}
-            data-testid={`button-delete-question-${q.id}`}
-          >
-            <Trash2 className="w-3 h-3" />
-            <span>Remove</span>
-          </button>
         </div>
       )}
     </div>
