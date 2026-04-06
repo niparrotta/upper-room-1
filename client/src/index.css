@@ -6,7 +6,7 @@
 
 :root {
   /* Layout constants */
-  --mobile-nav-height: 56px;
+  --mobile-nav-height: 64px;
   --sidebar-width: 16rem; /* 256px - matches Tailwind md:left-64 */
   
   /* The Upper Room - Deep Navy & Gold Palette */
