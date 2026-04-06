@@ -42,6 +42,39 @@ function formatDate(iso: string): string {
   } catch { return ''; }
 }
 
+function formatShortDate(iso: string): string {
+  try {
+    const d = new Date(iso);
+    const now = new Date();
+    if (
+      d.getFullYear() === now.getFullYear() &&
+      d.getMonth() === now.getMonth() &&
+      d.getDate() === now.getDate()
+    ) {
+      return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(d);
+    }
+    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(d);
+  } catch { return ''; }
+}
+
+function groupVersesByTime(verses: SavedVerse[]): { label: string; verses: SavedVerse[] }[] {
+  const now = new Date();
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
+  const groups = [
+    { label: 'Today', verses: [] as SavedVerse[] },
+    { label: 'This Week', verses: [] as SavedVerse[] },
+    { label: 'Earlier', verses: [] as SavedVerse[] },
+  ];
+  for (const v of verses) {
+    const vDate = new Date(new Date(v.savedAt).setHours(0, 0, 0, 0));
+    if (vDate >= todayStart) groups[0].verses.push(v);
+    else if (vDate >= weekStart) groups[1].verses.push(v);
+    else groups[2].verses.push(v);
+  }
+  return groups.filter(g => g.verses.length > 0);
+}
+
 export default function InnerRoom() {
   const [, navigate] = useLocation();
   const { t } = useTranslation();
@@ -389,34 +422,51 @@ export default function InnerRoom() {
           {activeTab === 'received' && (
             <div data-testid="tab-content-received">
               {versesLoading ? (
-                <div className="space-y-5">
+                <div className="space-y-4">
                   {[0, 1, 2].map(i => (
-                    <div key={i} className="h-28 rounded-3xl animate-pulse" style={{ background: 'rgba(255,255,255,0.03)' }} />
+                    <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ background: 'rgba(255,255,255,0.03)' }} />
                   ))}
                 </div>
               ) : sortedVerses.length === 0 ? (
                 <ReceivedEmptyState />
               ) : (
-                <div className="space-y-4">
-                  {sortedVerses.map(v => (
-                    <VerseCard
-                      key={v.id}
-                      v={v}
-                      isExpanded={expandedVerseId === v.id}
-                      isEditingNote={editingNoteVerseId === v.id}
-                      noteDraft={noteDraft}
-                      onToggle={() => {
-                        setExpandedVerseId(expandedVerseId === v.id ? null : v.id);
-                        if (expandedVerseId !== v.id) { setEditingNoteVerseId(null); setNoteDraft(''); }
-                      }}
-                      onDelete={() => deleteVerseMutation.mutate(v.id)}
-                      deletePending={deleteVerseMutation.isPending}
-                      onStartEditNote={() => { setEditingNoteVerseId(v.id); setNoteDraft(v.note ?? ''); }}
-                      onCancelNote={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
-                      onSaveNote={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
-                      onNoteChange={setNoteDraft}
-                      savePending={updateNoteMutation.isPending}
-                    />
+                <div className="space-y-8">
+                  {groupVersesByTime(sortedVerses).map(group => (
+                    <div key={group.label}>
+                      {/* Timeline section header */}
+                      <div className="flex items-center gap-3 mb-4">
+                        <p
+                          className="text-[9px] font-bold uppercase tracking-[0.24em] flex-shrink-0"
+                          style={{ color: 'rgba(212,175,55,0.32)' }}
+                        >
+                          {group.label}
+                        </p>
+                        <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
+                      </div>
+                      {/* Cards in this group */}
+                      <div className="space-y-3.5">
+                        {group.verses.map(v => (
+                          <VerseCard
+                            key={v.id}
+                            v={v}
+                            isExpanded={expandedVerseId === v.id}
+                            isEditingNote={editingNoteVerseId === v.id}
+                            noteDraft={noteDraft}
+                            onToggle={() => {
+                              setExpandedVerseId(expandedVerseId === v.id ? null : v.id);
+                              if (expandedVerseId !== v.id) { setEditingNoteVerseId(null); setNoteDraft(''); }
+                            }}
+                            onDelete={() => deleteVerseMutation.mutate(v.id)}
+                            deletePending={deleteVerseMutation.isPending}
+                            onStartEditNote={() => { setEditingNoteVerseId(v.id); setNoteDraft(v.note ?? ''); }}
+                            onCancelNote={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
+                            onSaveNote={() => updateNoteMutation.mutate({ id: v.id, note: noteDraft.trim() || null })}
+                            onNoteChange={setNoteDraft}
+                            savePending={updateNoteMutation.isPending}
+                          />
+                        ))}
+                      </div>
+                    </div>
                   ))}
                 </div>
               )}
@@ -703,87 +753,115 @@ function VerseCard({
   onNoteChange: (val: string) => void;
   savePending: boolean;
 }) {
-  const dateStr = formatDate(v.savedAt);
+  const shortDate = formatShortDate(v.savedAt);
 
   return (
     <div
-      className="rounded-3xl overflow-hidden"
+      className="rounded-2xl"
       style={{
-        background: 'rgba(212,175,55,0.02)',
-        border: '1px solid rgba(212,175,55,0.12)',
+        background: 'rgba(212,175,55,0.018)',
+        border: '1px solid rgba(212,175,55,0.09)',
+        transition: 'border-color 0.25s ease',
       }}
       data-testid={`card-verse-${v.id}`}
     >
+      {/* ── Collapsed header (always visible) ──────────────────────────── */}
       <button
-        className="w-full text-left px-5 pt-5 pb-5"
+        className="w-full text-left px-5 pt-4 pb-4"
         onClick={onToggle}
         data-testid={`button-expand-verse-${v.id}`}
       >
-        <div className="flex items-start gap-3">
-          <div className="flex-1 min-w-0">
-            <p
-              className="text-[12px] font-bold tracking-wider mb-3"
-              style={{ color: 'rgba(212,175,55,0.72)' }}
-            >
-              {v.verseReference}
-            </p>
-            <p
-              className="text-[14.5px]"
-              style={{
-                color: 'rgba(255,255,255,0.62)',
-                fontStyle: 'italic',
-                lineHeight: 1.78,
-                fontFamily: 'var(--font-serif)',
-                display: isExpanded ? 'block' : '-webkit-box',
-                WebkitLineClamp: isExpanded ? undefined : 2,
-                WebkitBoxOrient: 'vertical' as const,
-                overflow: isExpanded ? 'visible' : 'hidden',
-              } as React.CSSProperties}
-            >
-              {v.verseText}
-            </p>
-            <p className="text-[10px] mt-2.5" style={{ color: 'rgba(255,255,255,0.16)', letterSpacing: '0.04em' }}>
-              {dateStr}
-            </p>
-          </div>
+        {/* Row 1: Reference (Level 1) + Date + Chevron */}
+        <div className="flex items-center gap-2 mb-2">
+          <p
+            className="flex-1 min-w-0 text-[13.5px] font-bold tracking-[0.06em] truncate"
+            style={{ color: 'rgba(212,175,55,0.88)' }}
+          >
+            {v.verseReference}
+          </p>
+          <span
+            className="text-[9.5px] flex-shrink-0"
+            style={{ color: 'rgba(255,255,255,0.20)', letterSpacing: '0.04em' }}
+          >
+            {shortDate}
+          </span>
           <ChevronDown
-            className="w-3.5 h-3.5 flex-shrink-0 mt-1 transition-transform duration-300"
+            className="w-3 h-3 flex-shrink-0 transition-transform duration-300"
             style={{
-              color: 'rgba(212,175,55,0.15)',
+              color: 'rgba(212,175,55,0.28)',
               transform: isExpanded ? 'rotate(180deg)' : 'none',
             }}
           />
         </div>
+
+        {/* Row 2: Note preview (Level 3 "Meaning") — collapsed only, 1 line */}
+        {v.note && !isExpanded && (
+          <p
+            className="text-[11.5px] mb-2 truncate"
+            style={{
+              color: 'rgba(255,255,255,0.36)',
+              fontStyle: 'italic',
+              letterSpacing: '0.01em',
+            }}
+          >
+            {v.note}
+          </p>
+        )}
+
+        {/* Row 3: Verse text (Level 2) — 2-line clamp when collapsed */}
+        <p
+          className="text-[14px]"
+          style={{
+            color: 'rgba(255,255,255,0.70)',
+            fontStyle: 'italic',
+            lineHeight: 1.80,
+            fontFamily: 'var(--font-serif)',
+            display: isExpanded ? 'block' : '-webkit-box',
+            WebkitLineClamp: isExpanded ? undefined : 2,
+            WebkitBoxOrient: 'vertical' as const,
+            overflow: isExpanded ? 'visible' : 'hidden',
+          } as React.CSSProperties}
+        >
+          {v.verseText}
+        </p>
       </button>
 
+      {/* ── Expanded content ────────────────────────────────────────────── */}
       {isExpanded && (
-        <div className="px-5 pb-5 reveal-in space-y-4">
-          {/* Personal reflection */}
+        <div className="px-5 pb-5 reveal-in">
+          {/* Divider */}
+          <div className="mb-4" style={{ height: 1, background: 'rgba(212,175,55,0.08)' }} />
+
+          {/* Full note display */}
           {v.note && !isEditingNote && (
             <div
-              className="rounded-2xl py-4 px-5"
+              className="rounded-xl py-3.5 px-4 mb-4"
               style={{
-                background: 'rgba(212,175,55,0.03)',
-                borderLeft: '2px solid rgba(212,175,55,0.20)',
+                background: 'rgba(255,255,255,0.02)',
+                borderLeft: '2px solid rgba(212,175,55,0.22)',
               }}
             >
-              <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.50)', lineHeight: 1.72 }}>
+              <p
+                className="text-[12.5px] leading-relaxed"
+                style={{ color: 'rgba(255,255,255,0.48)', lineHeight: 1.74, fontStyle: 'italic' }}
+              >
                 {v.note}
               </p>
             </div>
           )}
 
+          {/* Note editor */}
           {isEditingNote ? (
-            <div className="space-y-3">
+            <div className="space-y-3 mb-4">
               <textarea
                 value={noteDraft}
                 onChange={e => onNoteChange(e.target.value)}
-                placeholder="Write a personal reflection..."
+                placeholder="What did HE show you through this verse..."
                 rows={3}
-                className="w-full rounded-2xl px-4 py-3.5 text-[13px] resize-none outline-none"
+                className="w-full rounded-xl px-4 py-3.5 text-[13px] resize-none outline-none"
                 style={{
-                  background: 'rgba(255,255,255,0.02)',
-                  border: '1px solid rgba(212,175,55,0.12)',
+                  background: 'rgba(255,255,255,0.025)',
+                  border: '1px solid rgba(212,175,55,0.14)',
                   lineHeight: 1.72,
                   color: 'rgba(255,255,255,0.70)',
                   caretColor: 'rgba(212,175,55,0.80)',
@@ -813,30 +891,31 @@ function VerseCard({
               </div>
             </div>
           ) : (
-            <button
-              onClick={onStartEditNote}
-              className="text-[10.5px] transition-all"
-              style={{ color: 'rgba(212,175,55,0.22)' }}
-              onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.52)')}
-              onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.22)')}
-              data-testid={`button-edit-note-${v.id}`}
-            >
-              {v.note ? 'Edit reflection' : 'Add a reflection'}
-            </button>
+            <div className="flex items-center justify-between mb-4">
+              <button
+                onClick={onStartEditNote}
+                className="text-[10.5px] transition-all"
+                style={{ color: 'rgba(212,175,55,0.24)' }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.55)')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(212,175,55,0.24)')}
+                data-testid={`button-edit-note-${v.id}`}
+              >
+                {v.note ? 'Edit reflection' : '+ Add a reflection'}
+              </button>
+              <button
+                onClick={onDelete}
+                disabled={deletePending}
+                className="flex items-center gap-1 text-[10px] transition-all disabled:opacity-30 active:scale-95"
+                style={{ color: 'rgba(255,80,80,0.18)' }}
+                onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.45)')}
+                onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.18)')}
+                data-testid={`button-delete-verse-${v.id}`}
+              >
+                <Trash2 className="w-3 h-3" />
+                <span>Remove</span>
+              </button>
+            </div>
           )}
-
-          <button
-            onClick={onDelete}
-            disabled={deletePending}
-            className="flex items-center gap-1.5 text-[10px] py-1 transition-all disabled:opacity-30 active:scale-95"
-            style={{ color: 'rgba(255,80,80,0.18)' }}
-            onMouseEnter={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.45)')}
-            onMouseLeave={e => (e.currentTarget.style.color = 'rgba(255,80,80,0.18)')}
-            data-testid={`button-delete-verse-${v.id}`}
-          >
-            <Trash2 className="w-3 h-3" />
-            <span>Remove</span>
-          </button>
         </div>
       )}
     </div>
