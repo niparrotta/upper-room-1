@@ -96,9 +96,9 @@ export default function Profile() {
           100% { opacity: 1;    transform: scale(1.06); }
         }
         @keyframes innerRoomBreath {
-          0%   { box-shadow: 0 0 28px rgba(212,175,55,0.10), 0 0 10px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.12); border-color: rgba(212,175,55,0.28); }
-          50%  { box-shadow: 0 0 56px rgba(212,175,55,0.22), 0 0 22px rgba(212,175,55,0.14), inset 0 1px 0 rgba(212,175,55,0.18); border-color: rgba(212,175,55,0.55); }
-          100% { box-shadow: 0 0 28px rgba(212,175,55,0.10), 0 0 10px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.12); border-color: rgba(212,175,55,0.28); }
+          0%   { box-shadow: 0 0 22px rgba(212,175,55,0.13), 0 0 8px rgba(212,175,55,0.07); border-color: rgba(212,175,55,0.30); }
+          50%  { box-shadow: 0 0 52px rgba(212,175,55,0.28), 0 0 20px rgba(212,175,55,0.16); border-color: rgba(212,175,55,0.58); }
+          100% { box-shadow: 0 0 22px rgba(212,175,55,0.13), 0 0 8px rgba(212,175,55,0.07); border-color: rgba(212,175,55,0.30); }
         }
         @keyframes innerRoomShimmer {
           0%   { opacity: 0.35; }
@@ -106,12 +106,14 @@ export default function Profile() {
           100% { opacity: 0.35; }
         }
         .inner-room-btn {
-          animation: innerRoomBreath 5s ease-in-out infinite;
+          animation: innerRoomBreath 3.5s ease-in-out infinite;
+          transition: transform 0.17s ease, box-shadow 0.17s ease, border-color 0.17s ease;
         }
         .inner-room-btn:active {
           transform: scale(0.970);
-          box-shadow: 0 0 72px rgba(212,175,55,0.32), 0 0 28px rgba(212,175,55,0.22), inset 0 1px 0 rgba(212,175,55,0.24) !important;
-          border-color: rgba(212,175,55,0.75) !important;
+          box-shadow: 0 0 12px rgba(212,175,55,0.10), 0 0 4px rgba(212,175,55,0.06) !important;
+          border-color: rgba(212,175,55,0.35) !important;
+          animation-play-state: paused;
         }
         .inner-room-shimmer {
           animation: innerRoomShimmer 7s ease-in-out infinite;
@@ -279,9 +281,8 @@ export default function Profile() {
               className="inner-room-btn w-full relative overflow-hidden flex flex-col items-center justify-center py-8 px-6"
               style={{
                 borderRadius: '100px',
-                background: 'linear-gradient(180deg, rgba(12,8,2,0.60) 0%, rgba(6,4,0,0.75) 100%)',
-                border: '1px solid rgba(212,175,55,0.28)',
-                transition: 'transform 0.18s ease',
+                background: 'radial-gradient(ellipse at 50% 38%, rgba(28,17,4,0.55) 0%, rgba(5,3,0,0.82) 72%)',
+                border: '1px solid rgba(212,175,55,0.30)',
               }}
               data-testid="button-enter-inner-room"
             >
@@ -306,21 +307,25 @@ export default function Profile() {
                 className="pointer-events-none absolute inset-0"
                 style={{
                   borderRadius: 'inherit',
-                  background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.07) 0%, transparent 70%)',
+                  background: 'radial-gradient(ellipse at 50% 46%, rgba(212,175,55,0.11) 0%, transparent 65%)',
                 }}
               />
 
               {/* Text content */}
               <p
-                className="relative text-[12.5px] font-bold tracking-[0.30em] uppercase"
-                style={{ color: 'rgba(212,175,55,1.0)', textShadow: '0 0 20px rgba(212,175,55,0.55)' }}
+                className="relative text-[15px] font-bold uppercase"
+                style={{
+                  color: 'rgba(222,188,68,1.0)',
+                  letterSpacing: '0.22em',
+                  textShadow: '0 0 24px rgba(212,175,55,0.65)',
+                }}
               >
                 ENTER YOUR INNER ROOM
               </p>
               <p
-                className="relative text-[12.5px] mt-2"
+                className="relative text-[11.5px] mt-1.5"
                 style={{
-                  color: 'rgba(255,255,255,0.52)',
+                  color: 'rgba(255,255,255,0.42)',
                   letterSpacing: '0.12em',
                   fontFamily: 'var(--font-serif)',
                   fontStyle: 'italic',
