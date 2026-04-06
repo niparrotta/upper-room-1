@@ -1,0 +1,71 @@
+Fix the Friends tab for guest browsing without requiring sign in.
+
+Important:
+I want people to be able to explore the whole app while signed out.
+But when signed out, they must NOT see private friend data from a previous session.
+
+Current bug:
+After signing out, the Friends tab still shows my friends as if I were signed in.
+
+Correct behavior:
+Guests can open the Friends tab, but they should see a guest version of the screen, not real personal data.
+
+What to do:
+
+1. Create a true guest state for the Friends tab
+If the user is not authenticated, still allow access to the Friends page.
+But instead of showing real friends, requests, invites, or relationship data, show a guest exploration state.
+
+Example guest copy:
+“Connect with friends on your walk”
+“Sign in to add friends, send encouragement, and grow together”
+
+2. Never show private cached data when signed out
+When auth is null, do not render:
+- real friend list
+- pending requests
+- sent invites
+- accepted invites
+- personal friend counts
+- relationship status tied to the last logged in user
+
+3. Clear all friends related user data on logout
+On logout, immediately clear all friend related state from:
+- React Query / TanStack Query cache
+- localStorage
+- sessionStorage
+- persisted stores
+- in memory component state
+- profile relationship caches
+
+4. Add auth first rendering guards
+Even if stale data still exists somewhere, the Friends tab must check auth before rendering any personal data.
+If there is no authenticated user, only render the guest version.
+
+5. Keep the page visually complete for guests
+Do not make the screen feel blocked or broken.
+Guests should still be able to understand what the feature is.
+Show polished placeholder sections like:
+- Find friends
+- Encourage one another
+- Walk together
+But these should be preview UI only, not live personal data
+
+6. Require auth only for actions
+Guests can view the Friends tab structure.
+But actions should require sign in, such as:
+- adding friends
+- sending requests
+- viewing real friend relationships
+- sending encouragements
+- responding to invites
+
+7. Audit hydration and persisted state
+Make sure the website does not hydrate old friend data from a previous signed in session when auth is now signed out.
+The guest state must win every time.
+
+Expected result:
+- signed out users can still explore the Friends tab
+- no private friend data appears when signed out
+- after logout, refreshing still shows only guest preview content
+- signing back in loads the real user data correctly
