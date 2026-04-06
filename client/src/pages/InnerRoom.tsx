@@ -968,7 +968,7 @@ function AskEmptyState() {
         className="text-[12.5px] leading-relaxed max-w-xs"
         style={{ color: 'rgba(255,255,255,0.25)', lineHeight: 1.75 }}
       >
-        Bring your questions before FATHER. HE hears every word you offer in sincerity.
+        Ask the HOLY SPIRIT. HE listens.
       </p>
       <p
         className="text-[10px] mt-6 tracking-[0.18em] uppercase"
