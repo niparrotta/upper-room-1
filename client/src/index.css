@@ -273,11 +273,20 @@ html {
    - Works on WKWebView (unlike background-attachment:fixed which is broken
      on iOS Safari / Capacitor).
    - background-size:cover fills the full screen edge-to-edge on every device.
-   - z-index:-1 lets all page content render on top. */
+   - z-index:-1 lets all page content render on top.
+   - top: calc(-1 * env(safe-area-inset-top)) extends the layer ABOVE the safe
+     area boundary into the physical status bar zone. In WKWebView when the
+     scroll view has automatic content-inset adjustment, fixed elements anchor
+     to the safe-area top (not the physical top), leaving a navy stripe. The
+     negative top value pushes the background layer flush with the physical
+     screen edge. On web browsers where env() returns 0 this has no effect. */
 html::before {
   content: '';
   position: fixed;
-  inset: 0;
+  top: calc(-1 * env(safe-area-inset-top, 0px));
+  left: 0;
+  right: 0;
+  bottom: 0;
   z-index: -1;
   background:
     linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)),
