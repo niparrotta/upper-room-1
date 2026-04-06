@@ -688,6 +688,122 @@ export default function Friends() {
       return (a.displayName || a.username || '').localeCompare(b.displayName || b.username || '');
     });
 
+  if (!isAuthenticated) {
+    return (
+      <div className="max-w-2xl mx-auto space-y-8 pb-8">
+        <div className="pt-4">
+          <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-friends-title">
+            {t('friends.guestHeadline', 'Connect with friends on your walk')}
+          </h1>
+          <p className="text-sm text-muted-foreground mt-0.5">
+            {t('friends.guestSubtitle', 'Walk through the Bible alongside people you know. Encourage each other, share verses, and stay consistent together.')}
+          </p>
+        </div>
+
+        {/* Preview cards */}
+        <div className="space-y-3">
+          {/* Find Friends */}
+          <div
+            className="rounded-xl border p-4 backdrop-blur-sm"
+            style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.4)' }}
+            data-testid="guest-preview-find-friends"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(var(--primary) / 0.12)' }}>
+                <Search className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.75)' }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground/90">{t('friends.guestFindTitle', 'Find Friends')}</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5 leading-relaxed">
+                  {t('friends.guestFindDesc', 'Search by username or email to connect with people you know and walk together.')}
+                </p>
+                <div className="mt-3 flex gap-2">
+                  <div className="h-8 flex-1 rounded-lg bg-muted/30 border border-border/25 animate-pulse" />
+                  <div className="h-8 w-8 rounded-lg bg-muted/20 border border-border/20 animate-pulse" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Encourage One Another */}
+          <div
+            className="rounded-xl border p-4 backdrop-blur-sm"
+            style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.4)' }}
+            data-testid="guest-preview-encourage"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(var(--primary) / 0.12)' }}>
+                <Heart className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.75)' }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground/90">{t('friends.guestEncourageTitle', 'Encourage One Another')}</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5 leading-relaxed">
+                  {t('friends.guestEncourageDesc', 'Send a word of encouragement to a friend when they need it most.')}
+                </p>
+                <div className="mt-3 flex items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-muted/25 animate-pulse flex-shrink-0" />
+                  <div className="flex-1">
+                    <div className="h-2.5 w-24 rounded bg-muted/30 animate-pulse mb-1.5" />
+                    <div className="h-2 w-16 rounded bg-muted/20 animate-pulse" />
+                  </div>
+                  <div className="h-7 w-20 rounded-lg bg-muted/20 border border-border/20 animate-pulse" />
+                </div>
+              </div>
+            </div>
+          </div>
+
+          {/* Walk Together */}
+          <div
+            className="rounded-xl border p-4 backdrop-blur-sm"
+            style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.4)' }}
+            data-testid="guest-preview-walk-together"
+          >
+            <div className="flex items-start gap-3">
+              <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0" style={{ background: 'hsl(var(--primary) / 0.12)' }}>
+                <Users className="w-4 h-4" style={{ color: 'hsl(var(--primary) / 0.75)' }} />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-sm font-semibold text-foreground/90">{t('friends.guestWalkTitle', 'Walk Together')}</p>
+                <p className="text-xs text-muted-foreground/70 mt-0.5 leading-relaxed">
+                  {t('friends.guestWalkDesc', 'See who among your friends is active today and cheer each other on.')}
+                </p>
+                <div className="mt-3 space-y-1.5">
+                  {[1, 2].map(i => (
+                    <div key={i} className="flex items-center gap-2 p-2.5 rounded-lg bg-muted/15 border border-border/15">
+                      <div className="w-7 h-7 rounded-full bg-muted/25 animate-pulse flex-shrink-0" />
+                      <div className="flex-1">
+                        <div className="h-2.5 w-20 rounded bg-muted/30 animate-pulse mb-1" />
+                        <div className="h-2 w-14 rounded bg-muted/20 animate-pulse" />
+                      </div>
+                      <div className="h-6 w-16 rounded-lg bg-muted/20 animate-pulse" />
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* CTA */}
+        <div
+          className="flex flex-col items-center gap-3 rounded-xl px-5 py-5 text-center"
+          style={{ background: 'hsl(var(--primary) / 0.07)', border: '1px solid hsl(var(--primary) / 0.18)' }}
+          data-testid="banner-guest-friends"
+        >
+          <p className="text-sm text-foreground/80 leading-relaxed">
+            {t('friends.guestCta', 'Sign in to connect with friends and walk through the Bible together.')}
+          </p>
+          <a href={getLoginUrl()}>
+            <Button className="gap-2" data-testid="button-sign-in-friends">
+              <UserPlus className="w-4 h-4" />
+              {t('friends.signInToConnect', 'Sign In to Connect')}
+            </Button>
+          </a>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="max-w-2xl mx-auto space-y-5 pb-8">
       <div className="pt-4">
@@ -698,25 +814,6 @@ export default function Friends() {
           {t('friends.subtitle', 'Stay consistent together')}
         </p>
       </div>
-
-      {/* ── Guest CTA banner ──────────────────────────────────────────────── */}
-      {!isAuthenticated && (
-        <div
-          className="flex items-center justify-between gap-3 rounded-xl px-4 py-3"
-          style={{ background: 'hsl(var(--primary) / 0.08)', border: '1px solid hsl(var(--primary) / 0.18)' }}
-          data-testid="banner-guest-friends"
-        >
-          <p className="text-sm text-foreground/75">
-            {t('friends.guestCta', 'Sign in to connect with friends')}
-          </p>
-          <a href={getLoginUrl()}>
-            <Button size="sm" className="gap-1.5 text-xs px-3 h-7" data-testid="button-sign-in-friends">
-              <UserPlus className="w-3 h-3" />
-              {t('friends.signInToConnect', 'Sign In to Connect')}
-            </Button>
-          </a>
-        </div>
-      )}
 
       {/* Tabs */}
       <div className="flex gap-2 border-b border-border/60 pb-1">

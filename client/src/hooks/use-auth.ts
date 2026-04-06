@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import type { User } from "@shared/models/auth";
+import { queryClient as qc } from "@/lib/queryClient";
 
 async function fetchUser(): Promise<User | null> {
   const response = await fetch("/api/auth/user", {
@@ -19,6 +20,15 @@ async function fetchUser(): Promise<User | null> {
 }
 
 async function logout(): Promise<void> {
+  qc.removeQueries({ queryKey: ['/api/social/friends'] });
+  qc.removeQueries({ queryKey: ['/api/social/friends/pending'] });
+  qc.removeQueries({ queryKey: ['/api/social/notifications'] });
+  qc.removeQueries({ queryKey: ['/api/verse-messages/received'] });
+  qc.removeQueries({ queryKey: ['/api/verse-messages/sent'] });
+  qc.removeQueries({ queryKey: ['/api/verse-messages/thread'] });
+
+  try { sessionStorage.removeItem('pendingShareFriend'); } catch {}
+
   window.location.href = "/api/logout";
 }
 
