@@ -28,6 +28,7 @@ export function GlobalMiniPlayer() {
   } = useGlobalAudio();
   const [location, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
+  const isInnerRoom = location === '/inner-room';
 
   useEffect(() => {
     if (location !== '/' && location !== '/start') {
@@ -90,16 +91,24 @@ export function GlobalMiniPlayer() {
     ? `0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28), ${ts.boxShadow.replace('0 0 20px', '0 -6px 20px')}`
     : '0 -2px 16px hsl(var(--primary) / 0.08), 0 -16px 40px rgba(0,0,0,0.28)';
 
+  const anchorBottom = readAlongActive || isInnerRoom;
+
   return (
     <div
-      className={`fixed left-0 right-0 z-[65] ${readAlongActive ? '' : 'mini-player-position'}`}
+      className={`fixed left-0 right-0 z-[65] ${anchorBottom ? '' : 'mini-player-position'}`}
       style={{
-        background: 'hsl(var(--card) / 0.97)',
+        bottom: anchorBottom ? 0 : undefined,
+        background: isInnerRoom
+          ? 'hsl(var(--card) / 0.72)'
+          : 'hsl(var(--card) / 0.97)',
         backdropFilter: 'blur(24px)',
         WebkitBackdropFilter: 'blur(24px)',
-        borderTop: `1px solid ${ts.borderColor}`,
-        boxShadow: playerShadow,
-        ...(readAlongActive ? { bottom: 0 } : {}),
+        borderTop: `1px solid ${isInnerRoom ? 'rgba(255,255,255,0.06)' : ts.borderColor}`,
+        boxShadow: isInnerRoom
+          ? '0 -1px 0 rgba(255,255,255,0.04), 0 -12px 32px rgba(0,0,0,0.40)'
+          : playerShadow,
+        opacity: isInnerRoom ? 0.82 : 1,
+        transition: 'opacity 0.3s ease',
       }}
       data-testid="global-mini-player"
     >
@@ -111,7 +120,10 @@ export function GlobalMiniPlayer() {
         />
       </div>
 
-      <div className="flex items-center gap-3 px-4 py-2.5 md:px-6">
+      <div
+        className="flex items-center gap-3 px-4 py-2.5 md:px-6"
+        style={anchorBottom ? { paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 10px)' } : undefined}
+      >
         {/* Cover art + track info — combined tap target */}
         <div
           className="flex items-center gap-3 flex-1 min-w-0 cursor-pointer"

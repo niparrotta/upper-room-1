@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
+import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
@@ -46,6 +47,8 @@ export default function InnerRoom() {
   const { t } = useTranslation();
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
+  const { currentTrack, suppressMiniPlayer } = useGlobalAudio();
+  const hasMiniPlayer = !!currentTrack && !suppressMiniPlayer;
 
   const [activeTab, setActiveTab] = useState<'ask' | 'received'>('ask');
   const [showAddQuestion, setShowAddQuestion] = useState(false);
@@ -178,7 +181,9 @@ export default function InnerRoom() {
           className="max-w-xl mx-auto px-5"
           style={{
             paddingTop: 'calc(env(safe-area-inset-top, 0px) + 16px)',
-            paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 48px)',
+            paddingBottom: hasMiniPlayer
+              ? 'calc(env(safe-area-inset-bottom, 0px) + 124px)'
+              : 'calc(env(safe-area-inset-bottom, 0px) + 48px)',
           }}
         >
 
