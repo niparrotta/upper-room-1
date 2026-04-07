@@ -21,3 +21,11 @@ pool.query(`
 }).catch((err) => {
   console.error("[db] Failed to drop email constraint:", err);
 });
+
+pool.query(`
+  ALTER TABLE scripture_questions ADD COLUMN IF NOT EXISTS verse_text TEXT;
+`).then(() => {
+  console.log("[db] scripture_questions.verse_text column ensured");
+}).catch((err) => {
+  console.error("[db] Failed to add verse_text column:", err);
+});

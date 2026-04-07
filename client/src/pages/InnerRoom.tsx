@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
 import { useAuth } from "@/hooks/use-auth";
@@ -136,6 +137,10 @@ export default function InnerRoom() {
       setExpandedQuestionId(null);
       setDeleteConfirmId(null);
       setOptionsOpenId(null);
+    },
+    onError: () => {
+      toast({ title: 'Could not delete question', variant: 'destructive' });
+      setDeleteConfirmId(null);
     },
   });
 
@@ -481,11 +486,11 @@ export default function InnerRoom() {
         </div>
       </div>
 
-      {/* ── Delete Question Confirmation Modal ──────────────────────────── */}
-      {deleteConfirmId !== null && (
+      {/* ── Delete Question Confirmation Modal (portaled above mini player) ── */}
+      {deleteConfirmId !== null && createPortal(
         <div
           className="fixed inset-0 flex items-end justify-center"
-          style={{ zIndex: 200, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
+          style={{ zIndex: 500, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
           onClick={() => setDeleteConfirmId(null)}
         >
           <div
@@ -531,7 +536,8 @@ export default function InnerRoom() {
               </button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body
       )}
 
       {/* Global options-menu backdrop: tapping outside closes any open menu */}
