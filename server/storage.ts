@@ -309,7 +309,7 @@ export interface IStorage {
 
   // Scripture Questions
   getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]>;
-  createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; questionText: string }): Promise<ScriptureQuestion>;
+  createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; verseText?: string | null; questionText: string }): Promise<ScriptureQuestion>;
   updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null>;
   deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
 }
@@ -2672,12 +2672,13 @@ export class DatabaseStorage implements IStorage {
       .orderBy(desc(scriptureQuestions.createdAt));
   }
 
-  async createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; questionText: string }): Promise<ScriptureQuestion> {
+  async createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; verseText?: string | null; questionText: string }): Promise<ScriptureQuestion> {
     const [row] = await db.insert(scriptureQuestions).values({
       userId,
       scriptureReference: data.scriptureReference,
       bookName: data.bookName,
       chapter: data.chapter,
+      verseText: data.verseText || null,
       questionText: data.questionText,
       status: 'waiting',
     }).returning();

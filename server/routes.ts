@@ -2775,7 +2775,7 @@ export function registerBibleApiRoutes(app: Express) {
   app.post('/api/scripture-questions', async (req: any, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = req.user.claims.sub;
-    const { scriptureReference, bookName, chapter, questionText } = req.body;
+    const { scriptureReference, bookName, chapter, verseText, questionText } = req.body;
     if (!questionText) {
       return res.status(400).json({ error: 'questionText is required' });
     }
@@ -2784,6 +2784,7 @@ export function registerBibleApiRoutes(app: Express) {
         scriptureReference: scriptureReference || '',
         bookName: bookName || '',
         chapter: Number(chapter) || 0,
+        verseText: verseText ? String(verseText) : null,
         questionText,
       });
       res.json(q);

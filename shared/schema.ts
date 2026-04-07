@@ -504,6 +504,7 @@ export const scriptureQuestions = pgTable("scripture_questions", {
   scriptureReference: text("scripture_reference").notNull(),
   bookName: text("book_name").notNull(),
   chapter: integer("chapter").notNull(),
+  verseText: text("verse_text"),
   questionText: text("question_text").notNull(),
   status: text("status").notNull().default("waiting"), // 'waiting' | 'answered'
   answerText: text("answer_text"),

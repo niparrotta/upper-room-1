@@ -118,6 +118,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
         scriptureReference: verseReference,
         bookName,
         chapter,
+        verseText,
         questionText: questionText.trim(),
       }),
     onSuccess: () => {

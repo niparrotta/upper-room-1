@@ -17,6 +17,7 @@ type Question = {
   scriptureReference: string;
   bookName: string;
   chapter: number;
+  verseText: string | null;
   questionText: string;
   status: string;
   answerText: string | null;
@@ -618,6 +619,15 @@ function QuestionCard({
                   </span>
                 )}
               </div>
+
+              {q.verseText && (
+                <p
+                  className="text-[13px] mb-3 leading-relaxed"
+                  style={{ color: 'rgba(255,255,255,0.45)', lineHeight: 1.65, fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
+                >
+                  &ldquo;{q.verseText}&rdquo;
+                </p>
+              )}
 
               <p
                 className="text-[15px] leading-relaxed"
