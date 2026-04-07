@@ -7,6 +7,7 @@ import { READING_PLAN, READING_PLAN_START_DATE } from "../client/src/lib/reading
 import { notifications as notificationsTable, userSettings as userSettingsTable } from "@shared/schema";
 import { db } from "./db";
 import { sql, eq, and } from "drizzle-orm";
+import bcrypt from "bcryptjs";
 import { users } from "@shared/models/auth";
 import { api } from "@shared/routes";
 import { setupAuth, registerAuthRoutes, setOnUserRegistered } from "./replit_integrations/auth";
@@ -827,6 +828,21 @@ export async function registerRoutes(
     } catch (err) {
       console.error("Failed to delete user:", err);
       res.status(500).json({ message: "Failed to delete user" });
+    }
+  });
+
+  app.post('/api/admin/users/:id/set-password', requireAdmin, async (req, res) => {
+    try {
+      const { password } = req.body;
+      if (!password || typeof password !== 'string' || password.length < 6) {
+        return res.status(400).json({ message: "Password must be at least 6 characters" });
+      }
+      const hash = await bcrypt.hash(password, 12);
+      await db.update(users).set({ passwordHash: hash, updatedAt: new Date() }).where(eq(users.id, req.params.id));
+      res.json({ message: "Password updated" });
+    } catch (err) {
+      console.error("Failed to set user password:", err);
+      res.status(500).json({ message: "Failed to set password" });
     }
   });
 

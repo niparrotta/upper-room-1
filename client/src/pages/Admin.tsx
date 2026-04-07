@@ -18,7 +18,7 @@ import {
   Trash2, Mail, Phone, Shield, ShieldCheck,
   ArrowLeft, MessageSquare,
   CalendarDays, Plus, Pencil, MapPin, MessageCircle,
-  Bot, Send, Sparkles, Copy, Check
+  Bot, Send, Sparkles, Copy, Check, KeyRound
 } from "lucide-react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -524,6 +524,10 @@ function CommunityTab() {
   const [messageOpen, setMessageOpen] = useState(false);
   const [messageSubject, setMessageSubject] = useState("");
   const [messageContent, setMessageContent] = useState("");
+  const [passwordUserId, setPasswordUserId] = useState<string | null>(null);
+  const [passwordUserName, setPasswordUserName] = useState("");
+  const [passwordDialogOpen, setPasswordDialogOpen] = useState(false);
+  const [tempPassword, setTempPassword] = useState("");
 
   const deleteMutation = useMutation({
     mutationFn: async (id: number) => {
@@ -531,6 +535,21 @@ function CommunityTab() {
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ["/api/admin/subscribers"] });
+    },
+  });
+
+  const setPasswordMutation = useMutation({
+    mutationFn: async ({ userId, password }: { userId: string; password: string }) => {
+      return await apiRequest("POST", `/api/admin/users/${userId}/set-password`, { password });
+    },
+    onSuccess: () => {
+      toast({ title: "Password set successfully" });
+      setPasswordDialogOpen(false);
+      setTempPassword("");
+      setPasswordUserId(null);
+    },
+    onError: () => {
+      toast({ title: "Failed to set password", variant: "destructive" });
     },
   });
 
@@ -700,6 +719,20 @@ function CommunityTab() {
                         <MessageSquare className="w-4 h-4" />
                       </Button>
                       <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => {
+                          setPasswordUserId(member.id);
+                          setPasswordUserName(member.name || member.email || "");
+                          setTempPassword("");
+                          setPasswordDialogOpen(true);
+                        }}
+                        data-testid={`button-set-password-${member.id}`}
+                        title="Set temporary password"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                      </Button>
+                      <Button
                         variant={member.isAdmin ? "destructive" : "outline"}
                         size="sm"
                         onClick={() => toggleAdmin(member.id, member.isAdmin)}
@@ -791,6 +824,44 @@ function CommunityTab() {
               data-testid="button-send-message"
             >
               {sendMessage.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Send Message"}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+      <Dialog open={passwordDialogOpen} onOpenChange={(open) => { setPasswordDialogOpen(open); if (!open) setTempPassword(""); }}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Set Password for {passwordUserName}</DialogTitle>
+            <DialogDescription>
+              This will let them sign in with email and password immediately. Share the password with them directly.
+            </DialogDescription>
+          </DialogHeader>
+          <div className="space-y-4">
+            <div>
+              <Label htmlFor="temp-password">New Password</Label>
+              <Input
+                id="temp-password"
+                type="text"
+                value={tempPassword}
+                onChange={(e) => setTempPassword(e.target.value)}
+                placeholder="Enter a temporary password..."
+                data-testid="input-temp-password"
+              />
+            </div>
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setPasswordDialogOpen(false)}>Cancel</Button>
+            <Button
+              onClick={() => {
+                if (passwordUserId) {
+                  setPasswordMutation.mutate({ userId: passwordUserId, password: tempPassword });
+                }
+              }}
+              disabled={setPasswordMutation.isPending || tempPassword.length < 6}
+              data-testid="button-confirm-set-password"
+            >
+              {setPasswordMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : "Set Password"}
             </Button>
           </DialogFooter>
         </DialogContent>
