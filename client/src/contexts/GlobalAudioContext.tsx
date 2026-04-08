@@ -138,6 +138,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const [chapterQueueLength, setChapterQueueLength] = useState(0);
   const sleepTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
+  // Used to delay stall recovery so a brief network hiccup does not restart unnecessarily
+  const stallRecoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Create audio element on mount
   useEffect(() => {
@@ -186,6 +188,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     };
     const handlePlaying = () => {
       console.log('[GlobalAudio] playing event — audio outputting');
+      // Clear any pending stall recovery — audio is playing again.
+      if (stallRecoveryTimerRef.current !== null) {
+        clearTimeout(stallRecoveryTimerRef.current);
+        stallRecoveryTimerRef.current = null;
+      }
       // New chapter is confirmed playing — clear the transition guard so that
       // timeupdate events are accepted again.
       isTransitioningRef.current = false;
@@ -196,12 +203,47 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       setHasEnded(false);
       setError(null);
     };
+    const clearStallTimer = () => {
+      if (stallRecoveryTimerRef.current !== null) {
+        clearTimeout(stallRecoveryTimerRef.current);
+        stallRecoveryTimerRef.current = null;
+      }
+    };
     const handleStalled = () => {
       console.warn('[GlobalAudio] Stalled — network download stopped');
       setIsLoading(true);
+      // If the user intends to play, schedule a stall recovery after 4 seconds.
+      // This covers the common Android scenario where the OS drops the streaming
+      // connection when the screen locks. We save the timestamp so we can seek
+      // back to the correct position after reloading the source.
+      clearStallTimer();
+      if (intentToPlayRef.current) {
+        const stalledSrc = audio.src;
+        const stalledAt = audio.currentTime;
+        stallRecoveryTimerRef.current = setTimeout(() => {
+          stallRecoveryTimerRef.current = null;
+          const a = audioRef.current;
+          if (!a || !intentToPlayRef.current) return;
+          if (a.src !== stalledSrc) return; // src changed — different chapter loading
+          if (!a.paused || a.ended) return; // already recovered or finished
+          console.log('[GlobalAudio] Stall recovery: reloading src from', stalledAt.toFixed(1), 's');
+          a.src = stalledSrc;
+          a.load();
+          const onSeekable = () => {
+            a.removeEventListener('loadedmetadata', onSeekable);
+            if (stalledAt > 0) a.currentTime = stalledAt;
+            a.play().catch((err) => {
+              console.warn('[GlobalAudio] Stall recovery play() failed:', err.name);
+            });
+          };
+          a.addEventListener('loadedmetadata', onSeekable);
+        }, 4000);
+      }
     };
     const handlePause = () => {
       console.log('[GlobalAudio] Paused');
+      // Cancel any pending stall recovery — user (or system) has paused.
+      clearStallTimer();
       // Synchronously mark audio as not playing before React state updates.
       (window as any).__upperRoomIsPlaying = false;
       setIsPlaying(false);
@@ -380,6 +422,30 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const handleWaiting = () => {
       console.log('[GlobalAudio] Buffering...');
       setIsLoading(true);
+      // Treat a prolonged wait the same as a stall — schedule recovery if intent is to play.
+      // Only schedule if no stall timer is already running.
+      if (intentToPlayRef.current && stallRecoveryTimerRef.current === null) {
+        const waitingSrc = audio.src;
+        const waitingAt = audio.currentTime;
+        stallRecoveryTimerRef.current = setTimeout(() => {
+          stallRecoveryTimerRef.current = null;
+          const a = audioRef.current;
+          if (!a || !intentToPlayRef.current) return;
+          if (a.src !== waitingSrc) return;
+          if (!a.paused || a.ended) return;
+          console.log('[GlobalAudio] Waiting recovery: reloading src from', waitingAt.toFixed(1), 's');
+          a.src = waitingSrc;
+          a.load();
+          const onMeta = () => {
+            a.removeEventListener('loadedmetadata', onMeta);
+            if (waitingAt > 0) a.currentTime = waitingAt;
+            a.play().catch((err) => {
+              console.warn('[GlobalAudio] Waiting recovery play() failed:', err.name);
+            });
+          };
+          a.addEventListener('loadedmetadata', onMeta);
+        }, 4000);
+      }
     };
     const handleLoadStart = () => {
       console.log('[GlobalAudio] Loading started');
@@ -428,6 +494,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     return () => {
       audio.pause();
       audio.src = '';
+      clearStallTimer();
       if (fadeIntervalRef.current) {
         clearInterval(fadeIntervalRef.current);
         fadeIntervalRef.current = null;
