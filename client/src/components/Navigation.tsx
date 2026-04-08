@@ -183,6 +183,7 @@ export function MobileBottomNav() {
         bottom: 0,
         zIndex: 40,
         backgroundColor: 'hsl(220, 35%, 10%)',
+        minHeight: 'calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px))',
       }}
     >
       <div className="flex flex-nowrap items-stretch px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)]">
