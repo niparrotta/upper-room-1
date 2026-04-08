@@ -108,6 +108,12 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   // ignored because iOS/Safari may emit a final timeupdate with the OLD chapter's
   // currentTime right after audio.src changes, before the element resets to 0.
   const isTransitioningRef = useRef(false);
+  // Tracks the USER'S INTENT to play audio. Set to true when the user explicitly
+  // starts or resumes playback; cleared only when the user explicitly pauses/stops,
+  // a chapter ends without auto-advance, or an error occurs.
+  // System-level interruptions (screen lock, audio focus loss) do NOT clear this,
+  // so that audio can be automatically resumed when the screen is unlocked.
+  const intentToPlayRef = useRef(false);
   const [suppressMiniPlayer, setSuppressMiniPlayer] = useState(false);
   const [readAlongActive, setReadAlongActiveState] = useState(false);
 
@@ -260,6 +266,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
       if (!nextTrack) {
         isAdvancingRef.current = false;
+        intentToPlayRef.current = false;
         setHasEnded(true);
         try { sessionStorage.removeItem('__current_track'); } catch {}
         return;
@@ -365,6 +372,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const handleError = () => {
       const err = audio.error;
       console.error('[GlobalAudio] Error:', err?.code, err?.message);
+      intentToPlayRef.current = false;
       setIsLoading(false);
       setIsPlaying(false);
       setError('Unable to play audio. Please try again.');
@@ -448,6 +456,8 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       console.error('[GlobalAudio] No audio element');
       return;
     }
+
+    intentToPlayRef.current = true;
 
     // Clear any pending auto-advance so a manual play or chapter skip can
     // never be overridden by a stale next-track reference.
@@ -622,6 +632,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const pause = useCallback(() => {
+    intentToPlayRef.current = false;
     if (audioRef.current) {
       audioRef.current.pause();
     }
@@ -630,9 +641,11 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const resume = useCallback(() => {
     const audio = audioRef.current;
     if (audio) {
+      intentToPlayRef.current = true;
       audio.volume = 1;
       audio.play().catch((err) => {
         console.error('[GlobalAudio] Resume failed:', err);
+        intentToPlayRef.current = false;
         setError('Unable to resume audio');
       });
     }
@@ -640,6 +653,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
   const stop = useCallback(() => {
     const audio = audioRef.current;
+    intentToPlayRef.current = false;
     if (audio) {
       audio.pause();
       audio.currentTime = 0;
@@ -1034,20 +1048,31 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
         return;
       }
       // Page became visible again (screen unlocked / app foregrounded)
-      // iOS freezes JS when the screen locks, so 'ended' may never have fired.
-      // Check the underlying audio element and trigger advance if needed.
       const audio = audioRef.current;
       if (!audio) return;
       if (audio.ended) {
-        // Guard against double-advance: if the native 'ended' event already fired and
-        // advanced this src, skip the manual trigger to avoid a second advance.
+        // iOS/Android: 'ended' may not have fired while JS was backgrounded.
+        // Guard against double-advance if native ended event already ran.
         if (lastManualAdvanceSrcRef.current === audio.src) return;
         lastManualAdvanceSrcRef.current = audio.src;
         console.log('[GlobalAudio] Foreground sync: audio ended while backgrounded — triggering advance');
         handleEndedRef.current?.();
-      } else if (audio.paused && isPlaying) {
-        // Audio was paused by iOS but React still thinks we are playing — sync state
-        console.log('[GlobalAudio] Foreground sync: audio paused unexpectedly while backgrounded — syncing isPlaying');
+      } else if (audio.paused && intentToPlayRef.current) {
+        // Android/iOS: audio was interrupted by the system (screen lock, audio focus loss)
+        // while the user still intended to play. Automatically resume.
+        console.log('[GlobalAudio] Foreground sync: audio paused by system — resuming (user intent = play)');
+        audio.play()
+          .then(() => {
+            setIsPlaying(true);
+            setError(null);
+          })
+          .catch((err) => {
+            console.warn('[GlobalAudio] Foreground auto-resume failed:', err.name, '— showing paused state');
+            intentToPlayRef.current = false;
+            setIsPlaying(false);
+          });
+      } else if (audio.paused && !intentToPlayRef.current) {
+        // User had explicitly paused before backgrounding — sync state
         setIsPlaying(false);
       }
     };
@@ -1071,6 +1096,7 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
     const handlePlay = () => {
       if (audioRef.current) {
+        intentToPlayRef.current = true;
         audioRef.current.play().catch(console.error);
         setIsPlaying(true);
       }
@@ -1078,12 +1104,14 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
 
     const handlePause = () => {
       if (audioRef.current) {
+        intentToPlayRef.current = false;
         audioRef.current.pause();
         setIsPlaying(false);
       }
     };
 
     const handleStop = () => {
+      intentToPlayRef.current = false;
       if (audioRef.current) {
         audioRef.current.pause();
         audioRef.current.currentTime = 0;
