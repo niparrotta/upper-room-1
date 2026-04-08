@@ -357,7 +357,7 @@ main {
 
 /* Mini player positioning */
 .mini-player-position {
-  bottom: calc(var(--mobile-nav-height, 56px) + env(safe-area-inset-bottom, 20px));
+  bottom: calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px));
 }
 
 @media (min-width: 768px) {
