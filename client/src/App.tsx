@@ -207,7 +207,7 @@ function AppLayout({ children }: { children: ReactNode }) {
     <div className="app-shell text-foreground font-sans">
       <Navigation />
       <main className="app-content md:pl-64 md:min-h-screen">
-        <div className={`w-full pt-env-safe px-4 animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-[calc(64px+env(safe-area-inset-bottom))] md:pb-8'}`}>
+        <div className={`w-full pt-env-safe px-4 animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
           {isAuthenticated && !whatsappDismissed && (
             <div className="mb-4 bg-gradient-to-r from-[#25D366]/15 to-[#25D366]/5 border border-[#25D366]/25 rounded-xl p-3 sm:p-4 relative shadow-sm" data-testid="banner-whatsapp">
               <button

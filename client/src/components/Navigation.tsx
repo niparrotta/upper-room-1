@@ -170,10 +170,11 @@ export function MobileBottomNav() {
 
   if (readAlongActive) return null;
 
+  const tabBase = "flex flex-col items-center justify-center gap-0.5 flex-1 min-h-[52px] py-1 rounded-lg transition-colors";
+
   return (
-    <>
     <nav
-      className="md:hidden px-1 backdrop-blur-xl"
+      className="md:hidden backdrop-blur-xl"
       data-testid="nav-mobile"
       style={{
         position: 'fixed',
@@ -181,39 +182,27 @@ export function MobileBottomNav() {
         right: 0,
         bottom: 0,
         zIndex: 40,
-        paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         backgroundColor: 'hsl(220, 35%, 10%)',
+        minHeight: 'calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px))',
       }}
     >
-      <div className="flex items-center h-16">
-        <Link href="/" className={cn(
-          "flex-1 flex flex-col items-center justify-center transition-colors",
-          location === "/" ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-todays-reading">
+      <div className="flex flex-nowrap items-stretch px-1 pt-1.5 pb-[max(env(safe-area-inset-bottom,0px),6px)]">
+        <Link href="/" className={cn(tabBase, location === "/" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-todays-reading">
           <Play className={cn("w-5 h-5", location === "/" && "fill-current")} />
-          <span className="text-[8px] font-medium">{t('nav.todaysReading')}</span>
+          <span className="text-[8px] font-medium leading-none">{t('nav.todaysReading')}</span>
         </Link>
 
-        <Link href="/library" className={cn(
-          "flex-1 flex flex-col items-center justify-center transition-colors",
-          location === "/library" ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-audio-bible">
+        <Link href="/library" className={cn(tabBase, location === "/library" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-audio-bible">
           <Library className={cn("w-5 h-5", location === "/library" && "fill-current")} />
-          <span className="text-[8px] font-medium">{t('nav.audioBible')}</span>
+          <span className="text-[8px] font-medium leading-none">{t('nav.audioBible')}</span>
         </Link>
 
-        <Link href="/leaderboard" className={cn(
-          "flex-1 flex flex-col items-center justify-center transition-colors",
-          location === "/leaderboard" ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-community">
+        <Link href="/leaderboard" className={cn(tabBase, location === "/leaderboard" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-community">
           <Globe className="w-5 h-5" />
-          <span className="text-[8px] font-medium">{t('nav.community', 'Community')}</span>
+          <span className="text-[8px] font-medium leading-none">{t('nav.community', 'Community')}</span>
         </Link>
 
-        <Link href="/friends" className={cn(
-          "flex-1 flex flex-col items-center justify-center transition-colors relative",
-          location === "/friends" ? "text-primary" : "text-muted-foreground"
-        )} data-testid="nav-mobile-friends">
+        <Link href="/friends" className={cn(tabBase, "relative", location === "/friends" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-friends">
           <div className="relative">
             <Users className={cn("w-5 h-5", location === "/friends" && "fill-current")} />
             {unreadCount > 0 && isAuthenticated && (
@@ -222,14 +211,11 @@ export function MobileBottomNav() {
               </span>
             )}
           </div>
-          <span className="text-[8px] font-medium">{t('nav.friends', 'Friends')}</span>
+          <span className="text-[8px] font-medium leading-none">{t('nav.friends', 'Friends')}</span>
         </Link>
 
         {isAuthenticated ? (
-          <Link href="/profile" className={cn(
-            "flex-1 flex flex-col items-center justify-center transition-colors",
-            location === "/profile" ? "text-primary" : "text-muted-foreground"
-          )} data-testid="nav-mobile-profile">
+          <Link href="/profile" className={cn(tabBase, location === "/profile" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-profile">
             <div className={cn(
               "w-6 h-6 rounded-full overflow-hidden flex items-center justify-center flex-shrink-0 ring-1 transition-all",
               location === "/profile" ? "ring-primary" : "ring-border/50"
@@ -242,16 +228,15 @@ export function MobileBottomNav() {
                 </div>
               )}
             </div>
-            <span className="text-[8px] font-medium">{t('profile.title')}</span>
+            <span className="text-[8px] font-medium leading-none">{t('profile.title')}</span>
           </Link>
         ) : (
-          <a href={getLoginUrl()} className="flex-1 flex flex-col items-center justify-center transition-colors text-primary" data-testid="nav-mobile-signin">
+          <a href={getLoginUrl()} className={cn(tabBase, "text-primary")} data-testid="nav-mobile-signin">
             <LogIn className="w-5 h-5" />
-            <span className="text-[8px] font-medium">{t('nav.signIn', 'Sign In')}</span>
+            <span className="text-[8px] font-medium leading-none">{t('nav.signIn', 'Sign In')}</span>
           </a>
         )}
       </div>
     </nav>
-    </>
   );
 }
