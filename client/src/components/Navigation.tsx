@@ -180,15 +180,14 @@ export function MobileBottomNav() {
         left: 0,
         right: 0,
         bottom: 0,
-        width: '100%',
         zIndex: 40,
         paddingBottom: 'env(safe-area-inset-bottom, 0px)',
         backgroundColor: 'hsl(220, 35%, 10%)',
       }}
     >
-      <div className="flex justify-around items-center py-2">
+      <div className="flex items-center h-16">
         <Link href="/" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+          "flex-1 flex flex-col items-center justify-center transition-colors",
           location === "/" ? "text-primary" : "text-muted-foreground"
         )} data-testid="nav-mobile-todays-reading">
           <Play className={cn("w-5 h-5", location === "/" && "fill-current")} />
@@ -196,7 +195,7 @@ export function MobileBottomNav() {
         </Link>
 
         <Link href="/library" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+          "flex-1 flex flex-col items-center justify-center transition-colors",
           location === "/library" ? "text-primary" : "text-muted-foreground"
         )} data-testid="nav-mobile-audio-bible">
           <Library className={cn("w-5 h-5", location === "/library" && "fill-current")} />
@@ -204,7 +203,7 @@ export function MobileBottomNav() {
         </Link>
 
         <Link href="/leaderboard" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+          "flex-1 flex flex-col items-center justify-center transition-colors",
           location === "/leaderboard" ? "text-primary" : "text-muted-foreground"
         )} data-testid="nav-mobile-community">
           <Globe className="w-5 h-5" />
@@ -212,7 +211,7 @@ export function MobileBottomNav() {
         </Link>
 
         <Link href="/friends" className={cn(
-          "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors relative",
+          "flex-1 flex flex-col items-center justify-center transition-colors relative",
           location === "/friends" ? "text-primary" : "text-muted-foreground"
         )} data-testid="nav-mobile-friends">
           <div className="relative">
@@ -228,7 +227,7 @@ export function MobileBottomNav() {
 
         {isAuthenticated ? (
           <Link href="/profile" className={cn(
-            "flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors",
+            "flex-1 flex flex-col items-center justify-center transition-colors",
             location === "/profile" ? "text-primary" : "text-muted-foreground"
           )} data-testid="nav-mobile-profile">
             <div className={cn(
@@ -246,7 +245,7 @@ export function MobileBottomNav() {
             <span className="text-[8px] font-medium">{t('profile.title')}</span>
           </Link>
         ) : (
-          <a href={getLoginUrl()} className="flex flex-col items-center gap-0.5 px-2 py-1 rounded-lg transition-colors text-primary" data-testid="nav-mobile-signin">
+          <a href={getLoginUrl()} className="flex-1 flex flex-col items-center justify-center transition-colors text-primary" data-testid="nav-mobile-signin">
             <LogIn className="w-5 h-5" />
             <span className="text-[8px] font-medium">{t('nav.signIn', 'Sign In')}</span>
           </a>
