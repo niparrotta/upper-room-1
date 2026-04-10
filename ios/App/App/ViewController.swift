@@ -8,6 +8,7 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.alwaysBounceHorizontal = false
         webView?.scrollView.contentInsetAdjustmentBehavior = .never
     }
 
@@ -16,6 +17,8 @@ class ViewController: CAPBridgeViewController {
         applyBackground()
         webView?.scrollView.bounces = false
         webView?.scrollView.alwaysBounceVertical = false
+        webView?.scrollView.alwaysBounceHorizontal = false
+        webView?.scrollView.contentInsetAdjustmentBehavior = .never
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
             guard let self = self, let webView = self.webView else { return }
             let frame = webView.frame

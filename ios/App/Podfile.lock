@@ -1,0 +1,69 @@
+PODS:
+  - Capacitor (8.3.0)
+  - CapacitorApp (8.1.0):
+    - Capacitor
+  - CapacitorBrowser (8.0.3):
+    - Capacitor
+  - CapacitorCommunityContacts (7.1.0):
+    - Capacitor
+  - CapacitorCordova (8.3.0)
+  - CapacitorFilesystem (8.1.2):
+    - Capacitor
+  - CapacitorPushNotifications (8.0.3):
+    - Capacitor
+  - CapacitorShare (8.0.1):
+    - Capacitor
+  - CapacitorSplashScreen (8.0.1):
+    - Capacitor
+  - CapacitorStatusBar (8.0.2):
+    - Capacitor
+
+DEPENDENCIES:
+  - Capacitor (from `../../node_modules/@capacitor/ios`)
+  - CapacitorApp (from `../../node_modules/@capacitor/app`)
+  - CapacitorBrowser (from `../../node_modules/@capacitor/browser`)
+  - CapacitorCommunityContacts (from `../../node_modules/@capacitor-community/contacts`)
+  - CapacitorCordova (from `../../node_modules/@capacitor/ios`)
+  - CapacitorFilesystem (from `../../node_modules/@capacitor/filesystem`)
+  - CapacitorPushNotifications (from `../../node_modules/@capacitor/push-notifications`)
+  - CapacitorShare (from `../../node_modules/@capacitor/share`)
+  - CapacitorSplashScreen (from `../../node_modules/@capacitor/splash-screen`)
+  - CapacitorStatusBar (from `../../node_modules/@capacitor/status-bar`)
+
+EXTERNAL SOURCES:
+  Capacitor:
+    :path: "../../node_modules/@capacitor/ios"
+  CapacitorApp:
+    :path: "../../node_modules/@capacitor/app"
+  CapacitorBrowser:
+    :path: "../../node_modules/@capacitor/browser"
+  CapacitorCommunityContacts:
+    :path: "../../node_modules/@capacitor-community/contacts"
+  CapacitorCordova:
+    :path: "../../node_modules/@capacitor/ios"
+  CapacitorFilesystem:
+    :path: "../../node_modules/@capacitor/filesystem"
+  CapacitorPushNotifications:
+    :path: "../../node_modules/@capacitor/push-notifications"
+  CapacitorShare:
+    :path: "../../node_modules/@capacitor/share"
+  CapacitorSplashScreen:
+    :path: "../../node_modules/@capacitor/splash-screen"
+  CapacitorStatusBar:
+    :path: "../../node_modules/@capacitor/status-bar"
+
+SPEC CHECKSUMS:
+  Capacitor: 1a55f982a77c5b6b8424bb96bd19ca03c158190b
+  CapacitorApp: 1cd57d67d3686e897ab11cafa6680eb8c68c7dfd
+  CapacitorBrowser: a5a739860e2a27f507bd0afe5b049771882327ab
+  CapacitorCommunityContacts: f0d1af868cb4563a46cdc4e5cf61b7c42733d2d5
+  CapacitorCordova: a6e61a9baa269a8dfaac3557f3bb72920c6b450a
+  CapacitorFilesystem: c1955b1078e39dec66ae3f43431c5e0c3a3696b5
+  CapacitorPushNotifications: dc5a81b13e01fce7b8676684a4c6f4976db894f7
+  CapacitorShare: 3a806f14968a97aa1f2ecff4c3539de9f2343800
+  CapacitorSplashScreen: 12199d0b94be53fbccba6775c624b12d07c85310
+  CapacitorStatusBar: 6c1b537f8d08db4a248a048acdf668a4e441bee5
+
+PODFILE CHECKSUM: 9062995002ac0bfd5d4af350345ef1e38b0647ce
+
+COCOAPODS: 1.16.2
