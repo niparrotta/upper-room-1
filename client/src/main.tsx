@@ -21,60 +21,69 @@ async function initNativePlugins() {
       document.cookie = 'cap_native=1; path=/; max-age=31536000; SameSite=Lax';
     } catch {}
 
-    const { StatusBar, Style } = await import('@capacitor/status-bar');
-    await StatusBar.setOverlaysWebView({ overlay: true });
-    await StatusBar.setStyle({ style: Style.Light });
+    try {
+      const { StatusBar, Style } = await import('@capacitor/status-bar');
+      await StatusBar.setOverlaysWebView({ overlay: true });
+      await StatusBar.setStyle({ style: Style.Light });
+    } catch {
+      // Must not block splash hide — a failed StatusBar call used to leave a dark screen forever.
+    }
 
-    const { SplashScreen } = await import('@capacitor/splash-screen');
-    await SplashScreen.hide({ fadeOutDuration: 300 });
+    try {
+      const { SplashScreen } = await import('@capacitor/splash-screen');
+      await SplashScreen.hide({ fadeOutDuration: 300 });
+    } catch {
+      // Splash may already be hidden by launchAutoHide; ignore.
+    }
 
-    const { App: CapApp } = await import('@capacitor/app');
-    const { queryClient } = await import('./lib/queryClient');
+    try {
+      const { App: CapApp } = await import('@capacitor/app');
+      const { queryClient } = await import('./lib/queryClient');
 
-    const exchangeCode = async (code: string) => {
-      try {
-        const exchangeRes = await fetch(`/api/auth/mobile-exchange?code=${encodeURIComponent(code)}`, {
-          credentials: 'include',
-        });
-        if (exchangeRes.ok) {
-          await queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
-        } else {
-          console.error('[auth] exchange failed:', exchangeRes.status);
+      const exchangeCode = async (code: string) => {
+        try {
+          const exchangeRes = await fetch(`/api/auth/mobile-exchange?code=${encodeURIComponent(code)}`, {
+            credentials: 'include',
+          });
+          if (exchangeRes.ok) {
+            await queryClient.invalidateQueries({ queryKey: ['/api/auth/user'] });
+          } else {
+            console.error('[auth] exchange failed:', exchangeRes.status);
+          }
+        } catch (e) {
+          console.error('[auth] exchange error:', e);
         }
-      } catch (e) {
-        console.error('[auth] exchange error:', e);
+      };
+
+      // Primary path: code returned via URL query param (WkWebView navigates back
+      // to our domain after OAuth; no deep link or appUrlOpen listener needed).
+      const urlParams = new URLSearchParams(window.location.search);
+      const mobileAuthCode = urlParams.get('mobile_auth_code');
+      if (mobileAuthCode) {
+        const cleanUrl = window.location.pathname;
+        window.history.replaceState({}, '', cleanUrl);
+        await exchangeCode(mobileAuthCode);
       }
-    };
 
-    // Primary path: code returned via URL query param (WkWebView navigates back
-    // to our domain after OAuth; no deep link or appUrlOpen listener needed).
-    const urlParams = new URLSearchParams(window.location.search);
-    const mobileAuthCode = urlParams.get('mobile_auth_code');
-    if (mobileAuthCode) {
-      // Clean the URL immediately so a page reload doesn't re-submit the code.
-      const cleanUrl = window.location.pathname;
-      window.history.replaceState({}, '', cleanUrl);
-      await exchangeCode(mobileAuthCode);
+      const exchangeAuthCode = async (url: string) => {
+        if (!url || !url.includes('auth-callback')) return;
+        const match = url.match(/[?&]code=([^&]+)/);
+        const code = match ? decodeURIComponent(match[1]) : null;
+        if (!code) return;
+        await exchangeCode(code);
+      };
+
+      CapApp.addListener('appUrlOpen', async (event) => {
+        if (event.url) await exchangeAuthCode(event.url);
+      });
+
+      const launchData = await CapApp.getLaunchUrl();
+      if (launchData?.url) {
+        await exchangeAuthCode(launchData.url);
+      }
+    } catch {
+      // Deep link / exchange setup is optional for first paint.
     }
-
-    // Fallback path: deep link via custom URL scheme (for future native configs).
-    const exchangeAuthCode = async (url: string) => {
-      if (!url || !url.includes('auth-callback')) return;
-      const match = url.match(/[?&]code=([^&]+)/);
-      const code = match ? decodeURIComponent(match[1]) : null;
-      if (!code) return;
-      await exchangeCode(code);
-    };
-
-    CapApp.addListener('appUrlOpen', async (event) => {
-      if (event.url) await exchangeAuthCode(event.url);
-    });
-
-    const launchData = await CapApp.getLaunchUrl();
-    if (launchData?.url) {
-      await exchangeAuthCode(launchData.url);
-    }
-
   } catch {}
 }
 
