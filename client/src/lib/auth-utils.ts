@@ -36,7 +36,8 @@ export function clearPreAuthPlayerState() {
   sessionStorage.removeItem('__pre_auth_player');
 }
 
-function isNativePlatform(): boolean {
+/** True when running inside the Capacitor iOS/Android shell (not mobile Safari). */
+export function isCapacitorNative(): boolean {
   try {
     return (window as any).Capacitor?.isNativePlatform?.() === true;
   } catch {

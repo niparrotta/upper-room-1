@@ -1,4 +1,5 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
+import { isCapacitorNative } from '@/lib/auth-utils';
 
 export interface CacheStatus {
   itemCount: number;
@@ -30,7 +31,7 @@ async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null
     const registration = await navigator.serviceWorker.register('/sw.js?v=38', {
       updateViaCache: 'none'
     });
-    
+
     registration.addEventListener('updatefound', () => {
       const newWorker = registration.installing;
       if (newWorker) {
@@ -80,6 +81,14 @@ export function useOffline() {
 
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+
+    if (isCapacitorNative()) {
+      setIsServiceWorkerReady(false);
+      return () => {
+        window.removeEventListener('online', handleOnline);
+        window.removeEventListener('offline', handleOffline);
+      };
+    }
 
     registerServiceWorker().then((registration) => {
       if (registration?.active) {

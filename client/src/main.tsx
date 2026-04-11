@@ -1,6 +1,7 @@
 import { createRoot } from "react-dom/client";
 import App from "./App";
 import "./index.css";
+import { isCapacitorNative } from "@/lib/auth-utils";
 
 const CACHE_BUST_VERSION = 'v38';
 
@@ -20,6 +21,14 @@ async function initNativePlugins() {
     try {
       document.cookie = 'cap_native=1; path=/; max-age=31536000; SameSite=Lax';
     } catch {}
+
+    // WKWebView + service workers often breaks navigation and asset loading vs Safari; start clean.
+    if ('serviceWorker' in navigator) {
+      try {
+        const regs = await navigator.serviceWorker.getRegistrations();
+        await Promise.all(regs.map((r) => r.unregister()));
+      } catch {}
+    }
 
     try {
       const { StatusBar, Style } = await import('@capacitor/status-bar');
@@ -91,7 +100,8 @@ initNativePlugins();
 
 const storedVersion = safeLocalStorage('get', 'cache-bust-done');
 
-if (storedVersion !== CACHE_BUST_VERSION) {
+// Web cache bust + SW unregister reload is for deployed browsers only; it can blank WKWebView in the app.
+if (!isCapacitorNative() && storedVersion !== CACHE_BUST_VERSION) {
   if ('caches' in window) {
     try {
       caches.keys().then(keys => {
