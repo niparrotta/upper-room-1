@@ -1,8 +1,8 @@
 import { CapacitorConfig } from '@capacitor/cli';
 
 const config: CapacitorConfig = {
-  appId: 'com.theupperroom.app',
-  appName: 'The Upper Room',
+  appId: 'com.nicolaparrotta.upperroom',
+  appName: 'Upper Room Learning',
   webDir: 'dist/public',
   server: {
     url: 'https://upperroomlearning.com',

@@ -5,7 +5,7 @@
         <key>CFBundleDevelopmentRegion</key>
         <string>en</string>
         <key>CFBundleDisplayName</key>
-        <string>The Upper Room</string>
+	<string>Upper Room Learning</string>
         <key>CFBundleExecutable</key>
         <string>$(EXECUTABLE_NAME)</string>
         <key>CFBundleIdentifier</key>
@@ -23,9 +23,17 @@
         <key>LSRequiresIPhoneOS</key>
         <true/>
 
+	<!-- Export compliance -->
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
         <!-- Push notifications permission -->
         <key>NSUserNotificationUsageDescription</key>
         <string>Receive daily reading reminders and friend activity updates.</string>
+
+	<!-- Contacts permission -->
+	<key>NSContactsUsageDescription</key>
+	<string>The Upper Room uses your contacts to find friends who are also on the app.</string>
 
         <key>UILaunchStoryboardName</key>
         <string>LaunchScreen</string>

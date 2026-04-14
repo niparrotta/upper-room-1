@@ -1,9 +1,9 @@
-import apn from 'apn';
-import { db } from './db';
-import { deviceTokens, userSettings } from '../shared/schema';
-import { eq, and } from 'drizzle-orm';
+import apn from "apn";
+import { db } from "./db";
+import { deviceTokens, userSettings } from "../shared/schema";
+import { eq, and } from "drizzle-orm";
 
-const BUNDLE_ID = 'com.theupperroom.app';
+const BUNDLE_ID = "com.nicolaparrotta.upperroom";
 
 let apnProvider: apn.Provider | null = null;
 
@@ -18,15 +18,15 @@ function getProvider(): apn.Provider | null {
   try {
     apnProvider = new apn.Provider({
       token: {
-        key: Buffer.from(privateKey.replace(/\\n/g, '\n')),
+        key: Buffer.from(privateKey.replace(/\\n/g, "\n")),
         keyId,
         teamId,
       },
-      production: process.env.NODE_ENV === 'production',
+      production: process.env.NODE_ENV === "production",
     });
     return apnProvider;
   } catch (err) {
-    console.error('[push] Failed to create APNs provider:', err);
+    console.error("[push] Failed to create APNs provider:", err);
     return null;
   }
 }
@@ -38,17 +38,23 @@ export interface PushPayload {
   badge?: number;
 }
 
-export async function sendPushToUser(userId: string, payload: PushPayload): Promise<void> {
+export async function sendPushToUser(
+  userId: string,
+  payload: PushPayload,
+): Promise<void> {
   const provider = getProvider();
   if (!provider) return;
 
-  const tokens = await db.select({ token: deviceTokens.token, platform: deviceTokens.platform })
+  const tokens = await db
+    .select({ token: deviceTokens.token, platform: deviceTokens.platform })
     .from(deviceTokens)
     .where(eq(deviceTokens.userId, userId));
 
   if (!tokens.length) return;
 
-  const iosTokens = tokens.filter(t => t.platform === 'ios').map(t => t.token);
+  const iosTokens = tokens
+    .filter((t) => t.platform === "ios")
+    .map((t) => t.token);
   if (!iosTokens.length) return;
 
   const notification = new apn.Notification();
@@ -57,7 +63,7 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
   notification.alert = { title: payload.title, body: payload.body };
   if (payload.badge !== undefined) notification.badge = payload.badge;
   if (payload.data) notification.payload = { data: payload.data };
-  notification.sound = 'default';
+  notification.sound = "default";
 
   for (const token of iosTokens) {
     try {
@@ -65,38 +71,60 @@ export async function sendPushToUser(userId: string, payload: PushPayload): Prom
       if (result.failed.length > 0) {
         const failure = result.failed[0];
         const reason = (failure.response as any)?.reason;
-        if (reason === 'BadDeviceToken' || reason === 'Unregistered') {
-          await db.delete(deviceTokens).where(
-            and(eq(deviceTokens.userId, userId), eq(deviceTokens.token, token))
-          );
+        if (reason === "BadDeviceToken" || reason === "Unregistered") {
+          await db
+            .delete(deviceTokens)
+            .where(
+              and(
+                eq(deviceTokens.userId, userId),
+                eq(deviceTokens.token, token),
+              ),
+            );
         }
       }
     } catch (err) {
-      console.error('[push] Send error for token:', err);
+      console.error("[push] Send error for token:", err);
     }
   }
 }
 
-export async function sendDailyReminder(userId: string, title: string, body: string): Promise<void> {
-  const [settings] = await db.select({
-    notificationsEnabled: userSettings.notificationsEnabled,
-    scriptureReminderEnabled: userSettings.scriptureReminderEnabled,
-  }).from(userSettings).where(eq(userSettings.userId, userId));
+export async function sendDailyReminder(
+  userId: string,
+  title: string,
+  body: string,
+): Promise<void> {
+  const [settings] = await db
+    .select({
+      notificationsEnabled: userSettings.notificationsEnabled,
+      scriptureReminderEnabled: userSettings.scriptureReminderEnabled,
+    })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId));
 
-  if (!settings?.notificationsEnabled || !settings?.scriptureReminderEnabled) return;
+  if (!settings?.notificationsEnabled || !settings?.scriptureReminderEnabled)
+    return;
 
   await sendPushToUser(userId, {
     title,
     body,
-    data: { path: '/' },
+    data: { path: "/" },
   });
 }
 
-export async function sendSocialNotification(userId: string, title: string, body: string, path = '/friends'): Promise<void> {
-  const [settings] = await db.select({
-    notificationsEnabled: userSettings.notificationsEnabled,
-    socialNotificationsEnabled: (userSettings as any).socialNotificationsEnabled,
-  }).from(userSettings).where(eq(userSettings.userId, userId));
+export async function sendSocialNotification(
+  userId: string,
+  title: string,
+  body: string,
+  path = "/friends",
+): Promise<void> {
+  const [settings] = await db
+    .select({
+      notificationsEnabled: userSettings.notificationsEnabled,
+      socialNotificationsEnabled: (userSettings as any)
+        .socialNotificationsEnabled,
+    })
+    .from(userSettings)
+    .where(eq(userSettings.userId, userId));
 
   if (!settings?.notificationsEnabled) return;
   if (settings?.socialNotificationsEnabled === false) return;
@@ -104,7 +132,10 @@ export async function sendSocialNotification(userId: string, title: string, body
   await sendPushToUser(userId, { title, body, data: { path } });
 }
 
-
 export function isApnsConfigured(): boolean {
-  return !!(process.env.APNS_KEY_ID && process.env.APNS_TEAM_ID && process.env.APNS_PRIVATE_KEY);
+  return !!(
+    process.env.APNS_KEY_ID &&
+    process.env.APNS_TEAM_ID &&
+    process.env.APNS_PRIVATE_KEY
+  );
 }
