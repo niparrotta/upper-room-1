@@ -484,6 +484,15 @@ export default function InnerRoom() {
           )}
 
         </div>
+
+        {/* Global options-menu backdrop: tapping outside closes any open menu */}
+        {optionsOpenId !== null && (
+          <div
+            className="fixed inset-0"
+            style={{ zIndex: 61 }}
+            onClick={() => setOptionsOpenId(null)}
+          />
+        )}
       </div>
 
       {/* ── Delete Question Confirmation Modal (portaled above mini player) ── */}
@@ -540,14 +549,6 @@ export default function InnerRoom() {
         document.body
       )}
 
-      {/* Global options-menu backdrop: tapping outside closes any open menu */}
-      {optionsOpenId !== null && (
-        <div
-          className="fixed inset-0"
-          style={{ zIndex: 61 }}
-          onClick={() => setOptionsOpenId(null)}
-        />
-      )}
 
     </div>
   );
