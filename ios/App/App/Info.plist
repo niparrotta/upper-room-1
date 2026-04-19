@@ -5,7 +5,7 @@
         <key>CFBundleDevelopmentRegion</key>
         <string>en</string>
         <key>CFBundleDisplayName</key>
-	<string>Upper Room Learning</string>
+        <string>Upper Room Learning</string>
         <key>CFBundleExecutable</key>
         <string>$(EXECUTABLE_NAME)</string>
         <key>CFBundleIdentifier</key>
@@ -23,17 +23,17 @@
         <key>LSRequiresIPhoneOS</key>
         <true/>
 
-	<!-- Export compliance -->
-	<key>ITSAppUsesNonExemptEncryption</key>
-	<false/>
+        <!-- Export compliance -->
+        <key>ITSAppUsesNonExemptEncryption</key>
+        <false/>
 
         <!-- Push notifications permission -->
         <key>NSUserNotificationUsageDescription</key>
         <string>Receive daily reading reminders and friend activity updates.</string>
 
-	<!-- Contacts permission -->
-	<key>NSContactsUsageDescription</key>
-	<string>The Upper Room uses your contacts to find friends who are also on the app.</string>
+        <!-- Contacts permission -->
+        <key>NSContactsUsageDescription</key>
+        <string>The Upper Room uses your contacts to find friends who are also on the app.</string>
 
         <key>UILaunchStoryboardName</key>
         <string>LaunchScreen</string>
@@ -58,5 +58,218 @@
         <!-- Let Capacitor StatusBar plugin control the status bar style via JS -->
         <key>UIViewControllerBasedStatusBarAppearance</key>
         <true/>
+
+        <!-- Meta (Facebook) SDK for app install attribution -->
+        <key>FacebookAppID</key>
+        <string>1461542389038577</string>
+        <key>FacebookDisplayName</key>
+        <string>Upper Room Learning</string>
+        <!-- Allow the app to open Facebook apps for OAuth -->
+        <key>LSApplicationQueriesSchemes</key>
+        <array>
+                <string>fbapi</string>
+                <string>fb-messenger-api</string>
+                <string>fbauth2</string>
+                <string>fb-messenger-share-api</string>
+                <string>fbshareextension</string>
+                <string>fb-messenger</string>
+        </array>
+
+        <!-- Meta SKAdNetwork IDs for iOS 14.5+ install attribution -->
+        <key>SKAdNetworkItems</key>
+        <array>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>v9wttpbfk9.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>n38lu8286q.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>4dzt52r2t5.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>4fzdc2evr5.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>9rd848q2bz.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>3sh42y64l3.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>f38h382jlk.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>hs6bdukanm.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>prcb7njmu6.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>mlmmfzh3r3.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>8s468mfl3y.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>2u9pt9hc89.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>7ug5zh24hu.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>gvmwg8q7h5.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>424m5254lk.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>4468km3ulz.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>4pfyvq9l8r.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>523jb4fst2.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>5lm9lj6jb7.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>5tjdwbrq8w.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>6xzpu9s2p8.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>79pbpufp6p.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>9b89h5y424.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>9yg77x724h.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>av6w8kgt66.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>c6k4g5qg8m.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>cg4yq2srnc.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>e5fvkxwrpn.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>ekoadecpl6.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>f73kdq92p3.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>g28c52eehv.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>klf5c3l5u5.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>m8dbesm9xs.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>p78axxw29g.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>ppxm28t8ap.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>s39g8k73mm.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>t38b2kh725.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>v72qych5uu.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>wzmmz9fp6w.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>xy9t38ct57.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>y5ghdn53zs.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>ydx93a7ass.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>zq492l623r.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>3rd42ekr43.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>6g9af3uyq4.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>zmvfpc5aq8.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>22mmun2rn5.skadnetwork</string>
+                </dict>
+                <dict>
+                        <key>SKAdNetworkIdentifier</key>
+                        <string>9t245vhmpl.skadnetwork</string>
+                </dict>
+        </array>
 </dict>
 </plist>

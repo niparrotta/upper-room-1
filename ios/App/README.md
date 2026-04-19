@@ -12,7 +12,8 @@ Open Terminal, navigate to this directory (`ios/App/`), and run:
 pod install
 ```
 
-This installs all Capacitor native plugin dependencies. Run this once after downloading or cloning.
+This installs all Capacitor native plugin dependencies, including the Meta (Facebook) SDK.
+Run this every time after pulling new changes before opening Xcode.
 
 ### Step 2: Open the Workspace in Xcode
 
@@ -43,6 +44,22 @@ open App.xcworkspace
 
 ---
 
+## Meta (Facebook) SDK — Install Attribution
+
+The app includes the Meta SDK (`FBSDKCoreKit`) for tracking Facebook/Instagram ad installs.
+
+- **Facebook App ID:** `1461542389038577`
+- **Bundle ID:** `com.theupperroom.app`
+
+This is already wired into `Info.plist` and `AppDelegate.swift`. No additional Xcode configuration
+is needed beyond running `pod install`.
+
+Once a build is uploaded to the App Store, register the app at
+[developers.facebook.com](https://developers.facebook.com) under your app's
+**Settings > Basic** to confirm the Bundle ID matches.
+
+---
+
 ## Troubleshooting
 
 **"Missing package product" or build error after opening**
@@ -53,3 +70,7 @@ Make sure you are running `pod install` from inside the `ios/App/` directory, no
 
 **"Sandbox not in sync with Podfile.lock"**
 Run `pod install` again from `ios/App/`.
+
+**Facebook SDK warnings in the console**
+These are informational and do not affect app install tracking. SKAdNetwork attribution
+works regardless of SDK console output.
