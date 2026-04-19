@@ -373,27 +373,28 @@ function PhoneMockup({ offset = 0, rotate = 0 }: { offset?: number; rotate?: num
   );
 }
 
-const FEATURES = [
-  {
-    icon: BookOpen,
-    title: 'Daily Reading Plan',
-    desc: '234 days from Genesis to Revelation',
-  },
-  {
-    icon: Headphones,
-    title: 'Listen and Read Along',
-    desc: 'Audio Scripture at your own pace',
-  },
-  {
-    icon: Flame,
-    title: 'Build Consistency',
-    desc: 'Streaks, progress, and community',
-  },
-];
 
 export default function StartPage() {
   const { t } = useTranslation();
   const [, navigate] = useLocation();
+
+  const FEATURES = [
+    {
+      icon: BookOpen,
+      title: t('start.feature1Title', 'Daily Reading Plan'),
+      desc: t('start.feature1Desc', '234 days from Genesis to Revelation'),
+    },
+    {
+      icon: Headphones,
+      title: t('start.feature2Title', 'Listen and Read Along'),
+      desc: t('start.feature2Desc', 'Audio Scripture at your own pace'),
+    },
+    {
+      icon: Flame,
+      title: t('start.feature3Title', 'Build Consistency'),
+      desc: t('start.feature3Desc', 'Streaks, progress, and community'),
+    },
+  ];
   const [native, setNative] = useState(false);
   const [canGoBack, setCanGoBack] = useState(false);
   const [showRecovery, setShowRecovery] = useState(false);
@@ -543,7 +544,7 @@ export default function StartPage() {
           className="text-xs font-medium text-foreground/50 hover:text-foreground/80 transition-colors px-3 py-1.5 rounded-full border border-white/10 hover:border-white/20 backdrop-blur-sm"
           data-testid="button-start-signin"
         >
-          Sign In
+          {t('start.signIn', 'Sign In')}
         </button>
       </div>
 
@@ -566,16 +567,16 @@ export default function StartPage() {
           className="text-xl leading-snug font-display font-semibold text-white/60 mb-2 tracking-tight max-w-[280px]"
           data-testid="text-start-headline"
         >
-          Build a daily{' '}
-          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>33 minute</span>
-          {' '}habit in the Word
+          {t('start.headlinePre', 'Build a daily')}{' '}
+          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.headlineAccent', '33 minute')}</span>
+          {' '}{t('start.headlinePost', 'habit in the Word')}
         </h1>
 
         <p
           className="text-xs leading-relaxed text-foreground/35 mb-8 max-w-[240px]"
           data-testid="text-start-subheadline"
         >
-          Listen, read, and stay consistent with a simple daily practice centered on Scripture.
+          {t('start.subheadline', 'Listen, read, and stay consistent with a simple daily practice centered on Scripture.')}
         </p>
 
         <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
@@ -594,7 +595,7 @@ export default function StartPage() {
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            Download on the App Store
+            {t('start.downloadAppStore', 'Download on the App Store')}
           </a>
 
           <button
@@ -602,12 +603,12 @@ export default function StartPage() {
             className="text-[11px] text-foreground/30 hover:text-foreground/50 transition-colors py-1.5"
             data-testid="button-start-continue"
           >
-            Continue to Web App
+            {t('start.continueWebApp', 'Continue to Web App')}
           </button>
         </div>
 
         <p className="mt-5 text-[10px] tracking-wide text-foreground/18 font-medium">
-          Free to start&nbsp;&nbsp;•&nbsp;&nbsp;Daily reading&nbsp;&nbsp;•&nbsp;&nbsp;Audio Scripture
+          {t('start.pillText', 'Free to start  •  Daily reading  •  Audio Scripture')}
         </p>
       </section>
 
@@ -642,7 +643,7 @@ export default function StartPage() {
       {/* Phone preview section */}
       <section className="pb-16 px-6 flex flex-col items-center">
         <p className="text-[11px] font-medium tracking-widest uppercase text-foreground/25 mb-10">
-          Designed for daily devotion
+          {t('start.phoneLabel', 'Designed for daily devotion')}
         </p>
 
         <div
@@ -667,7 +668,7 @@ export default function StartPage() {
       {/* Bottom CTA section */}
       <section className="px-6 pb-10 flex flex-col items-center text-center">
         <p className="text-xs text-foreground/30 mb-8 max-w-[240px] leading-relaxed">
-          Join a community growing daily in Scripture.
+          {t('start.communityLine', 'Join a community growing daily in Scripture.')}
         </p>
         <a
           href={APP_STORE_URL}
@@ -683,7 +684,7 @@ export default function StartPage() {
           data-testid="button-appstore-bottom"
         >
           <AppleLogo />
-          Download on the App Store
+          {t('start.downloadAppStore', 'Download on the App Store')}
         </a>
         <p className="mt-6 text-[10px] text-foreground/20">
           &copy; {new Date().getFullYear()} The Upper Room
@@ -715,13 +716,13 @@ export default function StartPage() {
             data-testid="button-appstore-sticky"
           >
             <AppleLogo size="lg" />
-            Download on the App Store
+            {t('start.downloadAppStore', 'Download on the App Store')}
           </a>
           <button
             onClick={handleContinue}
             className="w-full text-center text-[11px] text-foreground/35 py-2"
           >
-            Continue to Web App
+            {t('start.continueWebApp', 'Continue to Web App')}
           </button>
         </div>
       </div>
