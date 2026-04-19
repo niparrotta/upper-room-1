@@ -491,6 +491,7 @@ export default function InnerRoom() {
             className="fixed inset-0"
             style={{ zIndex: 61 }}
             onClick={() => setOptionsOpenId(null)}
+            data-testid="backdrop-options-menu"
           />
         )}
       </div>
