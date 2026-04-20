@@ -280,7 +280,8 @@ function SingleChapterPlayer({
   const isPlaying = isThisChapterPlaying && globalAudio.isPlaying;
   const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
   const duration = isThisChapterPlaying ? globalAudio.duration : 0;
-  const isLoading = isThisChapterPlaying && globalAudio.isLoading;
+  const audioError = isThisChapterPlaying ? globalAudio.error : null;
+  const isLoading = isThisChapterPlaying && globalAudio.isLoading && !audioError;
 
   useEffect(() => {
     try {

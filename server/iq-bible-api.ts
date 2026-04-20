@@ -111,6 +111,13 @@ export function isConfigured(): boolean {
   return !!RAPIDAPI_KEY;
 }
 
+// Log API key status at module load time so it's visible in server startup logs
+if (RAPIDAPI_KEY) {
+  console.log('[IQBible] RapidAPI key configured — audio narration enabled');
+} else {
+  console.warn('[IQBible] WARNING: RAPIDAPI_KEY is not set — audio narration will be unavailable');
+}
+
 export async function getAudioNarration(
   bookId: string, 
   chapterId: number, 
@@ -143,12 +150,22 @@ export async function getAudioNarration(
     });
 
     if (!response.ok) {
-      console.error(`[IQBible] API error: ${response.status}`);
+      let body = '';
+      try { body = await response.text(); } catch {}
+      console.error(`[IQBible] API error: ${response.status} ${response.statusText} — body: ${body.slice(0, 300)}`);
       return null;
     }
 
     const data = await response.json() as AudioNarrationResponse;
     const audioUrl = data.fileName || null;
+    
+    if (!audioUrl) {
+      console.warn(`[IQBible] No fileName in response for ${cacheKey} — data: ${JSON.stringify(data).slice(0, 200)}`);
+    } else {
+      let cdnHost = '';
+      try { cdnHost = new URL(audioUrl).hostname; } catch {}
+      console.log(`[IQBible] Audio URL for ${cacheKey}: ${audioUrl} (CDN: ${cdnHost})`);
+    }
     
     // Cache the result
     if (audioUrl) {
@@ -185,7 +202,9 @@ export async function getChapter(
     });
 
     if (!response.ok) {
-      console.error(`[IQBible] API error: ${response.status}`);
+      let body = '';
+      try { body = await response.text(); } catch {}
+      console.error(`[IQBible] GetChapter API error: ${response.status} ${response.statusText} — body: ${body.slice(0, 300)}`);
       return null;
     }
 

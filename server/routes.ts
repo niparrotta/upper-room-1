@@ -2828,15 +2828,50 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(400).json({ error: 'Missing url parameter' });
       }
 
-      // Validate URL is from allowed domains
-      const allowedDomains = ['2-us.com', 'audio.', 'wordproaudio.net'];
-      const urlObj = new URL(audioUrl);
-      const isAllowed = allowedDomains.some(domain => urlObj.hostname.includes(domain));
+      // Validate URL is from allowed domains.
+      // Uses hostname suffix matching (endsWith) so that any subdomain of a
+      // trusted domain is also allowed (e.g. cdn.wordproaudio.net).
+      // Patterns that start with '.' match subdomains only; without the dot
+      // the exact hostname is also matched.
+      const allowedDomainSuffixes = [
+        // IQ Bible CDN — confirmed domain from their audio narration API
+        '2-us.com',
+        // Italian WordProject audio
+        'wordproaudio.net',
+        // Common bible-audio CDN patterns returned by IQ Bible
+        'ibibles.net',
+        'biblica.com',
+        'faithcomesbyhearing.com',
+        'dbt.io',
+        // Generic audio-subdomain pattern (e.g. audio.example.com)
+        // kept broad intentionally to survive CDN domain changes
+        '.audio.',
+      ];
+
+      let urlObj: URL;
+      try {
+        urlObj = new URL(audioUrl);
+      } catch {
+        console.error(`[AudioProxy] Invalid URL: ${audioUrl}`);
+        return res.status(400).json({ error: 'Invalid audio URL' });
+      }
+
+      const hostname = urlObj.hostname.toLowerCase();
+      const isAllowed = allowedDomainSuffixes.some(suffix => {
+        if (suffix.startsWith('.')) {
+          // Subdomain-pattern check: hostname must contain the pattern (e.g. '.audio.')
+          return hostname.includes(suffix);
+        }
+        // Exact-suffix check: matches the domain itself or any subdomain
+        return hostname === suffix || hostname.endsWith(`.${suffix}`);
+      });
       
       if (!isAllowed) {
-        console.log(`[AudioProxy] Blocked URL from: ${urlObj.hostname}`);
-        return res.status(403).json({ error: 'Audio source not allowed' });
+        console.error(`[AudioProxy] Blocked request — hostname not in allowlist: ${hostname} (full URL: ${audioUrl})`);
+        return res.status(403).json({ error: 'Audio source not allowed', hostname });
       }
+
+      console.log(`[AudioProxy] Streaming from ${hostname}: ${audioUrl}`);
 
       // Forward Range header so seeking works properly
       const fetchHeaders: Record<string, string> = {
