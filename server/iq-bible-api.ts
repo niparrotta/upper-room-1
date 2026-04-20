@@ -8,6 +8,18 @@ const RAPIDAPI_HOST = 'iq-bible.p.rapidapi.com';
 const audioCache = new Map<string, { url: string; cachedAt: number }>();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
+// Optional DB cache handlers injected at startup from routes.ts
+// Using a setter avoids circular imports between iq-bible-api.ts and storage.ts
+type DbCacheHandlers = {
+  get: (bookId: string, chapterId: number, versionId: string) => Promise<string | null>;
+  set: (bookId: string, chapterId: number, versionId: string, audioUrl: string) => Promise<void>;
+};
+let dbCacheHandlers: DbCacheHandlers | null = null;
+
+export function setDbCacheHandlers(handlers: DbCacheHandlers): void {
+  dbCacheHandlers = handlers;
+}
+
 interface AudioNarrationResponse {
   fileName: string;
 }
@@ -128,12 +140,26 @@ export async function getAudioNarration(
     return null;
   }
 
-  // Check cache first
+  // Check in-memory cache first
   const cacheKey = `${bookId}-${chapterId}-${versionId}`;
   const cached = audioCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    console.log(`[IQBible] Cache hit for ${cacheKey}`);
+    console.log(`[IQBible] Memory cache hit for ${cacheKey}`);
     return cached.url;
+  }
+
+  // Check DB cache before hitting the external API
+  if (dbCacheHandlers) {
+    try {
+      const dbUrl = await dbCacheHandlers.get(bookId, chapterId, versionId);
+      if (dbUrl) {
+        console.log(`[IQBible] DB cache hit for ${cacheKey}`);
+        audioCache.set(cacheKey, { url: dbUrl, cachedAt: Date.now() });
+        return dbUrl;
+      }
+    } catch (err) {
+      console.warn(`[IQBible] DB cache read error for ${cacheKey}:`, err);
+    }
   }
 
   try {
@@ -168,9 +194,14 @@ export async function getAudioNarration(
       console.log(`[IQBible] Audio URL for ${cacheKey}: ${audioUrl} (CDN: ${cdnHost})`);
     }
     
-    // Cache the result
+    // Persist to both in-memory and DB cache
     if (audioUrl) {
       audioCache.set(cacheKey, { url: audioUrl, cachedAt: Date.now() });
+      if (dbCacheHandlers) {
+        dbCacheHandlers.set(bookId, chapterId, versionId, audioUrl).catch(err =>
+          console.warn(`[IQBible] DB cache write error for ${cacheKey}:`, err)
+        );
+      }
       console.log(`[IQBible] Cached audio URL for ${cacheKey}`);
     }
     

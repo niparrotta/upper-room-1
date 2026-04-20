@@ -29,3 +29,19 @@ pool.query(`
 }).catch((err) => {
   console.error("[db] Failed to add verse_text column:", err);
 });
+
+pool.query(`
+  CREATE TABLE IF NOT EXISTS audio_url_cache (
+    id SERIAL PRIMARY KEY,
+    book_id TEXT NOT NULL,
+    chapter_id INTEGER NOT NULL,
+    version_id TEXT NOT NULL,
+    audio_url TEXT NOT NULL,
+    cached_at TIMESTAMP NOT NULL DEFAULT NOW(),
+    CONSTRAINT audio_url_cache_book_chapter_version_idx UNIQUE (book_id, chapter_id, version_id)
+  );
+`).then(() => {
+  console.log("[db] audio_url_cache table ensured");
+}).catch((err) => {
+  console.error("[db] Failed to ensure audio_url_cache table:", err);
+});

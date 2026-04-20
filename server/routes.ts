@@ -273,6 +273,52 @@ export async function registerRoutes(
     res.json({ token });
   });
   
+  // Wire DB cache handlers into the IQ Bible API module so resolved audio URLs
+  // survive server restarts and don't require a fresh external API call every time.
+  iqBible.setDbCacheHandlers({
+    get: (bookId, chapterId, versionId) => storage.getAudioUrlCache(bookId, chapterId, versionId),
+    set: (bookId, chapterId, versionId, audioUrl) => storage.setAudioUrlCache(bookId, chapterId, versionId, audioUrl),
+  });
+
+  // Pre-warm the audio URL cache for today's reading chapters so they are ready
+  // before the first user presses play each day.
+  if (iqBible.isConfigured()) {
+    Promise.resolve().then(async () => {
+      try {
+        const today = new Date();
+        const startDate = new Date(READING_PLAN_START_DATE);
+        today.setHours(0, 0, 0, 0);
+        startDate.setHours(0, 0, 0, 0);
+        const dayNumber = Math.round((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
+        const todaysReading = READING_PLAN.find(r => r.day === dayNumber);
+        if (!todaysReading) return;
+
+        const chapters: { book: string; chapter: number }[] = todaysReading.readings.flatMap(r => {
+          const result = [];
+          for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
+            result.push({ book: r.book, chapter: ch });
+          }
+          return result;
+        });
+
+        let warmed = 0;
+        for (const { book, chapter } of chapters) {
+          const bookId = iqBible.getBookId(book);
+          if (!bookId) continue;
+          try {
+            const url = await iqBible.getAudioNarration(bookId, chapter);
+            if (url) warmed++;
+          } catch {
+            // Skip individual failures silently
+          }
+        }
+        console.log(`[startup] Audio URL pre-warm: warmed ${warmed}/${chapters.length} chapters for day ${dayNumber}`);
+      } catch (err) {
+        console.error('[startup] Audio URL pre-warm error:', err);
+      }
+    });
+  }
+
   // Mark existing active users as onboarded (one-time migration for users who were active before path selection feature)
   storage.markActiveUsersOnboarded().then(count => {
     if (count > 0) console.log(`[startup] Marked ${count} existing users as onboarded`);
