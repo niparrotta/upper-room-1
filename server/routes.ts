@@ -2838,37 +2838,49 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(403).json({ error: 'Audio source not allowed' });
       }
 
-      console.log(`[AudioProxy] Streaming: ${audioUrl}`);
+      // Forward Range header so seeking works properly
+      const fetchHeaders: Record<string, string> = {
+        'User-Agent': 'Mozilla/5.0 (compatible; UpperRoom/1.0)',
+        'Accept': 'audio/mpeg, audio/*',
+      };
+      if (req.headers.range) {
+        fetchHeaders['Range'] = req.headers.range;
+      }
 
-      // Fetch the audio file
-      const response = await fetch(audioUrl, {
-        headers: {
-          'User-Agent': 'Mozilla/5.0 (compatible; UpperRoom/1.0)',
-          'Accept': 'audio/mpeg, audio/*'
-        }
-      });
+      const response = await fetch(audioUrl, { headers: fetchHeaders });
 
-      if (!response.ok) {
+      if (!response.ok && response.status !== 206) {
         console.error(`[AudioProxy] Upstream error: ${response.status}`);
         return res.status(response.status).json({ error: 'Audio not available' });
       }
 
-      // Set headers for audio streaming
+      // Mirror status code (200 or 206 Partial Content)
+      res.status(response.status);
       res.setHeader('Content-Type', response.headers.get('content-type') || 'audio/mpeg');
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
-      
-      const contentLength = response.headers.get('content-length');
-      if (contentLength) {
-        res.setHeader('Content-Length', contentLength);
-      }
+      res.setHeader('Cache-Control', 'public, max-age=86400');
 
-      // Stream the response
-      const arrayBuffer = await response.arrayBuffer();
-      res.send(Buffer.from(arrayBuffer));
+      const contentLength = response.headers.get('content-length');
+      if (contentLength) res.setHeader('Content-Length', contentLength);
+
+      const contentRange = response.headers.get('content-range');
+      if (contentRange) res.setHeader('Content-Range', contentRange);
+
+      // Stream directly to client — never buffer the whole file in RAM
+      if (response.body) {
+        const { Readable } = await import('stream');
+        const readable = Readable.fromWeb(response.body as any);
+        readable.on('error', (err) => {
+          console.error('[AudioProxy] Stream error:', err.message);
+          if (!res.headersSent) res.status(500).end();
+        });
+        readable.pipe(res);
+      } else {
+        res.end();
+      }
     } catch (error: any) {
       console.error('[AudioProxy] Error:', error.message);
-      res.status(500).json({ error: 'Failed to stream audio' });
+      if (!res.headersSent) res.status(500).json({ error: 'Failed to stream audio' });
     }
   });
 
