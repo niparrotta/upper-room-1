@@ -5,21 +5,37 @@ import { QueryClientProvider, useQuery } from "@tanstack/react-query";
 import { Toaster } from "@/components/ui/toaster";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
-const NotFound = lazy(() => import("@/pages/not-found"));
-const Home = lazy(() => import("@/pages/Home"));
-const Profile = lazy(() => import("@/pages/Profile"));
-const Library = lazy(() => import("@/pages/Library"));
-const ReadingLibrary = lazy(() => import("@/pages/ReadingLibrary"));
-const Admin = lazy(() => import("@/pages/Admin"));
-const Settings = lazy(() => import("@/pages/Settings"));
-const Leaderboard = lazy(() => import("@/pages/Leaderboard"));
-const StartPage = lazy(() => import("@/pages/StartPage"));
-const RecoverPage = lazy(() => import("@/pages/RecoverPage"));
-const SetPasswordPage = lazy(() => import("@/pages/SetPasswordPage"));
-const Onboarding = lazy(() => import("@/pages/Onboarding"));
-const Friends = lazy(() => import("@/pages/Friends"));
-const UserProfile = lazy(() => import("@/pages/UserProfile"));
-const InnerRoom = lazy(() => import("@/pages/InnerRoom"));
+// Lazy helper with automatic retry on network stall (up to 2 retries)
+function lazyWithRetry<T extends React.ComponentType<any>>(
+  factory: () => Promise<{ default: T }>
+): React.LazyExoticComponent<T> {
+  return lazy(() => {
+    const attempt = (retriesLeft: number): Promise<{ default: T }> =>
+      factory().catch((err) => {
+        if (retriesLeft <= 0) throw err;
+        return new Promise((resolve) => setTimeout(resolve, 1200)).then(() =>
+          attempt(retriesLeft - 1)
+        );
+      });
+    return attempt(2);
+  });
+}
+
+const NotFound = lazyWithRetry(() => import("@/pages/not-found"));
+const Home = lazyWithRetry(() => import("@/pages/Home"));
+const Profile = lazyWithRetry(() => import("@/pages/Profile"));
+const Library = lazyWithRetry(() => import("@/pages/Library"));
+const ReadingLibrary = lazyWithRetry(() => import("@/pages/ReadingLibrary"));
+const Admin = lazyWithRetry(() => import("@/pages/Admin"));
+const Settings = lazyWithRetry(() => import("@/pages/Settings"));
+const Leaderboard = lazyWithRetry(() => import("@/pages/Leaderboard"));
+const StartPage = lazyWithRetry(() => import("@/pages/StartPage"));
+const RecoverPage = lazyWithRetry(() => import("@/pages/RecoverPage"));
+const SetPasswordPage = lazyWithRetry(() => import("@/pages/SetPasswordPage"));
+const Onboarding = lazyWithRetry(() => import("@/pages/Onboarding"));
+const Friends = lazyWithRetry(() => import("@/pages/Friends"));
+const UserProfile = lazyWithRetry(() => import("@/pages/UserProfile"));
+const InnerRoom = lazyWithRetry(() => import("@/pages/InnerRoom"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -35,14 +51,28 @@ import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
 import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
 
-import { Capacitor } from "@capacitor/core";
-import { StatusBar, Style } from "@capacitor/status-bar";
-
 function PageLoader() {
   return (
     <div className="min-h-[60vh] flex items-center justify-center">
       <div
         className="w-8 h-8 rounded-full border-2 animate-spin"
+        style={{
+          borderColor: 'hsl(44 65% 55% / 0.18)',
+          borderTopColor: 'hsl(44 65% 55% / 0.85)',
+        }}
+      />
+    </div>
+  );
+}
+
+function FullScreenLoader() {
+  return (
+    <div
+      className="fixed inset-0 flex items-center justify-center"
+      style={{ background: 'hsl(220 35% 8%)' }}
+    >
+      <div
+        className="w-10 h-10 rounded-full border-2 animate-spin"
         style={{
           borderColor: 'hsl(44 65% 55% / 0.18)',
           borderTopColor: 'hsl(44 65% 55% / 0.85)',
@@ -103,14 +133,14 @@ function AppLayout({ children }: { children: ReactNode }) {
     const savedLang = settings.language;
     if (!savedLang) return;
 
+    let localStorageLang = '';
+    try {
+      localStorageLang = (localStorage.getItem('i18nextLng') || '').split('-')[0];
+    } catch {}
+
     const currentLang = i18n.language?.split('-')[0] || 'en';
-    // What the browser/language-detector independently chose (before any settings override)
-    const localStorageLang = (localStorage.getItem('i18nextLng') || '').split('-')[0];
     const supported = ['en', 'es', 'it'];
 
-    // If settings say 'en' but the browser independently detected another supported language,
-    // the 'en' is the old DB default, NOT an explicit user choice. Respect the browser's
-    // language and silently correct the stored setting to match.
     if (
       savedLang === 'en' &&
       localStorageLang &&
@@ -123,13 +153,12 @@ function AppLayout({ children }: { children: ReactNode }) {
         credentials: 'include',
         body: JSON.stringify({ language: localStorageLang }),
       }).catch(() => {});
-      // Keep i18n at the browser-detected language — do not override
       return;
     }
 
     if (currentLang !== savedLang) {
       i18n.changeLanguage(savedLang);
-      localStorage.setItem('i18nextLng', savedLang);
+      try { localStorage.setItem('i18nextLng', savedLang); } catch {}
       document.documentElement.lang = savedLang;
       queryClient.invalidateQueries({ queryKey: ['/api/bible'] });
     }
@@ -162,7 +191,12 @@ function AppLayout({ children }: { children: ReactNode }) {
     }).catch(() => {});
   }, [isAuthenticated]);
 
-  if (isAuthenticated && !authLoading && !settingsLoading && settings?.onboardingComplete === false) {
+  // Show a visible loading screen while auth is resolving — prevents blank screen on slow connections
+  if (authLoading) {
+    return <FullScreenLoader />;
+  }
+
+  if (isAuthenticated && !settingsLoading && settings?.onboardingComplete === false) {
     return (
       <Suspense fallback={<PageLoader />}>
         <Onboarding />
@@ -187,11 +221,7 @@ function AdminRoute() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
   if (isLoading) {
-    return (
-      <div className="min-h-screen flex items-center justify-center">
-        <Loader2 className="w-10 h-10 text-primary animate-spin" />
-      </div>
-    );
+    return <FullScreenLoader />;
   }
 
   if (!isAuthenticated || !user?.isAdmin) {
@@ -269,6 +299,9 @@ function ChapterTracker() {
   return null;
 }
 
+// Module-level flag — recheckPushRegistration runs at most once per page load
+let pushRecheckDone = false;
+
 function PushNotificationInitializer() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
@@ -285,7 +318,8 @@ function PushNotificationInitializer() {
   }, [isAuthenticated]);
 
   useEffect(() => {
-    if (!isAuthenticated) return;
+    if (!isAuthenticated || pushRecheckDone) return;
+    pushRecheckDone = true;
     recheckPushRegistration().catch(() => {});
   }, [isAuthenticated]);
 
@@ -293,13 +327,18 @@ function PushNotificationInitializer() {
 }
 
 function App() {
-  const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
-
+  // Capacitor status bar — dynamic import so a failed import never crashes the module
   useEffect(() => {
-    if (!isNativeIOS) return;
-    StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
-    StatusBar.setStyle({ style: Style.Light }).catch(() => {});
-  }, [isNativeIOS]);
+    (async () => {
+      try {
+        const { Capacitor } = await import('@capacitor/core');
+        if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== 'ios') return;
+        const { StatusBar, Style } = await import('@capacitor/status-bar');
+        StatusBar.setOverlaysWebView({ overlay: true }).catch(() => {});
+        StatusBar.setStyle({ style: Style.Light }).catch(() => {});
+      } catch {}
+    })();
+  }, []);
 
   return (
     <ErrorBoundary>
@@ -309,7 +348,7 @@ function App() {
             <LevelUpProvider>
               <TooltipProvider>
                 <Toaster />
-                <Suspense fallback={<PageLoader />}>
+                <Suspense fallback={<FullScreenLoader />}>
                   <Router />
                 </Suspense>
                 <GlobalMiniPlayer />
