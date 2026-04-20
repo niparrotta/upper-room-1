@@ -2037,40 +2037,49 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get audio narration for a Bible chapter (IQ Bible API)
+  // Get audio narration for a Bible chapter (fast, audio URL only — no verse text)
   app.get('/api/bible/audio/:bookName/:chapter', async (req, res) => {
     try {
       const { bookName, chapter } = req.params;
+      const language = (req.query.language as string) || 'en';
       const chapterNum = parseInt(chapter, 10);
       
       if (isNaN(chapterNum)) {
         return res.status(400).json({ error: 'Invalid chapter number' });
       }
 
-      // Convert book name to IQ Bible book ID
+      // Italian uses WordProject audio
+      if (language?.startsWith('it')) {
+        const bookNumber = bollsBible.getBookNumber(bookName);
+        if (!bookNumber) {
+          return res.status(404).json({ audioUrl: null });
+        }
+        const rawUrl = `https://www.wordproaudio.net/bibles/app/audio/10/${bookNumber}/${chapterNum}.mp3`;
+        const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawUrl)}`;
+        return res.json({ audioUrl, chapter: chapterNum });
+      }
+
+      // English & Spanish use IQ Bible
       const bookId = iqBible.getBookId(bookName);
       if (!bookId) {
         return res.status(400).json({ error: `Unknown book: ${bookName}` });
       }
 
-      // Check if IQ Bible API is configured
       if (!iqBible.isConfigured()) {
         return res.status(503).json({ error: 'Audio Bible API not configured' });
       }
 
-      // Get audio URL from IQ Bible
-      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
+      const versionId = iqBible.getVersionIdForLanguage(language);
+      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum, versionId);
       
       if (!rawAudioUrl) {
         return res.status(404).json({ error: 'Audio not available for this chapter' });
       }
 
-      // Use proxied URL for external audio to avoid CORS issues on iOS
       const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
-      
       res.json({ audioUrl, bookId, chapter: chapterNum });
     } catch (error: any) {
-      console.error('IQ Bible API error:', error.message);
+      console.error('IQ Bible audio error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });

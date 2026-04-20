@@ -146,7 +146,8 @@ export async function getAudioNarration(
       headers: {
         'x-rapidapi-host': RAPIDAPI_HOST,
         'x-rapidapi-key': RAPIDAPI_KEY
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!response.ok) {
@@ -198,7 +199,8 @@ export async function getChapter(
       headers: {
         'x-rapidapi-host': RAPIDAPI_HOST,
         'x-rapidapi-key': RAPIDAPI_KEY
-      }
+      },
+      signal: AbortSignal.timeout(10000)
     });
 
     if (!response.ok) {
