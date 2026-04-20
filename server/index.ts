@@ -4,7 +4,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import path from "path";
 import { storage } from "./storage";
-import { sendPushToUser } from "./pushNotifications";
+import { sendPushToUser, logPushConfiguration } from "./pushNotifications";
 
 const app = express();
 const httpServer = createServer(app);
@@ -112,6 +112,7 @@ app.use((req, res, next) => {
   }
 
   startDailyReminderScheduler();
+  logPushConfiguration();
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;
