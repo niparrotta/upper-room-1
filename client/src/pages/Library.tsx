@@ -262,19 +262,7 @@ function SingleChapterPlayer({
     }
   }, [savedPlaybackState, bookName, chapter]);
 
-  // Fast audio-URL-only fetch — starts playback without waiting for verse text
-  const { data: audioOnlyData, isLoading: isAudioUrlLoading } = useQuery<{ audioUrl: string | null }>({
-    queryKey: ['/api/bible/audio', bookName, chapter, language],
-    queryFn: async () => {
-      const res = await fetch(`/api/bible/audio/${encodeURIComponent(bookName)}/${chapter}?language=${language}`);
-      if (!res.ok) return { audioUrl: null };
-      return res.json();
-    },
-    staleTime: 1000 * 60 * 60,
-    retry: false,
-  });
-
-  const { data: chapterData, isLoading: isChapterLoading, error } = useQuery<ChapterData>({
+  const { data: chapterData, isLoading: isFetching, error } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter, language],
     queryFn: async () => {
       const res = await fetch(`/api/bible/chapter/${encodeURIComponent(bookName)}/${chapter}?language=${language}`);
@@ -285,10 +273,6 @@ function SingleChapterPlayer({
     retry: false,
   });
 
-  // Use audio URL from whichever query resolves first
-  const resolvedAudioUrl = audioOnlyData?.audioUrl || chapterData?.audioUrl || null;
-  const isFetching = isAudioUrlLoading && isChapterLoading;
-
   const isThisChapterPlaying = globalAudio.currentTrack?.type === 'scripture' && 
     globalAudio.currentTrack?.bookName === bookName && 
     globalAudio.currentTrack?.chapter === chapter;
@@ -296,8 +280,7 @@ function SingleChapterPlayer({
   const isPlaying = isThisChapterPlaying && globalAudio.isPlaying;
   const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
   const duration = isThisChapterPlaying ? globalAudio.duration : 0;
-  const audioError = isThisChapterPlaying ? globalAudio.error : null;
-  const isLoading = isThisChapterPlaying && globalAudio.isLoading && !audioError;
+  const isLoading = isThisChapterPlaying && globalAudio.isLoading;
 
   useEffect(() => {
     try {
@@ -443,7 +426,7 @@ function SingleChapterPlayer({
   }, [isThisChapterPlaying, globalAudio.hasEnded, continuousPlay, chapter, totalChapters, onSelectChapter, onSelectBook, nextBookEntry]);
 
   useEffect(() => {
-    if (!resolvedAudioUrl || isFetching || isThisChapterPlaying) return;
+    if (!chapterData?.audioUrl || isFetching || isThisChapterPlaying) return;
 
     if (pendingAutoPlay.current) {
       // If the original context was Today's Reading ('/'), keep that route so the mini
@@ -458,7 +441,7 @@ function SingleChapterPlayer({
       console.log(`[MiniPlayer] Playback started (auto-advance) context=${preservedSource} book=${bookName} chapter=${chapter}`);
       globalAudio.play({
         type: 'scripture',
-        audioUrl: resolvedAudioUrl,
+        audioUrl: chapterData.audioUrl,
         title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
@@ -480,7 +463,7 @@ function SingleChapterPlayer({
         console.log(`[MiniPlayer] Playback started (new book auto-advance) context=${preservedSource} book=${bookName} chapter=${chapter}`);
         globalAudio.play({
           type: 'scripture',
-          audioUrl: resolvedAudioUrl,
+          audioUrl: chapterData.audioUrl,
           title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
           subtitle: t('bible.audioNarration', 'Audio Bible'),
           bookName: bookName,
@@ -489,7 +472,7 @@ function SingleChapterPlayer({
         });
       }
     } catch {}
-  }, [resolvedAudioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
+  }, [chapterData?.audioUrl, isFetching, chapterKey, isThisChapterPlaying, globalAudio, bookName, chapter, t]);
 
   const { data: nextChapterData } = useQuery<ChapterData>({
     queryKey: ['/api/bible/chapter', bookName, chapter + 1, language],
@@ -576,7 +559,7 @@ function SingleChapterPlayer({
   }, [continuousPlay, isPlaying, bookName, chapter, totalChapters, language]);
 
   const togglePlay = async () => {
-    if (!resolvedAudioUrl) return;
+    if (!chapterData?.audioUrl) return;
     
     if (isPlaying) {
       globalAudio.pause();
@@ -591,7 +574,7 @@ function SingleChapterPlayer({
       lastPlayedChapter.current = chapterKey;
       globalAudio.play({
         type: 'scripture',
-        audioUrl: resolvedAudioUrl,
+        audioUrl: chapterData.audioUrl,
         title: `${t(`bibleBooks.${bookName}`, bookName)} ${chapter}`,
         subtitle: t('bible.audioNarration', 'Audio Bible'),
         bookName: bookName,
@@ -689,7 +672,7 @@ function SingleChapterPlayer({
             <Loader2 className="w-10 h-10 animate-spin text-primary" />
             <p className="text-white/80 text-sm">{t('bible.loadingAudio', 'Loading audio...')}</p>
           </div>
-        ) : error || !resolvedAudioUrl ? (
+        ) : error || !chapterData?.audioUrl ? (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6">
             <BookOpen className="w-10 h-10 text-white/50 mb-1" />
             <h2 className="text-xl font-display font-bold text-white text-center">{translatedBook}</h2>
@@ -746,7 +729,7 @@ function SingleChapterPlayer({
       </div>
 
       {/* Book + chapter label — compact in reading mode */}
-      {resolvedAudioUrl && !error && (
+      {chapterData?.audioUrl && !error && (
         <div className={`flex items-center justify-between px-1 ${readAlongEnabled ? 'pt-1 pb-0' : 'pt-3 pb-0'}`}>
           <div>
             <h2
@@ -788,7 +771,7 @@ function SingleChapterPlayer({
 
       {/* Seek Bar — always occupies space to prevent layout shift */}
       <div className="space-y-1.5 px-1 -mt-1">
-        {resolvedAudioUrl && !error ? (
+        {chapterData?.audioUrl && !error ? (
           <>
             <Slider
               value={[dragProgress !== null ? dragProgress : progress]}

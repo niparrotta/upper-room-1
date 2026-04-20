@@ -131,8 +131,7 @@ function HomeAudioBiblePlayer({
   const isPlaying = isThisChapterPlaying && globalAudio.isPlaying;
   const currentTime = isThisChapterPlaying ? globalAudio.currentTime : 0;
   const duration = isThisChapterPlaying ? globalAudio.duration : 0;
-  const audioError = isThisChapterPlaying ? globalAudio.error : null;
-  const isLoadingAudio = isThisChapterPlaying && globalAudio.isLoading && !audioError;
+  const isLoadingAudio = isThisChapterPlaying && globalAudio.isLoading;
 
   useEffect(() => {
     if (chapterData?.textContent && onTextLoaded) {

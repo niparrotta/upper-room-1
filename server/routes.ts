@@ -273,52 +273,6 @@ export async function registerRoutes(
     res.json({ token });
   });
   
-  // Wire DB cache handlers into the IQ Bible API module so resolved audio URLs
-  // survive server restarts and don't require a fresh external API call every time.
-  iqBible.setDbCacheHandlers({
-    get: (bookId, chapterId, versionId) => storage.getAudioUrlCache(bookId, chapterId, versionId),
-    set: (bookId, chapterId, versionId, audioUrl) => storage.setAudioUrlCache(bookId, chapterId, versionId, audioUrl),
-  });
-
-  // Pre-warm the audio URL cache for today's reading chapters so they are ready
-  // before the first user presses play each day.
-  if (iqBible.isConfigured()) {
-    Promise.resolve().then(async () => {
-      try {
-        const today = new Date();
-        const startDate = new Date(READING_PLAN_START_DATE);
-        today.setHours(0, 0, 0, 0);
-        startDate.setHours(0, 0, 0, 0);
-        const dayNumber = Math.round((today.getTime() - startDate.getTime()) / (1000 * 60 * 60 * 24)) + 1;
-        const todaysReading = READING_PLAN.find(r => r.day === dayNumber);
-        if (!todaysReading) return;
-
-        const chapters: { book: string; chapter: number }[] = todaysReading.readings.flatMap(r => {
-          const result = [];
-          for (let ch = r.startChapter; ch <= r.endChapter; ch++) {
-            result.push({ book: r.book, chapter: ch });
-          }
-          return result;
-        });
-
-        let warmed = 0;
-        for (const { book, chapter } of chapters) {
-          const bookId = iqBible.getBookId(book);
-          if (!bookId) continue;
-          try {
-            const url = await iqBible.getAudioNarration(bookId, chapter);
-            if (url) warmed++;
-          } catch {
-            // Skip individual failures silently
-          }
-        }
-        console.log(`[startup] Audio URL pre-warm: warmed ${warmed}/${chapters.length} chapters for day ${dayNumber}`);
-      } catch (err) {
-        console.error('[startup] Audio URL pre-warm error:', err);
-      }
-    });
-  }
-
   // Mark existing active users as onboarded (one-time migration for users who were active before path selection feature)
   storage.markActiveUsersOnboarded().then(count => {
     if (count > 0) console.log(`[startup] Marked ${count} existing users as onboarded`);
@@ -2083,49 +2037,40 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get audio narration for a Bible chapter (fast, audio URL only — no verse text)
+  // Get audio narration for a Bible chapter (IQ Bible API)
   app.get('/api/bible/audio/:bookName/:chapter', async (req, res) => {
     try {
       const { bookName, chapter } = req.params;
-      const language = (req.query.language as string) || 'en';
       const chapterNum = parseInt(chapter, 10);
       
       if (isNaN(chapterNum)) {
         return res.status(400).json({ error: 'Invalid chapter number' });
       }
 
-      // Italian uses WordProject audio
-      if (language?.startsWith('it')) {
-        const bookNumber = bollsBible.getBookNumber(bookName);
-        if (!bookNumber) {
-          return res.status(404).json({ audioUrl: null });
-        }
-        const rawUrl = `https://www.wordproaudio.net/bibles/app/audio/10/${bookNumber}/${chapterNum}.mp3`;
-        const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawUrl)}`;
-        return res.json({ audioUrl, chapter: chapterNum });
-      }
-
-      // English & Spanish use IQ Bible
+      // Convert book name to IQ Bible book ID
       const bookId = iqBible.getBookId(bookName);
       if (!bookId) {
         return res.status(400).json({ error: `Unknown book: ${bookName}` });
       }
 
+      // Check if IQ Bible API is configured
       if (!iqBible.isConfigured()) {
         return res.status(503).json({ error: 'Audio Bible API not configured' });
       }
 
-      const versionId = iqBible.getVersionIdForLanguage(language);
-      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum, versionId);
+      // Get audio URL from IQ Bible
+      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
       
       if (!rawAudioUrl) {
         return res.status(404).json({ error: 'Audio not available for this chapter' });
       }
 
+      // Use proxied URL for external audio to avoid CORS issues on iOS
       const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
+      
       res.json({ audioUrl, bookId, chapter: chapterNum });
     } catch (error: any) {
-      console.error('IQ Bible audio error:', error.message);
+      console.error('IQ Bible API error:', error.message);
       res.status(500).json({ error: error.message });
     }
   });
@@ -2883,94 +2828,47 @@ export function registerBibleApiRoutes(app: Express) {
         return res.status(400).json({ error: 'Missing url parameter' });
       }
 
-      // Validate URL is from allowed domains.
-      // Uses hostname suffix matching (endsWith) so that any subdomain of a
-      // trusted domain is also allowed (e.g. cdn.wordproaudio.net).
-      // Patterns that start with '.' match subdomains only; without the dot
-      // the exact hostname is also matched.
-      const allowedDomainSuffixes = [
-        // IQ Bible CDN — confirmed domain from their audio narration API
-        '2-us.com',
-        // Italian WordProject audio
-        'wordproaudio.net',
-        // Common bible-audio CDN patterns returned by IQ Bible
-        'ibibles.net',
-        'biblica.com',
-        'faithcomesbyhearing.com',
-        'dbt.io',
-        // Generic audio-subdomain pattern (e.g. audio.example.com)
-        // kept broad intentionally to survive CDN domain changes
-        '.audio.',
-      ];
-
-      let urlObj: URL;
-      try {
-        urlObj = new URL(audioUrl);
-      } catch {
-        console.error(`[AudioProxy] Invalid URL: ${audioUrl}`);
-        return res.status(400).json({ error: 'Invalid audio URL' });
-      }
-
-      const hostname = urlObj.hostname.toLowerCase();
-      const isAllowed = allowedDomainSuffixes.some(suffix => {
-        if (suffix.startsWith('.')) {
-          // Subdomain-pattern check: hostname must contain the pattern (e.g. '.audio.')
-          return hostname.includes(suffix);
-        }
-        // Exact-suffix check: matches the domain itself or any subdomain
-        return hostname === suffix || hostname.endsWith(`.${suffix}`);
-      });
+      // Validate URL is from allowed domains
+      const allowedDomains = ['2-us.com', 'audio.', 'wordproaudio.net'];
+      const urlObj = new URL(audioUrl);
+      const isAllowed = allowedDomains.some(domain => urlObj.hostname.includes(domain));
       
       if (!isAllowed) {
-        console.error(`[AudioProxy] Blocked request — hostname not in allowlist: ${hostname} (full URL: ${audioUrl})`);
-        return res.status(403).json({ error: 'Audio source not allowed', hostname });
+        console.log(`[AudioProxy] Blocked URL from: ${urlObj.hostname}`);
+        return res.status(403).json({ error: 'Audio source not allowed' });
       }
 
-      console.log(`[AudioProxy] Streaming from ${hostname}: ${audioUrl}`);
+      console.log(`[AudioProxy] Streaming: ${audioUrl}`);
 
-      // Forward Range header so seeking works properly
-      const fetchHeaders: Record<string, string> = {
-        'User-Agent': 'Mozilla/5.0 (compatible; UpperRoom/1.0)',
-        'Accept': 'audio/mpeg, audio/*',
-      };
-      if (req.headers.range) {
-        fetchHeaders['Range'] = req.headers.range;
-      }
+      // Fetch the audio file
+      const response = await fetch(audioUrl, {
+        headers: {
+          'User-Agent': 'Mozilla/5.0 (compatible; UpperRoom/1.0)',
+          'Accept': 'audio/mpeg, audio/*'
+        }
+      });
 
-      const response = await fetch(audioUrl, { headers: fetchHeaders });
-
-      if (!response.ok && response.status !== 206) {
+      if (!response.ok) {
         console.error(`[AudioProxy] Upstream error: ${response.status}`);
         return res.status(response.status).json({ error: 'Audio not available' });
       }
 
-      // Mirror status code (200 or 206 Partial Content)
-      res.status(response.status);
+      // Set headers for audio streaming
       res.setHeader('Content-Type', response.headers.get('content-type') || 'audio/mpeg');
       res.setHeader('Accept-Ranges', 'bytes');
-      res.setHeader('Cache-Control', 'public, max-age=86400');
-
+      res.setHeader('Cache-Control', 'public, max-age=86400'); // Cache for 24 hours
+      
       const contentLength = response.headers.get('content-length');
-      if (contentLength) res.setHeader('Content-Length', contentLength);
-
-      const contentRange = response.headers.get('content-range');
-      if (contentRange) res.setHeader('Content-Range', contentRange);
-
-      // Stream directly to client — never buffer the whole file in RAM
-      if (response.body) {
-        const { Readable } = await import('stream');
-        const readable = Readable.fromWeb(response.body as any);
-        readable.on('error', (err) => {
-          console.error('[AudioProxy] Stream error:', err.message);
-          if (!res.headersSent) res.status(500).end();
-        });
-        readable.pipe(res);
-      } else {
-        res.end();
+      if (contentLength) {
+        res.setHeader('Content-Length', contentLength);
       }
+
+      // Stream the response
+      const arrayBuffer = await response.arrayBuffer();
+      res.send(Buffer.from(arrayBuffer));
     } catch (error: any) {
       console.error('[AudioProxy] Error:', error.message);
-      if (!res.headersSent) res.status(500).json({ error: 'Failed to stream audio' });
+      res.status(500).json({ error: 'Failed to stream audio' });
     }
   });
 

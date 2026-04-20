@@ -64,6 +64,8 @@ async function initNativePlugins() {
         }
       };
 
+      // Primary path: code returned via URL query param (WkWebView navigates back
+      // to our domain after OAuth; no deep link or appUrlOpen listener needed).
       const urlParams = new URLSearchParams(window.location.search);
       const mobileAuthCode = urlParams.get('mobile_auth_code');
       if (mobileAuthCode) {
@@ -94,36 +96,38 @@ async function initNativePlugins() {
   } catch {}
 }
 
-async function init() {
-  initNativePlugins();
+initNativePlugins();
 
-  const storedVersion = safeLocalStorage('get', 'cache-bust-done');
+const storedVersion = safeLocalStorage('get', 'cache-bust-done');
 
-  // Web cache bust + SW unregister reload is for deployed browsers only; it can blank WKWebView in the app.
-  if (!isCapacitorNative() && storedVersion !== CACHE_BUST_VERSION) {
-    if ('caches' in window) {
-      try {
-        const keys = await caches.keys();
-        await Promise.all(keys.map(k => caches.delete(k)));
-      } catch {}
-    }
-
-    if ('serviceWorker' in navigator) {
-      try {
-        const registrations = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(registrations.map(r => r.unregister()));
-      } catch {}
-    }
-
-    safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
-    window.location.reload();
-    return; // Do not mount the app — page is about to reload
+// Web cache bust + SW unregister reload is for deployed browsers only; it can blank WKWebView in the app.
+if (!isCapacitorNative() && storedVersion !== CACHE_BUST_VERSION) {
+  if ('caches' in window) {
+    try {
+      caches.keys().then(keys => {
+        keys.forEach(key => caches.delete(key));
+      }).catch(() => {});
+    } catch {}
   }
 
-  const rootElement = document.getElementById("root");
-  if (rootElement) {
-    createRoot(rootElement).render(<App />);
+  if ('serviceWorker' in navigator) {
+    try {
+      navigator.serviceWorker.getRegistrations().then(registrations => {
+        registrations.forEach(registration => registration.unregister());
+        safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
+        window.location.reload();
+      }).catch(() => {
+        safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
+      });
+    } catch {
+      safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
+    }
+  } else {
+    safeLocalStorage('set', 'cache-bust-done', CACHE_BUST_VERSION);
   }
 }
 
-init();
+const rootElement = document.getElementById("root");
+if (rootElement) {
+  createRoot(rootElement).render(<App />);
+}

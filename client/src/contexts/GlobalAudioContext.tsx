@@ -140,10 +140,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
   const fadeIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
   // Used to delay stall recovery so a brief network hiccup does not restart unnecessarily
   const stallRecoveryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  // Loading timeout: if audio hasn't started playing within this window, surface an error
-  // instead of spinning forever (covers cases where the audio element stalls indefinitely
-  // without firing an 'error' event — e.g. proxy hangs, CDN blocked, zero-byte file).
-  const loadingTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Create audio element on mount
   useEffect(() => {
@@ -196,11 +192,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
       if (stallRecoveryTimerRef.current !== null) {
         clearTimeout(stallRecoveryTimerRef.current);
         stallRecoveryTimerRef.current = null;
-      }
-      // Clear the loading timeout — audio is now confirmed playing.
-      if (loadingTimeoutRef.current !== null) {
-        clearTimeout(loadingTimeoutRef.current);
-        loadingTimeoutRef.current = null;
       }
       // New chapter is confirmed playing — clear the transition guard so that
       // timeupdate events are accepted again.
@@ -423,15 +414,10 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     const handleError = () => {
       const err = audio.error;
       console.error('[GlobalAudio] Error:', err?.code, err?.message);
-      // Clear the loading timeout — the error event is the definitive failure signal.
-      if (loadingTimeoutRef.current !== null) {
-        clearTimeout(loadingTimeoutRef.current);
-        loadingTimeoutRef.current = null;
-      }
       intentToPlayRef.current = false;
       setIsLoading(false);
       setIsPlaying(false);
-      setError('Audio unavailable — please try again.');
+      setError('Unable to play audio. Please try again.');
     };
     const handleWaiting = () => {
       console.log('[GlobalAudio] Buffering...');
@@ -575,27 +561,6 @@ export function GlobalAudioProvider({ children }: { children: ReactNode }) {
     isTransitioningRef.current = true;
     audio.src = track.audioUrl;
     audio.load();
-
-    // Loading timeout: if audio hasn't started playing within 20 seconds,
-    // surface a user-visible error instead of spinning forever.
-    if (loadingTimeoutRef.current !== null) {
-      clearTimeout(loadingTimeoutRef.current);
-    }
-    loadingTimeoutRef.current = setTimeout(() => {
-      loadingTimeoutRef.current = null;
-      const a = audioRef.current;
-      if (!a) return;
-      // Only fire if audio is still paused and hasn't started — if it's already
-      // playing, the 'playing' event would have cleared this timeout already.
-      if (a.paused && !a.ended) {
-        console.error('[GlobalAudio] Loading timeout — audio did not start within 20s:', track.audioUrl);
-        intentToPlayRef.current = false;
-        isTransitioningRef.current = false;
-        setIsLoading(false);
-        setIsPlaying(false);
-        setError('Audio unavailable — please try again.');
-      }
-    }, 20000);
 
     const startFade = () => {
       if (fadeIntervalRef.current) {

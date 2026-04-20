@@ -1,4 +1,4 @@
-import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date, varchar, uniqueIndex } from "drizzle-orm/pg-core";
+import { pgTable, text, serial, integer, boolean, timestamp, jsonb, date, varchar } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 import { relations } from "drizzle-orm";
@@ -525,19 +525,6 @@ export const recoveryTokens = pgTable("recovery_tokens", {
   createdAt: timestamp("created_at").defaultNow(),
 });
 export type RecoveryToken = typeof recoveryTokens.$inferSelect;
-
-// Audio URL Cache - persists resolved IQ Bible CDN URLs across server restarts
-export const audioUrlCache = pgTable("audio_url_cache", {
-  id: serial("id").primaryKey(),
-  bookId: text("book_id").notNull(),
-  chapterId: integer("chapter_id").notNull(),
-  versionId: text("version_id").notNull(),
-  audioUrl: text("audio_url").notNull(),
-  cachedAt: timestamp("cached_at").defaultNow().notNull(),
-}, (table) => [
-  uniqueIndex("audio_url_cache_book_chapter_version_idx").on(table.bookId, table.chapterId, table.versionId),
-]);
-export type AudioUrlCache = typeof audioUrlCache.$inferSelect;
 
 export type UserProgress = {
   totalScriptureTime: number;

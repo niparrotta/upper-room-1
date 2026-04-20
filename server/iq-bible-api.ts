@@ -8,18 +8,6 @@ const RAPIDAPI_HOST = 'iq-bible.p.rapidapi.com';
 const audioCache = new Map<string, { url: string; cachedAt: number }>();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 
-// Optional DB cache handlers injected at startup from routes.ts
-// Using a setter avoids circular imports between iq-bible-api.ts and storage.ts
-type DbCacheHandlers = {
-  get: (bookId: string, chapterId: number, versionId: string) => Promise<string | null>;
-  set: (bookId: string, chapterId: number, versionId: string, audioUrl: string) => Promise<void>;
-};
-let dbCacheHandlers: DbCacheHandlers | null = null;
-
-export function setDbCacheHandlers(handlers: DbCacheHandlers): void {
-  dbCacheHandlers = handlers;
-}
-
 interface AudioNarrationResponse {
   fileName: string;
 }
@@ -123,13 +111,6 @@ export function isConfigured(): boolean {
   return !!RAPIDAPI_KEY;
 }
 
-// Log API key status at module load time so it's visible in server startup logs
-if (RAPIDAPI_KEY) {
-  console.log('[IQBible] RapidAPI key configured — audio narration enabled');
-} else {
-  console.warn('[IQBible] WARNING: RAPIDAPI_KEY is not set — audio narration will be unavailable');
-}
-
 export async function getAudioNarration(
   bookId: string, 
   chapterId: number, 
@@ -140,26 +121,12 @@ export async function getAudioNarration(
     return null;
   }
 
-  // Check in-memory cache first
+  // Check cache first
   const cacheKey = `${bookId}-${chapterId}-${versionId}`;
   const cached = audioCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    console.log(`[IQBible] Memory cache hit for ${cacheKey}`);
+    console.log(`[IQBible] Cache hit for ${cacheKey}`);
     return cached.url;
-  }
-
-  // Check DB cache before hitting the external API
-  if (dbCacheHandlers) {
-    try {
-      const dbUrl = await dbCacheHandlers.get(bookId, chapterId, versionId);
-      if (dbUrl) {
-        console.log(`[IQBible] DB cache hit for ${cacheKey}`);
-        audioCache.set(cacheKey, { url: dbUrl, cachedAt: Date.now() });
-        return dbUrl;
-      }
-    } catch (err) {
-      console.warn(`[IQBible] DB cache read error for ${cacheKey}:`, err);
-    }
   }
 
   try {
@@ -172,36 +139,20 @@ export async function getAudioNarration(
       headers: {
         'x-rapidapi-host': RAPIDAPI_HOST,
         'x-rapidapi-key': RAPIDAPI_KEY
-      },
-      signal: AbortSignal.timeout(10000)
+      }
     });
 
     if (!response.ok) {
-      let body = '';
-      try { body = await response.text(); } catch {}
-      console.error(`[IQBible] API error: ${response.status} ${response.statusText} — body: ${body.slice(0, 300)}`);
+      console.error(`[IQBible] API error: ${response.status}`);
       return null;
     }
 
     const data = await response.json() as AudioNarrationResponse;
     const audioUrl = data.fileName || null;
     
-    if (!audioUrl) {
-      console.warn(`[IQBible] No fileName in response for ${cacheKey} — data: ${JSON.stringify(data).slice(0, 200)}`);
-    } else {
-      let cdnHost = '';
-      try { cdnHost = new URL(audioUrl).hostname; } catch {}
-      console.log(`[IQBible] Audio URL for ${cacheKey}: ${audioUrl} (CDN: ${cdnHost})`);
-    }
-    
-    // Persist to both in-memory and DB cache
+    // Cache the result
     if (audioUrl) {
       audioCache.set(cacheKey, { url: audioUrl, cachedAt: Date.now() });
-      if (dbCacheHandlers) {
-        dbCacheHandlers.set(bookId, chapterId, versionId, audioUrl).catch(err =>
-          console.warn(`[IQBible] DB cache write error for ${cacheKey}:`, err)
-        );
-      }
       console.log(`[IQBible] Cached audio URL for ${cacheKey}`);
     }
     
@@ -230,14 +181,11 @@ export async function getChapter(
       headers: {
         'x-rapidapi-host': RAPIDAPI_HOST,
         'x-rapidapi-key': RAPIDAPI_KEY
-      },
-      signal: AbortSignal.timeout(10000)
+      }
     });
 
     if (!response.ok) {
-      let body = '';
-      try { body = await response.text(); } catch {}
-      console.error(`[IQBible] GetChapter API error: ${response.status} ${response.statusText} — body: ${body.slice(0, 300)}`);
+      console.error(`[IQBible] API error: ${response.status}`);
       return null;
     }
 

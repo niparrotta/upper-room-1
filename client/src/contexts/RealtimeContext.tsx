@@ -81,7 +81,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
     let token: string;
     try {
-      const res = await fetch("/api/ws/token", { signal: AbortSignal.timeout(5000) });
+      const res = await fetch("/api/ws/token");
       if (!res.ok) return;
       const data = await res.json();
       token = data.token;

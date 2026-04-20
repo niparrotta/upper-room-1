@@ -175,12 +175,12 @@ export function GlobalMiniPlayer() {
 
           <button
             onClick={isPlaying ? pause : resume}
-            disabled={isLoading && !error}
+            disabled={isLoading}
             className="w-10 h-10 flex items-center justify-center rounded-full bg-primary text-primary-foreground hover:bg-primary/90 active:scale-90 shadow-md shadow-primary/30 transition-all disabled:opacity-50"
             data-testid="button-mini-player-play-pause"
             aria-label={isPlaying ? t('player.pause') : t('player.play')}
           >
-            {isLoading && !error ? (
+            {isLoading ? (
               <Loader2 className="w-4 h-4 animate-spin" />
             ) : isPlaying ? (
               <Pause className="w-4 h-4 fill-current" />

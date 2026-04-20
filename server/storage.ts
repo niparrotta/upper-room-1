@@ -8,7 +8,7 @@ import {
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
-  verseCollections, savedVerses, verseMessages, scriptureQuestions, audioUrlCache,
+  verseCollections, savedVerses, verseMessages, scriptureQuestions,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -312,10 +312,6 @@ export interface IStorage {
   createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; verseText?: string | null; questionText: string }): Promise<ScriptureQuestion>;
   updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null>;
   deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
-
-  // Audio URL Cache
-  getAudioUrlCache(bookId: string, chapterId: number, versionId: string): Promise<string | null>;
-  setAudioUrlCache(bookId: string, chapterId: number, versionId: string, audioUrl: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2705,29 +2701,6 @@ export class DatabaseStorage implements IStorage {
 
   async deleteScriptureQuestion(userId: string, questionId: number): Promise<void> {
     await db.delete(scriptureQuestions).where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)));
-  }
-
-  async getAudioUrlCache(bookId: string, chapterId: number, versionId: string): Promise<string | null> {
-    const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours — mirrors the in-memory TTL
-    const cutoff = new Date(Date.now() - CACHE_TTL_MS);
-    const [row] = await db.select({ audioUrl: audioUrlCache.audioUrl, cachedAt: audioUrlCache.cachedAt })
-      .from(audioUrlCache)
-      .where(and(
-        eq(audioUrlCache.bookId, bookId),
-        eq(audioUrlCache.chapterId, chapterId),
-        eq(audioUrlCache.versionId, versionId),
-        gt(audioUrlCache.cachedAt, cutoff),
-      ));
-    return row?.audioUrl ?? null;
-  }
-
-  async setAudioUrlCache(bookId: string, chapterId: number, versionId: string, audioUrl: string): Promise<void> {
-    await db.insert(audioUrlCache)
-      .values({ bookId, chapterId, versionId, audioUrl })
-      .onConflictDoUpdate({
-        target: [audioUrlCache.bookId, audioUrlCache.chapterId, audioUrlCache.versionId],
-        set: { audioUrl, cachedAt: new Date() },
-      });
   }
 }
 
