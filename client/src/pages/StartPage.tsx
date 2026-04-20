@@ -380,19 +380,19 @@ export default function StartPage() {
 
   const FEATURES = [
     {
-      icon: Headphones,
-      title: t('start.feature1Title', 'Listen daily'),
-      desc: t('start.feature1Desc', 'Beautiful audio Scripture that helps you stay consistent'),
+      icon: BookOpen,
+      title: t('start.feature1Title', 'Daily Reading Plan'),
+      desc: t('start.feature1Desc', '234 days from Genesis to Revelation'),
     },
     {
-      icon: BookOpen,
-      title: t('start.feature2Title', 'Read along'),
-      desc: t('start.feature2Desc', 'Follow the text as you listen and stay focused'),
+      icon: Headphones,
+      title: t('start.feature2Title', 'Listen and Read Along'),
+      desc: t('start.feature2Desc', 'Audio Scripture at your own pace'),
     },
     {
       icon: Flame,
-      title: t('start.feature3Title', 'Build the habit'),
-      desc: t('start.feature3Desc', 'A simple daily rhythm that helps you return to the Word every day'),
+      title: t('start.feature3Title', 'Build Consistency'),
+      desc: t('start.feature3Desc', 'Streaks, progress, and community'),
     },
   ];
   const [native, setNative] = useState(false);
@@ -401,7 +401,7 @@ export default function StartPage() {
   const [showAuth, setShowAuth] = useState(false);
   const [invalidLink, setInvalidLink] = useState(false);
   const [stickyVisible, setStickyVisible] = useState(false);
-  const heroCTARef = useRef<HTMLButtonElement>(null);
+  const heroCTARef = useRef<HTMLAnchorElement>(null);
 
   useEffect(() => {
     setNative(isNativePlatform());
@@ -550,9 +550,9 @@ export default function StartPage() {
 
       {/* Hero section */}
       <section className="relative flex flex-col items-center text-center px-6 pt-10 pb-16 min-h-[92svh] justify-center">
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.12) 0%, transparent 70%)' }} />
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.10) 0%, transparent 70%)' }} />
 
-        <div className="relative inline-block mb-6">
+        <div className="relative inline-block mb-7">
           <div className="absolute -inset-6 bg-primary/8 rounded-[2.5rem] blur-3xl" />
           <div className="absolute -inset-1.5 rounded-3xl bg-card/15 backdrop-blur-sm border border-primary/12" />
           <img
@@ -564,57 +564,51 @@ export default function StartPage() {
         </div>
 
         <h1
-          className="text-[1.95rem] leading-[1.18] font-display font-bold text-white mb-3 tracking-tight max-w-[300px]"
+          className="text-xl leading-snug font-display font-semibold text-white/60 mb-2 tracking-tight max-w-[280px]"
           data-testid="text-start-headline"
         >
-          Feel closer to God in{' '}
-          <span style={{ color: 'hsl(44 65% 62%)' }}>33 minutes</span>
-          {' '}a day
+          {t('start.headlinePre', 'Build a daily')}{' '}
+          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.headlineAccent', '33 minute')}</span>
+          {' '}{t('start.headlinePost', 'habit in the Word')}
         </h1>
 
         <p
-          className="text-sm leading-relaxed text-foreground/60 mb-8 max-w-[290px]"
+          className="text-xs leading-relaxed text-foreground/35 mb-8 max-w-[240px]"
           data-testid="text-start-subheadline"
         >
-          Listen, read, and build a daily habit in the Word with a simple guided experience designed for peace, clarity, and consistency.
+          {t('start.subheadline', 'Listen, read, and stay consistent with a simple daily practice centered on Scripture.')}
         </p>
 
         <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
-          <button
-            ref={heroCTARef}
-            onClick={() => { trackEvent('start_try_free_click'); handleContinue(); }}
-            className="flex items-center justify-center w-full rounded-2xl py-5 text-lg font-bold tracking-wide transition-transform active:scale-[0.98]"
-            style={{
-              background: 'hsl(44 65% 55%)',
-              color: 'hsl(220 35% 8%)',
-              boxShadow: '0 8px 40px hsl(44 65% 55% / 0.55), 0 2px 8px hsl(44 65% 55% / 0.35)',
-            }}
-            data-testid="button-try-free-hero"
-          >
-            Try it free now
-          </button>
-
           <a
+            ref={heroCTARef}
             href={APP_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackEvent('start_appstore_click')}
-            className="flex items-center justify-center gap-2.5 w-full rounded-2xl py-3.5 text-sm font-semibold transition-transform active:scale-[0.98]"
+            className="flex items-center justify-center gap-3 w-full rounded-2xl py-5 text-lg font-bold tracking-wide transition-transform active:scale-[0.98]"
             style={{
-              background: 'hsl(220 35% 12% / 0.7)',
-              color: 'hsl(44 65% 62%)',
-              border: '1px solid hsl(44 65% 55% / 0.30)',
-              backdropFilter: 'blur(8px)',
+              background: 'hsl(44 65% 55%)',
+              color: 'hsl(220 35% 8%)',
+              boxShadow: '0 8px 40px hsl(44 65% 55% / 0.60), 0 2px 8px hsl(44 65% 55% / 0.40)',
             }}
             data-testid="button-appstore-hero"
           >
-            <AppleLogo />
-            Download on the App Store
+            <AppleLogo size="lg" />
+            {t('start.downloadAppStore', 'Download on the App Store')}
           </a>
+
+          <button
+            onClick={handleContinue}
+            className="text-[11px] text-foreground/30 hover:text-foreground/50 transition-colors py-1.5"
+            data-testid="button-start-continue"
+          >
+            {t('start.continueWebApp', 'Continue to Web App')}
+          </button>
         </div>
 
-        <p className="mt-5 text-xs text-foreground/40 font-medium tracking-wide">
-          Join early users across 8 countries
+        <p className="mt-5 text-[10px] tracking-wide text-foreground/18 font-medium">
+          {t('start.pillText', 'Free to start  •  Daily reading  •  Audio Scripture')}
         </p>
       </section>
 
@@ -648,11 +642,8 @@ export default function StartPage() {
 
       {/* Phone preview section */}
       <section className="pb-16 px-6 flex flex-col items-center">
-        <p className="text-lg font-display font-semibold text-white/80 mb-2 text-center">
-          A simple daily experience
-        </p>
-        <p className="text-xs text-foreground/40 mb-10 text-center max-w-[240px] leading-relaxed">
-          Open the app, press play, follow the reading, and return each day.
+        <p className="text-[11px] font-medium tracking-widest uppercase text-foreground/25 mb-10">
+          {t('start.phoneLabel', 'Designed for daily devotion')}
         </p>
 
         <div
@@ -674,56 +665,28 @@ export default function StartPage() {
         </div>
       </section>
 
-      {/* Trust section */}
-      <section className="px-6 pb-12 flex flex-col items-center text-center">
-        <p className="text-base font-display font-semibold text-white/75 mb-6">
-          Built to help you stay in the Word
-        </p>
-        <div className="flex flex-col gap-3 w-full max-w-[300px]">
-          {[
-            'Daily guided reading',
-            'Audio Scripture',
-            'Designed for consistency',
-          ].map((point) => (
-            <div
-              key={point}
-              className="flex items-center gap-3 px-4 py-3 rounded-xl text-sm text-foreground/65"
-              style={{ background: 'hsl(220 35% 11% / 0.6)', border: '1px solid hsl(44 65% 55% / 0.10)' }}
-            >
-              <span style={{ color: 'hsl(44 65% 60%)', fontSize: 16, lineHeight: 1 }}>✦</span>
-              {point}
-            </div>
-          ))}
-        </div>
-      </section>
-
       {/* Bottom CTA section */}
       <section className="px-6 pb-10 flex flex-col items-center text-center">
-        <button
-          onClick={() => { trackEvent('start_try_free_bottom'); handleContinue(); }}
-          className="hidden md:flex items-center justify-center rounded-2xl px-10 py-4 text-base font-bold mb-3"
-          style={{
-            background: 'hsl(44 65% 55%)',
-            color: 'hsl(220 35% 8%)',
-            boxShadow: '0 4px 20px hsl(44 65% 55% / 0.3)',
-          }}
-          data-testid="button-try-free-bottom"
-        >
-          Try it free now
-        </button>
+        <p className="text-xs text-foreground/30 mb-8 max-w-[240px] leading-relaxed">
+          {t('start.communityLine', 'Join a community growing daily in Scripture.')}
+        </p>
         <a
           href={APP_STORE_URL}
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('start_appstore_bottom')}
-          className="hidden md:flex items-center justify-center gap-2 text-xs font-medium mb-6"
-          style={{ color: 'hsl(44 65% 55% / 0.6)' }}
+          className="hidden md:flex items-center justify-center gap-2.5 rounded-2xl px-8 py-4 text-sm font-bold"
+          style={{
+            background: 'hsl(44 65% 55%)',
+            color: 'hsl(220 35% 8%)',
+            boxShadow: '0 4px 20px hsl(44 65% 55% / 0.3)',
+          }}
           data-testid="button-appstore-bottom"
         >
           <AppleLogo />
-          Download on the App Store
+          {t('start.downloadAppStore', 'Download on the App Store')}
         </a>
-        <p className="text-[10px] text-foreground/20">
+        <p className="mt-6 text-[10px] text-foreground/20">
           &copy; {new Date().getFullYear()} The Upper Room
         </p>
       </section>
@@ -739,30 +702,28 @@ export default function StartPage() {
         }}
       >
         <div className="px-4 pt-3 pb-1">
-          <button
-            onClick={() => { trackEvent('start_try_free_sticky'); handleContinue(); }}
-            className="flex items-center justify-center w-full rounded-2xl py-4 text-base font-bold mb-2"
-            style={{
-              background: 'hsl(44 65% 55%)',
-              color: 'hsl(220 35% 8%)',
-              boxShadow: '0 4px 20px hsl(44 65% 55% / 0.45)',
-            }}
-            data-testid="button-try-free-sticky"
-          >
-            Try it free now
-          </button>
           <a
             href={APP_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackEvent('start_appstore_sticky')}
-            className="flex items-center justify-center gap-2 w-full text-[11px] font-medium py-1.5"
-            style={{ color: 'hsl(44 65% 55% / 0.55)' }}
+            className="flex items-center justify-center gap-3 w-full rounded-2xl py-4 text-base font-bold"
+            style={{
+              background: 'hsl(44 65% 55%)',
+              color: 'hsl(220 35% 8%)',
+              boxShadow: '0 4px 20px hsl(44 65% 55% / 0.45)',
+            }}
             data-testid="button-appstore-sticky"
           >
-            <AppleLogo />
-            Download on the App Store
+            <AppleLogo size="lg" />
+            {t('start.downloadAppStore', 'Download on the App Store')}
           </a>
+          <button
+            onClick={handleContinue}
+            className="w-full text-center text-[11px] text-foreground/35 py-2"
+          >
+            {t('start.continueWebApp', 'Continue to Web App')}
+          </button>
         </div>
       </div>
     </div>
