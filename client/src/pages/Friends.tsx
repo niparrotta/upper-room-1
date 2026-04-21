@@ -257,6 +257,7 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
   const isEncourage = n.type === 'encouragement';
   const isRequest = n.type === 'friend_request';
   const isAccepted = n.type === 'friend_accepted';
+  const isVerseReaction = n.type === 'verse_reaction';
 
   const name = n.senderName || t('friends.sentRequest');
   const firstName = name.split(' ')[0];
@@ -264,8 +265,9 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
   let borderClass = 'border-primary/10';
   if (isEncourage) borderClass = 'border-primary/30';
   if (isAccepted) borderClass = 'border-green-500/20';
+  if (isVerseReaction) borderClass = 'border-primary/20';
 
-  const isTappable = (isEncourage || isAccepted) && !!n.fromUserId;
+  const isTappable = (isEncourage || isAccepted || isVerseReaction) && !!n.fromUserId;
 
   const handleTap = () => {
     if (isTappable) navigate(`/user/${n.fromUserId}?from=/friends`);
@@ -294,6 +296,11 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
             <CheckCircle className="w-2.5 h-2.5 text-white" />
           </span>
         )}
+        {isVerseReaction && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-card rounded-full flex items-center justify-center border border-border text-[10px] leading-none">
+            {n.message || '❤️'}
+          </span>
+        )}
       </div>
 
       <div className="flex-1 min-w-0">
@@ -317,6 +324,10 @@ function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pe
             ) : isAccepted ? (
               <p className="text-sm text-foreground leading-snug">
                 {t('notifications.friendAccepted', { name })}
+              </p>
+            ) : isVerseReaction ? (
+              <p className="text-sm text-foreground leading-snug">
+                {t('notifications.verseReaction', { name, reaction: n.message || '❤️', defaultValue: `${name} reacted ${n.message || '❤️'} to your verse` })}
               </p>
             ) : (
               <p className="text-sm text-foreground leading-snug">{n.message}</p>

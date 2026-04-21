@@ -2804,6 +2804,7 @@ export function registerBibleApiRoutes(app: Express) {
       const reactorProfile = await storage.getBasicUserInfo(userId);
       const reactorName = reactorProfile?.displayName || 'A friend';
       sendSocialNotification(msg.fromUserId, reactorName, `reacted ${reaction} to your verse`, '/friends').catch(() => {});
+      storage.createNotification(msg.fromUserId, 'verse_reaction', userId, reaction).catch(() => {});
       res.json({ success: true, message: msg });
     } catch (err: any) {
       res.status(500).json({ error: err.message });

@@ -324,7 +324,7 @@ export const encouragements = pgTable("encouragements", {
 export const notifications = pgTable("notifications", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
-  type: text("type").notNull(), // encouragement | friend_request | friend_accepted
+  type: text("type").notNull(), // encouragement | friend_request | friend_accepted | verse_reaction
   fromUserId: text("from_user_id"),
   message: text("message").notNull(),
   isRead: boolean("is_read").default(false).notNull(),
