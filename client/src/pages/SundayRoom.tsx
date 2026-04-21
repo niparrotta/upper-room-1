@@ -1009,6 +1009,17 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
 
 function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => void }) {
   const { t } = useTranslation();
+  const { toast } = useToast();
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [churchName, setChurchName] = useState('');
+  const [pastorName, setPastorName] = useState('');
+  const [notes, setNotes] = useState('');
+
+  const savedChurchName = useRef('');
+  const savedPastorName = useRef('');
+  const savedNotes = useRef('');
+  const initialized = useRef(false);
+
   const { data: session, isLoading: sessionLoading } = useQuery<SundaySession>({
     queryKey: ['/api/sunday-room/sessions', sessionId],
     queryFn: async () => {
@@ -1018,12 +1029,60 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     },
   });
 
+  useEffect(() => {
+    if (session && !initialized.current) {
+      const cn = session.churchName || '';
+      const pn = session.pastorName || '';
+      const n = session.notes || '';
+      setChurchName(cn);
+      setPastorName(pn);
+      setNotes(n);
+      savedChurchName.current = cn;
+      savedPastorName.current = pn;
+      savedNotes.current = n;
+      initialized.current = true;
+    }
+  }, [session?.id, session?.churchName, session?.pastorName, session?.notes]);
+
   const { data: verses = [], isLoading: versesLoading } = useQuery<SundaySavedVerse[]>({
     queryKey: ['/api/sunday-room/sessions', sessionId, 'verses'],
     queryFn: async () => {
       const r = await fetch(`/api/sunday-room/sessions/${sessionId}/verses`, { credentials: 'include' });
       if (!r.ok) throw new Error('Failed');
       return r.json();
+    },
+  });
+
+  const patchMutation = useMutation({
+    mutationFn: (fields: { churchName?: string; pastorName?: string | null; notes?: string | null }) =>
+      apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, fields).then(async r => {
+        if (!r.ok) throw new Error('Failed to save');
+        return r.json();
+      }),
+    onSuccess: (data: SundaySession, fields) => {
+      if ('churchName' in fields) savedChurchName.current = fields.churchName ?? '';
+      if ('pastorName' in fields) savedPastorName.current = fields.pastorName ?? '';
+      if ('notes' in fields) savedNotes.current = fields.notes ?? '';
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', sessionId] });
+    },
+    onError: () => {
+      toast({ title: t('sundayRoom.couldNotSave', 'Could not save changes'), variant: 'destructive' });
+    },
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('DELETE', `/api/sunday-room/sessions/${sessionId}`).then(async r => {
+        if (!r.ok) throw new Error('Failed to delete');
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onBack();
+    },
+    onError: () => {
+      toast({ title: t('sundayRoom.couldNotDelete', 'Could not delete session'), variant: 'destructive' });
+      setConfirmDelete(false);
     },
   });
 
@@ -1037,17 +1096,50 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
 
   if (!session) return <p className="text-center text-white/40 py-12">{t('sundayRoom.sessionNotFound')}</p>;
 
+  const inputBase = "w-full bg-transparent outline-none resize-none";
+
   return (
     <div className="space-y-6" data-testid="page-sunday-detail">
       <div className="rounded-2xl p-5" style={{ background: 'rgba(212,175,55,0.03)', border: '1px solid rgba(212,175,55,0.10)' }}>
-        <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
+        <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
           {formatDate(session.date)}
         </p>
-        <p className="text-white/90 font-bold text-[18px]">
-          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>{t('sundayRoom.service')}</span>}
-        </p>
-        {session.messageTitle && <p className="text-[13px] mt-0.5 italic" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
-        {session.pastorName && <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.30)' }}>{session.pastorName}</p>}
+
+        {/* Editable church name */}
+        <input
+          className={inputBase}
+          value={churchName}
+          onChange={e => setChurchName(e.target.value)}
+          onBlur={() => { if (churchName !== savedChurchName.current) patchMutation.mutate({ churchName }); }}
+          placeholder={t('sundayRoom.service')}
+          style={{
+            fontSize: 18,
+            fontWeight: 700,
+            color: churchName ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.35)',
+            fontStyle: churchName ? 'normal' : 'italic',
+          }}
+          data-testid="input-detail-church-name"
+        />
+
+        {session.messageTitle && (
+          <p className="text-[13px] mt-0.5 italic" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>
+        )}
+
+        {/* Editable pastor name */}
+        <input
+          className={cn(inputBase, "mt-1")}
+          value={pastorName}
+          onChange={e => setPastorName(e.target.value)}
+          onBlur={() => { if (pastorName !== savedPastorName.current) patchMutation.mutate({ pastorName: pastorName || null }); }}
+          placeholder={t('sundayRoom.pastorNamePlaceholder', 'Pastor name')}
+          style={{
+            fontSize: 12,
+            color: pastorName ? 'rgba(255,255,255,0.30)' : 'rgba(255,255,255,0.18)',
+            fontStyle: pastorName ? 'normal' : 'italic',
+          }}
+          data-testid="input-detail-pastor-name"
+        />
+
         <p className="text-[11px] mt-2" style={{ color: 'rgba(212,175,55,0.40)' }}>
           {t('sundayRoom.verseSaved', { count: verses.length })}
         </p>
@@ -1071,15 +1163,71 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
         </div>
       )}
 
-      {/* Personal notes */}
-      {session.notes && (
-        <>
-          <GoldDivider />
-          <div>
-            <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>{t('sundayRoom.personalNotes')}</p>
-            <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif' }}>{session.notes}</p>
+      {/* Editable personal notes */}
+      <GoldDivider />
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>
+          {t('sundayRoom.personalNotes')}
+        </p>
+        <textarea
+          className={inputBase}
+          rows={4}
+          value={notes}
+          onChange={e => setNotes(e.target.value)}
+          onBlur={() => { if (notes !== savedNotes.current) patchMutation.mutate({ notes: notes || null }); }}
+          placeholder={t('sundayRoom.notesPlaceholder', 'Add personal notes…')}
+          style={{
+            fontSize: 14,
+            lineHeight: 1.6,
+            color: notes ? 'rgba(255,255,255,0.60)' : 'rgba(255,255,255,0.22)',
+            fontFamily: 'Georgia, serif',
+            fontStyle: notes ? 'normal' : 'italic',
+          }}
+          data-testid="textarea-detail-notes"
+        />
+      </div>
+
+      {/* Delete section */}
+      <GoldDivider />
+      {!confirmDelete ? (
+        <button
+          onClick={() => setConfirmDelete(true)}
+          className="flex items-center gap-2 text-[12px] font-semibold transition-opacity active:opacity-60"
+          style={{ color: 'rgba(220,60,60,0.55)' }}
+          data-testid="button-delete-session"
+        >
+          <Trash2 className="w-3.5 h-3.5" />
+          {t('sundayRoom.deleteSession', 'Delete this session')}
+        </button>
+      ) : (
+        <div className="rounded-xl p-4" style={{ background: 'rgba(220,60,60,0.06)', border: '1px solid rgba(220,60,60,0.18)' }}>
+          <p className="text-[13px] font-semibold mb-3" style={{ color: 'rgba(255,255,255,0.70)' }}>
+            {t('sundayRoom.deleteConfirmMessage', 'Delete this session permanently? This cannot be undone.')}
+          </p>
+          <div className="flex gap-3">
+            <button
+              onClick={() => deleteMutation.mutate()}
+              disabled={deleteMutation.isPending}
+              className="flex-1 rounded-lg py-2 text-[13px] font-bold transition-opacity active:opacity-70 disabled:opacity-40"
+              style={{ background: 'rgba(220,60,60,0.20)', color: 'rgba(220,100,100,0.90)', border: '1px solid rgba(220,60,60,0.25)' }}
+              data-testid="button-confirm-delete-session"
+            >
+              {deleteMutation.isPending ? (
+                <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+              ) : (
+                t('sundayRoom.deleteConfirm', 'Delete')
+              )}
+            </button>
+            <button
+              onClick={() => setConfirmDelete(false)}
+              className="flex-1 rounded-lg py-2 text-[13px] font-semibold transition-opacity active:opacity-70"
+              style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }}
+              data-testid="button-cancel-delete-session"
+            >
+              {t('sundayRoom.deleteCancel', 'Cancel')}
+            </button>
           </div>
-        </>
+        </div>
       )}
 
       {/* AI recap section hidden temporarily */}
