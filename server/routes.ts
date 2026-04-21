@@ -27,7 +27,7 @@ import * as youversion from "./youversion-api";
 import * as bollsBible from "./bolls-bible-api";
 import { checkAndUpdateAchievements, TOTAL_BIBLE_CHAPTERS } from "./achievements";
 import { restoreListeningTime } from "./scripts/restore-time";
-import { sendSocialNotification, isApnsConfigured } from "./pushNotifications";
+import { sendSocialNotification, isApnsConfigured, isFcmConfigured } from "./pushNotifications";
 
 function localMidnightFromTz(timezone?: string): Date {
   const now = new Date();
@@ -2270,7 +2270,7 @@ export function registerBibleApiRoutes(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const requester = (req.user as any).claims;
     if (!requester.isAdmin) return res.status(403).json({ error: 'Forbidden' });
-    res.json({ apnsConfigured: isApnsConfigured() });
+    res.json({ apnsConfigured: isApnsConfigured(), fcmConfigured: isFcmConfigured() });
   });
 
   // Privacy-safe contacts matching — accepts SHA-256 hashed emails, never stores raw contacts
@@ -2700,6 +2700,10 @@ export function registerBibleApiRoutes(app: Express) {
       const msg = await storage.sendVerseMessage(fromUserId, String(toUserId), finalVerseText, finalBookName, Number(chapter), String(verseReference));
       // Real-time: notify recipient of new verse message
       sendToUser(String(toUserId), { type: 'verse_message', fromUserId, verseReference: String(verseReference) });
+      // Push notification: deliver to recipient on both Android and iOS
+      const senderProfile = await storage.getBasicUserInfo(fromUserId);
+      const senderName = senderProfile?.displayName || 'A friend';
+      sendSocialNotification(String(toUserId), senderName, `shared ${String(verseReference)} with you`, '/friends').catch(() => {});
       res.json(msg);
     } catch (err: any) {
       res.status(500).json({ error: err.message });

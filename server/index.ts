@@ -4,7 +4,7 @@ import { serveStatic } from "./static";
 import { createServer } from "http";
 import path from "path";
 import { storage } from "./storage";
-import { sendPushToUser } from "./pushNotifications";
+import { sendPushToUser, isApnsConfigured, isFcmConfigured } from "./pushNotifications";
 import { checkIQBibleHealth } from "./iq-bible-api";
 
 const app = express();
@@ -158,6 +158,11 @@ app.use((req, res, next) => {
         log(`[AudioAPI] IQ Bible is down but WordProject fallback is active — audio working via backup`);
       } else {
         log(`[AudioAPI] WARNING: Audio not working — status=${audioHealth.status} — ${audioHealth.detail}`);
+      }
+      // Push notification config check
+      log(`[push] APNs configured: ${isApnsConfigured()} | FCM configured: ${isFcmConfigured()}`);
+      if (!isFcmConfigured()) {
+        log(`[push] WARNING: FCM_SERVICE_ACCOUNT_JSON not set — Android push notifications will not be delivered`);
       }
     },
   );
