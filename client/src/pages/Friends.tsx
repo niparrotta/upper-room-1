@@ -787,6 +787,23 @@ export default function Friends() {
     };
   }, []);
 
+  const autoSyncAttempted = useRef(false);
+
+  useEffect(() => {
+    if (!isAuthenticated || !isNative() || contactSyncDone || isSyncingContacts || autoSyncAttempted.current) return;
+    autoSyncAttempted.current = true;
+    (async () => {
+      try {
+        const { Contacts } = await import('@capacitor-community/contacts');
+        const perm = await Contacts.checkPermissions();
+        if (perm.contacts === 'granted') {
+          handleContactSyncRef.current();
+        }
+      } catch {
+      }
+    })();
+  }, [isAuthenticated]);
+
   const handleSearch = async () => {
     if (!isAuthenticated) {
       toast({ description: t('friends.signInToSearch', 'Sign in to search for friends') });
