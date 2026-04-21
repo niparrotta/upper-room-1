@@ -10,6 +10,7 @@ import {
   ChevronUp, Pencil, Check, Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
 // Types
 
@@ -397,7 +398,12 @@ function LiveSessionView({
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
-  const [noteTarget, setNoteTarget] = useState<{ verse: LookupVerse; reference: string } | null>(null);
+  const [saveSheetTarget, setSaveSheetTarget] = useState<{
+    verseText: string;
+    bookName: string;
+    chapter: number;
+    verseReference: string;
+  } | null>(null);
   const [sessionNotes, setSessionNotes] = useState(session.notes || '');
 
   const { data: savedVerses = [] } = useQuery<SundaySavedVerse[]>({
@@ -428,14 +434,6 @@ function LiveSessionView({
     },
   });
 
-  const updateNoteMutation = useMutation({
-    mutationFn: ({ verseId, note }: { verseId: number; note: string | null }) =>
-      apiRequest('PATCH', `/api/sunday-room/sessions/${session.id}/verses/${verseId}`, { note }).then(r => r.json()),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', session.id, 'verses'] });
-      setNoteTarget(null);
-    },
-  });
 
   const lookup = async () => {
     const ref = refInput.trim();
@@ -478,19 +476,12 @@ function LiveSessionView({
   const handleLongPress = (verse: LookupVerse) => {
     if (!lookupResult) return;
     const reference = `${lookupResult.book} ${lookupResult.chapter}:${verse.verse}`;
-    setNoteTarget({ verse, reference });
-  };
-
-  const handleNoteModalSave = (note: string) => {
-    if (!noteTarget) return;
-    const reference = noteTarget.reference;
-    const existing = savedVerses.find(v => v.reference === reference);
-    if (existing) {
-      updateNoteMutation.mutate({ verseId: existing.id, note: note || null });
-    } else {
-      handleSaveVerse(noteTarget.verse, note);
-      setNoteTarget(null);
-    }
+    setSaveSheetTarget({
+      verseText: verse.text,
+      bookName: lookupResult.book,
+      chapter: lookupResult.chapter,
+      verseReference: reference,
+    });
   };
 
   const handleNotesBlur = () => {
@@ -598,7 +589,7 @@ function LiveSessionView({
       {lookupResult && (
         <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-4" style={{ color: 'rgba(212,175,55,0.45)' }}>
-            {lookupResult.book} {lookupResult.chapter} · KJV · Hold a verse to add a note
+            {lookupResult.book} {lookupResult.chapter} · KJV · Hold a verse to save or ask
           </p>
           <div className="space-y-1">
             {lookupResult.verses.map(v => {
@@ -701,13 +692,15 @@ function LiveSessionView({
         End Service
       </button>
 
-      {/* Note modal */}
-      {noteTarget && (
-        <NoteModal
-          verse={{ reference: noteTarget.reference, text: noteTarget.verse.text }}
-          existingNote={savedVerses.find(sv => sv.reference === noteTarget.reference)?.note}
-          onSave={handleNoteModalSave}
-          onClose={() => setNoteTarget(null)}
+      {/* Save verse sheet (long-press) */}
+      {saveSheetTarget && (
+        <SaveVerseSheet
+          open={true}
+          onClose={() => setSaveSheetTarget(null)}
+          verseText={saveSheetTarget.verseText}
+          bookName={saveSheetTarget.bookName}
+          chapter={saveSheetTarget.chapter}
+          verseReference={saveSheetTarget.verseReference}
         />
       )}
 

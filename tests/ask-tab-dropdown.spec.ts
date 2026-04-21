@@ -24,7 +24,7 @@ async function createQuestion(page: Page, questionText: string): Promise<number>
 }
 
 test.describe('ASK tab three-dots dropdown interactions', () => {
-  test('Mark as received opens the revelation modal', async ({ page }) => {
+  test('Seeking question shows guidance text instead of an add-answer button', async ({ page }) => {
     await registerAndLogin(page);
 
     const questionId = await createQuestion(
@@ -39,13 +39,13 @@ test.describe('ASK tab three-dots dropdown interactions', () => {
     await expect(card).toBeVisible();
     await expect(card.getByText('SEEKING', { exact: false })).toBeVisible();
 
+    // Expand the card and verify guidance text is shown in place of an answer button
+    await page.getByTestId(`button-chevron-question-${questionId}`).click();
+    await expect(page.getByTestId(`guidance-answer-${questionId}`)).toBeVisible();
+
+    // "Mark as received" option must not appear in the three-dot dropdown
     await page.getByTestId(`button-options-question-${questionId}`).click();
-
-    const markReceivedBtn = page.getByTestId(`button-mark-received-${questionId}`);
-    await expect(markReceivedBtn).toBeVisible();
-    await markReceivedBtn.click();
-
-    await expect(page.getByTestId('panel-revelation-modal')).toBeVisible();
+    await expect(page.getByTestId(`button-mark-received-${questionId}`)).not.toBeVisible();
   });
 
   test('Delete Question shows confirmation sheet and removes the question on confirm', async ({ page }) => {

@@ -8,7 +8,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
   ArrowLeft, Plus, Check, Loader2, Trash2, BookMarked,
-  ChevronDown, Feather, Sparkles, X, MoreVertical, Edit2,
+  ChevronDown, Feather, Sparkles, X, MoreVertical, Edit2, BookOpen,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
@@ -67,11 +67,6 @@ function formatShortDate(iso: string): string {
   } catch { return ''; }
 }
 
-function todayISODate(): string {
-  const d = new Date();
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-}
-
 function groupByTime<T extends { date: string }>(items: T[]): { label: string; items: T[] }[] {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
@@ -100,20 +95,9 @@ export default function InnerRoom() {
 
   const [activeTab, setActiveTab] = useState<'ask' | 'received'>('ask');
 
-  // Action sheet (plus button)
-  const [showActionSheet, setShowActionSheet] = useState(false);
-
   // Add question flow
   const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [newQuestionText, setNewQuestionText] = useState('');
-
-  // Revelation modal (direct or linked to question)
-  const [showRevelationModal, setShowRevelationModal] = useState(false);
-  const [revelationLinkedQuestionId, setRevelationLinkedQuestionId] = useState<number | null>(null);
-  const [revVerseRef, setRevVerseRef] = useState('');
-  const [revVerseText, setRevVerseText] = useState('');
-  const [revNote, setRevNote] = useState('');
-  const [revDate, setRevDate] = useState(todayISODate());
 
   // Edit question
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
@@ -205,35 +189,6 @@ export default function InnerRoom() {
     onError: () => { setDeleteConfirmId(null); toast({ title: 'Could not delete question', variant: 'destructive' }); },
   });
 
-  const saveRevelationMutation = useMutation({
-    mutationFn: async ({ linkedQuestionId }: { linkedQuestionId: number | null }) => {
-      if (linkedQuestionId !== null) {
-        return apiRequest('PATCH', `/api/scripture-questions/${linkedQuestionId}`, {
-          answerVerseReference: revVerseRef.trim() || null,
-          answerVerseText: revVerseText.trim() || null,
-          answerText: revNote.trim() || null,
-          status: 'received',
-          receivedAt: revDate ? new Date(revDate).toISOString() : new Date().toISOString(),
-        });
-      } else {
-        return apiRequest('POST', '/api/saved-verses/insight', {
-          verseReference: revVerseRef.trim(),
-          verseText: revVerseText.trim(),
-          note: revNote.trim() || null,
-          savedAt: revDate ? new Date(revDate).toISOString() : new Date().toISOString(),
-        });
-      }
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
-      queryClient.invalidateQueries({ queryKey: ['/api/saved-verses', primaryCollection?.id ?? null] });
-      queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
-      closeRevelationModal();
-      toast({ title: 'Saved', description: 'What HE showed you has been kept.' });
-    },
-    onError: () => toast({ title: 'Could not save', variant: 'destructive' }),
-  });
-
   const deleteVerseMutation = useMutation({
     mutationFn: (id: number) => apiRequest('DELETE', `/api/saved-verses/${id}`),
     onSuccess: () => {
@@ -253,32 +208,6 @@ export default function InnerRoom() {
       setNoteDraft('');
     },
   });
-
-  // ── Helpers ──────────────────────────────────────────────────────────────
-
-  function openRevelationModal(linkedQuestionId: number | null) {
-    setRevelationLinkedQuestionId(linkedQuestionId);
-    setRevVerseRef('');
-    setRevVerseText('');
-    setRevNote('');
-    setRevDate(todayISODate());
-    setShowActionSheet(false);
-    setShowRevelationModal(true);
-  }
-
-  function closeRevelationModal() {
-    setShowRevelationModal(false);
-    setRevelationLinkedQuestionId(null);
-    setRevVerseRef('');
-    setRevVerseText('');
-    setRevNote('');
-    setRevDate(todayISODate());
-  }
-
-  function submitRevelation() {
-    if (!revVerseRef.trim() || !revVerseText.trim()) return;
-    saveRevelationMutation.mutate({ linkedQuestionId: revelationLinkedQuestionId });
-  }
 
   useEffect(() => {
     if (!isAuthenticated) navigate('/profile');
@@ -373,11 +302,11 @@ export default function InnerRoom() {
             </p>
 
             <button
-              onClick={() => setShowActionSheet(true)}
+              onClick={() => { setShowAddQuestion(true); setActiveTab('ask'); }}
               className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
               style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
               data-testid="button-inner-room-add"
-              aria-label="Add"
+              aria-label="Add question"
             >
               <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
             </button>
@@ -515,7 +444,6 @@ export default function InnerRoom() {
                       editQuestionDraft={editQuestionDraft}
                       onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
                       onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
-                      onMarkReceived={() => { setOptionsOpenId(null); openRevelationModal(q.id); }}
                       onStartEditQuestion={() => { setEditingQuestionId(q.id); setEditQuestionDraft(q.questionText); setOptionsOpenId(null); }}
                       onCancelEditQuestion={() => { setEditingQuestionId(null); setEditQuestionDraft(''); }}
                       onSaveEditQuestion={() => {
@@ -524,7 +452,6 @@ export default function InnerRoom() {
                         }
                       }}
                       onEditQuestionChange={setEditQuestionDraft}
-                      onAddRevealation={() => openRevelationModal(q.id)}
                       isOptionsOpen={optionsOpenId === q.id}
                       onOpenOptions={() => setOptionsOpenId(optionsOpenId === q.id ? null : q.id)}
                       onCloseOptions={() => setOptionsOpenId(null)}
@@ -546,7 +473,7 @@ export default function InnerRoom() {
                   ))}
                 </div>
               ) : receivedItems.length === 0 ? (
-                <ReceivedEmptyState onSave={() => openRevelationModal(null)} />
+                <ReceivedEmptyState />
               ) : (
                 <div className="space-y-8">
                   {groupByTime(receivedItems).map(group => (
@@ -634,228 +561,6 @@ export default function InnerRoom() {
           onClick={() => { setOptionsOpenId(null); setVerseOptionsOpenId(null); }}
           data-testid="backdrop-options-menu"
         />
-      )}
-
-      {/* ── Action Sheet (plus button) ── */}
-      {showActionSheet && createPortal(
-        <div
-          className="fixed inset-0 flex items-end justify-center"
-          style={{ zIndex: 200, background: 'rgba(0,0,0,0.60)', backdropFilter: 'blur(4px)' }}
-          onClick={() => setShowActionSheet(false)}
-        >
-          <div
-            className="w-full max-w-sm mx-4 mb-8 rounded-3xl overflow-hidden sheet-in"
-            style={{
-              background: 'rgba(10,16,34,0.98)',
-              border: '1px solid rgba(255,255,255,0.08)',
-              boxShadow: '0 -8px 48px rgba(0,0,0,0.65)',
-            }}
-            onClick={e => e.stopPropagation()}
-            data-testid="panel-action-sheet"
-          >
-            <div className="px-6 pt-6 pb-2">
-              <p className="text-[9px] font-bold tracking-[0.26em] uppercase text-center" style={{ color: 'rgba(212,175,55,0.40)' }}>
-                INNER ROOM
-              </p>
-            </div>
-            <button
-              onClick={() => { setShowActionSheet(false); setShowAddQuestion(true); setActiveTab('ask'); }}
-              className="w-full flex items-start gap-4 px-6 py-4 transition-all active:bg-white/5 text-left"
-              style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
-              data-testid="button-action-ask-question"
-            >
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{ background: 'rgba(180,200,255,0.08)', border: '1px solid rgba(180,200,255,0.14)' }}
-              >
-                <Feather className="w-4 h-4" style={{ color: 'rgba(180,200,255,0.65)' }} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                  Ask a question
-                </p>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)' }}>
-                  Bring something before God
-                </p>
-              </div>
-            </button>
-            <button
-              onClick={() => openRevelationModal(null)}
-              className="w-full flex items-start gap-4 px-6 py-4 transition-all active:bg-white/5 text-left"
-              style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}
-              data-testid="button-action-save-revelation"
-            >
-              <div
-                className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 mt-0.5"
-                style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)' }}
-              >
-                <Sparkles className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[13.5px] font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                  Save what HE showed me
-                </p>
-                <p className="text-[11px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)' }}>
-                  Record a verse and what it meant to you
-                </p>
-              </div>
-            </button>
-            <div className="px-6 py-4" style={{ borderTop: '1px solid rgba(255,255,255,0.05)' }}>
-              <button
-                onClick={() => setShowActionSheet(false)}
-                className="w-full py-3 rounded-2xl text-[13px] font-medium transition-all active:scale-98"
-                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.38)' }}
-                data-testid="button-action-cancel"
-              >
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
-      )}
-
-      {/* ── Revelation Modal ── */}
-      {showRevelationModal && createPortal(
-        <div
-          className="fixed inset-0 flex items-end justify-center"
-          style={{ zIndex: 200, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
-          onClick={closeRevelationModal}
-        >
-          <div
-            className="w-full max-w-sm mx-4 mb-8 rounded-3xl overflow-hidden sheet-in"
-            style={{
-              background: 'rgba(10,16,34,0.99)',
-              border: '1px solid rgba(212,175,55,0.14)',
-              boxShadow: '0 -8px 48px rgba(0,0,0,0.65), 0 0 0 0.5px rgba(212,175,55,0.07)',
-              maxHeight: '85vh',
-              overflowY: 'auto',
-              WebkitOverflowScrolling: 'touch',
-            }}
-            onClick={e => e.stopPropagation()}
-            data-testid="panel-revelation-modal"
-          >
-            <div className="px-6 pt-6 pb-4 flex items-center justify-between">
-              <div>
-                <p className="text-[9px] font-bold tracking-[0.26em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-                  {revelationLinkedQuestionId !== null ? 'What HE Showed Me' : 'Save What HE Showed Me'}
-                </p>
-                {revelationLinkedQuestionId !== null && (
-                  <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic', fontFamily: 'var(--font-serif)' }}>
-                    Recording the answer to your question
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={closeRevelationModal}
-                className="w-7 h-7 flex items-center justify-center rounded-full"
-                style={{ color: 'rgba(255,255,255,0.22)', background: 'rgba(255,255,255,0.04)' }}
-                data-testid="button-close-revelation-modal"
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-
-            <div className="px-6 space-y-4 pb-6">
-              <div>
-                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.45)' }}>
-                  Verse Reference
-                </label>
-                <input
-                  type="text"
-                  value={revVerseRef}
-                  onChange={e => setRevVerseRef(e.target.value)}
-                  placeholder="e.g. John 3:16"
-                  className="w-full rounded-xl px-4 py-3 text-[13.5px] outline-none"
-                  style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: '1px solid rgba(212,175,55,0.12)',
-                    color: 'rgba(212,175,55,0.85)',
-                    caretColor: 'rgba(212,175,55,0.80)',
-                  }}
-                  data-testid="input-rev-verse-ref"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-                  Verse Text
-                </label>
-                <textarea
-                  value={revVerseText}
-                  onChange={e => setRevVerseText(e.target.value)}
-                  placeholder="Paste or write the verse…"
-                  rows={3}
-                  className="w-full rounded-xl px-4 py-3 text-[13.5px] resize-none outline-none"
-                  style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: '1px solid rgba(255,255,255,0.07)',
-                    lineHeight: 1.75,
-                    color: 'rgba(255,255,255,0.72)',
-                    caretColor: 'rgba(212,175,55,0.80)',
-                    fontStyle: 'italic',
-                    fontFamily: 'var(--font-serif)',
-                  }}
-                  data-testid="textarea-rev-verse-text"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-                  What was shown to you? <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
-                </label>
-                <textarea
-                  value={revNote}
-                  onChange={e => setRevNote(e.target.value)}
-                  placeholder="Write what HE showed you through this…"
-                  rows={3}
-                  className="w-full rounded-xl px-4 py-3 text-[13.5px] resize-none outline-none"
-                  style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: '1px solid rgba(255,255,255,0.07)',
-                    lineHeight: 1.75,
-                    color: 'rgba(255,255,255,0.65)',
-                    caretColor: 'rgba(212,175,55,0.80)',
-                  }}
-                  data-testid="textarea-rev-note"
-                />
-              </div>
-              <div>
-                <label className="block text-[10px] font-semibold tracking-[0.18em] uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-                  Date
-                </label>
-                <input
-                  type="date"
-                  value={revDate}
-                  onChange={e => setRevDate(e.target.value)}
-                  className="w-full rounded-xl px-4 py-3 text-[13px] outline-none"
-                  style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: '1px solid rgba(255,255,255,0.07)',
-                    color: 'rgba(255,255,255,0.50)',
-                    caretColor: 'rgba(212,175,55,0.80)',
-                  }}
-                  data-testid="input-rev-date"
-                />
-              </div>
-              <button
-                onClick={submitRevelation}
-                disabled={!revVerseRef.trim() || !revVerseText.trim() || saveRevelationMutation.isPending}
-                className="w-full py-4 rounded-2xl text-[13px] font-semibold tracking-wide transition-all disabled:opacity-30 active:scale-[0.99] flex items-center justify-center gap-2"
-                style={{
-                  background: 'rgba(212,175,55,0.15)',
-                  color: 'rgba(212,175,55,0.90)',
-                  border: '1px solid rgba(212,175,55,0.25)',
-                }}
-                data-testid="button-submit-revelation"
-              >
-                {saveRevelationMutation.isPending
-                  ? <Loader2 className="w-4 h-4 animate-spin" />
-                  : <Sparkles className="w-4 h-4" />}
-                {saveRevelationMutation.isPending ? 'Saving…' : 'Keep this'}
-              </button>
-            </div>
-          </div>
-        </div>,
-        document.body
       )}
 
       {/* ── Delete Question Confirmation ── */}
@@ -961,9 +666,9 @@ export default function InnerRoom() {
 
 function QuestionCard({
   q, isExpanded, isEditingQuestion, editQuestionDraft,
-  onToggle, onRequestDeleteQuestion, onMarkReceived,
+  onToggle, onRequestDeleteQuestion,
   onStartEditQuestion, onCancelEditQuestion, onSaveEditQuestion,
-  onEditQuestionChange, onAddRevealation,
+  onEditQuestionChange,
   isOptionsOpen, onOpenOptions, onCloseOptions, savePending,
 }: {
   q: Question;
@@ -972,12 +677,10 @@ function QuestionCard({
   editQuestionDraft: string;
   onToggle: () => void;
   onRequestDeleteQuestion: () => void;
-  onMarkReceived: () => void;
   onStartEditQuestion: () => void;
   onCancelEditQuestion: () => void;
   onSaveEditQuestion: () => void;
   onEditQuestionChange: (v: string) => void;
-  onAddRevealation: () => void;
   isOptionsOpen: boolean;
   onOpenOptions: () => void;
   onCloseOptions: () => void;
@@ -1102,20 +805,6 @@ function QuestionCard({
                   <span>Edit question</span>
                 </button>
                 <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
-                {q.status !== 'received' && (
-                  <>
-                    <button
-                      className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-white/5"
-                      style={{ color: 'rgba(255,255,255,0.60)', fontSize: 12.5 }}
-                      onClick={() => { onCloseOptions(); onMarkReceived(); }}
-                      data-testid={`button-mark-received-${q.id}`}
-                    >
-                      <Sparkles className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
-                      <span>Mark as received</span>
-                    </button>
-                    <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
-                  </>
-                )}
                 <button
                   className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
                   style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
@@ -1260,28 +949,17 @@ function QuestionCard({
                 </div>
               ) : (
                 <div
-                  className="rounded-2xl p-4"
+                  className="rounded-2xl p-4 flex items-start gap-3"
                   style={{
                     background: 'rgba(212,175,55,0.025)',
                     border: '1px solid rgba(212,175,55,0.10)',
                   }}
+                  data-testid={`guidance-answer-${q.id}`}
                 >
-                  <p className="text-[9.5px] font-bold tracking-[0.20em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.40)' }}>
-                    Has anything been revealed?
+                  <BookOpen className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'rgba(212,175,55,0.35)' }} />
+                  <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
+                    When HE answers, hold a verse during reading and tap "This is the Answer."
                   </p>
-                  <button
-                    onClick={onAddRevealation}
-                    className="flex items-center gap-2 text-[12px] font-semibold px-4 py-2.5 rounded-full transition-all active:scale-95"
-                    style={{
-                      background: 'rgba(212,175,55,0.10)',
-                      color: 'rgba(212,175,55,0.80)',
-                      border: '1px solid rgba(212,175,55,0.20)',
-                    }}
-                    data-testid={`button-add-revelation-${q.id}`}
-                  >
-                    <Sparkles className="w-3.5 h-3.5" />
-                    Add what HE showed me
-                  </button>
                 </div>
               )}
             </div>
@@ -1794,7 +1472,7 @@ function AskEmptyState({ onAsk }: { onAsk: () => void }) {
   );
 }
 
-function ReceivedEmptyState({ onSave }: { onSave: () => void }) {
+function ReceivedEmptyState() {
   return (
     <div
       className="flex flex-col items-center text-center py-16 px-6 reveal-in"
@@ -1817,24 +1495,24 @@ function ReceivedEmptyState({ onSave }: { onSave: () => void }) {
         What HE shows you can be kept here
       </p>
       <p
-        className="text-[12.5px] max-w-[240px] mb-8"
+        className="text-[12.5px] max-w-[240px] mb-6"
         style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.78 }}
       >
-        Save verses, insights, and answers you want to remember
+        Hold any verse during Daily Reading, Audio Bible, or Sunday to save an insight, ask a question, or mark an answer.
       </p>
-      <button
-        onClick={onSave}
-        className="flex items-center gap-2 text-[12px] font-semibold px-7 py-3 rounded-full transition-all active:scale-95"
+      <div
+        className="flex items-center gap-2.5 px-5 py-3 rounded-2xl"
         style={{
-          background: 'rgba(212,175,55,0.08)',
-          color: 'rgba(212,175,55,0.75)',
-          border: '1px solid rgba(212,175,55,0.18)',
+          background: 'rgba(212,175,55,0.05)',
+          border: '1px solid rgba(212,175,55,0.14)',
         }}
-        data-testid="button-empty-save-revelation"
+        data-testid="guidance-received-empty"
       >
-        <Sparkles className="w-3.5 h-3.5" />
-        Save what HE showed me
-      </button>
+        <BookOpen className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
+        <p className="text-[11.5px] font-medium" style={{ color: 'rgba(212,175,55,0.55)' }}>
+          Hold a verse while reading to begin
+        </p>
+      </div>
     </div>
   );
 }
