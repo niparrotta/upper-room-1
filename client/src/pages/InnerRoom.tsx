@@ -105,6 +105,8 @@ export default function InnerRoom() {
   // Add question flow
   const [showAddQuestion, setShowAddQuestion] = useState(false);
   const [newQuestionText, setNewQuestionText] = useState('');
+  const [nudgeQuestionId, setNudgeQuestionId] = useState<number | null>(null);
+  const nudgeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // Edit question
   const [editingQuestionId, setEditingQuestionId] = useState<number | null>(null);
@@ -164,12 +166,17 @@ export default function InnerRoom() {
   // ── Mutations ────────────────────────────────────────────────────────────
 
   const createQuestionMutation = useMutation({
-    mutationFn: (questionText: string) =>
-      apiRequest('POST', '/api/scripture-questions', { questionText }),
-    onSuccess: () => {
+    mutationFn: async (questionText: string) => {
+      const res = await apiRequest('POST', '/api/scripture-questions', { questionText });
+      return res.json() as Promise<Question>;
+    },
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
       setShowAddQuestion(false);
       setNewQuestionText('');
+      setNudgeQuestionId(data.id);
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      nudgeTimerRef.current = setTimeout(() => setNudgeQuestionId(null), 7000);
     },
     onError: () => toast({ title: t('innerRoom.couldNotSaveQuestion'), variant: 'destructive' }),
   });
@@ -220,6 +227,12 @@ export default function InnerRoom() {
   useEffect(() => {
     if (!isAuthenticated) navigate('/profile');
   }, [isAuthenticated, navigate]);
+
+  useEffect(() => {
+    return () => {
+      if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+    };
+  }, []);
 
   return (
     <div
@@ -454,6 +467,7 @@ export default function InnerRoom() {
                       isExpanded={expandedQuestionId === q.id}
                       isEditingQuestion={editingQuestionId === q.id}
                       editQuestionDraft={editQuestionDraft}
+                      showNudge={nudgeQuestionId === q.id}
                       onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
                       onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
                       onRequestDeleteAnswer={() => {
@@ -754,7 +768,7 @@ export default function InnerRoom() {
 // ─── Question Card (ASK tab) ──────────────────────────────────────────────────
 
 function QuestionCard({
-  q, isExpanded, isEditingQuestion, editQuestionDraft,
+  q, isExpanded, isEditingQuestion, editQuestionDraft, showNudge,
   onToggle, onRequestDeleteQuestion, onRequestDeleteAnswer,
   onStartEditQuestion, onCancelEditQuestion, onSaveEditQuestion,
   onEditQuestionChange,
@@ -764,6 +778,7 @@ function QuestionCard({
   isExpanded: boolean;
   isEditingQuestion: boolean;
   editQuestionDraft: string;
+  showNudge: boolean;
   onToggle: () => void;
   onRequestDeleteQuestion: () => void;
   onRequestDeleteAnswer: () => void;
@@ -792,6 +807,7 @@ function QuestionCard({
   }
 
   return (
+    <>
     <div
       className="rounded-3xl overflow-visible relative"
       style={{
@@ -1000,29 +1016,36 @@ function QuestionCard({
             <div className="pt-4">
               {/* Full verse if any */}
               {q.verseText && (
-                <div
-                  className="rounded-2xl px-4 py-3.5 mb-4"
-                  style={{
-                    background: 'rgba(180,200,255,0.03)',
-                    borderLeft: '2px solid rgba(212,175,55,0.18)',
-                  }}
-                >
-                  {q.scriptureReference && (
-                    <p className="text-[10px] font-semibold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.55)' }}>
-                      {q.scriptureReference}
+                <div className="mb-4">
+                  {!q.answerVerseText && !q.answerVerseReference && q.status !== 'received' && (
+                    <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.40)' }}>
+                      {t('innerRoom.possibleAnswer')}
                     </p>
                   )}
-                  <p
-                    className="text-[13.5px] leading-relaxed"
+                  <div
+                    className="rounded-2xl px-4 py-3.5"
                     style={{
-                      color: 'rgba(255,255,255,0.55)',
-                      fontFamily: 'var(--font-serif)',
-                      fontStyle: 'italic',
-                      lineHeight: 1.78,
+                      background: 'rgba(180,200,255,0.03)',
+                      borderLeft: '2px solid rgba(212,175,55,0.18)',
                     }}
                   >
-                    &ldquo;{q.verseText}&rdquo;
-                  </p>
+                    {q.scriptureReference && (
+                      <p className="text-[10px] font-semibold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                        {q.scriptureReference}
+                      </p>
+                    )}
+                    <p
+                      className="text-[13.5px] leading-relaxed"
+                      style={{
+                        color: 'rgba(255,255,255,0.55)',
+                        fontFamily: 'var(--font-serif)',
+                        fontStyle: 'italic',
+                        lineHeight: 1.78,
+                      }}
+                    >
+                      &ldquo;{q.verseText}&rdquo;
+                    </p>
+                  </div>
                 </div>
               )}
 
@@ -1069,7 +1092,7 @@ function QuestionCard({
                     {t('innerRoom.receivedOn', { date: q.receivedAt ? formatShortDate(q.receivedAt, locale) : '' })}
                   </p>
                 </div>
-              ) : (
+              ) : (!q.answerVerseText && !q.answerText && !q.answerVerseReference) ? (
                 <div
                   className="rounded-2xl p-4 flex items-start gap-3"
                   style={{
@@ -1080,15 +1103,33 @@ function QuestionCard({
                 >
                   <BookOpen className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'rgba(212,175,55,0.35)' }} />
                   <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
-                    {t('innerRoom.whenHeAnswers')}
+                    {t('innerRoom.noAnswerHint')}
                   </p>
                 </div>
-              )}
+              ) : null}
             </div>
           )}
         </div>
       )}
     </div>
+    {showNudge && (
+      <p
+        className="text-center reveal-in"
+        style={{
+          fontSize: '11px',
+          letterSpacing: '0.08em',
+          color: 'rgba(212,175,55,0.50)',
+          fontFamily: 'var(--font-serif)',
+          fontStyle: 'italic',
+          paddingTop: '10px',
+          paddingBottom: '2px',
+        }}
+        data-testid={`nudge-post-save-${q.id}`}
+      >
+        {t('innerRoom.postSaveNudge')}
+      </p>
+    )}
+    </>
   );
 }
 
@@ -1136,8 +1177,9 @@ function ReceivedQuestionCard({
     <div
       className="rounded-2xl overflow-visible relative"
       style={{
-        background: 'rgba(212,175,55,0.022)',
-        border: '1px solid rgba(212,175,55,0.10)',
+        background: 'rgba(212,175,55,0.030)',
+        border: '1px solid rgba(212,175,55,0.18)',
+        boxShadow: '0 0 18px rgba(212,175,55,0.07), inset 0 1px 0 rgba(212,175,55,0.06)',
       }}
       data-testid={`card-received-question-${q.id}`}
     >
@@ -1195,7 +1237,7 @@ function ReceivedQuestionCard({
       {/* Expanded */}
       {isExpanded && (
         <div className="px-5 pb-5 reveal-in" style={{ borderTop: '1px solid rgba(212,175,55,0.07)' }}>
-          <div className="pt-4 space-y-4">
+          <div className="pt-4 space-y-6">
             {/* What I asked */}
             <div>
               <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(180,200,255,0.40)' }}>

@@ -37,7 +37,7 @@ test.describe('ASK tab three-dots dropdown interactions', () => {
 
     const card = page.getByTestId(`card-question-${questionId}`);
     await expect(card).toBeVisible();
-    await expect(card.getByText('SEEKING', { exact: false })).toBeVisible();
+    await expect(card.getByText('ASKING', { exact: false })).toBeVisible();
 
     // Expand the card and verify guidance text is shown in place of an answer button
     await page.getByTestId(`button-chevron-question-${questionId}`).click();

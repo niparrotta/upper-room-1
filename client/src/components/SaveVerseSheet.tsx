@@ -485,7 +485,7 @@ function QuestionView({
   const { t } = useTranslation();
   return (
     <div className="px-6 pb-6">
-      <SubViewHeader onBack={onBack} label="I Don't Understand This" />
+      <SubViewHeader onBack={onBack} label={t('treasures.questionViewHeading', 'What are you bringing before God?')} />
       <p className="text-[11px] mt-3 mb-4 leading-relaxed" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
         {t('treasures.questionHint', "What don't you understand? Ask the Holy Spirit and return when He answers.")}
       </p>
