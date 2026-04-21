@@ -564,23 +564,25 @@ export default function StartPage() {
         </div>
 
         <h1
-          className="text-xl leading-snug font-display font-semibold text-white/60 mb-2 tracking-tight max-w-[280px]"
+          className="text-2xl leading-tight font-display font-bold text-white/90 mb-4 tracking-tight max-w-[300px]"
           data-testid="text-start-headline"
         >
-          {t('start.headlinePre', 'Feel closer to God in just')}{' '}
-          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.headlineAccent', '33 minutes')}</span>
-          {' '}{t('start.headlinePost', 'a day.')}
+          <span className="block">{t('start.headlinePre', 'Stop falling off.')}</span>
+          <span className="block mt-1 text-xl font-semibold text-white/75">
+            {t('start.headlinePost', 'Build a daily habit with God in')}{' '}
+            <span style={{ color: 'hsl(44 65% 55%)' }}>{t('start.headlineAccent', '33 minutes.')}</span>
+          </span>
         </h1>
 
         <p
-          className="text-xs leading-relaxed text-foreground/35 mb-3 max-w-[240px]"
+          className="text-sm leading-relaxed text-foreground/70 mb-3 max-w-[260px]"
           data-testid="text-start-subheadline"
         >
-          {t('start.subheadline', 'A simple daily experience to listen, read, and stay consistent in Scripture — even if you\'ve struggled before.')}
+          {t('start.subheadline', 'Press play, follow along, and stay consistent in Scripture even if you have struggled before.')}
         </p>
 
-        <p className="text-[10px] leading-relaxed text-foreground/22 mb-8 max-w-[240px]" data-testid="text-start-trust-line">
-          {t('start.trustLine', 'Join people across multiple countries building a daily habit in the Word.')}
+        <p className="text-[11px] leading-relaxed text-foreground/50 mb-10 max-w-[260px]" data-testid="text-start-trust-line">
+          {t('start.trustLine', 'Join people across multiple countries building a real daily rhythm in the Word.')}
         </p>
 
         <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
@@ -599,35 +601,35 @@ export default function StartPage() {
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
+            {t('start.ctaHabit', 'Start Today')}
           </a>
 
           <button
             onClick={handleContinue}
-            className="text-[10px] text-foreground/15 hover:text-foreground/30 transition-colors py-1"
+            className="text-[11px] text-foreground/45 hover:text-foreground/65 transition-colors py-1"
             data-testid="button-start-continue"
           >
             {t('start.continueWebApp', 'Continue to Web App')}
           </button>
         </div>
 
-        <div className="mt-5 flex flex-col items-start gap-1.5 max-w-[240px] w-full" data-testid="list-benefit-bullets">
+        <div className="mt-8 flex flex-col items-start gap-2 max-w-[260px] w-full" data-testid="list-benefit-bullets">
           {[
             t('start.bullet1Body', 'Stay consistent without overthinking'),
-            t('start.bullet2Body', 'Listen + read at the same time'),
+            t('start.bullet2Body', 'Listen and read at the same time'),
             t('start.bullet3Body', 'Build a real daily connection with God'),
           ].map((b) => (
-            <p key={b} className="text-[11px] leading-snug text-foreground/40">
-              <span style={{ color: 'hsl(44 65% 55% / 0.75)' }}>✓ </span>{b}
+            <p key={b} className="text-[12px] leading-snug text-foreground/65">
+              <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>✓ </span>{b}
             </p>
           ))}
         </div>
 
-        <p className="mt-3 text-[11px] text-foreground/55 font-medium max-w-[240px]" data-testid="text-urgency-line">
-          {t('start.urgencyLinePre', 'Start today. Your next ')}<span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.urgencyLineAccent', '33 minutes')}</span>{t('start.urgencyLinePost', ' matters.')}
+        <p className="mt-4 text-[12px] text-foreground/65 font-medium max-w-[260px] text-center" data-testid="text-urgency-line">
+          {t('start.urgencyLinePost', 'You do not need more motivation. You need a rhythm.')}
         </p>
 
-        <p className="mt-4 text-[10px] tracking-wide text-foreground/18 font-medium">
+        <p className="mt-5 text-[10px] tracking-wide text-foreground/45 font-medium">
           {t('start.pillText', 'Free to start  •  Daily reading  •  Audio Scripture')}
         </p>
       </section>
