@@ -87,6 +87,39 @@ export function resolveBookByAlias(input: string, allBooks: BookCurriculum[] = A
   return prefix ?? null;
 }
 
+export function suggestBooks(input: string, allBooks: BookCurriculum[] = ALL_BOOKS, limit = 5): BookCurriculum[] {
+  const q = input.trim().toLowerCase().replace(/\s+/g, ' ');
+  if (!q) return [];
+
+  const prefixMatches: BookCurriculum[] = [];
+  const substringMatches: BookCurriculum[] = [];
+  const seen = new Set<string>();
+
+  for (const book of allBooks) {
+    const bookLower = book.name.toLowerCase();
+    if (bookLower.startsWith(q)) {
+      prefixMatches.push(book);
+      seen.add(book.name);
+    } else if (bookLower.includes(q)) {
+      substringMatches.push(book);
+      seen.add(book.name);
+    }
+  }
+
+  const aliasPrefixBooks: BookCurriculum[] = [];
+  for (const [alias, bookName] of Object.entries(BOOK_ALIASES)) {
+    if (!seen.has(bookName) && alias.startsWith(q)) {
+      const book = allBooks.find(b => b.name === bookName);
+      if (book) {
+        aliasPrefixBooks.push(book);
+        seen.add(bookName);
+      }
+    }
+  }
+
+  return [...prefixMatches, ...aliasPrefixBooks, ...substringMatches].slice(0, limit);
+}
+
 export function parseReference(query: string, allBooks: BookCurriculum[] = ALL_BOOKS): { book: BookCurriculum; chapter: number; verse?: number } | null {
   const m = query.trim().match(/^((?:[123]\s+)?[a-zA-Z]+(?:\s+[a-zA-Z]+){0,2})\s+(\d+)(?::(\d+))?$/i);
   if (!m) return null;

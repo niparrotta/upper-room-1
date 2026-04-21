@@ -12,7 +12,8 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
-import { parseReference } from "@/lib/bibleReference";
+import { parseReference, suggestBooks } from "@/lib/bibleReference";
+import type { BookCurriculum } from "@/lib/bibleCurriculum";
 
 // Types
 
@@ -484,6 +485,9 @@ function LiveSessionView({
   const [refInput, setRefInput] = useState('');
   const [debouncedRef, setDebouncedRef] = useState('');
   const [inputFocused, setInputFocused] = useState(false);
+  const [suggestionIdx, setSuggestionIdx] = useState(-1);
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const inputRef = useRef<HTMLInputElement>(null);
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
@@ -542,6 +546,19 @@ function LiveSessionView({
       setLookupError('');
     }
   }, [refInput]);
+
+  const hasChapterPart = useMemo(() => /\s+\d/.test(refInput), [refInput]);
+  const bookSuggestions = useMemo<BookCurriculum[]>(() => {
+    if (!refInput.trim() || hasChapterPart) return [];
+    return suggestBooks(refInput);
+  }, [refInput, hasChapterPart]);
+  const showSuggestions = dropdownOpen && bookSuggestions.length > 0;
+
+  useEffect(() => { setSuggestionIdx(-1); }, [refInput]);
+
+  useEffect(() => {
+    if (hasChapterPart) setDropdownOpen(false);
+  }, [hasChapterPart]);
 
   const parsedRef = useMemo(() => parseReference(debouncedRef), [debouncedRef]);
 
@@ -684,6 +701,13 @@ function LiveSessionView({
     setLookupError('');
   };
 
+  const selectBookSuggestion = (book: BookCurriculum) => {
+    setRefInput(book.name + ' ');
+    setSuggestionIdx(-1);
+    setDropdownOpen(false);
+    setTimeout(() => inputRef.current?.focus(), 0);
+  };
+
   const handleDetailsUpdated = (updated: Partial<SundaySession>) => {
     setSession(prev => ({ ...prev, ...updated }));
     if (onSessionUpdate) onSessionUpdate(updated);
@@ -736,11 +760,47 @@ function LiveSessionView({
             style={{ color: parsedRef ? 'rgba(212,175,55,0.70)' : 'rgba(255,255,255,0.22)' }}
           />
           <input
+            ref={inputRef}
             value={refInput}
-            onChange={e => { setRefInput(e.target.value); if (lookupResult) setLookupResult(null); }}
-            onKeyDown={e => { if (e.key === 'Enter') lookup(); }}
+            onChange={e => {
+              const val = e.target.value;
+              setRefInput(val);
+              if (lookupResult) setLookupResult(null);
+              if (val.trim() && !/\s+\d/.test(val)) setDropdownOpen(true);
+              else setDropdownOpen(false);
+            }}
+            onKeyDown={e => {
+              if (showSuggestions && bookSuggestions.length > 0) {
+                if (e.key === 'ArrowDown') {
+                  e.preventDefault();
+                  setSuggestionIdx(i => Math.min(i + 1, bookSuggestions.length - 1));
+                  return;
+                }
+                if (e.key === 'ArrowUp') {
+                  e.preventDefault();
+                  setSuggestionIdx(i => Math.max(i - 1, -1));
+                  return;
+                }
+                if (e.key === 'Escape') {
+                  setSuggestionIdx(-1);
+                  setDropdownOpen(false);
+                  return;
+                }
+                if (e.key === 'Enter' && suggestionIdx >= 0) {
+                  e.preventDefault();
+                  selectBookSuggestion(bookSuggestions[suggestionIdx]);
+                  return;
+                }
+                if ((e.key === 'Tab') && (suggestionIdx >= 0 || bookSuggestions.length === 1)) {
+                  e.preventDefault();
+                  selectBookSuggestion(bookSuggestions[suggestionIdx >= 0 ? suggestionIdx : 0]);
+                  return;
+                }
+              }
+              if (e.key === 'Enter') lookup();
+            }}
             onFocus={() => setInputFocused(true)}
-            onBlur={() => setTimeout(() => setInputFocused(false), 150)}
+            onBlur={() => setTimeout(() => { setInputFocused(false); setDropdownOpen(false); }, 180)}
             placeholder={t('sundayRoom.typeTheVerse')}
             className="w-full rounded-2xl py-3 text-[14px] outline-none transition-all duration-200"
             style={{
@@ -757,6 +817,8 @@ function LiveSessionView({
               caretColor: 'rgba(212,175,55,0.80)',
             }}
             data-testid="input-verse-lookup"
+            autoComplete="off"
+            spellCheck={false}
           />
           {/* Right-side: spinner or clear */}
           <div className="absolute right-3 top-1/2 -translate-y-1/2">
@@ -773,6 +835,39 @@ function LiveSessionView({
               </button>
             ) : null}
           </div>
+
+          {/* Book suggestion dropdown */}
+          {showSuggestions && (
+            <div
+              className="absolute left-0 right-0 top-full mt-1.5 rounded-2xl overflow-hidden"
+              style={{
+                background: 'rgba(13,20,36,0.97)',
+                border: '1px solid rgba(212,175,55,0.18)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+                zIndex: 50,
+              }}
+              data-testid="dropdown-book-suggestions"
+            >
+              {bookSuggestions.map((book, idx) => (
+                <button
+                  key={book.name}
+                  onMouseDown={e => { e.preventDefault(); selectBookSuggestion(book); }}
+                  className="w-full text-left px-4 py-2.5 text-[14px] flex items-center gap-2 transition-colors"
+                  style={{
+                    background: idx === suggestionIdx ? 'rgba(212,175,55,0.10)' : 'transparent',
+                    color: idx === suggestionIdx ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.72)',
+                    borderBottom: idx < bookSuggestions.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
+                  }}
+                  data-testid={`suggestion-book-${book.name.replace(/\s+/g, '-')}`}
+                >
+                  <span className="flex-1">{book.name}</span>
+                  <span className="text-[10px] font-medium" style={{ color: 'rgba(212,175,55,0.35)' }}>
+                    {book.totalChapters} ch
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
 
         {/* Canonical reference preview pill */}
