@@ -152,10 +152,12 @@ app.use((req, res, next) => {
       log(`serving on port ${port}`);
       // Audio API health check on startup
       const audioHealth = await checkIQBibleHealth();
-      if (audioHealth.ok) {
+      if (audioHealth.status === 'OK') {
         log(`[AudioAPI] IQ Bible API is healthy`);
+      } else if (audioHealth.ok) {
+        log(`[AudioAPI] IQ Bible is down but WordProject fallback is active — audio working via backup`);
       } else {
-        log(`[AudioAPI] WARNING: IQ Bible API is NOT working — status=${audioHealth.status} — ${audioHealth.detail}`);
+        log(`[AudioAPI] WARNING: Audio not working — status=${audioHealth.status} — ${audioHealth.detail}`);
       }
     },
   );

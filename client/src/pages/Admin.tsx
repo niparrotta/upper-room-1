@@ -1113,7 +1113,10 @@ function AudioApiStatus() {
       <div className="flex-1 min-w-0">
         <p className="font-medium leading-none mb-1">
           {isLoading ? 'Checking Audio Bible API...' :
-           data?.ok ? 'Audio Bible API is working' : `Audio Bible API issue: ${data?.status}`}
+           data?.status === 'OK' ? 'Audio Bible API is working (IQ Bible)' :
+           data?.status === 'FALLBACK_OK' ? 'Audio Bible active via backup source' :
+           data?.ok ? 'Audio Bible working' :
+           `Audio Bible issue: ${data?.status}`}
         </p>
         {data && !isLoading && (
           <p className="text-xs text-muted-foreground leading-relaxed">{data.detail}</p>

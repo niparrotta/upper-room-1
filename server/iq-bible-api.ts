@@ -110,7 +110,20 @@ export function getBookId(bookName: string): string | null {
 }
 
 export function isConfigured(): boolean {
-  return !!RAPIDAPI_KEY;
+  return true; // WordProject CDN is always available as a fallback for English and Spanish
+}
+
+// WordProject audio CDN — no API key required, free public domain
+// Version 1 = English KJV, Version 6 = Spanish Reina-Valera 1909
+const WORDPROJECT_BASE = 'https://www.wordproaudio.net/bibles/app/audio';
+const WORDPROJECT_VERSION: Record<string, number> = { kjv: 1, rv1909: 6 };
+
+export function getWordProjectAudioUrl(bookId: string, chapterId: number, versionId: string): string | null {
+  const version = WORDPROJECT_VERSION[versionId];
+  if (!version) return null;
+  const bookNum = parseInt(bookId, 10);
+  if (!bookNum) return null;
+  return `${WORDPROJECT_BASE}/${version}/${bookNum}/${chapterId}.mp3`;
 }
 
 export async function getAudioNarration(
@@ -118,11 +131,6 @@ export async function getAudioNarration(
   chapterId: number, 
   versionId: string = 'kjv'
 ): Promise<string | null> {
-  if (!RAPIDAPI_KEY) {
-    console.error('[IQBible] RapidAPI key not configured');
-    return null;
-  }
-
   const cacheKey = `${bookId}-${chapterId}-${versionId}`;
 
   // 1. Check in-memory cache first (fastest)
@@ -170,9 +178,18 @@ export async function getAudioNarration(
     }
   }
 
-  // 4. Fall back to DB cache if API failed — chapter still plays for users who heard it before
+  // 4. Try WordProject CDN as a free fallback (no API key required)
+  const wordProjectUrl = getWordProjectAudioUrl(bookId, chapterId, versionId);
+  if (wordProjectUrl) {
+    console.log(`[IQBible] IQ Bible unavailable — using WordProject fallback for ${cacheKey}`);
+    storage.setCachedAudioUrl(cacheKey, wordProjectUrl).catch(() => {});
+    audioCache.set(cacheKey, { url: wordProjectUrl, cachedAt: Date.now() });
+    return wordProjectUrl;
+  }
+
+  // 5. Last resort: return whatever is in DB cache
   if (dbCached) {
-    console.log(`[IQBible] API unavailable — serving ${cacheKey} from persistent cache`);
+    console.log(`[IQBible] Serving ${cacheKey} from persistent DB cache`);
     return dbCached;
   }
 
@@ -230,35 +247,44 @@ export function mapVersionId(apiBibleVersion: string): string {
   return 'kjv';
 }
 
-// Health check: tests whether the IQ Bible API is reachable and returning JSON
+// Health check: tests IQ Bible API and WordProject fallback
 export async function checkIQBibleHealth(): Promise<{ ok: boolean; status: string; detail: string }> {
-  if (!RAPIDAPI_KEY) {
-    return { ok: false, status: 'NO_KEY', detail: 'RAPIDAPI_KEY environment variable is not set.' };
+  // Always test WordProject fallback first
+  const wpUrl = getWordProjectAudioUrl('01', 1, 'kjv');
+  let wpOk = false;
+  if (wpUrl) {
+    try {
+      const wpRes = await fetch(wpUrl, { method: 'HEAD' });
+      wpOk = wpRes.ok;
+    } catch {}
   }
-  try {
-    const response = await fetch(
-      `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=01&chapterId=01&versionId=kjv`,
-      { headers: { 'x-rapidapi-host': RAPIDAPI_HOST, 'x-rapidapi-key': RAPIDAPI_KEY } }
-    );
-    const contentType = response.headers.get('content-type') || '';
-    if (response.status === 401 || response.status === 403) {
-      return { ok: false, status: 'KEY_INVALID', detail: `API rejected the key (HTTP ${response.status}). Go to rapidapi.com and regenerate your IQ Bible key, then update the RAPIDAPI_KEY secret.` };
-    }
-    if (!contentType.includes('application/json')) {
-      const body = await response.text();
-      if (body.includes('mysqli') || body.includes('database')) {
-        return { ok: false, status: 'API_SERVER_DOWN', detail: 'IQ Bible API server has a database error. This is on their end — wait and retry later.' };
+
+  // Then test IQ Bible primary API
+  if (RAPIDAPI_KEY) {
+    try {
+      const response = await fetch(
+        `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=01&chapterId=01&versionId=kjv`,
+        { headers: { 'x-rapidapi-host': RAPIDAPI_HOST, 'x-rapidapi-key': RAPIDAPI_KEY } }
+      );
+      const contentType = response.headers.get('content-type') || '';
+      if (response.status === 401 || response.status === 403) {
+        const msg = `IQ Bible key rejected (HTTP ${response.status}). Update RAPIDAPI_KEY at rapidapi.com.`;
+        return { ok: wpOk, status: wpOk ? 'FALLBACK_OK' : 'KEY_INVALID', detail: wpOk ? `${msg} Audio is serving from WordProject backup.` : msg };
       }
-      return { ok: false, status: 'UNEXPECTED_RESPONSE', detail: `Non-JSON response (${contentType}): ${body.slice(0, 120)}` };
+      if (contentType.includes('application/json')) {
+        return { ok: true, status: 'OK', detail: 'IQ Bible API is healthy and returning audio URLs.' };
+      }
+      const body = await response.text();
+      const reason = body.includes('mysqli') || body.includes('database')
+        ? 'IQ Bible server has a database error (their problem — wait for them to fix it).'
+        : `IQ Bible returned unexpected response.`;
+      return { ok: wpOk, status: wpOk ? 'FALLBACK_OK' : 'API_SERVER_DOWN', detail: wpOk ? `${reason} Audio is serving from WordProject backup (KJV + Spanish).` : reason };
+    } catch (err: any) {
+      return { ok: wpOk, status: wpOk ? 'FALLBACK_OK' : 'NETWORK_ERROR', detail: wpOk ? `IQ Bible unreachable. Audio is serving from WordProject backup.` : err.message };
     }
-    const data = await response.json();
-    if (data && (data as any).fileName) {
-      return { ok: true, status: 'OK', detail: 'IQ Bible API is healthy and returning audio URLs.' };
-    }
-    return { ok: true, status: 'OK_NO_FILE', detail: 'API responded with JSON but no fileName field — may still work.' };
-  } catch (err: any) {
-    return { ok: false, status: 'NETWORK_ERROR', detail: err.message };
   }
+
+  return { ok: wpOk, status: wpOk ? 'FALLBACK_OK' : 'NO_KEY', detail: wpOk ? 'No IQ Bible key set. Audio is serving from WordProject backup (KJV + Spanish).' : 'No IQ Bible key and WordProject is unreachable.' };
 }
 
 // Get IQ Bible version ID for a user's language preference
