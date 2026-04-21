@@ -1,0 +1,87 @@
+Redesign the Live Service tab to feel like a guided in church experience, not a form page.
+
+Goals:
+Make the screen feel alive, simple, fast, and emotionally clear.
+The user should instantly know what to do during a sermon.
+Reduce friction at the start of service.
+Keep the visual language premium, dark, reverent, and consistent with the rest of the app.
+
+What is wrong now:
+The current screen feels like a blank form.
+The church, title, and pastor fields feel like setup friction instead of live support.
+The hierarchy is weak because search, saved verses, notes, and metadata all compete equally.
+“Saved this service 0 verses” feels empty and dead.
+The page says Live Service but does not feel live.
+
+Redesign the structure like this:
+
+1. Top section
+Keep the title: LIVE SERVICE
+
+Under it, add a short supporting line:
+“You are here with HIM”
+
+This section should feel centered, calm, and intentional.
+
+2. Remove the current large metadata card from the top
+Do not make church, title, and pastor the first thing users see.
+Move those fields into a lighter secondary area that can be edited later, or hide them behind a small edit/details button.
+Date should still be automatically captured in the background.
+
+3. Make search the primary action
+This is the most important part of the screen.
+
+Replace “GO TO VERSE” with:
+“FOLLOW ALONG”
+
+Update the search placeholder to:
+“Type the verse your pastor says…”
+
+The search bar should feel visually prominent and be the clearest action on the page.
+
+4. Saved verses section
+Replace:
+“SAVED THIS SERVICE • 0 VERSES”
+
+With something warmer and more expectant such as:
+“Verses from today”
+and empty state text:
+“Verses you save during service will appear here”
+
+This area should feel alive and useful even before the first verse is saved.
+
+5. Reflection section
+Replace:
+“WHAT STOOD OUT TODAY?”
+
+With:
+“WHAT DID GOD SHOW YOU?”
+
+Keep the note field simple, spacious, and beautiful.
+This should feel like a sacred reflection box, not a generic textarea.
+
+6. End service button
+Keep the End Service button at the bottom, but make the flow feel meaningful.
+The button should feel like closing a session with intention, not just exiting.
+Prepare the UI so this could later lead into a recap or summary state.
+
+Design direction:
+Keep the dark navy and gold palette.
+Preserve the premium sacred feeling.
+Increase spacing and clarity.
+Use stronger hierarchy so the eye goes:
+title
+search
+saved verses
+reflection
+end service
+
+Interaction notes:
+Users should be able to start using this screen immediately without filling out church, pastor, or title first.
+Church, pastor, and sermon title should be optional and secondary.
+Date should be automatic.
+Search must be fast and central because this is the core in church behavior.
+
+Please implement the redesign directly in the Live Service screen.
+Keep existing functionality where possible, but restructure the layout and copy to match this new hierarchy.
+Make the result feel like a live sermon companion, not an input form.
