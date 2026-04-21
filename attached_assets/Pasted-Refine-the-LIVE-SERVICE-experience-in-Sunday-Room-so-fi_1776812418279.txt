@@ -1,0 +1,151 @@
+Refine the LIVE SERVICE experience in Sunday Room so first time users immediately understand what to do, how to save verses, and that their church and pastor can be remembered for future Sundays.
+
+Do not redesign the whole feature from scratch.
+Keep the existing dark navy and gold premium spiritual design language.
+This is a UX clarity and onboarding refinement pass.
+
+MAIN GOALS
+
+1. Make it obvious that church and pastor details matter and can be saved for future Sundays
+2. Make verse saving feel more intuitive and satisfying
+3. Reduce confusion for first time users during live church use
+4. Make the flow feel guided and meaningful without adding clutter
+5. Preserve the calm, reverent tone of the feature
+
+LIVE SERVICE HEADER IMPROVEMENTS
+
+1. Keep the “LIVE SERVICE” title and the line:
+   “You are here with HIM”
+
+2. Add a small helper line under that text when church details are empty:
+   “Set your church once. We’ll remember it every Sunday.”
+
+3. Update the details button logic:
+   - if church and pastor are empty, button label should say:
+     “Set Church”
+   - if either field has been filled, button label should say:
+     “Edit Church”
+
+4. If church and pastor are already saved as defaults and auto filled, show a subtle helper label somewhere near the header or details button:
+   “Using your saved church and pastor”
+
+SERVICE DETAILS MODAL IMPROVEMENTS
+
+1. Keep the modal, but make it clearer and warmer.
+2. Change field labels to:
+   - Church
+   - Pastor
+   - Message Title
+3. Remove the word “optional” from the labels
+4. Keep placeholder examples, but make them feel natural:
+   - Grace Community Church
+   - Pastor David
+   - The Prodigal Son
+5. Add a checkbox or toggle near the bottom:
+   “Save church and pastor for future Sundays”
+6. Update the main button text:
+   - if toggle is off: “Save Details”
+   - if toggle is on: “Save & Use Every Sunday”
+7. Saving church and pastor for one service should not automatically overwrite defaults unless the user explicitly enables the toggle
+
+DEFAULTS AND PERSISTENCE
+
+1. Add persistent user preferences for:
+   - defaultChurchName
+   - defaultPastorName
+
+2. On future new Sunday sessions:
+   - auto fill church and pastor from saved defaults if available
+   - still allow user to edit them per session
+
+3. If a user edits church and pastor for a single Sunday without toggling the default save option, apply the change only to that service
+
+FIRST TIME USER GUIDANCE
+
+1. Add a first time only onboarding hint when entering LIVE SERVICE:
+   “Tap or hold any verse to save it.”
+
+2. If possible, show this as a subtle overlay or toast, then fade it away automatically
+
+3. Add another first time helper message near the details button if no church is set:
+   “Add your church and pastor so Sunday sessions feel personal.”
+
+VERSE SAVING FEEDBACK
+
+1. Keep the existing save interaction and saved state styling
+2. Improve feedback when a verse is saved:
+   - quick glow or subtle pulse on the verse card
+   - temporary “Saved” confirmation for about 1 second
+   - update the saved verses count immediately
+
+3. Improve unsave feedback too:
+   - quick subtle feedback when removed
+   - count updates immediately
+
+4. Make the saved state visually unmistakable but still elegant within the dark and gold style
+
+FOLLOW ALONG SECTION IMPROVEMENTS
+
+1. Keep the search and jump to chapter flow
+2. Keep recent references
+3. Make the current selected chapter feel more clearly active
+4. Ensure the instruction text is clear and useful:
+   current style is close, but refine to something like:
+   “JOHN 4 • KJV • TAP OR HOLD A VERSE TO SAVE”
+
+VERSUS FROM TODAY SECTION
+
+1. Keep the “Verses From Today” section
+2. Make this section feel more alive once the first verse is saved
+3. Animate in the saved count badge when count becomes greater than 0
+4. If no verses are saved yet, placeholder copy can remain but refine it slightly to:
+   “Verses you save during service will appear here.”
+
+REFLECTION SECTION
+
+1. Keep the heading:
+   “What did God show you?”
+2. Keep the text area
+3. Make the field slightly more visually prominent so it feels important, not secondary
+4. Placeholder can remain:
+   “Write anything that spoke to your heart...”
+
+END SERVICE BUTTON
+
+1. Change button label from:
+   “End Service”
+   to:
+   “Finish & Save This Sunday”
+
+2. Make this feel like a meaningful completion action, not just an exit
+
+3. If possible, when tapped, show a subtle confirmation state before navigating away:
+   “Saved for this Sunday”
+
+MICROCOPY CLEANUP
+
+Use warm, clear wording throughout.
+Avoid cold product language.
+Everything should feel spiritually meaningful, simple, and easy to understand.
+
+Examples of preferred tone:
+- “Set your church once. We’ll remember it every Sunday.”
+- “Tap or hold any verse to save it.”
+- “Using your saved church and pastor”
+- “Finish & Save This Sunday”
+- “Saved for this Sunday”
+
+DO NOT
+
+1. Do not overcrowd the screen
+2. Do not add flashy animations
+3. Do not break the current visual language
+4. Do not remove the calm tone
+5. Do not make the feature feel like productivity software
+
+IMPLEMENTATION NOTES
+
+Please update both UI and behavior as needed.
+Add any necessary persistence for default church and pastor settings.
+Ensure all interactions work smoothly on mobile Safari and iPhone sized screens.
+Preserve the current overall layout, but improve clarity, guidance, and meaning.
