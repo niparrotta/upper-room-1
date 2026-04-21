@@ -1161,20 +1161,58 @@ function LiveSessionView({
 
   const savedRefs = new Set(savedVerses.map(v => v.reference));
 
+  const versesQueryKey = ['/api/sunday-room/sessions', session.id, 'verses'];
+
   const saveVerseMutation = useMutation({
     mutationFn: (data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null }) =>
       apiRequest('POST', `/api/sunday-room/sessions/${session.id}/verses`, data).then(r => r.json()),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', session.id, 'verses'] });
+    onMutate: async (data) => {
+      await queryClient.cancelQueries({ queryKey: versesQueryKey });
+      const previous = queryClient.getQueryData<SundaySavedVerse[]>(versesQueryKey);
+      const optimistic: SundaySavedVerse = {
+        id: -Date.now(),
+        sessionId: session.id,
+        reference: data.reference,
+        book: data.book,
+        chapter: data.chapter,
+        verseStart: data.verseStart,
+        verseEnd: data.verseEnd ?? null,
+        text: data.text,
+        note: data.note ?? null,
+        tag: null,
+        savedAt: new Date().toISOString(),
+      };
+      queryClient.setQueryData<SundaySavedVerse[]>(versesQueryKey, (old = []) => [...old, optimistic]);
+      return { previous };
     },
-    onError: () => toast({ title: t('sundayRoom.couldNotSaveVerse'), variant: 'destructive' }),
+    onError: (_err, _data, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(versesQueryKey, context.previous);
+      }
+      toast({ title: t('sundayRoom.couldNotSaveVerse'), variant: 'destructive' });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: versesQueryKey });
+    },
   });
 
   const deleteVerseMutation = useMutation({
     mutationFn: (verseId: number) =>
       apiRequest('DELETE', `/api/sunday-room/sessions/${session.id}/verses/${verseId}`),
+    onMutate: async (verseId) => {
+      await queryClient.cancelQueries({ queryKey: versesQueryKey });
+      const previous = queryClient.getQueryData<SundaySavedVerse[]>(versesQueryKey);
+      queryClient.setQueryData<SundaySavedVerse[]>(versesQueryKey, (old = []) => old.filter(v => v.id !== verseId));
+      return { previous };
+    },
+    onError: (_err, _verseId, context) => {
+      if (context?.previous !== undefined) {
+        queryClient.setQueryData(versesQueryKey, context.previous);
+      }
+      toast({ title: t('sundayRoom.couldNotSaveVerse'), variant: 'destructive' });
+    },
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', session.id, 'verses'] });
+      queryClient.invalidateQueries({ queryKey: versesQueryKey });
     },
   });
 
