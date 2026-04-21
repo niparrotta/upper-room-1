@@ -1,0 +1,162 @@
+Update the landing page for Upper Room Learning to maximize clarity and conversion. Keep the current dark navy, gold, premium design style, but simplify and sharpen the messaging so users instantly understand the value in under 3 seconds.
+
+Core goal
+
+The page should communicate one clear idea:
+
+This app helps you stay consistent with God every day in 33 minutes.
+
+Everything on the page should reinforce:
+
+* consistency
+* simplicity
+* “just press play”
+
+Remove any vague or overly spiritual language that requires thinking. Make everything direct, emotional, and actionable.
+
+⸻
+
+HERO SECTION (above the fold)
+
+Headline (replace current)
+
+Use:
+
+STOP FALLING OFF.
+33 MINUTES WITH GOD. EVERY DAY.
+
+Make this the most visually dominant element.
+
+⸻
+
+Subheadline (immediately under headline)
+
+You don’t need more motivation. You need a rhythm.
+
+⸻
+
+Supporting line (short)
+
+Just press play. We guide the rest.
+
+⸻
+
+CTA BUTTON
+
+Keep large gold button.
+
+Text:
+Start Today
+
+Directly under button add small line:
+
+Free. No setup. Start in seconds.
+
+⸻
+
+REMOVE OR SIMPLIFY THIS
+
+Current long paragraph:
+“Press play, follow along, and stay consistent in Scripture even if you have struggled before.”
+
+Delete it completely.
+
+⸻
+
+SOCIAL PROOF LINE (keep but simplify)
+
+Replace:
+“Join people across multiple countries building a real daily rhythm in the Word.”
+
+With:
+
+Join others building a daily rhythm with God.
+
+⸻
+
+BULLET POINTS (make sharper and more direct)
+
+Replace current bullets with:
+
+* No thinking. Just press play
+* Listen and read together
+* Stay consistent every day
+
+Keep checkmark style.
+
+⸻
+
+STRUCTURE ORDER (important)
+
+Final hero structure should be:
+
+1. Logo / Header
+2. Headline
+3. Subheadline
+4. Supporting line
+5. CTA button
+6. Micro text under CTA
+7. Social proof line
+8. Bullet points
+
+No extra paragraphs above the fold.
+
+⸻
+
+DESIGN ADJUSTMENTS
+
+1. Increase spacing between headline and subheadline for clarity
+2. Make “33 MINUTES” slightly highlighted in gold
+3. Ensure text contrast is strong and readable
+4. Reduce visual clutter behind text if needed
+5. Keep glow on CTA but not overpowering
+6. Make page feel calm, simple, and focused
+
+⸻
+
+TONE GUIDELINES
+
+All copy must feel:
+
+* direct
+* simple
+* confident
+* emotionally grounded
+
+Avoid:
+
+* vague spiritual phrases
+* long explanations
+* “meditation” language
+* overcomplicated wording
+
+⸻
+
+FINAL CHECK
+
+When someone lands on the page, they should instantly understand:
+
+This helps me stay consistent with God
+It only takes 33 minutes
+I just press play
+I can start right now
+
+⸻
+
+OPTIONAL (if space allows below fold)
+
+Add a small section:
+
+Title:
+Stop starting over
+
+Text:
+Most people don’t struggle with faith.
+They struggle with consistency.
+This gives you a simple daily rhythm you can actually keep.
+
+⸻
+
+Do not redesign the entire layout. Keep current structure but improve clarity, hierarchy, and messaging.
+
+Focus on conversion, not decoration.

@@ -564,25 +564,29 @@ export default function StartPage() {
         </div>
 
         <h1
-          className="text-2xl leading-tight font-display font-bold text-white/90 mb-4 tracking-tight max-w-[300px]"
+          className="font-display font-bold tracking-tight max-w-[300px] mb-6"
           data-testid="text-start-headline"
         >
-          <span className="block">{t('start.headlinePre', 'Stop falling off.')}</span>
-          <span className="block mt-1 text-xl font-semibold text-white/75">
-            {t('start.headlinePost', 'Build a daily habit with God in')}{' '}
-            <span style={{ color: 'hsl(44 65% 55%)' }}>{t('start.headlineAccent', '33 minutes.')}</span>
+          <span className="block text-2xl leading-tight text-white/90 uppercase">
+            {t('start.headlinePre', 'STOP FALLING OFF.')}
+          </span>
+          <span className="block text-2xl leading-tight uppercase mt-2">
+            <span style={{ color: 'hsl(44 65% 60%)', fontWeight: 900, fontSize: '1.35em', letterSpacing: '0.01em' }}>
+              {t('start.headlineAccent', '33 MINUTES')}
+            </span>
+            <span className="text-white/80"> {t('start.headlinePost', 'WITH GOD. EVERY DAY.')}</span>
           </span>
         </h1>
 
         <p
-          className="text-sm leading-relaxed text-foreground/70 mb-3 max-w-[260px]"
+          className="text-base leading-snug text-foreground/80 font-medium mb-2 max-w-[260px]"
           data-testid="text-start-subheadline"
         >
-          {t('start.subheadline', 'Press play, follow along, and stay consistent in Scripture even if you have struggled before.')}
+          {t('start.subheadline', "You don't need more motivation. You need a rhythm.")}
         </p>
 
-        <p className="text-[11px] leading-relaxed text-foreground/50 mb-10 max-w-[260px]" data-testid="text-start-trust-line">
-          {t('start.trustLine', 'Join people across multiple countries building a real daily rhythm in the Word.')}
+        <p className="text-sm leading-snug text-foreground/50 mb-10 max-w-[240px]" data-testid="text-start-supporting-line">
+          {t('start.supportingLine', 'Just press play. We guide the rest.')}
         </p>
 
         <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
@@ -613,25 +617,25 @@ export default function StartPage() {
           </button>
         </div>
 
-        <div className="mt-8 flex flex-col items-start gap-2 max-w-[260px] w-full" data-testid="list-benefit-bullets">
+        <p className="mt-3 text-[11px] tracking-wide text-foreground/45 font-medium" data-testid="text-start-pill">
+          {t('start.pillText', 'Free. No setup. Start in seconds.')}
+        </p>
+
+        <p className="mt-4 text-[11px] leading-relaxed text-foreground/40 max-w-[220px]" data-testid="text-start-trust-line">
+          {t('start.trustLine', 'Join others building a daily rhythm with God.')}
+        </p>
+
+        <div className="mt-6 flex flex-col items-start gap-2 max-w-[260px] w-full" data-testid="list-benefit-bullets">
           {[
-            t('start.bullet1Body', 'Stay consistent without overthinking'),
-            t('start.bullet2Body', 'Listen and read at the same time'),
-            t('start.bullet3Body', 'Build a real daily connection with God'),
+            t('start.bullet1Body', 'No thinking. Just press play'),
+            t('start.bullet2Body', 'Listen and read together'),
+            t('start.bullet3Body', 'Stay consistent every day'),
           ].map((b) => (
             <p key={b} className="text-[12px] leading-snug text-foreground/65">
               <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>✓ </span>{b}
             </p>
           ))}
         </div>
-
-        <p className="mt-4 text-[12px] text-foreground/65 font-medium max-w-[260px] text-center" data-testid="text-urgency-line">
-          {t('start.urgencyLinePost', 'You do not need more motivation. You need a rhythm.')}
-        </p>
-
-        <p className="mt-5 text-[10px] tracking-wide text-foreground/45 font-medium">
-          {t('start.pillText', 'Free to start  •  Daily reading  •  Audio Scripture')}
-        </p>
       </section>
 
       {/* Feature cards */}
@@ -684,6 +688,31 @@ export default function StartPage() {
           <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(calc(-50% + 40px))', zIndex: 2 }}>
             <PhoneMockup offset={0} rotate={3} />
           </div>
+        </div>
+      </section>
+
+      {/* Stop starting over — below-fold conviction block */}
+      <section className="px-8 pb-14 flex flex-col items-center text-center">
+        <div
+          className="max-w-[300px] rounded-2xl px-6 py-7"
+          style={{
+            background: 'hsl(220 35% 11% / 0.7)',
+            border: '1px solid hsl(44 65% 55% / 0.10)',
+            backdropFilter: 'blur(12px)',
+          }}
+        >
+          <p
+            className="text-base font-display font-bold text-white/90 mb-3 tracking-tight"
+            data-testid="text-stop-starting-over-title"
+          >
+            {t('start.stopStartingOverTitle', 'Stop starting over.')}
+          </p>
+          <p
+            className="text-sm leading-relaxed text-foreground/55"
+            data-testid="text-stop-starting-over-body"
+          >
+            {t('start.stopStartingOverBody', "Most people don't struggle with faith. They struggle with consistency. This gives you a simple daily rhythm you can actually keep.")}
+          </p>
         </div>
       </section>
 

@@ -1,0 +1,287 @@
+Create a brand new main tab for the Upper Room app called Sunday Room.
+
+This feature should be designed as the best live sermon companion for church use. It must feel spiritually intentional, beautiful, simple, and extremely practical in real time. The main purpose is to let users quickly navigate the digital text Bible during a sermon, save verses instantly, attach them to that Sunday’s church service, add short notes, and later review a clean record of what was preached.
+
+The feature should feel like a sacred church mode, not a generic note taking app. The Bible text must remain the center of the experience. AI should support reflection after the sermon, not dominate the interface.
+
+Core user goal
+
+When a pastor says “go to this verse,” the user should be able to open Sunday Room, jump to the verse immediately, read it clearly, save it fast, add a short note if needed, and leave church with a complete record of what was spoken that day.
+
+Main framing
+
+Tab name: Sunday Room
+
+Helper text under title:
+Follow the Word live. Save what was spoken. Return to it this week.
+
+This feature should support:
+
+1. Live Bible reading during sermons
+2. Fast jump to verses
+3. Saving verses to a specific Sunday session
+4. Capturing church name and date
+5. Optional message title and pastor name
+6. Short notes during the sermon
+7. AI generated sermon recap after the service
+8. A clean archive of past Sundays
+
+Primary screens to build
+
+1. Sunday Room home
+
+When users open the tab, show either:
+A. A start state if no current service is active
+B. A live service session if they are currently in one
+C. A list of past Sunday sessions below
+
+Top area:
+Centered title: SUNDAY ROOM
+Optional helper text:
+Your place to follow along, save verses, and remember what was preached
+
+Primary buttons:
+Start today’s service
+Browse past Sundays
+
+If there is no active service, show a reverent empty state:
+Keep a record of what was preached
+Save verses, notes, and recaps from each Sunday
+
+2. Start service modal or screen
+
+When user taps Start today’s service, open a clean setup flow with these fields:
+
+Church name
+Date default to today
+Message title optional
+Pastor name optional
+
+Primary button:
+Begin service
+
+Once created, this becomes the current Sunday session.
+
+3. Live Bible Mode inside current service
+
+This is the most important screen.
+
+Build a live sermon Bible interface optimized for speed and readability.
+
+Top of screen:
+Church name
+Date
+Message title if available
+
+Then add a prominent Go to verse field.
+Users should be able to type references like:
+John 15
+Romans 12:2
+Psalm 23
+Matthew 5:3 to 12
+
+This input should jump directly to the requested passage.
+
+Bible display requirements:
+Large readable text
+Minimal clutter
+Dark premium theme consistent with app
+Elegant typography with strong contrast
+Easy vertical scroll
+Clear verse numbers
+Each verse should support one tap save or long press save
+
+For each verse shown, provide:
+Save verse
+Optional highlight or mark
+Optional quick note
+
+Saved verses should attach automatically to the current Sunday session.
+
+4. Saved verses panel for current service
+
+Within the active session screen, include a section or bottom drawer called:
+Saved this service
+
+Each item should show:
+Verse reference
+Short verse preview
+Optional note preview
+
+Tapping one opens detail.
+
+5. Quick note area
+
+Inside the active session, include a small section:
+What stood out today?
+
+Allow quick free text capture.
+Keep this simple and elegant.
+
+6. End of service flow
+
+Allow the user to manually end or save the service.
+
+When they finish, present:
+Save this Sunday
+Church name
+Date
+Message title
+Pastor
+Saved verses count
+Notes preview
+
+Then offer:
+Create today’s recap
+
+7. AI sermon recap
+
+Create an AI powered recap feature that uses the saved verses and user notes from the current Sunday session.
+
+This should feel supportive and reverent, not overbearing.
+
+Label it:
+Today’s recap
+not “AI interpretation”
+
+The generated recap can include:
+A short sermon summary
+Key themes
+Main takeaway
+One thing to carry into the week
+Optional short prayer
+
+Example sections:
+What was preached
+Key themes
+Carry this into the week
+Prayer
+
+The summary should only be generated if enough content exists, such as multiple saved verses or notes.
+
+8. Sunday archive
+
+Build a screen or section listing past Sunday sessions in reverse chronological order.
+
+Each card should include:
+Date
+Church name
+Message title optional
+Number of verses saved
+Whether a recap exists
+
+Tap a card to open the full Sunday detail view.
+
+9. Sunday detail view
+
+Each saved Sunday session should show:
+
+Church name
+Date
+Message title optional
+Pastor name optional
+
+Then sections:
+Saved verses
+Show full list of verses saved that day
+
+What stood out
+Show user notes
+
+Today’s recap
+Show sermon recap if generated
+
+Carry this into the week
+Show the weekly action if available
+
+Prayer
+Show optional prayer if generated
+
+This detail screen should feel like a spiritual record, not raw notes.
+
+Data model
+
+Create a modular data model that can later support church services, Bible studies, retreats, and small groups.
+
+SundaySession
+
+id
+churchName
+date
+messageTitle optional
+pastorName optional
+notes optional
+summary optional
+themes optional array
+weeklyAction optional
+prayer optional
+createdAt
+updatedAt
+
+SundaySavedVerse
+
+id
+sessionId
+reference
+book
+chapter
+verseStart
+verseEnd optional
+text
+note optional
+tag optional
+savedAt
+
+UX principles
+
+1. The Bible text is the center of the experience
+2. The UI must be optimized for fast live sermon use
+3. Saving verses must be frictionless
+4. AI must assist after the sermon, not interrupt during it
+5. The archive should feel meaningful and beautiful
+6. The whole feature should feel sacred, calm, and useful in church
+7. Keep strong visual consistency with Inner Room and the rest of the app
+8. Preserve dark navy background, gold accents, soft glow, premium feel
+9. Make text clearer and more readable than current Inner Room cards
+10. Ensure the feature works beautifully on iPhone screens during real use
+
+Copy guidance
+
+Use language like:
+Start today’s service
+Go to verse
+Saved this service
+What stood out today?
+Create today’s recap
+Past Sundays
+What was preached
+Carry this into the week
+
+Avoid language like:
+note taking
+task
+document
+workspace
+productivity
+recording session
+meeting notes
+
+This is not a productivity tool. It is a church companion.
+
+Future proofing
+
+Build this in a way that can later support:
+Wednesday Bible study
+Small group sessions
+Retreat teachings
+Leader notes
+Search across all saved sermon verses
+Monday reminders to revisit Sunday’s message
+
+Final product principle
+
+When someone opens Sunday Room, they should immediately feel:
+
+This is the best place to follow the Bible live during a sermon and keep what was spoken from being lost.
+
+Please build the new Sunday Room tab, including the active sermon Bible interface, verse saving flow, session setup, archive, Sunday detail view, and post sermon recap flow.
