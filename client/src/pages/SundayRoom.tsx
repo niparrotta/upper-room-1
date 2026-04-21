@@ -1013,7 +1013,7 @@ function SRKeywordResults({
   onOpenReadAlong?: (book: BookCurriculum, chapter: number, verse: number | null) => void;
   sessionId: number;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [results, setResults] = useState<{ reference: string; text: string }[]>([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -1022,7 +1022,8 @@ function SRKeywordResults({
     if (!query.trim()) return;
     setLoading(true);
     setError('');
-    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&limit=20`, { credentials: 'include' })
+    const lang = i18n.language.split('-')[0];
+    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&limit=20&language=${encodeURIComponent(lang)}`, { credentials: 'include' })
       .then(async r => {
         if (!r.ok) throw new Error('Search failed');
         const data = await r.json();
@@ -1030,7 +1031,7 @@ function SRKeywordResults({
       })
       .catch(() => setError(t('sundayRoom.searchFailed', 'Search failed')))
       .finally(() => setLoading(false));
-  }, [query]);
+  }, [query, i18n.language]);
 
   return (
     <div>
