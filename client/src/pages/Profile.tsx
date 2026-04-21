@@ -363,7 +363,7 @@ export default function Profile() {
                   textShadow: '0 0 24px rgba(212,175,55,0.65)',
                 }}
               >
-                Enter the Inner Room
+                {t('profile.enterInnerRoom')}
               </p>
               <p
                 className="relative text-[11.5px] mt-1.5"
@@ -374,7 +374,7 @@ export default function Profile() {
                   fontStyle: 'italic',
                 }}
               >
-                Be still. And know.
+                {t('profile.beStillAndKnow')}
               </p>
             </button>
         </div>

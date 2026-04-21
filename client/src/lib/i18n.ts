@@ -350,7 +350,9 @@ const resources = {
         pickQuestion: "Which question does this answer?",
         noWaitingQuestions: "No open questions. Ask one by holding any verse.",
         questionAnsweredWithVerse: "Question answered with scripture",
-        stepsWalked: "Steps Walked"
+        stepsWalked: "Steps Walked",
+        enterInnerRoom: "Enter the Inner Room",
+        beStillAndKnow: "Be still. And know."
       },
       treasures: {
         insightSaved: "Saved to Words He Gave Me",
@@ -1546,7 +1548,9 @@ const resources = {
         pickQuestion: "¿Qué pregunta responde esto?",
         noWaitingQuestions: "Sin preguntas abiertas. Haz una manteniendo presionado cualquier versículo.",
         questionAnsweredWithVerse: "Pregunta respondida con la Escritura",
-        stepsWalked: "Pasos Caminados"
+        stepsWalked: "Pasos Caminados",
+        enterInnerRoom: "Entra al Cuarto Interior",
+        beStillAndKnow: "Quédate quieto. Y conoce."
       },
       treasures: {
         insightSaved: "Guardado en Palabras Que Me Dio",
@@ -2726,7 +2730,9 @@ const resources = {
         pickQuestion: "A quale domanda risponde questo?",
         noWaitingQuestions: "Nessuna domanda aperta. Fanne una tenendo premuto qualsiasi versetto.",
         questionAnsweredWithVerse: "Domanda risposta con la Scrittura",
-        stepsWalked: "Passi Percorsi"
+        stepsWalked: "Passi Percorsi",
+        enterInnerRoom: "Entra nella Stanza Interiore",
+        beStillAndKnow: "Sii fermo. E sappi."
       },
       treasures: {
         insightSaved: "Salvato in Parole Che Mi Ha Dato",
