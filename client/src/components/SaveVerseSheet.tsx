@@ -5,6 +5,7 @@ import { X, Check, Loader2, ChevronLeft, Sparkles, MessageCircleQuestion, Reply,
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import { useAuth } from "@/hooks/use-auth";
 
 interface Friend {
   userId: string;
@@ -41,6 +42,7 @@ const GOLD_DIM = 'hsl(44 65% 55% / 0.22)';
 export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView, preselectedFriendId }: SaveVerseSheetProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const { isAuthenticated } = useAuth();
   const [view, setView] = useState<View>(initialView || 'main');
   const [done, setDone] = useState<DoneState>(null);
   const [questionText, setQuestionText] = useState('');
@@ -76,9 +78,9 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
     }
   }, [view]);
 
-  const { data: friends, isLoading: friendsLoading } = useQuery<Friend[]>({
+  const { data: friends, isLoading: friendsLoading, isError: friendsError } = useQuery<Friend[]>({
     queryKey: ['/api/social/friends'],
-    enabled: open && view === 'send',
+    enabled: open && view === 'send' && isAuthenticated,
   });
 
   const { data: questions, isLoading: questionsLoading } = useQuery<ScriptureQuestion[]>({
@@ -266,6 +268,8 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
               <SendView
                 friends={friends}
                 friendsLoading={friendsLoading}
+                friendsError={friendsError}
+                isAuthenticated={isAuthenticated}
                 selectedFriendIds={selectedFriendIds}
                 isSending={isSending}
                 selectedCount={selectedCount}
@@ -583,6 +587,8 @@ function AnswerView({
 function SendView({
   friends,
   friendsLoading,
+  friendsError,
+  isAuthenticated,
   selectedFriendIds,
   isSending,
   selectedCount,
@@ -592,6 +598,8 @@ function SendView({
 }: {
   friends: Friend[] | undefined;
   friendsLoading: boolean;
+  friendsError: boolean;
+  isAuthenticated: boolean;
   selectedFriendIds: Set<string>;
   isSending: boolean;
   selectedCount: number;
@@ -606,14 +614,24 @@ function SendView({
       <p className="text-[11px] mt-3 mb-4 leading-relaxed" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
         {t('treasures.selectFriends', 'Choose who to send this verse to')}
       </p>
-      {friendsLoading && (
+      {!isAuthenticated && (
+        <p className="text-[12px] text-center py-5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
+          {t('treasures.signInToShare', 'Sign in to share verses with friends.')}
+        </p>
+      )}
+      {isAuthenticated && friendsLoading && (
         <div className="flex justify-center py-6">
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'hsl(44 65% 55% / 0.40)' }} />
         </div>
       )}
-      {(friends || []).length === 0 && !friendsLoading && (
+      {isAuthenticated && !friendsLoading && !friendsError && (friends || []).length === 0 && (
         <p className="text-[12px] text-center py-5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
           {t('treasures.noFriends', 'No friends yet. Add friends from the Friends page.')}
+        </p>
+      )}
+      {isAuthenticated && !friendsLoading && friendsError && (
+        <p className="text-[12px] text-center py-5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
+          {t('treasures.couldNotLoadFriends', 'Could not load friends. Try again.')}
         </p>
       )}
       <div className="space-y-2 mb-4 overflow-y-auto" style={{ maxHeight: '40vh', WebkitOverflowScrolling: 'touch' }}>
