@@ -12,6 +12,10 @@ async function ensureSundayRoomTables() {
   const pool = new Pool({ connectionString: process.env.DATABASE_URL });
   try {
     await pool.query(`
+      ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS timezone text
+    `);
+    console.log('[db] user_settings.timezone column ensured');
+    await pool.query(`
       CREATE TABLE IF NOT EXISTS sunday_sessions (
         id SERIAL PRIMARY KEY,
         user_id TEXT NOT NULL,
