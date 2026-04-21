@@ -429,6 +429,39 @@ function NotificationsSection() {
   );
 }
 
+const CONTACT_SYNC_CACHE_PREFIX = 'contactSync_v1_';
+/** How long a successful contact sync is considered fresh. Adjust to change re-sync frequency. */
+const CONTACT_SYNC_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
+
+type ContactMatch = { userId: string; displayName: string; profileImage: string | null };
+interface ContactSyncCache { syncedAt: number; matches: ContactMatch[] }
+
+function contactSyncCacheKey(userId: string): string {
+  return `${CONTACT_SYNC_CACHE_PREFIX}${userId}`;
+}
+
+function readContactSyncCache(userId: string | undefined | null): ContactSyncCache | null {
+  if (!userId) return null;
+  try {
+    const raw = localStorage.getItem(contactSyncCacheKey(userId));
+    if (!raw) return null;
+    return JSON.parse(raw) as ContactSyncCache;
+  } catch {
+    return null;
+  }
+}
+
+function writeContactSyncCache(userId: string, matches: ContactMatch[]): void {
+  try {
+    localStorage.setItem(contactSyncCacheKey(userId), JSON.stringify({ syncedAt: Date.now(), matches }));
+  } catch {}
+}
+
+function isCacheValid(cache: ContactSyncCache | null): boolean {
+  if (!cache) return false;
+  return Date.now() - cache.syncedAt < CONTACT_SYNC_TTL_MS;
+}
+
 export default function Friends() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
@@ -638,13 +671,16 @@ export default function Friends() {
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
 
-  const [contactMatches, setContactMatches] = useState<{ userId: string; displayName: string; profileImage: string | null }[]>([]);
+  const [contactMatches, setContactMatches] = useState<ContactMatch[]>(() => {
+    const cached = readContactSyncCache(user?.id);
+    return cached?.matches ?? [];
+  });
   const [isSyncingContacts, setIsSyncingContacts] = useState(false);
   const [contactSyncError, setContactSyncError] = useState<'perm_denied' | 'plugin_error' | 'general' | null>(null);
-  const [contactSyncDone, setContactSyncDone] = useState(false);
+  const [contactSyncDone, setContactSyncDone] = useState(() => isCacheValid(readContactSyncCache(user?.id)));
   const [contactRequestsSent, setContactRequestsSent] = useState<Set<string>>(new Set());
   const openedSettingsForContacts = useRef(false);
-  const handleContactSyncRef = useRef<() => Promise<void>>(async () => {});
+  const handleContactSyncRef = useRef<(opts?: { background?: boolean }) => Promise<void>>(async () => {});
 
   const [inviteCopied, setInviteCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -675,12 +711,12 @@ export default function Friends() {
     return results;
   };
 
-  const handleContactSync = async () => {
+  const handleContactSync = async ({ background = false }: { background?: boolean } = {}) => {
     if (!isAuthenticated || !isNative()) return;
     setIsSyncingContacts(true);
     setContactSyncError(null);
     setContactSyncDone(false);
-    setContactMatches([]);
+    if (!background) setContactMatches([]);
     let Contacts: typeof import('@capacitor-community/contacts').Contacts;
     try {
       const mod = await import('@capacitor-community/contacts');
@@ -719,6 +755,7 @@ export default function Friends() {
         }
       }
       if (allEmails.length === 0) {
+        if (user?.id) writeContactSyncCache(user.id, []);
         setContactMatches([]);
         setContactSyncDone(true);
         setIsSyncingContacts(false);
@@ -745,6 +782,7 @@ export default function Friends() {
         return true;
       });
       setContactMatches(deduped);
+      if (user?.id) writeContactSyncCache(user.id, deduped);
       setContactRequestsSent(new Set());
       setContactSyncDone(true);
     } catch {
@@ -787,6 +825,19 @@ export default function Friends() {
     };
   }, []);
 
+  const syncUserId = useRef<string | undefined>(undefined);
+
+  useEffect(() => {
+    if (!user?.id) return;
+    if (syncUserId.current !== user.id) {
+      const freshCache = readContactSyncCache(user.id);
+      setContactMatches(freshCache?.matches ?? []);
+      setContactSyncDone(isCacheValid(freshCache));
+      autoSyncAttempted.current = false;
+    }
+    syncUserId.current = user.id;
+  }, [user?.id]);
+
   const autoSyncAttempted = useRef(false);
 
   useEffect(() => {
@@ -797,12 +848,12 @@ export default function Friends() {
         const { Contacts } = await import('@capacitor-community/contacts');
         const perm = await Contacts.checkPermissions();
         if (perm.contacts === 'granted') {
-          handleContactSyncRef.current();
+          handleContactSyncRef.current({ background: true });
         }
       } catch {
       }
     })();
-  }, [isAuthenticated]);
+  }, [isAuthenticated, user?.id]);
 
   const handleSearch = async () => {
     if (!isAuthenticated) {
@@ -1068,7 +1119,7 @@ export default function Friends() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={handleContactSync}
+                  onClick={() => handleContactSync()}
                   disabled={isSyncingContacts}
                   className="w-full h-8 text-xs gap-1.5 border-border/40 hover:border-primary/40"
                   data-testid="button-sync-contacts"
