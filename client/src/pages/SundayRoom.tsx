@@ -552,8 +552,12 @@ function SRBookGrid({
     if (p && p.chapter > 0) return p;
     const m = filter.trim().match(/^((?:[123]\s+)?[^\d]+?)\s+(\d+(?::\d+)?)$/i);
     if (m) {
-      const canonical = toCanonicalBook(m[1].trim());
-      if (canonical !== m[1].trim()) {
+      const rawBook = m[1].trim();
+      const titleCased = rawBook.replace(/\b\w/g, c => c.toUpperCase());
+      const canonical = toCanonicalBook(titleCased) !== titleCased
+        ? toCanonicalBook(titleCased)
+        : toCanonicalBook(rawBook);
+      if (canonical !== rawBook && canonical !== titleCased) {
         const p2 = parseReference(`${canonical} ${m[2]}`);
         if (p2 && p2.chapter > 0) return p2;
       }
