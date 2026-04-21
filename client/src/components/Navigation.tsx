@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users, Church } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -41,6 +41,7 @@ export function Navigation() {
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
     { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
+    { href: "/sunday-room", label: 'Sunday Room', icon: Church, badge: null },
   ];
 
   return (
@@ -212,6 +213,11 @@ export function MobileBottomNav() {
             )}
           </div>
           <span className="text-[8px] font-medium leading-none">{t('nav.friends', 'Friends')}</span>
+        </Link>
+
+        <Link href="/sunday-room" className={cn(tabBase, location === "/sunday-room" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-sunday-room">
+          <Church className={cn("w-5 h-5", location === "/sunday-room" && "fill-current")} />
+          <span className="text-[8px] font-medium leading-none">Sunday</span>
         </Link>
 
         {isAuthenticated ? (

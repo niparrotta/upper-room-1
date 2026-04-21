@@ -541,6 +541,47 @@ export type UserProgress = {
   lastListenedDate: string | null;
 };
 
+// Sunday Room — sermon sessions
+export const sundaySessions = pgTable("sunday_sessions", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull(),
+  churchName: text("church_name").notNull(),
+  date: date("date").notNull(), // YYYY-MM-DD
+  messageTitle: text("message_title"),
+  pastorName: text("pastor_name"),
+  notes: text("notes"), // freeform "what stood out" notes
+  summary: text("summary"), // AI-generated recap text
+  themes: text("themes"), // AI key themes
+  weeklyAction: text("weekly_action"), // AI "carry this into the week"
+  prayer: text("prayer"), // AI prayer
+  endedAt: timestamp("ended_at"), // null = still active
+  createdAt: timestamp("created_at").defaultNow(),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSundaySessionSchema = createInsertSchema(sundaySessions).omit({ id: true, createdAt: true, updatedAt: true });
+export type InsertSundaySession = z.infer<typeof insertSundaySessionSchema>;
+export type SundaySession = typeof sundaySessions.$inferSelect;
+
+// Sunday Room — verses saved during a session
+export const sundaySavedVerses = pgTable("sunday_saved_verses", {
+  id: serial("id").primaryKey(),
+  sessionId: integer("session_id").notNull(),
+  reference: text("reference").notNull(), // e.g. "John 3:16"
+  book: text("book").notNull(),
+  chapter: integer("chapter").notNull(),
+  verseStart: integer("verse_start").notNull(),
+  verseEnd: integer("verse_end"),
+  text: text("text").notNull(),
+  note: text("note"),
+  tag: text("tag"),
+  savedAt: timestamp("saved_at").defaultNow(),
+});
+
+export const insertSundaySavedVerseSchema = createInsertSchema(sundaySavedVerses).omit({ id: true, savedAt: true });
+export type InsertSundaySavedVerse = z.infer<typeof insertSundaySavedVerseSchema>;
+export type SundaySavedVerse = typeof sundaySavedVerses.$inferSelect;
+
 // Persistent cache for audio Bible URLs (survives server restarts and API outages)
 export const audioUrlCache = pgTable("audio_url_cache", {
   id: serial("id").primaryKey(),

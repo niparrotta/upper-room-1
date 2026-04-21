@@ -2967,4 +2967,280 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // ===================== SUNDAY ROOM ROUTES =====================
+
+  // Verse lookup for Sunday Room — resolves a reference string using Bolls Bible API (KJV)
+  app.get('/api/sunday-room/lookup', async (req, res) => {
+    try {
+      const ref = (req.query.ref as string || '').trim();
+      if (!ref) return res.status(400).json({ error: 'Missing ref parameter' });
+
+      // Parse reference: "John 3:16", "Romans 12", "Psalm 23:1-6"
+      const match = ref.match(/^(.+?)\s+(\d+)(?::(\d+)(?:-(\d+))?)?$/i);
+      if (!match) return res.status(400).json({ error: 'Could not parse reference' });
+
+      const bookName = match[1].trim();
+      const chapter = parseInt(match[2], 10);
+      const verseStart = match[3] ? parseInt(match[3], 10) : null;
+      const verseEnd = match[4] ? parseInt(match[4], 10) : null;
+
+      const result = await bollsBible.getChapterText(bookName, chapter, 'KJV');
+      if (!result) return res.status(404).json({ error: 'Chapter not found' });
+
+      let verses = result.verses;
+      if (verseStart !== null) {
+        const end = verseEnd ?? verseStart;
+        verses = verses.filter(v => v.verse >= verseStart && v.verse <= end);
+      }
+
+      const formatted = verses.map(v => {
+        const clean = v.text
+          .replace(/<S>\d+<\/S>/g, '')
+          .replace(/<br\s*\/?>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return { verse: v.verse, text: clean };
+      });
+
+      res.json({
+        book: bookName,
+        chapter,
+        verseStart,
+        verseEnd,
+        verses: formatted,
+        reference: ref,
+      });
+    } catch (err: any) {
+      console.error('[SundayRoom] Lookup error:', err.message);
+      res.status(500).json({ error: 'Lookup failed' });
+    }
+  });
+
+  // List sessions
+  app.get('/api/sunday-room/sessions', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const sessions = await storage.getSundaySessions(userId);
+      res.json(sessions);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Create session
+  app.post('/api/sunday-room/sessions', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const schema = z.object({
+      churchName: z.string().min(1).max(200),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
+      messageTitle: z.string().max(300).optional().nullable(),
+      pastorName: z.string().max(200).optional().nullable(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+    try {
+      const session = await storage.createSundaySession(userId, parsed.data);
+      res.status(201).json(session);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get single session
+  app.get('/api/sunday-room/sessions/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      res.json(session);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Update session (notes, end service, etc.)
+  app.patch('/api/sunday-room/sessions/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    const schema = z.object({
+      notes: z.string().optional().nullable(),
+      endedAt: z.string().optional().nullable(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
+    try {
+      const updates: any = {};
+      if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
+      if (parsed.data.endedAt !== undefined) updates.endedAt = parsed.data.endedAt ? new Date(parsed.data.endedAt) : null;
+      const session = await storage.updateSundaySession(userId, sessionId, updates);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      res.json(session);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Delete session
+  app.delete('/api/sunday-room/sessions/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    try {
+      await storage.deleteSundaySession(userId, sessionId);
+      res.status(204).end();
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get verses for a session
+  app.get('/api/sunday-room/sessions/:id/verses', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      const verses = await storage.getSundaySavedVerses(sessionId);
+      res.json(verses);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Save a verse to a session
+  app.post('/api/sunday-room/sessions/:id/verses', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    const schema = z.object({
+      reference: z.string().min(1).max(100),
+      book: z.string().min(1).max(100),
+      chapter: z.number().int().min(1),
+      verseStart: z.number().int().min(1),
+      verseEnd: z.number().int().min(1).optional().nullable(),
+      text: z.string().min(1),
+      note: z.string().optional().nullable(),
+      tag: z.string().optional().nullable(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      const verse = await storage.addSundaySavedVerse(sessionId, parsed.data);
+      res.status(201).json(verse);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Update a saved verse (note) — verifies session ownership before mutating
+  app.patch('/api/sunday-room/sessions/:id/verses/:verseId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    const verseId = parseInt(req.params.verseId, 10);
+    if (isNaN(sessionId) || isNaN(verseId)) return res.status(400).json({ error: 'Invalid id' });
+    const schema = z.object({
+      note: z.string().optional().nullable(),
+      tag: z.string().optional().nullable(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      const verse = await storage.updateSundaySavedVerse(sessionId, verseId, parsed.data);
+      if (!verse) return res.status(404).json({ error: 'Verse not found' });
+      res.json(verse);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Delete a saved verse — verifies session ownership before mutating
+  app.delete('/api/sunday-room/sessions/:id/verses/:verseId', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    const verseId = parseInt(req.params.verseId, 10);
+    if (isNaN(sessionId) || isNaN(verseId)) return res.status(400).json({ error: 'Invalid id' });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      await storage.deleteSundaySavedVerse(sessionId, verseId);
+      res.status(204).end();
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Generate AI recap for a session
+  app.post('/api/sunday-room/sessions/:id/recap', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const sessionId = parseInt(req.params.id, 10);
+    if (isNaN(sessionId)) return res.status(400).json({ error: 'Invalid session id' });
+    try {
+      const session = await storage.getSundaySession(userId, sessionId);
+      if (!session) return res.status(404).json({ error: 'Session not found' });
+      const verses = await storage.getSundaySavedVerses(sessionId);
+
+      const versesSummary = verses.map(v => `${v.reference}: "${v.text}"${v.note ? ` (Note: ${v.note})` : ''}`).join('\n');
+      const prompt = `You are a thoughtful, Spirit-led pastor's aide. A worshipper attended a church service${session.churchName ? ` at "${session.churchName}"` : ''}${session.messageTitle ? ` with message titled "${session.messageTitle}"` : ''}${session.pastorName ? ` by ${session.pastorName}` : ''} and saved the following verses:
+
+${versesSummary}${session.notes ? `\n\nTheir personal notes: "${session.notes}"` : ''}
+
+Please write a brief, warm, devotional recap of this service in exactly four sections. Format each section with a heading on its own line followed by the content. Use these exact headings:
+
+WHAT WAS PREACHED
+KEY THEMES
+CARRY THIS INTO THE WEEK
+PRAYER
+
+Keep each section concise (2-4 sentences). Write in second person ("you", "your"). The tone should be reverent, warm, and encouraging.`;
+
+      const completion = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        messages: [{ role: 'user', content: prompt }],
+        max_tokens: 600,
+        temperature: 0.7,
+      });
+
+      const text = completion.choices[0]?.message?.content || '';
+
+      // Parse sections
+      const parseSection = (heading: string, next: string | null): string => {
+        const pattern = new RegExp(`${heading}\\s*\\n([\\s\\S]*?)(?=${next ? next + '\\s*\\n' : '$'})`, 'i');
+        const m = text.match(pattern);
+        return m ? m[1].trim() : '';
+      };
+
+      const summary = parseSection('WHAT WAS PREACHED', 'KEY THEMES');
+      const themes = parseSection('KEY THEMES', 'CARRY THIS INTO THE WEEK');
+      const weeklyAction = parseSection('CARRY THIS INTO THE WEEK', 'PRAYER');
+      const prayer = parseSection('PRAYER', null);
+
+      const updated = await storage.updateSundaySession(userId, sessionId, { summary, themes, weeklyAction, prayer });
+      res.json({ summary, themes, weeklyAction, prayer, session: updated });
+    } catch (err: any) {
+      console.error('[SundayRoom] Recap error:', err.message);
+      res.status(500).json({ error: 'Failed to generate recap' });
+    }
+  });
+
+  // ===================== END SUNDAY ROOM ROUTES =====================
+
 }

@@ -9,6 +9,7 @@ import {
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
   verseCollections, savedVerses, verseMessages, scriptureQuestions, audioUrlCache,
+  sundaySessions, sundaySavedVerses,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -19,6 +20,7 @@ import {
   type Friend, type Encouragement, type Notification,
   type VerseCollection, type SavedVerse, type VerseMessage,
   type ScriptureQuestion,
+  type SundaySession, type SundaySavedVerse,
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
@@ -319,6 +321,17 @@ export interface IStorage {
   // Audio URL persistent cache
   getCachedAudioUrl(cacheKey: string): Promise<string | null>;
   setCachedAudioUrl(cacheKey: string, audioUrl: string): Promise<void>;
+
+  // Sunday Room
+  createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null }): Promise<SundaySession>;
+  getSundaySessions(userId: string): Promise<SundaySession[]>;
+  getSundaySession(userId: string, sessionId: number): Promise<SundaySession | null>;
+  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt'>>): Promise<SundaySession | null>;
+  deleteSundaySession(userId: string, sessionId: number): Promise<void>;
+  addSundaySavedVerse(sessionId: number, data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null; tag?: string | null }): Promise<SundaySavedVerse>;
+  getSundaySavedVerses(sessionId: number): Promise<SundaySavedVerse[]>;
+  updateSundaySavedVerse(sessionId: number, verseId: number, data: Partial<Pick<SundaySavedVerse, 'note' | 'tag'>>): Promise<SundaySavedVerse | null>;
+  deleteSundaySavedVerse(sessionId: number, verseId: number): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2763,6 +2776,83 @@ export class DatabaseStorage implements IStorage {
     await db.insert(audioUrlCache)
       .values({ cacheKey, audioUrl })
       .onConflictDoUpdate({ target: audioUrlCache.cacheKey, set: { audioUrl, cachedAt: new Date() } });
+  }
+
+  // Sunday Room
+  async createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null }): Promise<SundaySession> {
+    const [row] = await db.insert(sundaySessions).values({
+      userId,
+      churchName: data.churchName,
+      date: data.date,
+      messageTitle: data.messageTitle || null,
+      pastorName: data.pastorName || null,
+    }).returning();
+    return row;
+  }
+
+  async getSundaySessions(userId: string): Promise<SundaySession[]> {
+    return db.select().from(sundaySessions)
+      .where(eq(sundaySessions.userId, userId))
+      .orderBy(desc(sundaySessions.date), desc(sundaySessions.createdAt));
+  }
+
+  async getSundaySession(userId: string, sessionId: number): Promise<SundaySession | null> {
+    const [row] = await db.select().from(sundaySessions)
+      .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)));
+    return row ?? null;
+  }
+
+  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt'>>): Promise<SundaySession | null> {
+    const [row] = await db.update(sundaySessions)
+      .set({ ...data, updatedAt: new Date() })
+      .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)))
+      .returning();
+    return row ?? null;
+  }
+
+  async deleteSundaySession(userId: string, sessionId: number): Promise<void> {
+    await db.transaction(async (tx) => {
+      const [session] = await tx
+        .select({ id: sundaySessions.id })
+        .from(sundaySessions)
+        .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)));
+      if (!session) return;
+      await tx.delete(sundaySavedVerses).where(eq(sundaySavedVerses.sessionId, sessionId));
+      await tx.delete(sundaySessions).where(eq(sundaySessions.id, sessionId));
+    });
+  }
+
+  async addSundaySavedVerse(sessionId: number, data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null; tag?: string | null }): Promise<SundaySavedVerse> {
+    const [row] = await db.insert(sundaySavedVerses).values({
+      sessionId,
+      reference: data.reference,
+      book: data.book,
+      chapter: data.chapter,
+      verseStart: data.verseStart,
+      verseEnd: data.verseEnd || null,
+      text: data.text,
+      note: data.note || null,
+      tag: data.tag || null,
+    }).returning();
+    return row;
+  }
+
+  async getSundaySavedVerses(sessionId: number): Promise<SundaySavedVerse[]> {
+    return db.select().from(sundaySavedVerses)
+      .where(eq(sundaySavedVerses.sessionId, sessionId))
+      .orderBy(asc(sundaySavedVerses.savedAt));
+  }
+
+  async updateSundaySavedVerse(sessionId: number, verseId: number, data: Partial<Pick<SundaySavedVerse, 'note' | 'tag'>>): Promise<SundaySavedVerse | null> {
+    const [row] = await db.update(sundaySavedVerses).set(data)
+      .where(and(eq(sundaySavedVerses.id, verseId), eq(sundaySavedVerses.sessionId, sessionId)))
+      .returning();
+    return row ?? null;
+  }
+
+  async deleteSundaySavedVerse(sessionId: number, verseId: number): Promise<void> {
+    await db.delete(sundaySavedVerses)
+      .where(and(eq(sundaySavedVerses.id, verseId), eq(sundaySavedVerses.sessionId, sessionId)));
   }
 }
 
