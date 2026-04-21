@@ -13,6 +13,7 @@ import {
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { parseReference, resolveBookByAlias, suggestBooks } from "@/lib/bibleReference";
+import { toCanonicalBook } from "@/lib/bookUtils";
 import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
 import type { BookCurriculum } from "@/lib/bibleCurriculum";
 
@@ -517,20 +518,47 @@ function SRBookGrid({
   }, []);
 
   // Alias-aware book filtering using suggestBooks (handles abbreviations like "gen", "rev", etc.)
-  // When filter is active, search across BOTH testaments so typing "John" on OT still works
+  // When filter is active, search across BOTH testaments so typing "John" on OT still works.
+  // A second pass also matches the localized book name so Spanish/Italian users can type in their language.
   const books = useMemo(() => {
     if (!filter.trim()) {
       return ALL_SR_BOOKS.find(g => g.testament === testament)?.books ?? [];
     }
     const allBooks = ALL_SR_BOOKS.flatMap(g => g.books);
-    return suggestBooks(filter, allBooks, allBooks.length);
-  }, [filter, testament]);
+    const englishMatches = suggestBooks(filter, allBooks, allBooks.length);
+    const seen = new Set(englishMatches.map(b => b.name));
+    const q = filter.trim().toLowerCase();
+    const localizedPrefix: BookCurriculum[] = [];
+    const localizedSubstring: BookCurriculum[] = [];
+    for (const book of allBooks) {
+      if (seen.has(book.name)) continue;
+      const localized = t(`bibleBooks.${book.name}`, book.name).toLowerCase();
+      if (localized.startsWith(q)) {
+        localizedPrefix.push(book);
+        seen.add(book.name);
+      } else if (localized.includes(q)) {
+        localizedSubstring.push(book);
+        seen.add(book.name);
+      }
+    }
+    return [...englishMatches, ...localizedPrefix, ...localizedSubstring];
+  }, [filter, testament, t]);
 
-  // Detect if typed text is a valid chapter (or verse) reference for direct jump
+  // Detect if typed text is a valid chapter (or verse) reference for direct jump.
+  // Falls back to toCanonicalBook() so localized references like "Juan 3:16" work.
   const parsedJump = useMemo(() => {
     if (!filter.trim()) return null;
     const p = parseReference(filter);
-    return (p && p.chapter > 0) ? p : null;
+    if (p && p.chapter > 0) return p;
+    const m = filter.trim().match(/^((?:[123]\s+)?[^\d]+?)\s+(\d+(?::\d+)?)$/i);
+    if (m) {
+      const canonical = toCanonicalBook(m[1].trim());
+      if (canonical !== m[1].trim()) {
+        const p2 = parseReference(`${canonical} ${m[2]}`);
+        if (p2 && p2.chapter > 0) return p2;
+      }
+    }
+    return null;
   }, [filter]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
@@ -595,7 +623,7 @@ function SRBookGrid({
           data-testid="button-sr-jump-ref"
         >
           <span className="text-[13px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)' }}>
-            {parsedJump.book.name} {parsedJump.chapter}{parsedJump.verse ? `:${parsedJump.verse}` : ''}
+            {t(`bibleBooks.${parsedJump.book.name}`, parsedJump.book.name)} {parsedJump.chapter}{parsedJump.verse ? `:${parsedJump.verse}` : ''}
           </span>
           <span className="text-[11px]" style={{ color: 'rgba(212,175,55,0.55)' }}>
             {t('sundayRoom.jumpTo', 'Jump to')} ↵
@@ -655,7 +683,7 @@ function SRBookGrid({
               }}
               data-testid={`button-sr-book-${book.name.replace(/\s+/g, '-')}`}
             >
-              <span className="font-medium leading-snug block">{book.name}</span>
+              <span className="font-medium leading-snug block">{t(`bibleBooks.${book.name}`, book.name)}</span>
               <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} ch</span>
             </button>
           ))}
