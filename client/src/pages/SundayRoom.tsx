@@ -127,7 +127,9 @@ function PastSessionCard({ session, verseCount, onClick }: {
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.55)' }}>
             {formatShortDate(session.date)}
           </p>
-          <p className="text-white/85 font-semibold text-[15px] leading-snug truncate">{session.churchName}</p>
+          <p className="text-white/85 font-semibold text-[15px] leading-snug truncate">
+            {session.churchName || <span style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>Service</span>}
+          </p>
           {session.messageTitle && (
             <p className="text-[12px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.42)' }}>
               "{session.messageTitle}"
@@ -156,27 +158,30 @@ function PastSessionCard({ session, verseCount, onClick }: {
   );
 }
 
-// Start service modal
+// Service details edit sheet (optional metadata, shown inline during/after service)
 
-function StartServiceModal({ onClose, onCreated }: { onClose: () => void; onCreated: (s: SundaySession) => void }) {
-  const [churchName, setChurchName] = useState('');
-  const [date, setDate] = useState(todayString());
-  const [messageTitle, setMessageTitle] = useState('');
-  const [pastorName, setPastorName] = useState('');
+function ServiceDetailsSheet({ session, onClose, onSaved }: {
+  session: SundaySession;
+  onClose: () => void;
+  onSaved: (updated: Partial<SundaySession>) => void;
+}) {
+  const [churchName, setChurchName] = useState(session.churchName || '');
+  const [pastorName, setPastorName] = useState(session.pastorName || '');
+  const [messageTitle, setMessageTitle] = useState(session.messageTitle || '');
   const { toast } = useToast();
 
-  const createMutation = useMutation({
-    mutationFn: () => apiRequest('POST', '/api/sunday-room/sessions', {
+  const saveMutation = useMutation({
+    mutationFn: () => apiRequest('PATCH', `/api/sunday-room/sessions/${session.id}`, {
       churchName: churchName.trim(),
-      date,
-      messageTitle: messageTitle.trim() || null,
       pastorName: pastorName.trim() || null,
+      messageTitle: messageTitle.trim() || null,
     }).then(r => r.json()),
-    onSuccess: (session: SundaySession) => {
+    onSuccess: (updated: SundaySession) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-      onCreated(session);
+      onSaved(updated);
+      onClose();
     },
-    onError: () => toast({ title: 'Could not start service', variant: 'destructive' }),
+    onError: () => toast({ title: 'Could not save details', variant: 'destructive' }),
   });
 
   const inputStyle: React.CSSProperties = {
@@ -193,16 +198,16 @@ function StartServiceModal({ onClose, onCreated }: { onClose: () => void; onCrea
 
   return (
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.7)' }} onClick={onClose} />
+      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl p-6 pb-10"
         style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}
       >
-        <div className="flex items-center justify-between mb-6">
+        <div className="flex items-center justify-between mb-5">
           <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-            Begin Service
+            Service Details
           </p>
-          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full" style={{ color: 'rgba(255,255,255,0.30)' }} data-testid="button-close-start-service">
+          <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full" style={{ color: 'rgba(255,255,255,0.30)' }} data-testid="button-close-details-sheet">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -210,7 +215,7 @@ function StartServiceModal({ onClose, onCreated }: { onClose: () => void; onCrea
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Church Name *
+              Church <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
             </label>
             <input
               value={churchName}
@@ -223,31 +228,7 @@ function StartServiceModal({ onClose, onCreated }: { onClose: () => void; onCrea
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Date
-            </label>
-            <input
-              type="date"
-              value={date}
-              onChange={e => setDate(e.target.value)}
-              style={{ ...inputStyle, colorScheme: 'dark' }}
-              data-testid="input-service-date"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Message Title <span style={{ color: 'rgba(255,255,255,0.20)' }}>(optional)</span>
-            </label>
-            <input
-              value={messageTitle}
-              onChange={e => setMessageTitle(e.target.value)}
-              placeholder="e.g. The Prodigal Son"
-              style={inputStyle}
-              data-testid="input-message-title"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Pastor <span style={{ color: 'rgba(255,255,255,0.20)' }}>(optional)</span>
+              Pastor <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
             </label>
             <input
               value={pastorName}
@@ -257,17 +238,29 @@ function StartServiceModal({ onClose, onCreated }: { onClose: () => void; onCrea
               data-testid="input-pastor-name"
             />
           </div>
+          <div>
+            <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
+              Message title <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
+            </label>
+            <input
+              value={messageTitle}
+              onChange={e => setMessageTitle(e.target.value)}
+              placeholder="e.g. The Prodigal Son"
+              style={inputStyle}
+              data-testid="input-message-title"
+            />
+          </div>
         </div>
 
         <button
-          onClick={() => { if (churchName.trim()) createMutation.mutate(); }}
-          disabled={!churchName.trim() || createMutation.isPending}
-          className="mt-6 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-30 active:scale-[0.98]"
+          onClick={() => saveMutation.mutate()}
+          disabled={saveMutation.isPending}
+          className="mt-6 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
           style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-          data-testid="button-begin-service"
+          data-testid="button-save-service-details"
         >
-          {createMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Church className="w-4 h-4" />}
-          Begin Service
+          {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+          Save Details
         </button>
       </div>
     </div>
@@ -387,24 +380,27 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
 // Live session view
 
 function LiveSessionView({
-  session,
+  session: initialSession,
   onBack,
   onEnd,
+  onSessionUpdate,
 }: {
   session: SundaySession;
   onBack: () => void;
   onEnd: () => void;
+  onSessionUpdate?: (updated: Partial<SundaySession>) => void;
 }) {
   const { toast } = useToast();
+  const [session, setSession] = useState(initialSession);
+  const [showDetailsSheet, setShowDetailsSheet] = useState(false);
   const [refInput, setRefInput] = useState('');
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const [noteTarget, setNoteTarget] = useState<{ verse: LookupVerse; reference: string } | null>(null);
-  const [noteDraft, setNoteDraft] = useState('');
   const [sessionNotes, setSessionNotes] = useState(session.notes || '');
 
-  const { data: savedVerses = [], refetch: refetchVerses } = useQuery<SundaySavedVerse[]>({
+  const { data: savedVerses = [] } = useQuery<SundaySavedVerse[]>({
     queryKey: ['/api/sunday-room/sessions', session.id, 'verses'],
     queryFn: async () => {
       const r = await fetch(`/api/sunday-room/sessions/${session.id}/verses`, { credentials: 'include' });
@@ -506,16 +502,59 @@ function LiveSessionView({
     }).catch(() => {});
   };
 
+  const handleDetailsUpdated = (updated: Partial<SundaySession>) => {
+    setSession(prev => ({ ...prev, ...updated }));
+    if (onSessionUpdate) onSessionUpdate(updated);
+  };
+
   return (
     <div className="space-y-6">
       {/* Session header */}
       <div className="rounded-2xl p-5" style={{ background: 'rgba(212,175,55,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
-        <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
-          {formatShortDate(session.date)}
-        </p>
-        <p className="text-white/90 font-bold text-[17px]">{session.churchName}</p>
-        {session.messageTitle && <p className="text-[13px] mt-0.5" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
-        {session.pastorName && <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.30)' }}>{session.pastorName}</p>}
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex-1 min-w-0">
+            <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
+              {formatShortDate(session.date)}
+            </p>
+            {session.churchName ? (
+              <p className="text-white/90 font-bold text-[17px] leading-snug">{session.churchName}</p>
+            ) : (
+              <button
+                onClick={() => setShowDetailsSheet(true)}
+                className="text-[14px] font-medium"
+                style={{ color: 'rgba(212,175,55,0.45)' }}
+                data-testid="button-add-church"
+              >
+                Add church
+              </button>
+            )}
+            <div className="flex flex-wrap items-center gap-x-2 mt-1">
+              {session.messageTitle ? (
+                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.42)' }}>"{session.messageTitle}"</p>
+              ) : (
+                <button onClick={() => setShowDetailsSheet(true)} className="text-[12px]" style={{ color: 'rgba(255,255,255,0.25)' }} data-testid="button-add-title">
+                  Add title
+                </button>
+              )}
+              {session.pastorName ? (
+                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{session.pastorName}</p>
+              ) : (
+                <button onClick={() => setShowDetailsSheet(true)} className="text-[12px]" style={{ color: 'rgba(255,255,255,0.22)' }} data-testid="button-add-pastor">
+                  Add pastor
+                </button>
+              )}
+            </div>
+          </div>
+          <button
+            onClick={() => setShowDetailsSheet(true)}
+            className="w-8 h-8 flex items-center justify-center rounded-full flex-shrink-0 mt-0.5"
+            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
+            aria-label="Edit service details"
+            data-testid="button-edit-service-details"
+          >
+            <Pencil className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
+          </button>
+        </div>
         <div className="flex items-center gap-2 mt-3">
           <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.70)' }} />
           <span className="text-[10px] font-semibold tracking-widest uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>Live</span>
@@ -671,6 +710,15 @@ function LiveSessionView({
           onClose={() => setNoteTarget(null)}
         />
       )}
+
+      {/* Service details sheet */}
+      {showDetailsSheet && (
+        <ServiceDetailsSheet
+          session={session}
+          onClose={() => setShowDetailsSheet(false)}
+          onSaved={handleDetailsUpdated}
+        />
+      )}
     </div>
   );
 }
@@ -687,7 +735,9 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
         <p className="text-[11px] font-bold tracking-[0.22em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.50)' }}>
           {formatShortDate(session.date)}
         </p>
-        <p className="text-white/85 font-bold text-[18px]">{session.churchName}</p>
+        <p className="text-white/85 font-bold text-[18px]">
+          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>Service</span>}
+        </p>
         {session.messageTitle && <p className="text-[13px] mt-1" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
         <div className="flex items-center justify-center gap-4 mt-3">
           <span className="text-[12px]" style={{ color: 'rgba(212,175,55,0.50)' }}>
@@ -750,7 +800,9 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
         <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
           {formatDate(session.date)}
         </p>
-        <p className="text-white/90 font-bold text-[18px]">{session.churchName}</p>
+        <p className="text-white/90 font-bold text-[18px]">
+          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>Service</span>}
+        </p>
         {session.messageTitle && <p className="text-[13px] mt-0.5 italic" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
         {session.pastorName && <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.30)' }}>{session.pastorName}</p>}
         <p className="text-[11px] mt-2" style={{ color: 'rgba(212,175,55,0.40)' }}>
@@ -805,7 +857,6 @@ export default function SundayRoom() {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [view, setView] = useState<View>({ type: 'home' });
-  const [showStartModal, setShowStartModal] = useState(false);
 
   const { data: sessions = [], isLoading } = useQuery<SundaySession[]>({
     queryKey: ['/api/sunday-room/sessions'],
@@ -814,6 +865,29 @@ export default function SundayRoom() {
       const r = await fetch('/api/sunday-room/sessions', { credentials: 'include' });
       if (!r.ok) throw new Error('Failed to fetch sessions');
       return r.json();
+    },
+  });
+
+  const startServiceMutation = useMutation({
+    mutationFn: () => apiRequest('POST', '/api/sunday-room/sessions', {
+      churchName: '',
+      date: todayString(),
+      messageTitle: null,
+      pastorName: null,
+    }).then(async r => {
+      if (!r.ok) {
+        const body = await r.json().catch(() => ({}));
+        throw new Error(body?.error || `HTTP ${r.status}`);
+      }
+      return r.json();
+    }),
+    onSuccess: (session: SundaySession) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      setView({ type: 'live', session });
+    },
+    onError: (err: Error) => {
+      console.error('Start service failed:', err);
+      toast({ title: `Could not start service: ${err.message}`, variant: 'destructive' });
     },
   });
 
@@ -926,7 +1000,9 @@ export default function SundayRoom() {
                     <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
                     <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.65)' }}>Active Service</p>
                   </div>
-                  <p className="text-white/85 font-bold text-[16px]">{activeSession.churchName}</p>
+                  <p className="text-white/85 font-bold text-[16px]">
+                    {activeSession.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.50)' }}>Service in progress</span>}
+                  </p>
                   <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.40)' }}>{formatShortDate(activeSession.date)}</p>
                   <p className="text-[12px] mt-3 font-semibold" style={{ color: 'rgba(212,175,55,0.65)' }}>Continue →</p>
                 </div>
@@ -947,13 +1023,16 @@ export default function SundayRoom() {
 
               {!activeSession && (
                 <button
-                  onClick={() => setShowStartModal(true)}
-                  className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-semibold text-[15px] transition-all active:scale-[0.98] mb-8"
+                  onClick={() => startServiceMutation.mutate()}
+                  disabled={startServiceMutation.isPending}
+                  className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-semibold text-[15px] transition-all active:scale-[0.98] disabled:opacity-50 mb-8"
                   style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.22)' }}
                   data-testid="button-start-service"
                 >
-                  <Plus className="w-4 h-4" />
-                  Start today's service
+                  {startServiceMutation.isPending
+                    ? <Loader2 className="w-4 h-4 animate-spin" />
+                    : <Church className="w-4 h-4" />}
+                  Start Service
                 </button>
               )}
 
@@ -993,6 +1072,11 @@ export default function SundayRoom() {
               session={view.session}
               onBack={() => setView({ type: 'home' })}
               onEnd={() => endSession(view.session)}
+              onSessionUpdate={(updated) => {
+                if (view.type === 'live') {
+                  setView({ type: 'live', session: { ...view.session, ...updated } });
+                }
+              }}
             />
           )}
 
@@ -1015,16 +1099,6 @@ export default function SundayRoom() {
         </div>
       </div>
 
-      {/* Start Service Modal */}
-      {showStartModal && (
-        <StartServiceModal
-          onClose={() => setShowStartModal(false)}
-          onCreated={(s) => {
-            setShowStartModal(false);
-            setView({ type: 'live', session: s });
-          }}
-        />
-      )}
     </div>
   );
 }

@@ -3085,7 +3085,7 @@ export function registerBibleApiRoutes(app: Express) {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
     const schema = z.object({
-      churchName: z.string().min(1).max(200),
+      churchName: z.string().max(200).default(''),
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       messageTitle: z.string().max(300).optional().nullable(),
       pastorName: z.string().max(200).optional().nullable(),
@@ -3124,6 +3124,9 @@ export function registerBibleApiRoutes(app: Express) {
     const schema = z.object({
       notes: z.string().optional().nullable(),
       endedAt: z.string().optional().nullable(),
+      churchName: z.string().max(200).optional(),
+      pastorName: z.string().max(200).optional().nullable(),
+      messageTitle: z.string().max(300).optional().nullable(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
@@ -3131,6 +3134,9 @@ export function registerBibleApiRoutes(app: Express) {
       const updates: any = {};
       if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
       if (parsed.data.endedAt !== undefined) updates.endedAt = parsed.data.endedAt ? new Date(parsed.data.endedAt) : null;
+      if (parsed.data.churchName !== undefined) updates.churchName = parsed.data.churchName;
+      if (parsed.data.pastorName !== undefined) updates.pastorName = parsed.data.pastorName;
+      if (parsed.data.messageTitle !== undefined) updates.messageTitle = parsed.data.messageTitle;
       const session = await storage.updateSundaySession(userId, sessionId, updates);
       if (!session) return res.status(404).json({ error: 'Session not found' });
       res.json(session);

@@ -327,7 +327,7 @@ export interface IStorage {
   createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null }): Promise<SundaySession>;
   getSundaySessions(userId: string): Promise<SundaySession[]>;
   getSundaySession(userId: string, sessionId: number): Promise<SundaySession | null>;
-  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt'>>): Promise<SundaySession | null>;
+  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle'>>): Promise<SundaySession | null>;
   deleteSundaySession(userId: string, sessionId: number): Promise<void>;
   addSundaySavedVerse(sessionId: number, data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null; tag?: string | null }): Promise<SundaySavedVerse>;
   getSundaySavedVerses(sessionId: number): Promise<SundaySavedVerse[]>;
@@ -2829,7 +2829,7 @@ export class DatabaseStorage implements IStorage {
     return row ?? null;
   }
 
-  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt'>>): Promise<SundaySession | null> {
+  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle'>>): Promise<SundaySession | null> {
     const [row] = await db.update(sundaySessions)
       .set({ ...data, updatedAt: new Date() })
       .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)))
