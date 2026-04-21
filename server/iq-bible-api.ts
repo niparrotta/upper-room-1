@@ -143,7 +143,14 @@ export async function getAudioNarration(
     });
 
     if (!response.ok) {
-      console.error(`[IQBible] API error: ${response.status}`);
+      console.error(`[IQBible] API error: ${response.status} ${response.statusText}`);
+      return null;
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const body = await response.text();
+      console.error(`[IQBible] API returned non-JSON (${contentType}). RapidAPI key may be expired or rate-limited. Preview: ${body.slice(0, 120)}`);
       return null;
     }
 
@@ -185,7 +192,14 @@ export async function getChapter(
     });
 
     if (!response.ok) {
-      console.error(`[IQBible] API error: ${response.status}`);
+      console.error(`[IQBible] API error: ${response.status} ${response.statusText}`);
+      return null;
+    }
+
+    const contentType = response.headers.get('content-type') || '';
+    if (!contentType.includes('application/json')) {
+      const body = await response.text();
+      console.error(`[IQBible] Chapter API returned non-JSON (${contentType}). RapidAPI key may be expired or rate-limited. Preview: ${body.slice(0, 120)}`);
       return null;
     }
 
