@@ -2797,13 +2797,22 @@ export function registerBibleApiRoutes(app: Express) {
     if (!reaction || !ALLOWED_REACTIONS.includes(reaction)) {
       return res.status(400).json({ error: 'Invalid reaction' });
     }
+    const REACTION_PUSH_TRANSLATIONS: Record<string, string> = {
+      en: 'reacted {reaction} to your verse',
+      es: 'reaccionó {reaction} a tu verso',
+      it: 'ha reagito {reaction} al tuo verso',
+    };
     try {
       const msg = await storage.reactToVerseMessage(userId, Number(req.params.id), reaction);
       if (!msg) return res.status(404).json({ error: 'Verse message not found' });
       // Notify the original sender (verse owner) that someone reacted to their verse
       const reactorProfile = await storage.getBasicUserInfo(userId);
       const reactorName = reactorProfile?.displayName || 'A friend';
-      sendSocialNotification(msg.fromUserId, reactorName, `reacted ${reaction} to your verse`, '/friends').catch(() => {});
+      const recipientSettings = await storage.getUserSettings(msg.fromUserId);
+      const lang = (recipientSettings?.language || 'en').split('-')[0];
+      const template = REACTION_PUSH_TRANSLATIONS[lang] || REACTION_PUSH_TRANSLATIONS.en;
+      const reactionBody = template.replace('{reaction}', reaction);
+      sendSocialNotification(msg.fromUserId, reactorName, reactionBody, '/friends').catch(() => {});
       storage.createNotification(msg.fromUserId, 'verse_reaction', userId, reaction).catch(() => {});
       res.json({ success: true, message: msg });
     } catch (err: any) {
