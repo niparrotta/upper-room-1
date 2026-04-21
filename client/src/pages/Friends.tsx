@@ -684,7 +684,7 @@ export default function Friends() {
 
   const [inviteCopied, setInviteCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
-  const inviteLink = `${window.location.origin}`;
+  const inviteLink = `${window.location.origin}/start`;
   const inviteMessage = `Come join me in The Upper Room - a beautiful way to read through the Bible together. ${inviteLink}`;
 
   const handleCopyInvite = async () => {
@@ -1253,7 +1253,7 @@ export default function Friends() {
                 {/* Invite link row */}
                 <div className="flex items-center gap-2 rounded-lg px-3 py-2" style={{ background: 'hsl(var(--muted) / 0.18)' }}>
                   <Link className="w-3 h-3 flex-shrink-0" style={{ color: 'hsl(var(--muted-foreground) / 0.45)' }} />
-                  <span className="text-[11.5px] flex-1 truncate" style={{ color: 'hsl(var(--muted-foreground) / 0.65)' }}>upperroomlearning.com</span>
+                  <span className="text-[11.5px] flex-1 truncate" style={{ color: 'hsl(var(--muted-foreground) / 0.65)' }}>upperroomlearning.com/start</span>
                   <button
                     onClick={handleCopyInvite}
                     className="flex items-center gap-1 text-[11px] font-medium px-2 py-1 rounded-md transition-all"
