@@ -113,6 +113,7 @@ export default function InnerRoom() {
 
   // Delete confirms
   const [deleteConfirmId, setDeleteConfirmId] = useState<number | null>(null);
+  const [deleteAnswerConfirmId, setDeleteAnswerConfirmId] = useState<number | null>(null);
   const [deleteVerseConfirmId, setDeleteVerseConfirmId] = useState<number | null>(null);
 
   // Note editing for verse cards
@@ -450,17 +451,7 @@ export default function InnerRoom() {
                       onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
                       onRequestDeleteAnswer={() => {
                         setOptionsOpenId(null);
-                        updateQuestionMutation.mutate({
-                          id: q.id,
-                          data: {
-                            answerVerseText: null,
-                            answerVerseReference: null,
-                            answerText: null,
-                            answeredAt: null,
-                            receivedAt: null,
-                            status: 'seeking',
-                          },
-                        });
+                        setDeleteAnswerConfirmId(q.id);
                       }}
                       onStartEditQuestion={() => { setEditingQuestionId(q.id); setEditQuestionDraft(q.questionText); setOptionsOpenId(null); }}
                       onCancelEditQuestion={() => { setEditingQuestionId(null); setEditQuestionDraft(''); }}
@@ -630,6 +621,69 @@ export default function InnerRoom() {
                 data-testid="button-delete-question-confirm"
               >
                 {deleteQuestionMutation.isPending ? 'Deleting...' : 'Delete'}
+              </button>
+            </div>
+          </div>
+        </div>,
+        document.body
+      )}
+
+      {/* ── Delete Answer Confirmation ── */}
+      {deleteAnswerConfirmId !== null && createPortal(
+        <div
+          className="fixed inset-0 flex items-end justify-center"
+          style={{ zIndex: 500, background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(4px)' }}
+          onClick={() => setDeleteAnswerConfirmId(null)}
+        >
+          <div
+            className="w-full max-w-sm mx-4 mb-10 rounded-3xl overflow-hidden"
+            style={{
+              background: 'rgba(14,22,42,0.98)',
+              border: '1px solid rgba(255,255,255,0.07)',
+              boxShadow: '0 -8px 48px rgba(0,0,0,0.60)',
+            }}
+            onClick={e => e.stopPropagation()}
+          >
+            <div className="px-7 pt-7 pb-6 text-center">
+              <p className="text-[13px] font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.82)' }}>
+                Clear this answer?
+              </p>
+              <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.34)' }}>
+                The verse, reference, and answer text will be removed and the question will return to seeking.
+              </p>
+            </div>
+            <div className="flex" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
+              <button
+                className="flex-1 py-4 text-[13px] font-medium transition-all active:bg-white/5"
+                style={{ color: 'rgba(255,255,255,0.40)', borderRight: '1px solid rgba(255,255,255,0.06)' }}
+                onClick={() => setDeleteAnswerConfirmId(null)}
+                data-testid="button-delete-answer-cancel"
+              >
+                Cancel
+              </button>
+              <button
+                className="flex-1 py-4 text-[13px] font-semibold transition-all active:bg-red-500/10 disabled:opacity-40"
+                style={{ color: 'rgba(255,80,80,0.85)' }}
+                onClick={() => {
+                  if (deleteAnswerConfirmId !== null) {
+                    updateQuestionMutation.mutate({
+                      id: deleteAnswerConfirmId,
+                      data: {
+                        answerVerseText: null,
+                        answerVerseReference: null,
+                        answerText: null,
+                        answeredAt: null,
+                        receivedAt: null,
+                        status: 'seeking',
+                      },
+                    });
+                    setDeleteAnswerConfirmId(null);
+                  }
+                }}
+                disabled={updateQuestionMutation.isPending}
+                data-testid="button-delete-answer-confirm"
+              >
+                {updateQuestionMutation.isPending ? 'Clearing...' : 'Clear answer'}
               </button>
             </div>
           </div>
