@@ -859,30 +859,27 @@ function SRReadAlongPanel({
 
   return (
     <div>
-      {/* Sticky bar — back button (left) + translation picker (right) */}
-      <div
-        className="sticky top-0 z-20 flex items-center justify-between mb-2 pointer-events-none"
-        style={{ paddingTop: 2 }}
+      {/* Floating back button — fixed bottom-center, clear of scripture text */}
+      <button
+        onClick={onBack}
+        className="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md transition-all active:scale-95 pointer-events-auto"
+        style={{
+          background: 'hsl(var(--primary) / 0.15)',
+          border: '1px solid hsl(var(--primary) / 0.28)',
+          boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+          fontSize: 12,
+        }}
+        data-testid="button-sr-back-to-chapters"
       >
-        <button
-          onClick={onBack}
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md transition-all active:scale-95"
-          style={{
-            background: 'hsl(var(--primary) / 0.15)',
-            border: '1px solid hsl(var(--primary) / 0.28)',
-            boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
-            fontSize: 12,
-          }}
-          data-testid="button-sr-back-to-chapters"
-        >
-          <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
-          <span style={{ color: 'hsl(var(--primary) / 0.80)' }}>
-            {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
-          </span>
-        </button>
+        <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+        <span style={{ color: 'hsl(var(--primary) / 0.80)' }}>
+          {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
+        </span>
+      </button>
 
-        {/* Translation picker */}
-        <div className="relative pointer-events-auto">
+      {/* Translation picker — fixed bottom-right floating pill */}
+      <div className="fixed bottom-6 right-4 z-30 pointer-events-auto">
+        <div className="relative">
           <button
             onClick={() => setShowTranslationPicker(p => !p)}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all"
@@ -902,7 +899,7 @@ function SRReadAlongPanel({
 
           {showTranslationPicker && (
             <div
-              className="absolute right-0 top-full mt-1 rounded-xl overflow-hidden"
+              className="absolute right-0 bottom-full mb-1 rounded-xl overflow-hidden"
               style={{
                 background: 'rgba(13,20,36,0.97)',
                 border: '1px solid rgba(212,175,55,0.18)',
@@ -961,7 +958,7 @@ function SRReadAlongPanel({
 
       {/* Verses */}
       {!isLoading && !error && result && (
-        <div className="space-y-0.5 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="space-y-0.5 rounded-2xl p-3 pb-24" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
           {result.verses.map(v => {
             const ref = `${result.book} ${result.chapter}:${v.verse}`;
             const isTarget = v.verse === targetVerse;
