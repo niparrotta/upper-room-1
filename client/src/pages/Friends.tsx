@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { EncourageSheet } from "@/components/EncourageSheet";
 import { useAuth } from "@/hooks/use-auth";
@@ -643,6 +643,8 @@ export default function Friends() {
   const [contactSyncError, setContactSyncError] = useState<'perm_denied' | 'plugin_error' | 'general' | null>(null);
   const [contactSyncDone, setContactSyncDone] = useState(false);
   const [contactRequestsSent, setContactRequestsSent] = useState<Set<string>>(new Set());
+  const openedSettingsForContacts = useRef(false);
+  const handleContactSyncRef = useRef<() => Promise<void>>(async () => {});
 
   const [inviteCopied, setInviteCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
@@ -752,14 +754,38 @@ export default function Friends() {
     }
   };
 
+  useEffect(() => {
+    handleContactSyncRef.current = handleContactSync;
+  });
+
   const handleOpenSettings = async () => {
     try {
       const { App } = await import('@capacitor/app');
+      openedSettingsForContacts.current = true;
       await App.openUrl({ url: 'app-settings:' });
     } catch {
+      openedSettingsForContacts.current = false;
       toast({ description: t('friends.contactsPermDeniedRetry', 'Open your device Settings and enable Contacts for Upper Room.') });
     }
   };
+
+  useEffect(() => {
+    if (!isNative()) return;
+    let removeListener: (() => void) | undefined;
+    import('@capacitor/app').then(({ App }) => {
+      App.addListener('appStateChange', ({ isActive }) => {
+        if (isActive && openedSettingsForContacts.current) {
+          openedSettingsForContacts.current = false;
+          handleContactSyncRef.current();
+        }
+      }).then((handle) => {
+        removeListener = () => handle.remove();
+      });
+    });
+    return () => {
+      removeListener?.();
+    };
+  }, []);
 
   const handleSearch = async () => {
     if (!isAuthenticated) {
