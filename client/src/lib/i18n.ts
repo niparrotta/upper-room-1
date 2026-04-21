@@ -595,6 +595,7 @@ const resources = {
         encouraged: "{{name}} encouraged you",
         friendRequest: "{{name}} sent you a friend request",
         friendAccepted: "{{name}} accepted your friend request",
+        verseReaction: "{{name}} reacted {{reaction}} to your verse",
         timeAgo: {
           minutes: "{{count}}m ago",
           hours: "{{count}}h ago",
@@ -1730,6 +1731,7 @@ const resources = {
         encouraged: "{{name}} te animó",
         friendRequest: "{{name}} te envió una solicitud de amistad",
         friendAccepted: "{{name}} aceptó tu solicitud de amistad",
+        verseReaction: "{{name}} reaccionó {{reaction}} a tu versículo",
         timeAgo: {
           minutes: "hace {{count}} min",
           hours: "hace {{count}} h",
@@ -2852,6 +2854,7 @@ const resources = {
         encouraged: "{{name}} ti ha incoraggiato",
         friendRequest: "{{name}} ti ha inviato una richiesta di amicizia",
         friendAccepted: "{{name}} ha accettato la tua richiesta di amicizia",
+        verseReaction: "{{name}} ha reagito {{reaction}} al tuo versetto",
         timeAgo: {
           minutes: "{{count}} min fa",
           hours: "{{count}} h fa",
