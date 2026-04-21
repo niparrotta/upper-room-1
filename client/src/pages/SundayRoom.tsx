@@ -859,33 +859,30 @@ function SRReadAlongPanel({
 
   return (
     <div>
-      {/* Sticky back button — stays visible when auto-scroll pushes header out of view */}
+      {/* Sticky bar — back button (left) + translation picker (right) */}
       <div
-        className="sticky top-0 z-20 flex justify-start mb-2 pointer-events-none"
+        className="sticky top-0 z-20 flex items-center justify-between mb-2 pointer-events-none"
         style={{ paddingTop: 2 }}
       >
         <button
           onClick={onBack}
-          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all active:scale-95"
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md transition-all active:scale-95"
           style={{
-            background: 'rgba(13,20,36,0.82)',
-            border: '1px solid rgba(255,255,255,0.10)',
-            color: 'rgba(255,255,255,0.50)',
+            background: 'hsl(var(--primary) / 0.15)',
+            border: '1px solid hsl(var(--primary) / 0.28)',
+            boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
             fontSize: 12,
-            backdropFilter: 'blur(8px)',
-            WebkitBackdropFilter: 'blur(8px)',
           }}
           data-testid="button-sr-back-to-chapters"
         >
-          <ArrowLeft className="w-3.5 h-3.5" />
-          {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
+          <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+          <span style={{ color: 'hsl(var(--primary) / 0.80)' }}>
+            {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
+          </span>
         </button>
-      </div>
 
-      {/* Header row: translation picker */}
-      <div className="flex items-center justify-end mb-3">
         {/* Translation picker */}
-        <div className="relative">
+        <div className="relative pointer-events-auto">
           <button
             onClick={() => setShowTranslationPicker(p => !p)}
             className="flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all"
