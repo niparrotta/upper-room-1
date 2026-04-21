@@ -567,16 +567,20 @@ export default function StartPage() {
           className="text-xl leading-snug font-display font-semibold text-white/60 mb-2 tracking-tight max-w-[280px]"
           data-testid="text-start-headline"
         >
-          {t('start.headlinePre', 'Build a daily')}{' '}
-          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.headlineAccent', '33 minute')}</span>
-          {' '}{t('start.headlinePost', 'habit in the Word')}
+          {t('start.headlinePre', 'Feel closer to God in just')}{' '}
+          <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.headlineAccent', '33 minutes')}</span>
+          {' '}{t('start.headlinePost', 'a day.')}
         </h1>
 
         <p
-          className="text-xs leading-relaxed text-foreground/35 mb-8 max-w-[240px]"
+          className="text-xs leading-relaxed text-foreground/35 mb-3 max-w-[240px]"
           data-testid="text-start-subheadline"
         >
-          {t('start.subheadline', 'Listen, read, and stay consistent with a simple daily practice centered on Scripture.')}
+          {t('start.subheadline', 'A simple daily experience to listen, read, and stay consistent in Scripture — even if you\'ve struggled before.')}
+        </p>
+
+        <p className="text-[10px] leading-relaxed text-foreground/22 mb-8 max-w-[240px]" data-testid="text-start-trust-line">
+          {t('start.trustLine', 'Join people across multiple countries building a daily habit in the Word.')}
         </p>
 
         <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
@@ -595,19 +599,35 @@ export default function StartPage() {
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            {t('start.downloadAppStore', 'Download on the App Store')}
+            {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
           </a>
 
           <button
             onClick={handleContinue}
-            className="text-[11px] text-foreground/30 hover:text-foreground/50 transition-colors py-1.5"
+            className="text-[10px] text-foreground/15 hover:text-foreground/30 transition-colors py-1"
             data-testid="button-start-continue"
           >
             {t('start.continueWebApp', 'Continue to Web App')}
           </button>
         </div>
 
-        <p className="mt-5 text-[10px] tracking-wide text-foreground/18 font-medium">
+        <div className="mt-5 flex flex-col items-start gap-1.5 max-w-[240px] w-full" data-testid="list-benefit-bullets">
+          {[
+            t('start.bullet1Body', 'Stay consistent without overthinking'),
+            t('start.bullet2Body', 'Listen + read at the same time'),
+            t('start.bullet3Body', 'Build a real daily connection with God'),
+          ].map((b) => (
+            <p key={b} className="text-[11px] leading-snug text-foreground/40">
+              <span style={{ color: 'hsl(44 65% 55% / 0.75)' }}>✓ </span>{b}
+            </p>
+          ))}
+        </div>
+
+        <p className="mt-3 text-[11px] text-foreground/55 font-medium max-w-[240px]" data-testid="text-urgency-line">
+          {t('start.urgencyLinePre', 'Start today. Your next ')}<span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>{t('start.urgencyLineAccent', '33 minutes')}</span>{t('start.urgencyLinePost', ' matters.')}
+        </p>
+
+        <p className="mt-4 text-[10px] tracking-wide text-foreground/18 font-medium">
           {t('start.pillText', 'Free to start  •  Daily reading  •  Audio Scripture')}
         </p>
       </section>
@@ -668,7 +688,7 @@ export default function StartPage() {
       {/* Bottom CTA section */}
       <section className="px-6 pb-10 flex flex-col items-center text-center">
         <p className="text-xs text-foreground/30 mb-8 max-w-[240px] leading-relaxed">
-          {t('start.communityLine', 'Join a community growing daily in Scripture.')}
+          {t('start.communityLine', 'Used in 8+ countries')}
         </p>
         <a
           href={APP_STORE_URL}
@@ -684,7 +704,7 @@ export default function StartPage() {
           data-testid="button-appstore-bottom"
         >
           <AppleLogo />
-          {t('start.downloadAppStore', 'Download on the App Store')}
+          {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
         </a>
         <p className="mt-6 text-[10px] text-foreground/20">
           &copy; {new Date().getFullYear()} The Upper Room
@@ -716,11 +736,11 @@ export default function StartPage() {
             data-testid="button-appstore-sticky"
           >
             <AppleLogo size="lg" />
-            {t('start.downloadAppStore', 'Download on the App Store')}
+            {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
           </a>
           <button
             onClick={handleContinue}
-            className="w-full text-center text-[11px] text-foreground/35 py-2"
+            className="w-full text-center text-[10px] text-foreground/15 py-1.5"
           >
             {t('start.continueWebApp', 'Continue to Web App')}
           </button>
