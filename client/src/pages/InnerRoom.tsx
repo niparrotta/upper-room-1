@@ -301,15 +301,19 @@ export default function InnerRoom() {
               INNER ROOM
             </p>
 
-            <button
-              onClick={() => { setShowAddQuestion(true); setActiveTab('ask'); }}
-              className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
-              style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
-              data-testid="button-inner-room-add"
-              aria-label="Add question"
-            >
-              <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
-            </button>
+            {activeTab === 'ask' ? (
+              <button
+                onClick={() => { setShowAddQuestion(true); setActiveTab('ask'); }}
+                className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
+                style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
+                data-testid="button-inner-room-add"
+                aria-label="Add question"
+              >
+                <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
+              </button>
+            ) : (
+              <div className="w-10 h-10" />
+            )}
           </div>
 
           {/* ── Segmented tabs ── */}
@@ -444,6 +448,20 @@ export default function InnerRoom() {
                       editQuestionDraft={editQuestionDraft}
                       onToggle={() => setExpandedQuestionId(expandedQuestionId === q.id ? null : q.id)}
                       onRequestDeleteQuestion={() => { setDeleteConfirmId(q.id); setOptionsOpenId(null); }}
+                      onRequestDeleteAnswer={() => {
+                        setOptionsOpenId(null);
+                        updateQuestionMutation.mutate({
+                          id: q.id,
+                          data: {
+                            answerVerseText: null,
+                            answerVerseReference: null,
+                            answerText: null,
+                            answeredAt: null,
+                            receivedAt: null,
+                            status: 'seeking',
+                          },
+                        });
+                      }}
                       onStartEditQuestion={() => { setEditingQuestionId(q.id); setEditQuestionDraft(q.questionText); setOptionsOpenId(null); }}
                       onCancelEditQuestion={() => { setEditingQuestionId(null); setEditQuestionDraft(''); }}
                       onSaveEditQuestion={() => {
@@ -505,6 +523,10 @@ export default function InnerRoom() {
                                 onOpenOptions={() => setVerseOptionsOpenId(verseOptionsOpenId === item.data.id ? null : item.data.id)}
                                 onCloseOptions={() => setVerseOptionsOpenId(null)}
                                 onRequestDelete={() => { setDeleteVerseConfirmId(item.data.id); setVerseOptionsOpenId(null); }}
+                                onDeleteNote={() => {
+                                  setVerseOptionsOpenId(null);
+                                  updateNoteMutation.mutate({ id: item.data.id, note: null });
+                                }}
                                 onStartEditNote={() => { setEditingNoteVerseId(item.data.id); setNoteDraft(item.data.note ?? ''); setExpandedVerseId(item.data.id); setVerseOptionsOpenId(null); }}
                                 onCancelNote={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
                                 onSaveNote={() => updateNoteMutation.mutate({ id: item.data.id, note: noteDraft.trim() || null })}
@@ -523,6 +545,10 @@ export default function InnerRoom() {
                                 onOpenOptions={() => setOptionsOpenId(optionsOpenId === item.data.id ? null : item.data.id)}
                                 onCloseOptions={() => setOptionsOpenId(null)}
                                 onRequestDelete={() => { setDeleteConfirmId(item.data.id); setOptionsOpenId(null); }}
+                                onDeleteNote={() => {
+                                  setOptionsOpenId(null);
+                                  updateQuestionMutation.mutate({ id: item.data.id, data: { answerText: null } });
+                                }}
                                 onStartEditNote={() => {
                                   setEditingQuestionId(item.data.id);
                                   setEditQuestionDraft(item.data.answerText ?? '');
@@ -551,17 +577,17 @@ export default function InnerRoom() {
 
         </div>
 
-      </div>
+        {/* Backdrop: inside scroll container so it shares the same stacking context as dropdowns */}
+        {(optionsOpenId !== null || verseOptionsOpenId !== null) && (
+          <div
+            className="fixed inset-0"
+            style={{ zIndex: 9998, background: 'rgba(0,0,0,0.001)' }}
+            onClick={() => { setOptionsOpenId(null); setVerseOptionsOpenId(null); }}
+            data-testid="backdrop-options-menu"
+          />
+        )}
 
-      {/* Backdrop: close any open dropdown */}
-      {(optionsOpenId !== null || verseOptionsOpenId !== null) && (
-        <div
-          className="fixed inset-0"
-          style={{ zIndex: 9998, background: 'rgba(0,0,0,0.001)' }}
-          onClick={() => { setOptionsOpenId(null); setVerseOptionsOpenId(null); }}
-          data-testid="backdrop-options-menu"
-        />
-      )}
+      </div>
 
       {/* ── Delete Question Confirmation ── */}
       {deleteConfirmId !== null && createPortal(
@@ -666,7 +692,7 @@ export default function InnerRoom() {
 
 function QuestionCard({
   q, isExpanded, isEditingQuestion, editQuestionDraft,
-  onToggle, onRequestDeleteQuestion,
+  onToggle, onRequestDeleteQuestion, onRequestDeleteAnswer,
   onStartEditQuestion, onCancelEditQuestion, onSaveEditQuestion,
   onEditQuestionChange,
   isOptionsOpen, onOpenOptions, onCloseOptions, savePending,
@@ -677,6 +703,7 @@ function QuestionCard({
   editQuestionDraft: string;
   onToggle: () => void;
   onRequestDeleteQuestion: () => void;
+  onRequestDeleteAnswer: () => void;
   onStartEditQuestion: () => void;
   onCancelEditQuestion: () => void;
   onSaveEditQuestion: () => void;
@@ -812,8 +839,22 @@ function QuestionCard({
                   data-testid={`button-delete-question-${q.id}`}
                 >
                   <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>Delete</span>
+                  <span>Delete question</span>
                 </button>
+                {(q.answerVerseText || q.answerText || q.answerVerseReference) && (
+                  <>
+                    <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
+                    <button
+                      className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
+                      style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
+                      onClick={() => { onCloseOptions(); onRequestDeleteAnswer(); }}
+                      data-testid={`button-delete-answer-${q.id}`}
+                    >
+                      <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                      <span>Delete answer</span>
+                    </button>
+                  </>
+                )}
               </div>
             )}
           </div>
@@ -975,7 +1016,7 @@ function QuestionCard({
 function ReceivedQuestionCard({
   q, isExpanded, onToggle,
   isOptionsOpen, onOpenOptions, onCloseOptions,
-  onRequestDelete, onStartEditNote,
+  onRequestDelete, onDeleteNote, onStartEditNote,
   isEditingNote, editNoteDraft, onEditNoteChange, onSaveNote, onCancelNote, savePending,
 }: {
   q: Question;
@@ -985,6 +1026,7 @@ function ReceivedQuestionCard({
   onOpenOptions: () => void;
   onCloseOptions: () => void;
   onRequestDelete: () => void;
+  onDeleteNote: () => void;
   onStartEditNote: () => void;
   isEditingNote: boolean;
   editNoteDraft: string;
@@ -1180,7 +1222,7 @@ function ReceivedQuestionCard({
                       className="absolute left-0 bottom-8 rounded-2xl overflow-hidden"
                       style={{
                         zIndex: 10000,
-                        minWidth: 150,
+                        minWidth: 170,
                         background: 'rgba(12,20,40,0.99)',
                         border: '1px solid rgba(255,255,255,0.09)',
                         boxShadow: '0 -8px 32px rgba(0,0,0,0.60)',
@@ -1200,11 +1242,21 @@ function ReceivedQuestionCard({
                       <button
                         className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
                         style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
+                        onClick={() => { onCloseOptions(); onDeleteNote(); }}
+                        data-testid={`button-delete-note-rq-${q.id}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Delete note</span>
+                      </button>
+                      <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
+                      <button
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
+                        style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
                         onClick={() => { onCloseOptions(); onRequestDelete(); }}
                         data-testid={`button-delete-rq-${q.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete</span>
+                        <span>Delete revelation</span>
                       </button>
                     </div>
                   )}
@@ -1223,7 +1275,7 @@ function ReceivedQuestionCard({
 function VerseCard({
   v, isExpanded, isEditingNote, noteDraft,
   onToggle, isOptionsOpen, onOpenOptions, onCloseOptions,
-  onRequestDelete, onStartEditNote, onCancelNote, onSaveNote,
+  onRequestDelete, onDeleteNote, onStartEditNote, onCancelNote, onSaveNote,
   onNoteChange, savePending,
 }: {
   v: SavedVerse;
@@ -1235,6 +1287,7 @@ function VerseCard({
   onOpenOptions: () => void;
   onCloseOptions: () => void;
   onRequestDelete: () => void;
+  onDeleteNote: () => void;
   onStartEditNote: () => void;
   onCancelNote: () => void;
   onSaveNote: () => void;
@@ -1387,7 +1440,7 @@ function VerseCard({
                       className="absolute left-0 bottom-8 rounded-2xl overflow-hidden"
                       style={{
                         zIndex: 10000,
-                        minWidth: 150,
+                        minWidth: 170,
                         background: 'rgba(12,20,40,0.99)',
                         border: '1px solid rgba(255,255,255,0.09)',
                         boxShadow: '0 -8px 32px rgba(0,0,0,0.60)',
@@ -1407,11 +1460,21 @@ function VerseCard({
                       <button
                         className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
                         style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
+                        onClick={() => { onCloseOptions(); onDeleteNote(); }}
+                        data-testid={`button-delete-note-verse-${v.id}`}
+                      >
+                        <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
+                        <span>Delete note</span>
+                      </button>
+                      <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
+                      <button
+                        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
+                        style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
                         onClick={() => { onCloseOptions(); onRequestDelete(); }}
                         data-testid={`button-delete-verse-${v.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete</span>
+                        <span>Delete verse</span>
                       </button>
                     </div>
                   )}
