@@ -1,0 +1,453 @@
+Build a clearer and more intentional redesign of the Inner Room section in the Upper Room app. Keep the current visual world, dark navy background, gold accents, soft glow, sacred premium feel, but improve the structure so the feature is instantly understandable and spiritually meaningful.
+
+Core goal
+
+Inner Room should no longer feel like a random notes area or a confusing collection of cards.
+
+It should feel like:
+
+A private place to bring questions before God and keep a record of what He has shown you over time.
+
+The experience should be simple, sacred, emotionally clear, and organized around a conversation flow:
+
+Ask → Seek → Receive → Remember
+
+Use Matthew 6 as the spiritual anchor for the feature. The language should feel intentional and reverent, not generic or productivity based.
+
+Main UX problems to solve
+
+1. The purpose of Inner Room is not immediately clear.
+2. The distinction between Ask and Received is not strong enough.
+3. “Waiting” and “Answered” feel vague and passive.
+4. The cards show too much mixed information and the hierarchy is weak.
+5. The plus button is unclear.
+6. The answer experience feels disconnected from the question.
+7. The feature does not guide the user into a spiritual practice.
+
+New product framing
+
+Inner Room is a place where the user can:
+
+1. Bring a question to God
+2. Attach that question to a verse if they want
+3. Return to it later
+4. Record what was shown to them
+5. Build a history of personal guidance and spiritual remembrance
+
+This should feel like a sacred archive, not a notes tab.
+
+Rename and clarify the tabs
+
+Keep two tabs, but make them much clearer.
+
+Tab 1
+
+ASK
+Subtitle or helper text:
+What I’m bringing before God
+
+Tab 2
+
+RECEIVED
+Subtitle or helper text:
+What HE has shown me
+
+Use the word HE capitalized in supporting copy where it fits the tone.
+
+Do not make the subtitles noisy. They should be elegant and subtle.
+
+Replace confusing statuses
+
+Do not use:
+“Waiting”
+“Answered”
+
+Use:
+
+SEEKING
+for questions still being held before God
+
+RECEIVED
+for questions where the user has recorded what was shown to them
+
+These labels should feel active and spiritually intentional.
+
+Add a clear top guidance line
+
+Under the tabs, add a small elegant line that teaches the behavior.
+
+Test one of these and use the one that looks best visually:
+
+Ask. Seek. Return.
+or
+Bring it here. Return to what HE showed you.
+or
+A place to ask, seek, and remember.
+
+Keep it short and premium.
+
+Improve the plus button interaction
+
+Right now the plus button is unclear.
+
+When the user taps the plus button, open a small elegant action sheet or modal with exactly two options:
+
+Ask a question
+Small helper text:
+Bring something before God
+
+Save what HE showed me
+Small helper text:
+Record a verse and what it meant to you
+
+This is important. The user should instantly understand what kind of content belongs in Inner Room.
+
+Redesign the Ask tab card structure
+
+The Ask tab should show open spiritual questions.
+
+Each card should have a much clearer hierarchy.
+
+Ask card structure
+
+Top row:
+Small status pill on left: SEEKING or RECEIVED
+Small scripture reference on right if attached, like “Mark 3”
+
+Main body:
+The user’s question in larger text as the main focus
+
+Optional secondary line:
+A short preview of the attached verse if there is one, but keep it very subtle and limited to one or two lines max
+
+Bottom row:
+Date created
+Chevron for expand/collapse
+Overflow menu for edit/delete/move to received
+
+Important
+
+The question should be the most visually prominent element.
+Not the verse.
+Not the date.
+Not the status.
+
+Right now the cards feel too much like mixed blocks. Make the question feel central.
+
+Ask card examples
+
+Example 1:
+SEEKING
+Mark 3
+Explain this more clearly
+Apr 10, 2026
+
+Example 2:
+RECEIVED
+Matthew 6
+What is my purpose in this season?
+Apr 5, 2026
+
+Expanded Ask card behavior
+
+When the user expands or opens a question card, show a more meaningful conversation view.
+
+Expanded structure
+
+Question at the top:
+What is my purpose in life?
+
+Optional attached verse below:
+Matthew 6:33 preview
+
+Then a section:
+Has anything been revealed?
+
+Button:
+Add what HE showed me
+
+If the question has already been marked as received, show:
+
+HIS ANSWER
+
+Show the saved verse reference prominently
+Show the saved verse text
+Show the user’s note or interpretation if there is one
+Show the date received
+
+This should feel like a complete spiritual moment, not a generic answer block.
+
+Received tab redesign
+
+The Received tab should not feel like random saved verses.
+
+It should feel like a record of moments where the user believes God showed them something.
+
+This is a remembrance archive.
+
+Received card structure
+
+Top row:
+Verse reference on left in gold
+Date on right
+
+Optional small note title or prompt
+Example:
+“Thank you”
+“The inner room”
+“Pain and sickness in Medellin”
+
+Main body:
+A short verse preview, max two or three lines
+
+Optional footer:
+Small label like:
+Saved as received
+
+Visual goal
+
+The Received tab should feel calmer, more settled, more complete than the Ask tab.
+
+Ask = open, active, seeking
+Received = anchored, clear, remembered
+
+Important structural change
+
+Do not make Received feel completely disconnected from Ask.
+
+A received item should ideally come from one of two sources:
+
+1. A question in Ask that later received a response
+2. A direct saved revelation where the user did not first write a question
+
+If the received item came from an Ask entry, preserve the relationship.
+
+Example expanded received card:
+
+Question
+What is my purpose in life?
+
+HIS ANSWER
+Matthew 6:33
+“But seek ye first the kingdom of God…”
+
+What I wrote
+Put God first and stop trying to build my life from anxiety
+
+This conversation thread makes much more sense than disconnected cards.
+
+Add content types cleanly
+
+Support two content types inside Inner Room:
+
+1. Question entry
+
+Fields:
+questionText
+optionalVerseReference
+optionalVerseTextPreview
+status = seeking or received
+createdAt
+receivedAt optional
+answerVerseReference optional
+answerVerseText optional
+answerNote optional
+
+2. Direct received entry
+
+Fields:
+title optional
+verseReference required
+verseTextPreview required
+note optional
+createdAt
+
+New empty states
+
+When Ask tab is empty, show:
+
+Bring something before God
+Save a question you want to return to later.
+
+Button:
+Ask a question
+
+When Received tab is empty, show:
+
+What HE shows you can be kept here
+Save verses, insights, and answers you want to remember.
+
+Button:
+Save what HE showed me
+
+These empty states should feel reverent and beautiful, not corporate.
+
+Improve the copy across the feature
+
+Use language that is spiritually clear and emotionally grounded.
+
+Preferred phrases:
+What I’m bringing before God
+What HE has shown me
+Ask a question
+Save what HE showed me
+HIS ANSWER
+Has anything been revealed?
+Return to this later
+Remember what was shown
+
+Avoid:
+“Create note”
+“Journal entry”
+“Task”
+“Waiting for response”
+“Completed”
+“Resolved”
+
+Do not make this feel like productivity software.
+
+Layout refinements
+
+1. Strengthen spacing between sections and cards
+2. Make the tab area slightly more legible and distinct
+3. Reduce clutter inside cards
+4. Use better visual hierarchy so the eye knows where to look first
+5. Keep full verse text mostly for expanded state, not list state
+6. Let the expanded state feel sacred and calm, almost like opening a private letter
+7. Make the “HIS ANSWER” block visually beautiful with subtle gold border or glow
+8. Keep the mini player from visually competing with Inner Room content
+9. Make sure typography is readable and not overly faint
+10. Preserve the premium mood, but improve clarity and usability
+
+Interaction design details
+
+On Ask tab
+
+Tap card opens expanded view inline or on a detail screen
+Overflow menu includes:
+Edit question
+Mark as received
+Delete
+
+On Received tab
+
+Tap card opens full detail
+Overflow menu includes:
+Edit note
+Move to Ask only if needed
+Delete
+
+On converting Ask to Received
+
+When user taps “Add what HE showed me”, open a modal with:
+
+Field 1:
+Verse reference
+
+Field 2:
+Verse text or auto fill if verse exists in system
+
+Field 3:
+What was shown to you? optional note
+
+Field 4:
+Date received, default today
+
+Then save it under the question and also make it appear in Received
+
+Suggested screen level structure
+
+Inner Room main screen
+
+Top:
+Back button
+Centered title: INNER ROOM
+Plus button
+
+Then:
+Segmented control
+ASK | RECEIVED
+
+Then:
+One line helper text based on active tab
+
+For Ask:
+What I’m bringing before God
+
+For Received:
+What HE has shown me
+
+Then:
+Cards list
+
+Optional better naming for sections inside detail view
+
+For Ask detail:
+The question
+Verse I brought this through optional
+Has anything been revealed?
+
+For Received detail:
+What I asked optional
+HIS ANSWER
+What I wrote
+
+Sunday feature note
+
+Structure this in a reusable way so a future “Sunday Room” or church service version can use the same content model.
+The app should later be able to support:
+question based entries
+received entries
+service based saved verses
+date grouped spiritual records
+
+So keep the data model modular.
+
+Engineering requirements
+
+1. Refactor the Inner Room UI for clarity without losing current aesthetics
+2. Use reusable card components for Ask and Received with shared spacing and structure
+3. Create a clear data model for question entries and received entries
+4. Preserve expand and collapse interaction, but make the content hierarchy cleaner
+5. Support relational linking between a question and its received answer
+6. Keep animations soft and premium
+7. Make sure the feature works well on iPhone view heights and does not feel cramped
+8. Maintain dark theme and existing gold language
+9. Ensure text contrast is strong enough to actually read
+10. Make the plus button action obvious and intentional
+
+Design reference summary
+
+The redesign should feel like:
+sacred
+clear
+reflective
+intimate
+premium
+guided
+emotionally understandable
+
+Not like:
+notes app
+database
+task manager
+random card feed
+unclear spiritual scrapbook
+
+Final product principle
+
+When someone opens Inner Room, they should immediately understand:
+
+This is where I bring questions before God and keep a record of what HE has shown me.
+
+Please redesign the Inner Room UI and interaction flow around that principle, while preserving the beauty and tone of the current app.
+
+Also improve the wording, hierarchy, empty states, card structure, and detail views so the feature makes immediate sense without explanation.
+
+If helpful, create:
+
+1. updated component structure
+2. revised copy
+3. improved card layout
+4. detail modal or screen for question and received items
+5. reusable data model for future expansion into Sunday based church note saving
