@@ -2150,7 +2150,8 @@ export function registerBibleApiRoutes(app: Express) {
         textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
       }
 
-      // IQ Bible text unavailable — fall back to bolls.life (KJV for EN, RVR60 for ES)
+      // IQ Bible text unavailable — fall back to bolls.life (KJV for EN, RV1960 for ES)
+      let fallbackVerses: { id: string; b: string; c: string; v: string; t: string }[] | null = null;
       if (!textContent) {
         const bollsVersion = language?.startsWith('es')
           ? bollsBible.BOLLS_VERSION_ES
@@ -2159,6 +2160,13 @@ export function registerBibleApiRoutes(app: Express) {
         const fallback = await bollsBible.getChapterText(bookName, chapterNum, bollsVersion);
         if (fallback) {
           textContent = fallback.text;
+          fallbackVerses = fallback.verses.map(v => ({
+            id: `${bollsVersion}-${chapterNum}-${v.verse}`,
+            b: bookId,
+            c: String(chapterNum),
+            v: String(v.verse),
+            t: v.text
+          }));
         }
       }
 
@@ -2168,7 +2176,7 @@ export function registerBibleApiRoutes(app: Express) {
       res.json({ 
         audioUrl: proxiedAudioUrl, 
         textContent,
-        verses: verses || [],
+        verses: fallbackVerses ?? (verses || []),
         bookId, 
         bookName,
         chapter: chapterNum,

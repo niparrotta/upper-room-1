@@ -3,7 +3,7 @@
 const BOLLS_BASE = 'https://bolls.life';
 
 export const BOLLS_VERSION_EN = 'KJV';
-export const BOLLS_VERSION_ES = 'RV1960';
+export const BOLLS_VERSION_ES = 'RV1960'; // Reina Valera 1960 — bolls.life identifier (not "RVR60")
 export const BOLLS_VERSION_IT = 'NR06';
 
 interface BollsVerse {
