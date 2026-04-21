@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation } from "wouter";
 import { useTranslation } from "react-i18next";
@@ -568,17 +568,19 @@ export default function InnerRoom() {
 
         </div>
 
-        {/* Backdrop: inside scroll container so it shares the same stacking context as dropdowns */}
-        {(optionsOpenId !== null || verseOptionsOpenId !== null) && (
-          <div
-            className="fixed inset-0"
-            style={{ zIndex: 9998, background: 'rgba(0,0,0,0.001)' }}
-            onClick={() => { setOptionsOpenId(null); setVerseOptionsOpenId(null); }}
-            data-testid="backdrop-options-menu"
-          />
-        )}
-
       </div>
+
+      {/* Backdrop: portaled to document.body so it lives in the global stacking context,
+          above the -webkit-overflow-scrolling scroll container but below the portaled dropdowns */}
+      {(optionsOpenId !== null || verseOptionsOpenId !== null) && createPortal(
+        <div
+          className="fixed inset-0"
+          style={{ zIndex: 9998, background: 'rgba(0,0,0,0.001)' }}
+          onClick={() => { setOptionsOpenId(null); setVerseOptionsOpenId(null); }}
+          data-testid="backdrop-options-menu"
+        />,
+        document.body
+      )}
 
       {/* ── Delete Question Confirmation ── */}
       {deleteConfirmId !== null && createPortal(
@@ -769,6 +771,16 @@ function QuestionCard({
 }) {
   const isSeeking = q.status !== 'received';
   const dateStr = formatShortDate(q.createdAt);
+  const optionsBtnRef = useRef<HTMLButtonElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number } | null>(null);
+
+  function handleOpenOptions() {
+    if (optionsBtnRef.current) {
+      const rect = optionsBtnRef.current.getBoundingClientRect();
+      setDropdownPos({ top: rect.bottom + 6, right: window.innerWidth - rect.right });
+    }
+    onOpenOptions();
+  }
 
   return (
     <div
@@ -856,7 +868,8 @@ function QuestionCard({
           {/* Three-dots menu */}
           <div className="relative">
             <button
-              onClick={e => { e.stopPropagation(); onOpenOptions(); }}
+              ref={optionsBtnRef}
+              onClick={e => { e.stopPropagation(); handleOpenOptions(); }}
               className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90"
               style={{ color: 'rgba(255,255,255,0.20)', background: isOptionsOpen ? 'rgba(255,255,255,0.06)' : 'transparent' }}
               data-testid={`button-options-question-${q.id}`}
@@ -864,15 +877,19 @@ function QuestionCard({
               <MoreVertical className="w-3.5 h-3.5" />
             </button>
 
-            {isOptionsOpen && (
+            {isOptionsOpen && dropdownPos && createPortal(
               <div
-                className="absolute right-0 top-8 rounded-2xl overflow-hidden"
                 style={{
+                  position: 'fixed',
+                  top: dropdownPos.top,
+                  right: dropdownPos.right,
                   zIndex: 10000,
                   minWidth: 170,
                   background: 'rgba(12,20,40,0.99)',
                   border: '1px solid rgba(255,255,255,0.09)',
                   boxShadow: '0 8px 32px rgba(0,0,0,0.60)',
+                  borderRadius: '1rem',
+                  overflow: 'hidden',
                 }}
                 onClick={e => e.stopPropagation()}
               >
@@ -909,7 +926,8 @@ function QuestionCard({
                     </button>
                   </>
                 )}
-              </div>
+              </div>,
+              document.body
             )}
           </div>
 
@@ -1090,6 +1108,16 @@ function ReceivedQuestionCard({
   savePending: boolean;
 }) {
   const dateStr = formatShortDate(q.receivedAt ?? q.answeredAt ?? q.createdAt);
+  const optionsBtnRef = useRef<HTMLButtonElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+
+  function handleOpenOptions() {
+    if (optionsBtnRef.current) {
+      const rect = optionsBtnRef.current.getBoundingClientRect();
+      setDropdownPos({ bottom: window.innerHeight - rect.top + 6, left: rect.left });
+    }
+    onOpenOptions();
+  }
   const verseRef = q.answerVerseReference || (q.answerText ? q.answerText.split('\n\n')[0] : null);
   const verseBody = q.answerVerseText || (q.answerText ? (q.answerText.includes('\n\n') ? q.answerText.split('\n\n').slice(1).join('\n\n') : q.answerText) : null);
 
@@ -1263,7 +1291,8 @@ function ReceivedQuestionCard({
               <div className="flex items-center justify-between">
                 <div className="relative">
                   <button
-                    onClick={e => { e.stopPropagation(); onOpenOptions(); }}
+                    ref={optionsBtnRef}
+                    onClick={e => { e.stopPropagation(); handleOpenOptions(); }}
                     className="flex items-center gap-1.5 text-[10.5px] transition-all"
                     style={{ color: 'rgba(212,175,55,0.30)' }}
                     data-testid={`button-options-received-${q.id}`}
@@ -1271,15 +1300,19 @@ function ReceivedQuestionCard({
                     <MoreVertical className="w-3.5 h-3.5" />
                     <span>Options</span>
                   </button>
-                  {isOptionsOpen && (
+                  {isOptionsOpen && dropdownPos && createPortal(
                     <div
-                      className="absolute left-0 bottom-8 rounded-2xl overflow-hidden"
                       style={{
+                        position: 'fixed',
+                        bottom: dropdownPos.bottom,
+                        left: dropdownPos.left,
                         zIndex: 10000,
                         minWidth: 170,
                         background: 'rgba(12,20,40,0.99)',
                         border: '1px solid rgba(255,255,255,0.09)',
                         boxShadow: '0 -8px 32px rgba(0,0,0,0.60)',
+                        borderRadius: '1rem',
+                        overflow: 'hidden',
                       }}
                       onClick={e => e.stopPropagation()}
                     >
@@ -1312,7 +1345,8 @@ function ReceivedQuestionCard({
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>Delete revelation</span>
                       </button>
-                    </div>
+                    </div>,
+                    document.body
                   )}
                 </div>
               </div>
@@ -1349,6 +1383,16 @@ function VerseCard({
   savePending: boolean;
 }) {
   const shortDate = formatShortDate(v.savedAt);
+  const optionsBtnRef = useRef<HTMLButtonElement>(null);
+  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
+
+  function handleOpenOptions() {
+    if (optionsBtnRef.current) {
+      const rect = optionsBtnRef.current.getBoundingClientRect();
+      setDropdownPos({ bottom: window.innerHeight - rect.top + 6, left: rect.left });
+    }
+    onOpenOptions();
+  }
 
   return (
     <div
@@ -1481,7 +1525,8 @@ function VerseCard({
               <div className="flex items-center justify-between">
                 <div className="relative">
                   <button
-                    onClick={e => { e.stopPropagation(); onOpenOptions(); }}
+                    ref={optionsBtnRef}
+                    onClick={e => { e.stopPropagation(); handleOpenOptions(); }}
                     className="flex items-center gap-1.5 text-[10.5px] transition-all"
                     style={{ color: 'rgba(212,175,55,0.28)' }}
                     data-testid={`button-options-verse-${v.id}`}
@@ -1489,15 +1534,19 @@ function VerseCard({
                     <MoreVertical className="w-3.5 h-3.5" />
                     <span>Options</span>
                   </button>
-                  {isOptionsOpen && (
+                  {isOptionsOpen && dropdownPos && createPortal(
                     <div
-                      className="absolute left-0 bottom-8 rounded-2xl overflow-hidden"
                       style={{
+                        position: 'fixed',
+                        bottom: dropdownPos.bottom,
+                        left: dropdownPos.left,
                         zIndex: 10000,
                         minWidth: 170,
                         background: 'rgba(12,20,40,0.99)',
                         border: '1px solid rgba(255,255,255,0.09)',
                         boxShadow: '0 -8px 32px rgba(0,0,0,0.60)',
+                        borderRadius: '1rem',
+                        overflow: 'hidden',
                       }}
                       onClick={e => e.stopPropagation()}
                     >
@@ -1530,7 +1579,8 @@ function VerseCard({
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
                         <span>Delete verse</span>
                       </button>
-                    </div>
+                    </div>,
+                    document.body
                   )}
                 </div>
               </div>
