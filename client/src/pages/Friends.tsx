@@ -429,7 +429,7 @@ function NotificationsSection() {
   );
 }
 
-const CONTACT_SYNC_CACHE_PREFIX = 'contactSync_v1_';
+const CONTACT_SYNC_CACHE_PREFIX = 'contactSync_v2_';
 /** How long a successful contact sync is considered fresh. Adjust to change re-sync frequency. */
 const CONTACT_SYNC_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 

@@ -2305,6 +2305,18 @@ export class DatabaseStorage implements IStorage {
     if (!emailHashes.length) return [];
     const hashSet = new Set(emailHashes.map(h => h.toLowerCase()));
 
+    // Build set of user IDs already connected (any status: accepted, pending, declined)
+    const existingRelationships = await db.select({
+      userId: friends.userId,
+      friendId: friends.friendId,
+    }).from(friends).where(
+      or(eq(friends.userId, currentUserId), eq(friends.friendId, currentUserId))
+    );
+    const connectedIds = new Set<string>();
+    for (const r of existingRelationships) {
+      connectedIds.add(r.userId === currentUserId ? r.friendId : r.userId);
+    }
+
     const allUsers = await db.select({
       id: users.id,
       email: users.email,
@@ -2315,6 +2327,7 @@ export class DatabaseStorage implements IStorage {
     const results: { userId: string; displayName: string; profileImage: string | null }[] = [];
     for (const u of allUsers) {
       if (!u.email) continue;
+      if (connectedIds.has(u.id)) continue;
       const settings = await this.getUserSettings(u.id);
       if (settings?.allowFindByEmail === false) continue;
       const hashed = createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex');
