@@ -1,9 +1,11 @@
 // IQ Bible API integration for audio narration
+import { storage } from './storage';
+
 const IQ_BIBLE_BASE = 'https://iq-bible.p.rapidapi.com';
 const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || '';
 const RAPIDAPI_HOST = 'iq-bible.p.rapidapi.com';
 
-// In-memory cache for audio URLs (persists for server lifetime)
+// In-memory cache for audio URLs (fast lookups within a server session)
 // Key format: "bookId-chapterId-versionId", Value: { url: string, cachedAt: number }
 const audioCache = new Map<string, { url: string; cachedAt: number }>();
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
@@ -121,53 +123,60 @@ export async function getAudioNarration(
     return null;
   }
 
-  // Check cache first
   const cacheKey = `${bookId}-${chapterId}-${versionId}`;
+
+  // 1. Check in-memory cache first (fastest)
   const cached = audioCache.get(cacheKey);
   if (cached && Date.now() - cached.cachedAt < CACHE_TTL_MS) {
-    console.log(`[IQBible] Cache hit for ${cacheKey}`);
     return cached.url;
   }
 
-  try {
-    const chapterStr = chapterId.toString().padStart(2, '0');
-    const url = `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=${bookId}&chapterId=${chapterStr}&versionId=${versionId}`;
-    
-    console.log(`[IQBible] Fetching audio: ${url}`);
-    
-    const response = await fetch(url, {
-      headers: {
-        'x-rapidapi-host': RAPIDAPI_HOST,
-        'x-rapidapi-key': RAPIDAPI_KEY
-      }
-    });
-
-    if (!response.ok) {
-      console.error(`[IQBible] API error: ${response.status} ${response.statusText}`);
-      return null;
-    }
-
-    const contentType = response.headers.get('content-type') || '';
-    if (!contentType.includes('application/json')) {
-      const body = await response.text();
-      console.error(`[IQBible] API returned non-JSON (${contentType}). RapidAPI key may be expired or rate-limited. Preview: ${body.slice(0, 120)}`);
-      return null;
-    }
-
-    const data = await response.json() as AudioNarrationResponse;
-    const audioUrl = data.fileName || null;
-    
-    // Cache the result
-    if (audioUrl) {
-      audioCache.set(cacheKey, { url: audioUrl, cachedAt: Date.now() });
-      console.log(`[IQBible] Cached audio URL for ${cacheKey}`);
-    }
-    
-    return audioUrl;
-  } catch (error) {
-    console.error('[IQBible] Error fetching audio:', error);
-    return null;
+  // 2. Check persistent DB cache (survives restarts and API outages)
+  const dbCached = await storage.getCachedAudioUrl(cacheKey);
+  if (dbCached) {
+    audioCache.set(cacheKey, { url: dbCached, cachedAt: Date.now() });
   }
+
+  // 3. Try the live API if key is available
+  if (RAPIDAPI_KEY) {
+    try {
+      const chapterStr = chapterId.toString().padStart(2, '0');
+      const url = `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=${bookId}&chapterId=${chapterStr}&versionId=${versionId}`;
+      console.log(`[IQBible] Fetching audio: ${url}`);
+
+      const response = await fetch(url, {
+        headers: { 'x-rapidapi-host': RAPIDAPI_HOST, 'x-rapidapi-key': RAPIDAPI_KEY }
+      });
+
+      if (response.ok) {
+        const contentType = response.headers.get('content-type') || '';
+        if (contentType.includes('application/json')) {
+          const data = await response.json() as AudioNarrationResponse;
+          const audioUrl = data.fileName || null;
+          if (audioUrl) {
+            audioCache.set(cacheKey, { url: audioUrl, cachedAt: Date.now() });
+            storage.setCachedAudioUrl(cacheKey, audioUrl).catch(() => {});
+            return audioUrl;
+          }
+        } else {
+          const body = await response.text();
+          console.error(`[IQBible] API returned non-JSON. Key may be invalid or API server is down. Preview: ${body.slice(0, 120)}`);
+        }
+      } else {
+        console.error(`[IQBible] API error: ${response.status} ${response.statusText}`);
+      }
+    } catch (error) {
+      console.error('[IQBible] Error fetching audio:', error);
+    }
+  }
+
+  // 4. Fall back to DB cache if API failed — chapter still plays for users who heard it before
+  if (dbCached) {
+    console.log(`[IQBible] API unavailable — serving ${cacheKey} from persistent cache`);
+    return dbCached;
+  }
+
+  return null;
 }
 
 export async function getChapter(

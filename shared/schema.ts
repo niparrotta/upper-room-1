@@ -540,3 +540,13 @@ export type UserProgress = {
   lastListenedDate: string | null;
 };
 
+// Persistent cache for audio Bible URLs (survives server restarts and API outages)
+export const audioUrlCache = pgTable("audio_url_cache", {
+  id: serial("id").primaryKey(),
+  cacheKey: text("cache_key").notNull().unique(), // format: "bookId-chapterId-versionId"
+  audioUrl: text("audio_url").notNull(),
+  cachedAt: timestamp("cached_at").defaultNow().notNull(),
+});
+
+export type AudioUrlCache = typeof audioUrlCache.$inferSelect;
+

@@ -8,7 +8,7 @@ import {
   scriptureChapters, sessions, walkEvents, emailSubscribers, leaderboardSettings,
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
-  verseCollections, savedVerses, verseMessages, scriptureQuestions,
+  verseCollections, savedVerses, verseMessages, scriptureQuestions, audioUrlCache,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -312,6 +312,10 @@ export interface IStorage {
   createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; verseText?: string | null; questionText: string }): Promise<ScriptureQuestion>;
   updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null>;
   deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
+
+  // Audio URL persistent cache
+  getCachedAudioUrl(cacheKey: string): Promise<string | null>;
+  setCachedAudioUrl(cacheKey: string, audioUrl: string): Promise<void>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2701,6 +2705,17 @@ export class DatabaseStorage implements IStorage {
 
   async deleteScriptureQuestion(userId: string, questionId: number): Promise<void> {
     await db.delete(scriptureQuestions).where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)));
+  }
+
+  async getCachedAudioUrl(cacheKey: string): Promise<string | null> {
+    const [row] = await db.select().from(audioUrlCache).where(eq(audioUrlCache.cacheKey, cacheKey));
+    return row?.audioUrl ?? null;
+  }
+
+  async setCachedAudioUrl(cacheKey: string, audioUrl: string): Promise<void> {
+    await db.insert(audioUrlCache)
+      .values({ cacheKey, audioUrl })
+      .onConflictDoUpdate({ target: audioUrlCache.cacheKey, set: { audioUrl, cachedAt: new Date() } });
   }
 }
 
