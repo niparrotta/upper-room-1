@@ -827,18 +827,31 @@ function SRReadAlongPanel({
 
   return (
     <div>
-      {/* Header row: back + book/chapter + translation picker */}
-      <div className="flex items-center justify-between mb-3">
+      {/* Sticky back button — stays visible when auto-scroll pushes header out of view */}
+      <div
+        className="sticky top-0 z-20 flex justify-start mb-2 pointer-events-none"
+        style={{ paddingTop: 2 }}
+      >
         <button
           onClick={onBack}
-          className="flex items-center gap-1.5 transition-all"
-          style={{ color: 'rgba(255,255,255,0.40)', fontSize: 12 }}
+          className="pointer-events-auto flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all active:scale-95"
+          style={{
+            background: 'rgba(13,20,36,0.82)',
+            border: '1px solid rgba(255,255,255,0.10)',
+            color: 'rgba(255,255,255,0.50)',
+            fontSize: 12,
+            backdropFilter: 'blur(8px)',
+            WebkitBackdropFilter: 'blur(8px)',
+          }}
           data-testid="button-sr-back-to-chapters"
         >
           <ArrowLeft className="w-3.5 h-3.5" />
           {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
         </button>
+      </div>
 
+      {/* Header row: translation picker */}
+      <div className="flex items-center justify-end mb-3">
         {/* Translation picker */}
         <div className="relative">
           <button
