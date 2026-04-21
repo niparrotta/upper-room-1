@@ -817,6 +817,8 @@ function SRChapterGrid({
 
 // ── Sunday Room Read-Along Panel ───────────────────────────────────────────
 
+const SR_VERSE_HINT_KEY = 'sr_verse_hint_seen';
+
 function SRReadAlongPanel({
   result,
   targetVerse,
@@ -839,6 +841,36 @@ function SRReadAlongPanel({
   const { t } = useTranslation();
   const targetRef = useRef<HTMLDivElement | null>(null);
 
+  const [srHintVisible, setSrHintVisible] = useState(false);
+  const [srHintExiting, setSrHintExiting] = useState(false);
+  const srHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const srHintExitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const dismissSRHint = () => {
+    if (localStorage.getItem(SR_VERSE_HINT_KEY)) return;
+    localStorage.setItem(SR_VERSE_HINT_KEY, '1');
+    if (srHintTimer.current) clearTimeout(srHintTimer.current);
+    setSrHintExiting(true);
+    srHintExitTimer.current = setTimeout(() => {
+      setSrHintVisible(false);
+      setSrHintExiting(false);
+    }, 380);
+  };
+
+  useEffect(() => {
+    if (localStorage.getItem(SR_VERSE_HINT_KEY)) return;
+    const showTimer = setTimeout(() => {
+      setSrHintVisible(true);
+      srHintTimer.current = setTimeout(() => dismissSRHint(), 3600);
+    }, 1800);
+    return () => {
+      clearTimeout(showTimer);
+      if (srHintTimer.current) clearTimeout(srHintTimer.current);
+      if (srHintExitTimer.current) clearTimeout(srHintExitTimer.current);
+    };
+  }, []);
+
   useEffect(() => {
     if (!targetRef.current) return;
     const timer = setTimeout(() => {
@@ -849,6 +881,19 @@ function SRReadAlongPanel({
 
   return (
     <div>
+      <style>{`
+        @keyframes srHintIn {
+          from { opacity: 0; transform: translateY(6px); }
+          to   { opacity: 1; transform: translateY(0); }
+        }
+        @keyframes srHintOut {
+          from { opacity: 1; transform: translateY(0); }
+          to   { opacity: 0; transform: translateY(3px); }
+        }
+        .sr-hint-enter { animation: srHintIn 0.45s cubic-bezier(0.25,0.1,0.25,1) both; }
+        .sr-hint-exit  { animation: srHintOut 0.38s ease-in both; }
+      `}</style>
+
       {/* Floating back button — fixed bottom-center, clear of scripture text */}
       <button
         onClick={onBack}
@@ -909,10 +954,14 @@ function SRReadAlongPanel({
                   transition: 'background 0.5s ease, box-shadow 0.5s ease',
                 }}
                 onPointerDown={() => {
-                  pressTimer.current = setTimeout(() => onLongPressVerse(v), 500);
+                  pressTimer.current = setTimeout(() => {
+                    dismissSRHint();
+                    onLongPressVerse(v);
+                  }, 500);
                 }}
                 onPointerUp={() => { if (pressTimer.current) clearTimeout(pressTimer.current); }}
                 onPointerLeave={() => { if (pressTimer.current) clearTimeout(pressTimer.current); }}
+                onPointerCancel={() => { if (pressTimer.current) clearTimeout(pressTimer.current); }}
                 data-testid={`sr-verse-row-${v.verse}`}
               >
                 <span
@@ -949,6 +998,45 @@ function SRReadAlongPanel({
               </div>
             );
           })}
+        </div>
+      )}
+
+      {/* Floating hint — "Hold to save to your Inner Room" */}
+      {srHintVisible && !isLoading && !error && result && (
+        <div
+          className={srHintExiting ? 'sr-hint-exit' : 'sr-hint-enter'}
+          style={{
+            display: 'flex',
+            justifyContent: 'center',
+            marginTop: '-60px',
+            marginBottom: '8px',
+            pointerEvents: 'none',
+            position: 'relative',
+            zIndex: 10,
+          }}
+          data-testid="hint-sr-hold-to-save"
+        >
+          <div
+            style={{
+              background: 'rgba(10,14,24,0.86)',
+              border: '1px solid rgba(212,175,55,0.22)',
+              borderRadius: '100px',
+              padding: '9px 18px',
+              backdropFilter: 'blur(12px)',
+              boxShadow: '0 4px 24px rgba(0,0,0,0.35), 0 0 16px rgba(212,175,55,0.08)',
+            }}
+          >
+            <p style={{
+              fontSize: '12px',
+              letterSpacing: '0.04em',
+              color: 'rgba(255,255,255,0.58)',
+              fontFamily: 'Georgia, serif',
+              fontStyle: 'italic',
+              whiteSpace: 'nowrap',
+            }}>
+              Hold to save to your Inner Room
+            </p>
+          </div>
         </div>
       )}
     </div>
