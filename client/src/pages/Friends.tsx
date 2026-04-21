@@ -7,6 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link } from "lucide-react";
+import { Capacitor } from "@capacitor/core";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -637,6 +638,12 @@ export default function Friends() {
   const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
   const [isSearching, setIsSearching] = useState(false);
 
+  const [contactMatches, setContactMatches] = useState<{ userId: string; displayName: string; profileImage: string | null }[]>([]);
+  const [isSyncingContacts, setIsSyncingContacts] = useState(false);
+  const [contactSyncError, setContactSyncError] = useState<'perm_denied' | 'plugin_error' | 'general' | null>(null);
+  const [contactSyncDone, setContactSyncDone] = useState(false);
+  const [contactRequestsSent, setContactRequestsSent] = useState<Set<string>>(new Set());
+
   const [inviteCopied, setInviteCopied] = useState(false);
   const [showInvite, setShowInvite] = useState(false);
   const inviteLink = `${window.location.origin}`;
@@ -652,8 +659,107 @@ export default function Friends() {
     }
   };
 
+  const isNative = (): boolean => Capacitor.isNativePlatform();
 
+  const hashEmails = async (emails: string[]): Promise<string[]> => {
+    const encoder = new TextEncoder();
+    const results: string[] = [];
+    for (const email of emails) {
+      const data = encoder.encode(email.trim().toLowerCase());
+      const hashBuffer = await crypto.subtle.digest('SHA-256', data);
+      const hashArray = Array.from(new Uint8Array(hashBuffer));
+      results.push(hashArray.map(b => b.toString(16).padStart(2, '0')).join(''));
+    }
+    return results;
+  };
 
+  const handleContactSync = async () => {
+    if (!isAuthenticated || !isNative()) return;
+    setIsSyncingContacts(true);
+    setContactSyncError(null);
+    setContactSyncDone(false);
+    setContactMatches([]);
+    let Contacts: typeof import('@capacitor-community/contacts').Contacts;
+    try {
+      const mod = await import('@capacitor-community/contacts');
+      Contacts = mod.Contacts;
+    } catch {
+      setContactSyncError('plugin_error');
+      setIsSyncingContacts(false);
+      return;
+    }
+    try {
+      let permResult;
+      try {
+        const currentPerm = await Contacts.checkPermissions();
+        if (currentPerm.contacts === 'granted') {
+          permResult = currentPerm;
+        } else {
+          permResult = await Contacts.requestPermissions();
+        }
+      } catch {
+        setContactSyncError('plugin_error');
+        setIsSyncingContacts(false);
+        return;
+      }
+      if (permResult.contacts !== 'granted') {
+        setContactSyncError('perm_denied');
+        setIsSyncingContacts(false);
+        return;
+      }
+      const { contacts } = await Contacts.getContacts({
+        projection: { name: true, emails: true },
+      });
+      const allEmails: string[] = [];
+      for (const c of contacts) {
+        for (const e of (c.emails ?? [])) {
+          if (e.address) allEmails.push(e.address);
+        }
+      }
+      if (allEmails.length === 0) {
+        setContactMatches([]);
+        setContactSyncDone(true);
+        setIsSyncingContacts(false);
+        return;
+      }
+      const hashed = await hashEmails(allEmails);
+      const chunkSize = 500;
+      const allMatched: { userId: string; displayName: string; profileImage: string | null }[] = [];
+      for (let i = 0; i < hashed.length; i += chunkSize) {
+        const chunk = hashed.slice(i, i + chunkSize);
+        const res = await fetch('/api/social/contacts-match', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ emailHashes: chunk }),
+        });
+        if (!res.ok) throw new Error('server error');
+        const data = await res.json();
+        allMatched.push(...(data.matched ?? []));
+      }
+      const seenIds = new Set<string>();
+      const deduped = allMatched.filter(m => {
+        if (seenIds.has(m.userId)) return false;
+        seenIds.add(m.userId);
+        return true;
+      });
+      setContactMatches(deduped);
+      setContactRequestsSent(new Set());
+      setContactSyncDone(true);
+    } catch {
+      setContactSyncError('general');
+    } finally {
+      setIsSyncingContacts(false);
+    }
+  };
+
+  const handleOpenSettings = async () => {
+    try {
+      const { App } = await import('@capacitor/app');
+      await App.openUrl({ url: 'app-settings:' });
+    } catch {
+      toast({ description: t('friends.contactsPermDeniedRetry', 'Open your device Settings and enable Contacts for Upper Room.') });
+    }
+  };
 
   const handleSearch = async () => {
     if (!isAuthenticated) {
@@ -914,7 +1020,116 @@ export default function Friends() {
               </p>
             )}
 
+            {isNative() && (
+              <div className="pt-1">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={handleContactSync}
+                  disabled={isSyncingContacts}
+                  className="w-full h-8 text-xs gap-1.5 border-border/40 hover:border-primary/40"
+                  data-testid="button-sync-contacts"
+                >
+                  {isSyncingContacts ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      {t('friends.checkingContacts', 'Checking contacts...')}
+                    </>
+                  ) : (
+                    <>
+                      <Users className="w-3 h-3" />
+                      {t('friends.syncContacts', 'Sync')}
+                    </>
+                  )}
+                </Button>
+
+                {contactSyncError === 'perm_denied' && (
+                  <div className="mt-2 rounded-lg bg-muted/30 p-2.5 space-y-1.5" data-testid="contact-sync-perm-denied">
+                    <p className="text-xs text-muted-foreground">{t('friends.contactsPermDenied', 'Contacts access denied. Enable it in Settings to find friends.')}</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={handleOpenSettings}
+                      className="h-7 text-xs gap-1 border-border/40"
+                      data-testid="button-open-settings"
+                    >
+                      {t('friends.contactsOpenSettings', 'Open Settings')}
+                    </Button>
+                  </div>
+                )}
+
+                {contactSyncError === 'plugin_error' && (
+                  <p className="mt-2 text-xs text-muted-foreground text-center" data-testid="contact-sync-plugin-error">
+                    {t('friends.contactsPluginError', 'Contacts are not available on this device.')}
+                  </p>
+                )}
+
+                {contactSyncError === 'general' && (
+                  <p className="mt-2 text-xs text-muted-foreground text-center" data-testid="contact-sync-error">
+                    {t('friends.contactsError', 'Could not load contacts. Please try again.')}
+                  </p>
+                )}
+              </div>
+            )}
+
           </div>
+
+          {/* Matched contacts from sync */}
+          {contactSyncDone && contactMatches.length === 0 && (
+            <p className="text-xs text-muted-foreground text-center py-1" data-testid="contact-sync-no-results">
+              {t('friends.noContacts', 'No contacts found on Upper Room yet.')}
+            </p>
+          )}
+
+          {contactMatches.length > 0 && (
+            <div className="space-y-2" data-testid="contact-matches-list">
+              <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">
+                {t('friends.onUpperRoom', 'On Upper Room')}
+              </p>
+              {contactMatches.map((match) => (
+                <div
+                  key={match.userId}
+                  className="flex items-center justify-between gap-3 bg-muted/30 rounded-lg p-2.5 card-search-result"
+                  data-testid={`card-contact-match-${match.userId}`}
+                >
+                  <div className="flex items-center gap-2">
+                    {match.profileImage ? (
+                      <img src={match.profileImage} className="w-7 h-7 rounded-full object-cover" alt="" />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                        {(match.displayName || '?').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm text-foreground">{match.displayName}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => {
+                      setContactRequestsSent(prev => new Set(prev).add(match.userId));
+                      sendRequestMutation.mutate(match.userId, {
+                        onError: () => {
+                          setContactRequestsSent(prev => {
+                            const next = new Set(prev);
+                            next.delete(match.userId);
+                            return next;
+                          });
+                        },
+                      });
+                    }}
+                    disabled={contactRequestsSent.has(match.userId)}
+                    className="gap-1 text-xs h-7"
+                    data-testid={`button-add-contact-${match.userId}`}
+                  >
+                    {contactRequestsSent.has(match.userId) ? (
+                      <><Check className="w-3 h-3" />{t('friends.pending', 'Pending')}</>
+                    ) : (
+                      <><UserPlus className="w-3 h-3" />{t('friends.addFriend', 'Add')}</>
+                    )}
+                  </Button>
+                </div>
+              ))}
+            </div>
+          )}
 
           {/* Invite someone */}
           <div className="rounded-xl border backdrop-blur-sm overflow-hidden" style={{ borderColor: 'hsl(var(--border) / 0.25)', background: 'hsl(var(--card) / 0.30)' }}>
