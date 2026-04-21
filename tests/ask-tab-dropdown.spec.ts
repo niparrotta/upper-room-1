@@ -23,40 +23,29 @@ async function createQuestion(page: Page, questionText: string): Promise<number>
   return body.id as number;
 }
 
-async function setAnswer(page: Page, id: number, answerText: string): Promise<void> {
-  const response = await page.request.patch(`/api/scripture-questions/${id}`, {
-    data: { answerText, status: 'answered' },
-  });
-  expect(response.ok()).toBeTruthy();
-}
-
 test.describe('ASK tab three-dots dropdown interactions', () => {
-  test('Delete Answer removes the answer and resets status to Waiting', async ({ page }) => {
+  test('Mark as received opens the revelation modal', async ({ page }) => {
     await registerAndLogin(page);
 
     const questionId = await createQuestion(
       page,
       'Why did the disciples not understand?',
     );
-    await setAnswer(page, questionId, 'Because their hearts were hardened.');
 
     await page.goto('/inner-room');
     await page.waitForSelector('[data-testid="page-inner-room"]', { timeout: 15000 });
 
     const card = page.getByTestId(`card-question-${questionId}`);
     await expect(card).toBeVisible();
-    await expect(card.getByText('Answered', { exact: false })).toBeVisible();
+    await expect(card.getByText('SEEKING', { exact: false })).toBeVisible();
 
     await page.getByTestId(`button-options-question-${questionId}`).click();
 
-    const deleteAnswerBtn = page.getByTestId(`button-delete-answer-${questionId}`);
-    await expect(deleteAnswerBtn).toBeVisible();
-    await deleteAnswerBtn.click();
+    const markReceivedBtn = page.getByTestId(`button-mark-received-${questionId}`);
+    await expect(markReceivedBtn).toBeVisible();
+    await markReceivedBtn.click();
 
-    await expect(deleteAnswerBtn).not.toBeVisible();
-    await expect(card).toBeVisible();
-    await expect(card.getByText('Waiting', { exact: false })).toBeVisible();
-    await expect(card.getByText('Answered', { exact: false })).not.toBeVisible();
+    await expect(page.getByTestId('panel-revelation-modal')).toBeVisible();
   });
 
   test('Delete Question shows confirmation sheet and removes the question on confirm', async ({ page }) => {
@@ -78,7 +67,7 @@ test.describe('ASK tab three-dots dropdown interactions', () => {
 
     await expect(page.getByTestId('button-delete-question-cancel')).toBeVisible();
     await expect(page.getByTestId('button-delete-question-confirm')).toBeVisible();
-    await expect(page.getByText('Delete this question?')).toBeVisible();
+    await expect(page.getByText('Delete this?')).toBeVisible();
 
     await page.getByTestId('button-delete-question-confirm').click();
 
@@ -105,7 +94,7 @@ test.describe('ASK tab three-dots dropdown interactions', () => {
     const deleteQuestionBtn = page.getByTestId(`button-delete-question-${questionId}`);
     await expect(deleteQuestionBtn).toBeVisible();
 
-    await page.getByTestId('backdrop-options-menu').click();
+    await page.getByTestId('backdrop-options-menu').click({ force: true });
 
     await expect(deleteQuestionBtn).not.toBeVisible();
     await expect(card).toBeVisible();

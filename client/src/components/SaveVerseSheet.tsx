@@ -32,7 +32,7 @@ interface ScriptureQuestion {
 }
 
 type View = 'main' | 'insight-note' | 'question' | 'send' | 'answer';
-type DoneState = 'saved-insight' | 'saved-question' | 'sent' | 'answered-question' | null;
+type DoneState = 'saved-insight' | 'saved-question' | 'sent' | 'received-question' | null;
 
 const GOLD = 'hsl(44 65% 55%)';
 const GOLD_SOFT = 'hsl(44 65% 55% / 0.45)';
@@ -89,12 +89,14 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
   const answerMutation = useMutation({
     mutationFn: (questionId: number) =>
       apiRequest('PATCH', `/api/scripture-questions/${questionId}`, {
-        answerText: `${verseReference}\n\n${verseText}`,
-        status: 'answered',
+        answerVerseReference: verseReference,
+        answerVerseText: verseText,
+        answerText: null,
+        status: 'received',
       }),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
-      setDone('answered-question');
+      setDone('received-question');
       setTimeout(onClose, 1500);
     },
     onError: () => toast({ description: t('treasures.saveError', 'Could not save. Try again.') }),
@@ -285,7 +287,7 @@ function DoneView({ done }: { done: DoneState }) {
     'saved-insight': { line1: 'Saved to Words He Gave Me' },
     'saved-question': { line1: 'Your question was received', line2: 'Return when He answers.' },
     'sent': { line1: 'Verse sent' },
-    'answered-question': { line1: 'Question answered with scripture' },
+    'received-question': { line1: 'Marked as received', line2: 'Find it in your Received tab.' },
   };
   const msg = done ? messages[done] : null;
   return (
@@ -533,10 +535,10 @@ function AnswerView({
   onPick: (id: number) => void;
 }) {
   const { t } = useTranslation();
-  const waiting = (questions || []).filter(q => q.status === 'waiting');
+  const seekingQuestions = (questions || []).filter(q => q.status === 'seeking');
   return (
     <div className="px-6 pb-6">
-      <SubViewHeader onBack={onBack} label="This Is The Answer" />
+      <SubViewHeader onBack={onBack} label="Mark as Received" />
       <p className="text-[11px] mt-3 mb-4 leading-relaxed" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
         {t('treasures.pickQuestion', 'Which question does this verse answer?')}
       </p>
@@ -545,13 +547,13 @@ function AnswerView({
           <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'hsl(44 65% 55% / 0.40)' }} />
         </div>
       )}
-      {!questionsLoading && waiting.length === 0 && (
+      {!questionsLoading && seekingQuestions.length === 0 && (
         <p className="text-[12px] text-center py-5" style={{ color: 'hsl(var(--muted-foreground) / 0.38)' }}>
           {t('treasures.noWaitingQuestions', 'No open questions. Ask one by holding any verse.')}
         </p>
       )}
       <div className="space-y-2">
-        {waiting.map(question => (
+        {seekingQuestions.map(question => (
           <button
             key={question.id}
             onClick={() => onPick(question.id)}

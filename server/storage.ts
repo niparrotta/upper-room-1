@@ -295,9 +295,10 @@ export interface IStorage {
   getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]>;
   migrateVerseCollectionNames(): Promise<{ renamed: number; merged: number }>;
   getVerseCollections(userId: string): Promise<VerseCollection[]>;
-  saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null): Promise<SavedVerse>;
+  saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null, title?: string | null, savedAt?: Date): Promise<SavedVerse>;
   getVersesByCollection(userId: string, collectionId: number): Promise<SavedVerse[]>;
   updateVerseNote(userId: string, verseId: number, note: string | null): Promise<SavedVerse | null>;
+  updateVerseFields(userId: string, verseId: number, fields: { note?: string | null; title?: string | null }): Promise<SavedVerse | null>;
   deleteVerse(userId: string, verseId: number): Promise<void>;
 
   // Verse Messages
@@ -315,7 +316,7 @@ export interface IStorage {
   // Scripture Questions
   getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]>;
   createScriptureQuestion(userId: string, data: { scriptureReference: string; bookName: string; chapter: number; verseText?: string | null; questionText: string }): Promise<ScriptureQuestion>;
-  updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null>;
+  updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; answerVerseReference?: string | null; answerVerseText?: string | null; receivedAt?: Date | null; status?: string; questionText?: string }): Promise<ScriptureQuestion | null>;
   deleteScriptureQuestion(userId: string, questionId: number): Promise<void>;
 
   // Audio URL persistent cache
@@ -2627,8 +2628,13 @@ export class DatabaseStorage implements IStorage {
     return db.select().from(verseCollections).where(eq(verseCollections.userId, userId)).orderBy(asc(verseCollections.createdAt));
   }
 
-  async saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null): Promise<SavedVerse> {
-    const [row] = await db.insert(savedVerses).values({ userId, collectionId, verseText, bookName, chapter, verseReference, ...(note ? { note } : {}) }).returning();
+  async saveVerse(userId: string, collectionId: number, verseText: string, bookName: string, chapter: number, verseReference: string, note?: string | null, title?: string | null, savedAt?: Date): Promise<SavedVerse> {
+    const [row] = await db.insert(savedVerses).values({
+      userId, collectionId, verseText, bookName, chapter, verseReference,
+      ...(note != null ? { note } : {}),
+      ...(title != null ? { title } : {}),
+      ...(savedAt != null ? { savedAt } : {}),
+    }).returning();
     return row;
   }
 
@@ -2642,6 +2648,24 @@ export class DatabaseStorage implements IStorage {
     const [row] = await db
       .update(savedVerses)
       .set({ note })
+      .where(and(eq(savedVerses.id, verseId), eq(savedVerses.userId, userId)))
+      .returning();
+    return row ?? null;
+  }
+
+  async updateVerseFields(userId: string, verseId: number, fields: { note?: string | null; title?: string | null }): Promise<SavedVerse | null> {
+    const hasNote = 'note' in fields;
+    const hasTitle = 'title' in fields;
+    if (!hasNote && !hasTitle) {
+      const [row] = await db.select().from(savedVerses).where(and(eq(savedVerses.id, verseId), eq(savedVerses.userId, userId)));
+      return row ?? null;
+    }
+    const setObj: { note?: string | null; title?: string | null } = {};
+    if (hasNote) setObj.note = fields.note ?? null;
+    if (hasTitle) setObj.title = fields.title ?? null;
+    const [row] = await db
+      .update(savedVerses)
+      .set(setObj)
       .where(and(eq(savedVerses.id, verseId), eq(savedVerses.userId, userId)))
       .returning();
     return row ?? null;
@@ -2744,18 +2768,21 @@ export class DatabaseStorage implements IStorage {
       chapter: data.chapter,
       verseText: data.verseText || null,
       questionText: data.questionText,
-      status: 'waiting',
+      status: 'seeking',
     }).returning();
     return row;
   }
 
-  async updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; status?: string }): Promise<ScriptureQuestion | null> {
+  async updateScriptureQuestion(userId: string, questionId: number, data: { answerText?: string | null; answerVerseReference?: string | null; answerVerseText?: string | null; receivedAt?: Date | null; status?: string; questionText?: string }): Promise<ScriptureQuestion | null> {
     const updates: Record<string, unknown> = {};
+    if (data.questionText !== undefined) updates.questionText = data.questionText;
     if (data.answerText !== undefined) updates.answerText = data.answerText;
+    if (data.answerVerseReference !== undefined) updates.answerVerseReference = data.answerVerseReference;
+    if (data.answerVerseText !== undefined) updates.answerVerseText = data.answerVerseText;
+    if (data.receivedAt !== undefined) updates.receivedAt = data.receivedAt;
     if (data.status !== undefined) updates.status = data.status;
-    if (data.answerText && !data.status) updates.status = 'answered';
-    if (data.answerText) updates.answeredAt = new Date();
-    if (data.answerText === null) updates.answeredAt = null;
+    if (data.status === 'received' && data.receivedAt === undefined) updates.receivedAt = new Date();
+    if (data.status === 'seeking') { updates.receivedAt = null; updates.answeredAt = null; }
     const [row] = await db.update(scriptureQuestions)
       .set(updates)
       .where(and(eq(scriptureQuestions.id, questionId), eq(scriptureQuestions.userId, userId)))

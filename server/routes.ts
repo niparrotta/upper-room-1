@@ -284,6 +284,20 @@ export async function registerRoutes(
     if (count > 0) console.log(`[startup] Migrated ${count} user(s) from personal plan to community`);
   }).catch(err => console.error('[startup] Personal plan migration error:', err));
 
+  // Migrate scripture_questions: add new columns if missing, backfill status values
+  db.execute(sql`
+    ALTER TABLE scripture_questions
+      ADD COLUMN IF NOT EXISTS answer_verse_reference TEXT,
+      ADD COLUMN IF NOT EXISTS answer_verse_text TEXT,
+      ADD COLUMN IF NOT EXISTS received_at TIMESTAMP
+  `).then(() => db.execute(sql`
+    UPDATE scripture_questions SET status = 'seeking' WHERE status = 'waiting'
+  `)).then(() => db.execute(sql`
+    UPDATE scripture_questions SET status = 'received', received_at = COALESCE(answered_at, NOW()) WHERE status = 'answered'
+  `)).then(() => db.execute(sql`
+    ALTER TABLE saved_verses ADD COLUMN IF NOT EXISTS title TEXT
+  `)).catch(err => console.error('[startup] Inner Room schema migration error:', err));
+
   // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
   storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
     if (renamed > 0 || merged > 0) console.log(`[startup] Verse collections: renamed ${renamed}, merged ${merged} legacy collections to "HIS MESSAGE TO ME"`);
@@ -2624,15 +2638,39 @@ export function registerBibleApiRoutes(app: Express) {
   app.post('/api/saved-verses/insight', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
-    const { verseText, bookName, chapter, verseReference, note } = req.body;
-    if (!verseText || !bookName || !chapter || !verseReference) {
+    const { verseText, bookName, chapter, verseReference, note, title, savedAt } = req.body;
+    if (!verseText || !verseReference) {
       return res.status(400).json({ error: 'Missing required fields' });
     }
+    const resolvedBookName = bookName || verseReference.split(' ').slice(0, -1).join(' ') || 'Unknown';
+    const resolvedChapter = chapter ? Number(chapter) : 1;
+    const resolvedSavedAt = savedAt ? new Date(savedAt) : undefined;
     try {
       const collections = await storage.getOrCreateDefaultCollections(userId);
       const insightNames = ['HIS MESSAGE TO ME', 'His Messages to Me', 'His Message to Me', 'What God Showed Me'];
       const insightCol = collections.find(c => insightNames.includes(c.name)) ?? collections[collections.length - 1];
-      const verse = await storage.saveVerse(userId, insightCol.id, String(verseText), String(bookName), Number(chapter), String(verseReference), note ? String(note) : null);
+      const verse = await storage.saveVerse(
+        userId, insightCol.id, String(verseText), resolvedBookName, resolvedChapter, String(verseReference),
+        note ? String(note) : null,
+        title ? String(title) : null,
+        resolvedSavedAt,
+      );
+      res.json(verse);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  app.patch('/api/saved-verses/:id', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { note, title } = req.body as { note?: string | null; title?: string | null };
+    const fields: { note?: string | null; title?: string | null } = {};
+    if (note !== undefined) fields.note = note ?? null;
+    if (title !== undefined) fields.title = title ?? null;
+    try {
+      const verse = await storage.updateVerseFields(userId, Number(req.params.id), fields);
+      if (!verse) return res.status(404).json({ error: 'Not found' });
       res.json(verse);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -2891,9 +2929,22 @@ export function registerBibleApiRoutes(app: Express) {
   app.patch('/api/scripture-questions/:id', async (req: any, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = req.user.claims.sub;
-    const { answerText, status } = req.body;
+    const { answerText, answerVerseReference, answerVerseText, receivedAt, questionText } = req.body;
+    let rawStatus: string | undefined = req.body.status;
+    if (rawStatus === 'waiting') rawStatus = 'seeking';
+    else if (rawStatus === 'answered') rawStatus = 'received';
+    else if (rawStatus !== undefined && rawStatus !== 'seeking' && rawStatus !== 'received') {
+      return res.status(400).json({ error: `Invalid status value: ${rawStatus}` });
+    }
     try {
-      const q = await storage.updateScriptureQuestion(userId, Number(req.params.id), { answerText, status });
+      const q = await storage.updateScriptureQuestion(userId, Number(req.params.id), {
+        answerText,
+        answerVerseReference,
+        answerVerseText,
+        receivedAt: receivedAt ? new Date(receivedAt) : undefined,
+        status: rawStatus,
+        questionText,
+      });
       if (!q) return res.status(404).json({ error: 'Not found' });
       res.json(q);
     } catch (err: any) {

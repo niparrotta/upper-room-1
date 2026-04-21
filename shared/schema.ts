@@ -479,6 +479,7 @@ export const savedVerses = pgTable("saved_verses", {
   chapter: integer("chapter").notNull(),
   verseReference: text("verse_reference").notNull(),
   note: text("note"),
+  title: text("title"),
   savedAt: timestamp("saved_at").defaultNow(),
 });
 export type SavedVerse = typeof savedVerses.$inferSelect;
@@ -507,13 +508,16 @@ export const scriptureQuestions = pgTable("scripture_questions", {
   chapter: integer("chapter").notNull(),
   verseText: text("verse_text"),
   questionText: text("question_text").notNull(),
-  status: text("status").notNull().default("waiting"), // 'waiting' | 'answered'
+  status: text("status").notNull().default("seeking"), // 'seeking' | 'received'
   answerText: text("answer_text"),
+  answerVerseReference: text("answer_verse_reference"),
+  answerVerseText: text("answer_verse_text"),
+  receivedAt: timestamp("received_at"),
   createdAt: timestamp("created_at").defaultNow(),
   answeredAt: timestamp("answered_at"),
 });
 export type ScriptureQuestion = typeof scriptureQuestions.$inferSelect;
-export const insertScriptureQuestionSchema = createInsertSchema(scriptureQuestions).omit({ id: true, createdAt: true, answeredAt: true });
+export const insertScriptureQuestionSchema = createInsertSchema(scriptureQuestions).omit({ id: true, createdAt: true, answeredAt: true, receivedAt: true });
 export type InsertScriptureQuestion = z.infer<typeof insertScriptureQuestionSchema>;
 
 // Recovery tokens for "Can't sign in?" flow (one-time Replit OIDC recovery)
