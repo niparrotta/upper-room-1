@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import { useLocation } from "wouter";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -11,6 +11,7 @@ import {
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
+import { parseReference } from "@/lib/bibleReference";
 
 // Types
 
@@ -471,9 +472,11 @@ function LiveSessionView({
   const [session, setSession] = useState(initialSession);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
   const [refInput, setRefInput] = useState('');
+  const [debouncedRef, setDebouncedRef] = useState('');
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
+  const lookupAbortRef = useRef<AbortController | null>(null);
   const [saveSheetTarget, setSaveSheetTarget] = useState<{
     verseText: string;
     bookName: string;
@@ -511,23 +514,101 @@ function LiveSessionView({
   });
 
 
+  useEffect(() => {
+    const t = setTimeout(() => setDebouncedRef(refInput), 450);
+    return () => clearTimeout(t);
+  }, [refInput]);
+
+  useEffect(() => {
+    if (!refInput.trim()) {
+      setLookupResult(null);
+      setLookupError('');
+    }
+  }, [refInput]);
+
+  const parsedRef = useMemo(() => parseReference(debouncedRef), [debouncedRef]);
+
+  const canonicalRef = useMemo(() => {
+    if (!parsedRef) return null;
+    const { book, chapter, verse } = parsedRef;
+    return verse !== undefined
+      ? `${book.name} ${chapter}:${verse}`
+      : `${book.name} ${chapter}`;
+  }, [parsedRef]);
+
+  useEffect(() => {
+    if (debouncedRef.trim() && !parsedRef) {
+      setLookupResult(null);
+    }
+  }, [debouncedRef, parsedRef]);
+
+  useEffect(() => {
+    return () => { lookupAbortRef.current?.abort(); };
+  }, []);
+
+  useEffect(() => {
+    if (!canonicalRef) return;
+
+    if (lookupAbortRef.current) lookupAbortRef.current.abort();
+    const ctrl = new AbortController();
+    lookupAbortRef.current = ctrl;
+
+    setLookupLoading(true);
+    setLookupError('');
+
+    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(canonicalRef)}`, {
+      credentials: 'include',
+      signal: ctrl.signal,
+    })
+      .then(async r => {
+        if (!r.ok) {
+          const e = await r.json();
+          setLookupError(e.error || 'Not found');
+          setLookupResult(null);
+        } else {
+          setLookupResult(await r.json());
+          setLookupError('');
+        }
+      })
+      .catch((err: unknown) => {
+        if (!(err instanceof DOMException && err.name === 'AbortError')) {
+          setLookupError('Could not look up reference');
+        }
+      })
+      .finally(() => {
+        if (!ctrl.signal.aborted) setLookupLoading(false);
+      });
+  }, [canonicalRef]);
+
   const lookup = async () => {
-    const ref = refInput.trim();
+    const parsed = parseReference(refInput);
+    const ref = parsed
+      ? (parsed.verse !== undefined
+          ? `${parsed.book.name} ${parsed.chapter}:${parsed.verse}`
+          : `${parsed.book.name} ${parsed.chapter}`)
+      : refInput.trim();
     if (!ref) return;
+    if (lookupAbortRef.current) lookupAbortRef.current.abort();
+    const ctrl = new AbortController();
+    lookupAbortRef.current = ctrl;
     setLookupLoading(true);
     setLookupError('');
     try {
-      const r = await fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(ref)}`, { credentials: 'include' });
+      const r = await fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(ref)}`, { credentials: 'include', signal: ctrl.signal });
       if (!r.ok) {
         const e = await r.json();
         setLookupError(e.error || 'Not found');
+        setLookupResult(null);
       } else {
         setLookupResult(await r.json());
+        setLookupError('');
       }
-    } catch {
-      setLookupError('Could not look up reference');
+    } catch (err: unknown) {
+      if (!(err instanceof DOMException && err.name === 'AbortError')) {
+        setLookupError('Could not look up reference');
+      }
     } finally {
-      setLookupLoading(false);
+      if (!ctrl.signal.aborted) setLookupLoading(false);
     }
   };
 
