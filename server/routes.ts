@@ -3038,7 +3038,12 @@ export function registerBibleApiRoutes(app: Express) {
       const verseStart = match[3] ? parseInt(match[3], 10) : null;
       const verseEnd = match[4] ? parseInt(match[4], 10) : null;
 
-      const result = await bollsBible.getChapterText(bookName, chapter, 'KJV');
+      // Accept a translation version param; whitelist to safe identifiers only
+      const ALLOWED_VERSIONS = new Set(['KJV', 'NKJV', 'ASV', 'WEB', 'YLT', 'RV1960', 'NR06', 'DBY']);
+      const rawVersion = (req.query.version as string || '').trim().toUpperCase();
+      const version = ALLOWED_VERSIONS.has(rawVersion) ? rawVersion : 'KJV';
+
+      const result = await bollsBible.getChapterText(bookName, chapter, version);
       if (!result) return res.status(404).json({ error: 'Chapter not found' });
 
       let verses = result.verses;
@@ -3064,6 +3069,7 @@ export function registerBibleApiRoutes(app: Express) {
         verseEnd,
         verses: formatted,
         reference: ref,
+        version,
       });
     } catch (err: any) {
       console.error('[SundayRoom] Lookup error:', err.message);

@@ -6,13 +6,14 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
-  Church, Plus, ChevronLeft, Search, Bookmark,
+  Church, ChevronLeft, Search, Bookmark,
   BookmarkCheck, Loader2, X, ChevronDown,
-  ChevronUp, Pencil, Check, Trash2,
+  Pencil, Check, Trash2, ArrowLeft, Languages, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
-import { parseReference, suggestBooks } from "@/lib/bibleReference";
+import { parseReference, resolveBookByAlias, suggestBooks } from "@/lib/bibleReference";
+import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
 import type { BookCurriculum } from "@/lib/bibleCurriculum";
 
 // Types
@@ -57,7 +58,22 @@ type LookupResult = {
   verseEnd: number | null;
   verses: LookupVerse[];
   reference: string;
+  version?: string;
 };
+
+type SRStep = 'book-grid' | 'chapter-grid' | 'read-along' | 'keyword-results';
+
+const SR_TRANSLATIONS: { id: string; label: string; unavailable?: boolean }[] = [
+  { id: 'KJV',  label: 'KJV'  },
+  { id: 'NKJV', label: 'NKJV' },
+  { id: 'ASV',  label: 'ASV'  },
+  { id: 'WEB',  label: 'WEB'  },
+  { id: 'YLT',  label: "Young's (YLT)" },
+  { id: 'DBY',  label: 'Darby (DBY)' },
+  // NIV and ESV require a licensed API — not available via the open Bolls.life provider
+  { id: 'NIV',  label: 'NIV (licensed)', unavailable: true },
+  { id: 'ESV',  label: 'ESV (licensed)', unavailable: true },
+];
 
 // Helpers
 
@@ -464,7 +480,628 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
   );
 }
 
-// Live session view
+// ── Sunday Room Book Grid ──────────────────────────────────────────────────
+
+const ALL_SR_BOOKS: { testament: string; books: BookCurriculum[] }[] = [
+  { testament: 'Old Testament', books: BIBLE_CURRICULUM['Old Testament'] },
+  { testament: 'New Testament', books: BIBLE_CURRICULUM['New Testament'] },
+];
+
+function SRBookGrid({
+  filter,
+  onFilterChange,
+  testament,
+  onTestamentChange,
+  recentRefs,
+  onSelectBook,
+  onRecentRef,
+  onJumpRef,
+  onKeywordSearch,
+}: {
+  filter: string;
+  onFilterChange: (v: string) => void;
+  testament: 'Old Testament' | 'New Testament';
+  onTestamentChange: (t: 'Old Testament' | 'New Testament') => void;
+  recentRefs: string[];
+  onSelectBook: (book: BookCurriculum) => void;
+  onRecentRef: (ref: string) => void;
+  onJumpRef?: (book: BookCurriculum, chapter: number, verse: number | null) => void;
+  onKeywordSearch?: (query: string) => void;
+}) {
+  const { t } = useTranslation();
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => inputRef.current?.focus(), 80);
+    return () => clearTimeout(id);
+  }, []);
+
+  // Alias-aware book filtering using suggestBooks (handles abbreviations like "gen", "rev", etc.)
+  // When filter is active, search across BOTH testaments so typing "John" on OT still works
+  const books = useMemo(() => {
+    if (!filter.trim()) {
+      return ALL_SR_BOOKS.find(g => g.testament === testament)?.books ?? [];
+    }
+    const allBooks = ALL_SR_BOOKS.flatMap(g => g.books);
+    return suggestBooks(filter, allBooks, allBooks.length);
+  }, [filter, testament]);
+
+  // Detect if typed text is a valid chapter (or verse) reference for direct jump
+  const parsedJump = useMemo(() => {
+    if (!filter.trim()) return null;
+    const p = parseReference(filter);
+    return (p && p.chapter > 0) ? p : null;
+  }, [filter]);
+
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key !== 'Enter') return;
+    if (parsedJump && onJumpRef) {
+      onJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null);
+    } else if (books.length === 0 && filter.trim() && onKeywordSearch) {
+      onKeywordSearch(filter.trim());
+    } else if (books.length === 1) {
+      onSelectBook(books[0]);
+    }
+  };
+
+  const inputStyle: React.CSSProperties = {
+    background: 'rgba(255,255,255,0.04)',
+    border: parsedJump ? '1px solid rgba(212,175,55,0.40)' : '1px solid rgba(255,255,255,0.10)',
+    borderRadius: 14,
+    color: 'rgba(255,255,255,0.82)',
+    padding: '10px 14px 10px 38px',
+    fontSize: 14,
+    outline: 'none',
+    width: '100%',
+    caretColor: 'rgba(212,175,55,0.80)',
+  };
+
+  return (
+    <div>
+      {/* Search / reference input */}
+      <div className="relative mb-3">
+        <Search
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+          style={{ color: parsedJump ? 'rgba(212,175,55,0.60)' : 'rgba(255,255,255,0.22)' }}
+        />
+        <input
+          ref={inputRef}
+          value={filter}
+          onChange={e => onFilterChange(e.target.value)}
+          onKeyDown={handleKeyDown}
+          placeholder={t('sundayRoom.searchBookOrVerse', 'Book, reference, or topic…')}
+          style={inputStyle}
+          autoComplete="off"
+          spellCheck={false}
+          data-testid="input-sr-book-filter"
+        />
+        {filter && (
+          <button
+            onMouseDown={e => { e.preventDefault(); onFilterChange(''); }}
+            className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center opacity-50 hover:opacity-100"
+            aria-label="Clear filter"
+          >
+            <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
+          </button>
+        )}
+      </div>
+
+      {/* Direct-jump pill when a valid reference is typed */}
+      {parsedJump && onJumpRef && (
+        <button
+          onClick={() => onJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null)}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+          style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.25)' }}
+          data-testid="button-sr-jump-ref"
+        >
+          <span className="text-[13px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)' }}>
+            {parsedJump.book.name} {parsedJump.chapter}{parsedJump.verse ? `:${parsedJump.verse}` : ''}
+          </span>
+          <span className="text-[11px]" style={{ color: 'rgba(212,175,55,0.55)' }}>
+            {t('sundayRoom.jumpTo', 'Jump to')} ↵
+          </span>
+        </button>
+      )}
+
+      {/* Keyword search prompt when nothing matches */}
+      {!parsedJump && filter.trim() && books.length === 0 && onKeywordSearch && (
+        <button
+          onClick={() => onKeywordSearch(filter.trim())}
+          className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.10)' }}
+          data-testid="button-sr-keyword-search"
+        >
+          <span className="text-[13px]" style={{ color: 'rgba(255,255,255,0.55)' }}>
+            {t('sundayRoom.searchFor', 'Search for')} "<span style={{ color: 'rgba(255,255,255,0.80)' }}>{filter.trim()}</span>"
+          </span>
+          <Search className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.28)' }} />
+        </button>
+      )}
+
+      {/* Testament toggle (hide when filtering by text) */}
+      {!filter.trim() && (
+        <div className="flex gap-2 mb-3">
+          {(['Old Testament', 'New Testament'] as const).map(tab => (
+            <button
+              key={tab}
+              onClick={() => onTestamentChange(tab)}
+              className="flex-1 py-1.5 rounded-xl text-[11px] font-bold tracking-widest uppercase transition-all"
+              style={{
+                background: testament === tab ? 'rgba(212,175,55,0.14)' : 'rgba(255,255,255,0.03)',
+                color: testament === tab ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.35)',
+                border: testament === tab ? '1px solid rgba(212,175,55,0.25)' : '1px solid rgba(255,255,255,0.07)',
+              }}
+              data-testid={`button-sr-testament-${tab === 'Old Testament' ? 'ot' : 'nt'}`}
+            >
+              {tab === 'Old Testament' ? t('bible.oldTestament', 'Old') : t('bible.newTestament', 'New')}
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Book grid */}
+      {!parsedJump && (
+        <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+          {books.map(book => (
+            <button
+              key={book.name}
+              onClick={() => onSelectBook(book)}
+              className="text-left px-3 py-2 rounded-xl transition-all active:scale-[0.97]"
+              style={{
+                background: 'rgba(255,255,255,0.03)',
+                border: '1px solid rgba(255,255,255,0.07)',
+                color: 'rgba(255,255,255,0.75)',
+                fontSize: 13,
+              }}
+              data-testid={`button-sr-book-${book.name.replace(/\s+/g, '-')}`}
+            >
+              <span className="font-medium leading-snug block">{book.name}</span>
+              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} ch</span>
+            </button>
+          ))}
+        </div>
+      )}
+
+      {/* Recent refs */}
+      {recentRefs.length > 0 && !filter.trim() && (
+        <div className="mt-3">
+          <p className="text-[9px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.18)' }}>
+            {t('sundayRoom.recent', 'Recent')}
+          </p>
+          <div className="flex flex-wrap gap-2">
+            {recentRefs.map(ref => (
+              <button
+                key={ref}
+                onClick={() => onRecentRef(ref)}
+                className="text-[12px] font-medium px-3 py-1 rounded-full transition-all active:scale-95"
+                style={{ background: 'rgba(212,175,55,0.07)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}
+                data-testid={`button-sr-recent-${ref.replace(/[\s:]+/g, '-')}`}
+              >
+                {ref}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Sunday Room Chapter Grid ───────────────────────────────────────────────
+
+function SRChapterGrid({
+  book,
+  onSelectChapter,
+  onBack,
+}: {
+  book: BookCurriculum;
+  onSelectChapter: (chapter: number, verse?: number) => void;
+  onBack: () => void;
+}) {
+  const { t } = useTranslation();
+  const [chInput, setChInput] = useState('');
+  const chInputRef = useRef<HTMLInputElement>(null);
+
+  // Parse "3" or "3:16" from the input
+  const parsedChInput = useMemo(() => {
+    const m = chInput.trim().match(/^(\d+)(?::(\d+))?$/);
+    if (!m) return null;
+    const ch = parseInt(m[1], 10);
+    if (ch < 1 || ch > book.totalChapters) return null;
+    return { chapter: ch, verse: m[2] ? parseInt(m[2], 10) : undefined };
+  }, [chInput, book.totalChapters]);
+
+  const handleChKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === 'Enter' && parsedChInput) {
+      onSelectChapter(parsedChInput.chapter, parsedChInput.verse);
+    }
+  };
+
+  return (
+    <div>
+      <button
+        onClick={onBack}
+        className="flex items-center gap-1.5 mb-3 transition-all"
+        style={{ color: 'rgba(255,255,255,0.40)', fontSize: 12 }}
+        data-testid="button-sr-back-to-books"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        {t('bible.backToBooks', 'Books')}
+      </button>
+
+      <div className="flex items-end justify-between mb-3">
+        <div>
+          <p className="font-bold text-[16px]" style={{ color: 'rgba(255,255,255,0.88)' }}>{book.name}</p>
+          <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.30)' }}>
+            {book.totalChapters} {t('bible.chapters', 'chapters')}
+          </p>
+        </div>
+        {/* Chapter:verse direct input */}
+        <div className="relative">
+          <input
+            ref={chInputRef}
+            value={chInput}
+            onChange={e => setChInput(e.target.value)}
+            onKeyDown={handleChKeyDown}
+            placeholder="ch or ch:vs"
+            className="rounded-xl py-1.5 px-3 text-[13px] outline-none text-right"
+            style={{
+              width: 100,
+              background: parsedChInput ? 'rgba(212,175,55,0.10)' : 'rgba(255,255,255,0.04)',
+              border: parsedChInput ? '1px solid rgba(212,175,55,0.35)' : '1px solid rgba(255,255,255,0.10)',
+              color: parsedChInput ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.55)',
+              caretColor: 'rgba(212,175,55,0.80)',
+            }}
+            data-testid="input-sr-chapter-direct"
+          />
+          {parsedChInput && (
+            <button
+              onClick={() => onSelectChapter(parsedChInput.chapter, parsedChInput.verse)}
+              className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[10px] font-bold px-1.5 py-0.5 rounded-lg"
+              style={{ background: 'rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.85)' }}
+              data-testid="button-sr-chapter-jump"
+            >
+              Go
+            </button>
+          )}
+        </div>
+      </div>
+
+      <div className="grid grid-cols-5 gap-1.5 max-h-52 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+        {Array.from({ length: book.totalChapters }, (_, i) => i + 1).map(ch => (
+          <button
+            key={ch}
+            onClick={() => onSelectChapter(ch)}
+            className="py-3 rounded-xl text-[13px] font-semibold transition-all active:scale-95"
+            style={{
+              background: parsedChInput?.chapter === ch ? 'rgba(212,175,55,0.12)' : 'rgba(255,255,255,0.04)',
+              border: parsedChInput?.chapter === ch ? '1px solid rgba(212,175,55,0.30)' : '1px solid rgba(255,255,255,0.07)',
+              color: parsedChInput?.chapter === ch ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.75)',
+            }}
+            data-testid={`button-sr-chapter-${ch}`}
+          >
+            {ch}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── Sunday Room Read-Along Panel ───────────────────────────────────────────
+
+function SRReadAlongPanel({
+  result,
+  targetVerse,
+  translation,
+  onTranslationChange,
+  onBack,
+  savedRefs,
+  onSaveVerse,
+  onLongPressVerse,
+  isLoading,
+  error,
+}: {
+  result: LookupResult | null;
+  targetVerse: number | null;
+  translation: string;
+  onTranslationChange: (v: string) => void;
+  onBack: () => void;
+  savedRefs: Set<string>;
+  onSaveVerse: (verse: LookupVerse) => void;
+  onLongPressVerse: (verse: LookupVerse) => void;
+  isLoading: boolean;
+  error: string;
+}) {
+  const { t } = useTranslation();
+  const targetRef = useRef<HTMLDivElement | null>(null);
+  const [showTranslationPicker, setShowTranslationPicker] = useState(false);
+
+  useEffect(() => {
+    if (!targetRef.current) return;
+    const timer = setTimeout(() => {
+      targetRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 220);
+    return () => clearTimeout(timer);
+  }, [result?.chapter, result?.book]);
+
+  return (
+    <div>
+      {/* Header row: back + book/chapter + translation picker */}
+      <div className="flex items-center justify-between mb-3">
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1.5 transition-all"
+          style={{ color: 'rgba(255,255,255,0.40)', fontSize: 12 }}
+          data-testid="button-sr-back-to-chapters"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" />
+          {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
+        </button>
+
+        {/* Translation picker */}
+        <div className="relative">
+          <button
+            onClick={() => setShowTranslationPicker(p => !p)}
+            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all"
+            style={{
+              background: 'rgba(212,175,55,0.08)',
+              border: '1px solid rgba(212,175,55,0.18)',
+              color: 'rgba(212,175,55,0.75)',
+              fontSize: 11,
+              fontWeight: 600,
+            }}
+            data-testid="button-sr-translation-picker"
+          >
+            <Languages className="w-3 h-3" />
+            {translation}
+            <ChevronDown className="w-3 h-3" />
+          </button>
+
+          {showTranslationPicker && (
+            <div
+              className="absolute right-0 top-full mt-1 rounded-xl overflow-hidden"
+              style={{
+                background: 'rgba(13,20,36,0.97)',
+                border: '1px solid rgba(212,175,55,0.18)',
+                boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
+                zIndex: 50,
+                minWidth: 140,
+              }}
+            >
+              {SR_TRANSLATIONS.map(tr => (
+                <button
+                  key={tr.id}
+                  onClick={() => { if (!tr.unavailable) { onTranslationChange(tr.id); setShowTranslationPicker(false); } }}
+                  disabled={tr.unavailable}
+                  className="w-full text-left px-3 py-2 text-[12px] font-semibold transition-colors"
+                  style={{
+                    background: tr.id === translation ? 'rgba(212,175,55,0.12)' : 'transparent',
+                    color: tr.unavailable
+                      ? 'rgba(255,255,255,0.22)'
+                      : tr.id === translation
+                        ? 'rgba(212,175,55,0.90)'
+                        : 'rgba(255,255,255,0.65)',
+                    cursor: tr.unavailable ? 'not-allowed' : 'pointer',
+                  }}
+                  title={tr.unavailable ? 'Requires a licensed Bible API (not available via our open provider)' : undefined}
+                  data-testid={`button-sr-trans-${tr.id}`}
+                >
+                  {tr.label}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Chapter title */}
+      {result && (
+        <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
+          {result.book} {result.chapter} · {translation} · {t('sundayRoom.holdToSave', 'hold to save')}
+        </p>
+      )}
+
+      {/* Loading */}
+      {isLoading && (
+        <div className="flex items-center justify-center py-10">
+          <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'rgba(212,175,55,0.45)' }} />
+        </div>
+      )}
+
+      {/* Error */}
+      {!isLoading && error && (
+        <div className="py-6 text-center">
+          <BookOpen className="w-8 h-8 mx-auto mb-2" style={{ color: 'rgba(255,255,255,0.20)' }} />
+          <p className="text-[13px]" style={{ color: 'rgba(255,100,100,0.65)' }}>{error}</p>
+        </div>
+      )}
+
+      {/* Verses */}
+      {!isLoading && !error && result && (
+        <div className="space-y-0.5 rounded-2xl p-3" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+          {result.verses.map(v => {
+            const ref = `${result.book} ${result.chapter}:${v.verse}`;
+            const isTarget = v.verse === targetVerse;
+            const isSaved = savedRefs.has(ref);
+            const pressTimer = { current: null as ReturnType<typeof setTimeout> | null };
+
+            return (
+              <div
+                key={v.verse}
+                ref={isTarget ? (el: HTMLDivElement | null) => { targetRef.current = el; } : undefined}
+                className="flex items-start gap-2.5 py-2 px-2 rounded-xl transition-all"
+                style={{
+                  background: isTarget ? 'rgba(212,175,55,0.08)' : isSaved ? 'rgba(212,175,55,0.04)' : 'transparent',
+                  boxShadow: isTarget ? '0 0 0 1px rgba(212,175,55,0.18), 0 0 12px rgba(212,175,55,0.08)' : 'none',
+                  transition: 'background 0.5s ease, box-shadow 0.5s ease',
+                }}
+                onPointerDown={() => {
+                  pressTimer.current = setTimeout(() => onLongPressVerse(v), 500);
+                }}
+                onPointerUp={() => { if (pressTimer.current) clearTimeout(pressTimer.current); }}
+                onPointerLeave={() => { if (pressTimer.current) clearTimeout(pressTimer.current); }}
+                data-testid={`sr-verse-row-${v.verse}`}
+              >
+                <span
+                  className="text-[11px] font-bold w-6 flex-shrink-0 mt-1 text-right"
+                  style={{ color: isTarget ? 'rgba(212,175,55,0.75)' : 'rgba(212,175,55,0.35)' }}
+                >
+                  {v.verse}
+                </span>
+                <p
+                  className="flex-1 text-[15px] leading-relaxed"
+                  style={{
+                    color: isTarget ? 'rgba(255,255,255,0.95)' : 'rgba(255,255,255,0.78)',
+                    fontFamily: 'Georgia, serif',
+                    fontWeight: isTarget ? 500 : 400,
+                  }}
+                >
+                  {v.text}
+                </p>
+                <button
+                  onClick={() => onSaveVerse(v)}
+                  className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full transition-all active:scale-90 mt-0.5"
+                  style={{
+                    background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
+                    border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid transparent',
+                  }}
+                  aria-label={isSaved ? 'Saved' : 'Save verse'}
+                  data-testid={`button-sr-save-verse-${v.verse}`}
+                >
+                  {isSaved
+                    ? <BookmarkCheck className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.80)' }} />
+                    : <Bookmark className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                  }
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Sunday Room Keyword Results ────────────────────────────────────────────
+
+function SRKeywordResults({
+  query,
+  onBack,
+  savedRefs,
+  onSaveVerse,
+  onOpenReadAlong,
+  sessionId,
+}: {
+  query: string;
+  onBack: () => void;
+  savedRefs: Set<string>;
+  onSaveVerse: (verse: LookupVerse, book: string, chapter: number) => void;
+  onOpenReadAlong?: (book: BookCurriculum, chapter: number, verse: number | null) => void;
+  sessionId: number;
+}) {
+  const { t } = useTranslation();
+  const [results, setResults] = useState<{ reference: string; text: string }[]>([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    if (!query.trim()) return;
+    setLoading(true);
+    setError('');
+    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&limit=20`, { credentials: 'include' })
+      .then(async r => {
+        if (!r.ok) throw new Error('Search failed');
+        const data = await r.json();
+        setResults(Array.isArray(data) ? data : (data.results ?? []));
+      })
+      .catch(() => setError(t('sundayRoom.searchFailed', 'Search failed')))
+      .finally(() => setLoading(false));
+  }, [query]);
+
+  return (
+    <div>
+      <button
+        onClick={onBack}
+        className="flex items-center gap-1.5 mb-3 transition-all"
+        style={{ color: 'rgba(255,255,255,0.40)', fontSize: 12 }}
+        data-testid="button-sr-keyword-back"
+      >
+        <ArrowLeft className="w-3.5 h-3.5" />
+        {t('sundayRoom.back', 'Back')}
+      </button>
+
+      <p className="text-[11px] font-bold tracking-widest uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
+        {t('sundayRoom.resultsFor', 'Results for')} "{query}"
+      </p>
+
+      {loading && (
+        <div className="flex items-center justify-center py-8">
+          <Loader2 className="w-5 h-5 animate-spin" style={{ color: 'rgba(212,175,55,0.45)' }} />
+        </div>
+      )}
+
+      {!loading && error && (
+        <p className="text-[13px] text-center py-5" style={{ color: 'rgba(255,100,100,0.65)' }}>{error}</p>
+      )}
+
+      {!loading && !error && results.length === 0 && (
+        <p className="text-[13px] text-center py-5" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>
+          {t('sundayRoom.noResults', 'No results found')}
+        </p>
+      )}
+
+      {!loading && results.length > 0 && (
+        <div className="space-y-2">
+          {results.map((r, i) => {
+            const isSaved = savedRefs.has(r.reference);
+            const parsed = parseReference(r.reference);
+            return (
+              <div
+                key={i}
+                className="rounded-xl p-3.5 transition-all"
+                style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                data-testid={`sr-keyword-result-${i}`}
+              >
+                {/* Reference chip + save button */}
+                <div className="flex items-center justify-between gap-2 mb-1.5">
+                  <button
+                    onClick={() => parsed && onOpenReadAlong && onOpenReadAlong(parsed.book, parsed.chapter, parsed.verse ?? null)}
+                    className="text-[11px] font-bold tracking-wider transition-all active:opacity-70"
+                    style={{ color: 'rgba(212,175,55,0.65)', textDecoration: 'underline', textUnderlineOffset: 3 }}
+                    data-testid={`button-sr-keyword-open-${i}`}
+                  >
+                    {r.reference}
+                  </button>
+                  {parsed && (
+                    <button
+                      onClick={e => { e.stopPropagation(); onSaveVerse({ verse: parsed.verse ?? 1, text: r.text }, parsed.book.name, parsed.chapter); }}
+                      className="flex-shrink-0 w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90"
+                      style={{
+                        background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
+                        border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(255,255,255,0.08)',
+                      }}
+                      aria-label={isSaved ? 'Saved' : 'Save'}
+                      data-testid={`button-sr-keyword-save-${i}`}
+                    >
+                      {isSaved
+                        ? <BookmarkCheck className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.80)' }} />
+                        : <Bookmark className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                      }
+                    </button>
+                  )}
+                </div>
+                <p className="text-[13.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', fontFamily: 'Georgia, serif' }}>{r.text}</p>
+              </div>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── Live session view ──────────────────────────────────────────────────────
 
 function LiveSessionView({
   session: initialSession,
@@ -482,16 +1119,23 @@ function LiveSessionView({
   const { toast } = useToast();
   const [session, setSession] = useState(initialSession);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
-  const [refInput, setRefInput] = useState('');
-  const [debouncedRef, setDebouncedRef] = useState('');
-  const [inputFocused, setInputFocused] = useState(false);
-  const [suggestionIdx, setSuggestionIdx] = useState(-1);
-  const [dropdownOpen, setDropdownOpen] = useState(false);
-  const inputRef = useRef<HTMLInputElement>(null);
+
+  // Multi-step search state
+  const [srStep, setSrStep] = useState<SRStep>('book-grid');
+  const [srSelectedBook, setSrSelectedBook] = useState<BookCurriculum | null>(null);
+  const [srSelectedChapter, setSrSelectedChapter] = useState<number | null>(null);
+  const [srTargetVerse, setSrTargetVerse] = useState<number | null>(null);
+  const [srTranslation, setSrTranslation] = useState('KJV');
+  const [srFilter, setSrFilter] = useState('');
+  const [srTestament, setSrTestament] = useState<'Old Testament' | 'New Testament'>('Old Testament');
+  const [srKeywordQuery, setSrKeywordQuery] = useState('');
+
+  // Lookup state
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const lookupAbortRef = useRef<AbortController | null>(null);
+
   const [recentRefs, setRecentRefs] = useState<string[]>(() => {
     try {
       const s = localStorage.getItem('sr_recent_refs');
@@ -536,122 +1180,64 @@ function LiveSessionView({
 
 
   useEffect(() => {
-    const t = setTimeout(() => setDebouncedRef(refInput), 450);
-    return () => clearTimeout(t);
-  }, [refInput]);
-
-  useEffect(() => {
-    if (!refInput.trim()) {
-      setLookupResult(null);
-      setLookupError('');
-    }
-  }, [refInput]);
-
-  const hasChapterPart = useMemo(() => /\s+\d/.test(refInput), [refInput]);
-  const bookSuggestions = useMemo<BookCurriculum[]>(() => {
-    if (!refInput.trim() || hasChapterPart) return [];
-    return suggestBooks(refInput);
-  }, [refInput, hasChapterPart]);
-  const showSuggestions = dropdownOpen && bookSuggestions.length > 0;
-
-  useEffect(() => { setSuggestionIdx(-1); }, [refInput]);
-
-  useEffect(() => {
-    if (hasChapterPart) setDropdownOpen(false);
-  }, [hasChapterPart]);
-
-  const parsedRef = useMemo(() => parseReference(debouncedRef), [debouncedRef]);
-
-  const canonicalRef = useMemo(() => {
-    if (!parsedRef) return null;
-    const { book, chapter, verse } = parsedRef;
-    return verse !== undefined
-      ? `${book.name} ${chapter}:${verse}`
-      : `${book.name} ${chapter}`;
-  }, [parsedRef]);
-
-  useEffect(() => {
-    if (debouncedRef.trim() && !parsedRef) {
-      setLookupResult(null);
-    }
-  }, [debouncedRef, parsedRef]);
-
-  useEffect(() => {
     return () => { lookupAbortRef.current?.abort(); };
   }, []);
 
-  useEffect(() => {
-    if (!canonicalRef) return;
+  const saveToRecent = (ref: string) => {
+    setRecentRefs(prev => {
+      const next = [ref, ...prev.filter(r => r !== ref)].slice(0, 5);
+      try { localStorage.setItem('sr_recent_refs', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
 
+  const doLookup = (ref: string, version: string) => {
     if (lookupAbortRef.current) lookupAbortRef.current.abort();
     const ctrl = new AbortController();
     lookupAbortRef.current = ctrl;
-
     setLookupLoading(true);
     setLookupError('');
-
-    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(canonicalRef)}`, {
+    setLookupResult(null);
+    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(ref)}&version=${encodeURIComponent(version)}`, {
       credentials: 'include',
       signal: ctrl.signal,
     })
       .then(async r => {
         if (!r.ok) {
           const e = await r.json();
-          setLookupError(e.error || 'Not found');
+          setLookupError(e.error || t('sundayRoom.notFound', 'Not found'));
           setLookupResult(null);
         } else {
           const result = await r.json();
           setLookupResult(result);
           setLookupError('');
-          if (canonicalRef) saveToRecent(canonicalRef);
+          saveToRecent(ref);
         }
       })
       .catch((err: unknown) => {
         if (!(err instanceof DOMException && err.name === 'AbortError')) {
-          setLookupError('Could not look up reference');
+          setLookupError(t('sundayRoom.lookupFailed', 'Could not look up reference'));
         }
       })
       .finally(() => {
         if (!ctrl.signal.aborted) setLookupLoading(false);
       });
-  }, [canonicalRef]);
-
-  const lookup = async () => {
-    const parsed = parseReference(refInput);
-    const ref = parsed
-      ? (parsed.verse !== undefined
-          ? `${parsed.book.name} ${parsed.chapter}:${parsed.verse}`
-          : `${parsed.book.name} ${parsed.chapter}`)
-      : refInput.trim();
-    if (!ref) return;
-    if (lookupAbortRef.current) lookupAbortRef.current.abort();
-    const ctrl = new AbortController();
-    lookupAbortRef.current = ctrl;
-    setLookupLoading(true);
-    setLookupError('');
-    try {
-      const r = await fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(ref)}`, { credentials: 'include', signal: ctrl.signal });
-      if (!r.ok) {
-        const e = await r.json();
-        setLookupError(e.error || 'Not found');
-        setLookupResult(null);
-      } else {
-        setLookupResult(await r.json());
-        setLookupError('');
-        saveToRecent(ref);
-      }
-    } catch (err: unknown) {
-      if (!(err instanceof DOMException && err.name === 'AbortError')) {
-        setLookupError('Could not look up reference');
-      }
-    } finally {
-      if (!ctrl.signal.aborted) setLookupLoading(false);
-    }
   };
 
-  const handleSaveVerse = (verse: LookupVerse, note?: string) => {
-    if (!lookupResult) return;
-    const reference = `${lookupResult.book} ${lookupResult.chapter}:${verse.verse}`;
+  const openReadAlong = (book: BookCurriculum, chapter: number, targetVerse: number | null = null, version: string = srTranslation) => {
+    setSrSelectedBook(book);
+    setSrSelectedChapter(chapter);
+    setSrTargetVerse(targetVerse);
+    setSrStep('read-along');
+    const ref = `${book.name} ${chapter}`;
+    doLookup(ref, version);
+  };
+
+  const handleSaveVerse = (verse: LookupVerse, book?: string, chapter?: number) => {
+    const b = book ?? lookupResult?.book;
+    const c = chapter ?? lookupResult?.chapter;
+    if (!b || !c) return;
+    const reference = `${b} ${c}:${verse.verse}`;
     if (savedRefs.has(reference)) {
       const existing = savedVerses.find(v => v.reference === reference);
       if (existing) deleteVerseMutation.mutate(existing.id);
@@ -659,21 +1245,23 @@ function LiveSessionView({
     }
     saveVerseMutation.mutate({
       reference,
-      book: lookupResult.book,
-      chapter: lookupResult.chapter,
+      book: b,
+      chapter: c,
       verseStart: verse.verse,
       text: verse.text,
-      note: note || null,
+      note: null,
     });
   };
 
   const handleLongPress = (verse: LookupVerse) => {
-    if (!lookupResult) return;
-    const reference = `${lookupResult.book} ${lookupResult.chapter}:${verse.verse}`;
+    const b = lookupResult?.book;
+    const c = lookupResult?.chapter;
+    if (!b || !c) return;
+    const reference = `${b} ${c}:${verse.verse}`;
     setSaveSheetTarget({
       verseText: verse.text,
-      bookName: lookupResult.book,
-      chapter: lookupResult.chapter,
+      bookName: b,
+      chapter: c,
       verseReference: reference,
     });
   };
@@ -685,27 +1273,6 @@ function LiveSessionView({
       credentials: 'include',
       body: JSON.stringify({ notes: sessionNotes }),
     }).catch(() => {});
-  };
-
-  const saveToRecent = (ref: string) => {
-    setRecentRefs(prev => {
-      const next = [ref, ...prev.filter(r => r !== ref)].slice(0, 5);
-      try { localStorage.setItem('sr_recent_refs', JSON.stringify(next)); } catch {}
-      return next;
-    });
-  };
-
-  const clearSearch = () => {
-    setRefInput('');
-    setLookupResult(null);
-    setLookupError('');
-  };
-
-  const selectBookSuggestion = (book: BookCurriculum) => {
-    setRefInput(book.name + ' ');
-    setSuggestionIdx(-1);
-    setDropdownOpen(false);
-    setTimeout(() => inputRef.current?.focus(), 0);
   };
 
   const handleDetailsUpdated = (updated: Partial<SundaySession>) => {
@@ -747,196 +1314,87 @@ function LiveSessionView({
         </button>
       </div>
 
-      {/* Follow along */}
-      <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
+      {/* Follow along — multi-step book → chapter → read-along */}
+      <div
+        className="rounded-2xl p-4"
+        style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
+      >
+        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>
           {t('sundayRoom.followAlong')}
         </p>
 
-        {/* Smart input */}
-        <div className="relative">
-          <Search
-            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-200"
-            style={{ color: parsedRef ? 'rgba(212,175,55,0.70)' : 'rgba(255,255,255,0.22)' }}
-          />
-          <input
-            ref={inputRef}
-            value={refInput}
-            onChange={e => {
-              const val = e.target.value;
-              setRefInput(val);
-              if (lookupResult) setLookupResult(null);
-              if (val.trim() && !/\s+\d/.test(val)) setDropdownOpen(true);
-              else setDropdownOpen(false);
+        {srStep === 'book-grid' && (
+          <SRBookGrid
+            filter={srFilter}
+            onFilterChange={setSrFilter}
+            testament={srTestament}
+            onTestamentChange={setSrTestament}
+            recentRefs={recentRefs}
+            onSelectBook={book => {
+              setSrSelectedBook(book);
+              setSrFilter('');
+              setSrStep('chapter-grid');
             }}
-            onKeyDown={e => {
-              if (showSuggestions && bookSuggestions.length > 0) {
-                if (e.key === 'ArrowDown') {
-                  e.preventDefault();
-                  setSuggestionIdx(i => Math.min(i + 1, bookSuggestions.length - 1));
-                  return;
-                }
-                if (e.key === 'ArrowUp') {
-                  e.preventDefault();
-                  setSuggestionIdx(i => Math.max(i - 1, -1));
-                  return;
-                }
-                if (e.key === 'Escape') {
-                  setSuggestionIdx(-1);
-                  setDropdownOpen(false);
-                  return;
-                }
-                if (e.key === 'Enter' && suggestionIdx >= 0) {
-                  e.preventDefault();
-                  selectBookSuggestion(bookSuggestions[suggestionIdx]);
-                  return;
-                }
-                if ((e.key === 'Tab') && (suggestionIdx >= 0 || bookSuggestions.length === 1)) {
-                  e.preventDefault();
-                  selectBookSuggestion(bookSuggestions[suggestionIdx >= 0 ? suggestionIdx : 0]);
-                  return;
-                }
+            onRecentRef={ref => {
+              const parsed = parseReference(ref);
+              if (parsed) {
+                openReadAlong(parsed.book, parsed.chapter, parsed.verse ?? null);
+              } else {
+                setSrKeywordQuery(ref);
+                setSrStep('keyword-results');
               }
-              if (e.key === 'Enter') lookup();
             }}
-            onFocus={() => setInputFocused(true)}
-            onBlur={() => setTimeout(() => { setInputFocused(false); setDropdownOpen(false); }, 180)}
-            placeholder={t('sundayRoom.typeTheVerse')}
-            className="w-full rounded-2xl py-3 text-[14px] outline-none transition-all duration-200"
-            style={{
-              paddingLeft: '2.5rem',
-              paddingRight: refInput ? '2.5rem' : '1rem',
-              background: 'rgba(255,255,255,0.04)',
-              border: parsedRef
-                ? '1px solid rgba(212,175,55,0.45)'
-                : lookupError
-                  ? '1px solid rgba(255,100,100,0.35)'
-                  : '1px solid rgba(255,255,255,0.10)',
-              boxShadow: parsedRef ? '0 0 14px rgba(212,175,55,0.10)' : 'none',
-              color: 'rgba(255,255,255,0.85)',
-              caretColor: 'rgba(212,175,55,0.80)',
+            onJumpRef={(book, chapter, verse) => {
+              setSrFilter('');
+              openReadAlong(book, chapter, verse);
             }}
-            data-testid="input-verse-lookup"
-            autoComplete="off"
-            spellCheck={false}
+            onKeywordSearch={q => {
+              setSrFilter('');
+              setSrKeywordQuery(q);
+              setSrStep('keyword-results');
+            }}
           />
-          {/* Right-side: spinner or clear */}
-          <div className="absolute right-3 top-1/2 -translate-y-1/2">
-            {lookupLoading ? (
-              <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.60)' }} />
-            ) : refInput ? (
-              <button
-                onMouseDown={e => { e.preventDefault(); clearSearch(); }}
-                className="w-5 h-5 flex items-center justify-center rounded-full transition-opacity hover:opacity-100 opacity-50"
-                aria-label="Clear search"
-                data-testid="button-clear-search"
-              >
-                <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
-              </button>
-            ) : null}
-          </div>
-
-          {/* Book suggestion dropdown */}
-          {showSuggestions && (
-            <div
-              className="absolute left-0 right-0 top-full mt-1.5 rounded-2xl overflow-hidden"
-              style={{
-                background: 'rgba(13,20,36,0.97)',
-                border: '1px solid rgba(212,175,55,0.18)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
-                zIndex: 50,
-              }}
-              data-testid="dropdown-book-suggestions"
-            >
-              {bookSuggestions.map((book, idx) => (
-                <button
-                  key={book.name}
-                  onMouseDown={e => { e.preventDefault(); selectBookSuggestion(book); }}
-                  className="w-full text-left px-4 py-2.5 text-[14px] flex items-center gap-2 transition-colors"
-                  style={{
-                    background: idx === suggestionIdx ? 'rgba(212,175,55,0.10)' : 'transparent',
-                    color: idx === suggestionIdx ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.72)',
-                    borderBottom: idx < bookSuggestions.length - 1 ? '1px solid rgba(255,255,255,0.05)' : 'none',
-                  }}
-                  data-testid={`suggestion-book-${book.name.replace(/\s+/g, '-')}`}
-                >
-                  <span className="flex-1">{book.name}</span>
-                  <span className="text-[10px] font-medium" style={{ color: 'rgba(212,175,55,0.35)' }}>
-                    {book.totalChapters} ch
-                  </span>
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Canonical reference preview pill */}
-        {parsedRef && !lookupResult && !lookupError && (
-          <div className="flex items-center gap-2 mt-2">
-            <span
-              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
-              style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.70)', border: '1px solid rgba(212,175,55,0.18)' }}
-            >
-              {canonicalRef}
-            </span>
-            {!lookupLoading && (
-              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('sundayRoom.searching')}</span>
-            )}
-          </div>
         )}
 
-        {/* Error message */}
-        {lookupError && (
-          <p className="text-[12px] mt-2" style={{ color: 'rgba(255,100,100,0.70)' }}>{lookupError}</p>
+        {srStep === 'chapter-grid' && srSelectedBook && (
+          <SRChapterGrid
+            book={srSelectedBook}
+            onSelectChapter={(ch, verse) => openReadAlong(srSelectedBook, ch, verse ?? null)}
+            onBack={() => setSrStep('book-grid')}
+          />
         )}
 
-        {/* Recent searches */}
-        {inputFocused && !refInput && recentRefs.length > 0 && (
-          <div className="mt-3">
-            <p className="text-[9px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.18)' }}>
-              {t('sundayRoom.recent')}
-            </p>
-            <div className="flex flex-wrap gap-2">
-              {recentRefs.map(ref => (
-                <button
-                  key={ref}
-                  onMouseDown={e => { e.preventDefault(); setRefInput(ref); }}
-                  className="text-[12px] font-medium px-3 py-1 rounded-full transition-all active:scale-95"
-                  style={{ background: 'rgba(212,175,55,0.07)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}
-                  data-testid={`button-recent-ref-${ref.replace(/\s+/g, '-')}`}
-                >
-                  {ref}
-                </button>
-              ))}
-            </div>
-          </div>
+        {srStep === 'read-along' && (
+          <SRReadAlongPanel
+            result={lookupResult}
+            targetVerse={srTargetVerse}
+            translation={srTranslation}
+            onTranslationChange={v => {
+              setSrTranslation(v);
+              if (srSelectedBook && srSelectedChapter) {
+                openReadAlong(srSelectedBook, srSelectedChapter, srTargetVerse, v);
+              }
+            }}
+            onBack={() => setSrStep(srSelectedBook ? 'chapter-grid' : 'book-grid')}
+            savedRefs={savedRefs}
+            onSaveVerse={verse => handleSaveVerse(verse)}
+            onLongPressVerse={handleLongPress}
+            isLoading={lookupLoading}
+            error={lookupError}
+          />
+        )}
+
+        {srStep === 'keyword-results' && (
+          <SRKeywordResults
+            query={srKeywordQuery}
+            onBack={() => setSrStep('book-grid')}
+            savedRefs={savedRefs}
+            onSaveVerse={(verse, book, chapter) => handleSaveVerse(verse, book, chapter)}
+            onOpenReadAlong={(book, chapter, verse) => openReadAlong(book, chapter, verse)}
+            sessionId={session.id}
+          />
         )}
       </div>
-
-      {/* Bible text */}
-      {lookupResult && (
-        <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
-          <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-4" style={{ color: 'rgba(212,175,55,0.45)' }}>
-            {lookupResult.book} {lookupResult.chapter} · {lang === 'it' ? 'NR06' : lang === 'es' ? 'RV1960' : 'KJV'} · {t('sundayRoom.holdToSave')}
-          </p>
-          <div className="space-y-1">
-            {lookupResult.verses.map(v => {
-              const ref = `${lookupResult.book} ${lookupResult.chapter}:${v.verse}`;
-              return (
-                <VerseRow
-                  key={v.verse}
-                  verse={v}
-                  bookName={lookupResult.book}
-                  chapter={lookupResult.chapter}
-                  isSaved={savedRefs.has(ref)}
-                  onSave={() => handleSaveVerse(v)}
-                  onLongPress={() => handleLongPress(v)}
-                />
-              );
-            })}
-          </div>
-        </div>
-      )}
 
       <GoldDivider />
 
