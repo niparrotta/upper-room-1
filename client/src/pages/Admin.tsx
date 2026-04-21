@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { useCurrentUser } from "@/hooks/use-user";
 import {
   useAdminUsers,
@@ -19,7 +19,8 @@ import {
   ArrowLeft, MessageSquare,
   CalendarDays, Plus, Pencil, MapPin, MessageCircle,
   Bot, Send, Sparkles, Copy, Check, KeyRound,
-  Radio, RefreshCw, AlertTriangle, CheckCircle2
+  Radio, RefreshCw, AlertTriangle, CheckCircle2,
+  Bell, Smartphone, XCircle, Search
 } from "lucide-react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -51,7 +52,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Link } from "wouter";
 import { format } from "date-fns";
 
-type Tab = "community" | "events" | "ai-agent";
+type Tab = "community" | "events" | "ai-agent" | "push";
 
 const DAYS_OF_WEEK = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
@@ -1094,6 +1095,241 @@ function AIAgentTab() {
   );
 }
 
+type PushDeliveryResult = { platform: string; tokenSuffix: string; success: boolean; reason?: string };
+type PushUserResult = { userId: string; displayName: string; email: string | null };
+type PushTokenResult = { platform: string; tokenSuffix: string; updatedAt: string | null };
+
+function PushTab() {
+  const { toast } = useToast();
+  const [searchQuery, setSearchQuery] = useState("");
+  const [debouncedQuery, setDebouncedQuery] = useState("");
+  const [selectedUser, setSelectedUser] = useState<PushUserResult | null>(null);
+  const [testTitle, setTestTitle] = useState("Test Push");
+  const [testBody, setTestBody] = useState("This is a test push notification.");
+  const [deliveryResults, setDeliveryResults] = useState<PushDeliveryResult[] | null>(null);
+  const debounceRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const { data: statusData, isLoading: statusLoading, refetch: refetchStatus } = useQuery<{ apnsConfigured: boolean; fcmConfigured: boolean }>({
+    queryKey: ['/api/push/status'],
+    staleTime: 30_000,
+  });
+
+  const { data: usersData, isLoading: usersLoading } = useQuery<{ users: PushUserResult[] }>({
+    queryKey: ['/api/admin/push/users/search', debouncedQuery],
+    enabled: debouncedQuery.length >= 2,
+    staleTime: 10_000,
+    queryFn: async () => {
+      const res = await fetch(`/api/admin/push/users/search?q=${encodeURIComponent(debouncedQuery)}`, { credentials: "include" });
+      if (!res.ok) throw new Error(await res.text());
+      return res.json();
+    },
+  });
+
+  const { data: tokensData, isLoading: tokensLoading } = useQuery<{ tokens: PushTokenResult[] }>({
+    queryKey: ['/api/admin/push/tokens', selectedUser?.userId],
+    enabled: !!selectedUser,
+    staleTime: 0,
+  });
+
+  const sendMutation = useMutation({
+    mutationFn: async () => {
+      if (!selectedUser) throw new Error("No user selected");
+      const res = await apiRequest("POST", "/api/push/send", {
+        userId: selectedUser.userId,
+        title: testTitle,
+        body: testBody,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      setDeliveryResults(data.results ?? []);
+      if (data.results?.length === 0) {
+        toast({ title: "No device tokens", description: "This user has no registered device tokens." });
+      }
+    },
+    onError: (err: any) => {
+      toast({ title: "Send failed", description: err.message, variant: "destructive" });
+    },
+  });
+
+  function handleSearch(val: string) {
+    setSearchQuery(val);
+    if (debounceRef.current) clearTimeout(debounceRef.current);
+    debounceRef.current = setTimeout(() => setDebouncedQuery(val), 400);
+  }
+
+  function selectUser(u: PushUserResult) {
+    setSelectedUser(u);
+    setDeliveryResults(null);
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card data-testid="card-push-status">
+        <CardHeader className="pb-3">
+          <div className="flex items-center justify-between">
+            <CardTitle className="text-base font-semibold">Push Credential Status</CardTitle>
+            <Button variant="ghost" size="icon" className="w-7 h-7" onClick={() => refetchStatus()} data-testid="button-refresh-push-status">
+              <RefreshCw className="w-3.5 h-3.5" />
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent className="space-y-2">
+          {statusLoading ? (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Checking...</div>
+          ) : (
+            <>
+              <div className="flex items-center gap-3 text-sm" data-testid="status-apns">
+                {statusData?.apnsConfigured
+                  ? <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
+                  : <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                <span className={statusData?.apnsConfigured ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
+                  APNs (iOS): {statusData?.apnsConfigured ? "Configured" : "Not configured — APNS_KEY_ID / APNS_TEAM_ID / APNS_PRIVATE_KEY missing"}
+                </span>
+              </div>
+              <div className="flex items-center gap-3 text-sm" data-testid="status-fcm">
+                {statusData?.fcmConfigured
+                  ? <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
+                  : <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                <span className={statusData?.fcmConfigured ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}>
+                  FCM (Android): {statusData?.fcmConfigured ? "Configured" : "Not configured — FCM_SERVICE_ACCOUNT_JSON missing"}
+                </span>
+              </div>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base font-semibold">User Device Token Lookup</CardTitle>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                className="pl-9"
+                placeholder="Search by name or email..."
+                value={searchQuery}
+                onChange={(e) => handleSearch(e.target.value)}
+                data-testid="input-push-user-search"
+              />
+            </div>
+          </div>
+
+          {usersLoading && debouncedQuery.length >= 2 && (
+            <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Searching...</div>
+          )}
+
+          {usersData?.users && usersData.users.length > 0 && (
+            <div className="border border-border rounded-md divide-y divide-border" data-testid="list-push-users">
+              {usersData.users.map((u) => (
+                <button
+                  key={u.userId}
+                  className={`w-full flex items-center gap-3 px-3 py-2 text-sm text-left hover:bg-muted/50 transition-colors ${selectedUser?.userId === u.userId ? 'bg-primary/10' : ''}`}
+                  onClick={() => selectUser(u)}
+                  data-testid={`button-select-user-${u.userId}`}
+                >
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium truncate">{u.displayName}</p>
+                    {u.email && <p className="text-xs text-muted-foreground truncate">{u.email}</p>}
+                  </div>
+                </button>
+              ))}
+            </div>
+          )}
+
+          {debouncedQuery.length >= 2 && !usersLoading && usersData?.users?.length === 0 && (
+            <p className="text-sm text-muted-foreground">No users found.</p>
+          )}
+        </CardContent>
+      </Card>
+
+      {selectedUser && (
+        <Card data-testid="card-push-selected-user">
+          <CardHeader className="pb-3">
+            <CardTitle className="text-base font-semibold flex items-center gap-2">
+              <Smartphone className="w-4 h-4" />
+              {selectedUser.displayName}
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <div>
+              <p className="text-sm font-medium mb-2">Registered Device Tokens</p>
+              {tokensLoading && <div className="flex items-center gap-2 text-sm text-muted-foreground"><Loader2 className="w-4 h-4 animate-spin" /> Loading tokens...</div>}
+              {tokensData?.tokens && tokensData.tokens.length === 0 && (
+                <p className="text-sm text-muted-foreground" data-testid="text-no-tokens">No registered device tokens for this user.</p>
+              )}
+              {tokensData?.tokens && tokensData.tokens.length > 0 && (
+                <div className="space-y-1" data-testid="list-device-tokens">
+                  {tokensData.tokens.map((t, i) => (
+                    <div key={i} className="flex items-center gap-3 text-sm py-1.5 border-b border-border last:border-0" data-testid={`row-token-${i}`}>
+                      <Badge variant="outline" className="text-xs">{t.platform}</Badge>
+                      <span className="font-mono text-muted-foreground">...{t.tokenSuffix}</span>
+                      {t.updatedAt && (
+                        <span className="text-xs text-muted-foreground ml-auto">
+                          {format(new Date(t.updatedAt), "MMM d, yyyy HH:mm")}
+                        </span>
+                      )}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            <div className="space-y-3 pt-2 border-t border-border">
+              <p className="text-sm font-medium">Send Test Push</p>
+              <div className="space-y-2">
+                <Input
+                  placeholder="Title"
+                  value={testTitle}
+                  onChange={(e) => setTestTitle(e.target.value)}
+                  data-testid="input-test-push-title"
+                />
+                <Input
+                  placeholder="Body"
+                  value={testBody}
+                  onChange={(e) => setTestBody(e.target.value)}
+                  data-testid="input-test-push-body"
+                />
+              </div>
+              <Button
+                onClick={() => { setDeliveryResults(null); sendMutation.mutate(); }}
+                disabled={sendMutation.isPending || !testTitle || !testBody}
+                data-testid="button-send-test-push"
+              >
+                {sendMutation.isPending ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Bell className="w-4 h-4 mr-2" />}
+                Send Test Push
+              </Button>
+
+              {deliveryResults !== null && (
+                <div className="space-y-1 mt-2" data-testid="list-delivery-results">
+                  {deliveryResults.length === 0 && (
+                    <p className="text-sm text-muted-foreground" data-testid="text-no-delivery-results">No tokens — nothing was sent.</p>
+                  )}
+                  {deliveryResults.map((r, i) => (
+                    <div key={i} className="flex items-center gap-2 text-sm" data-testid={`row-delivery-result-${i}`}>
+                      {r.success
+                        ? <CheckCircle2 className="w-4 h-4 text-green-500 flex-shrink-0" />
+                        : <XCircle className="w-4 h-4 text-red-500 flex-shrink-0" />}
+                      <Badge variant="outline" className="text-xs">{r.platform}</Badge>
+                      <span className="font-mono text-muted-foreground text-xs">...{r.tokenSuffix}</span>
+                      {r.success
+                        ? <span className="text-green-600 dark:text-green-400">Delivered</span>
+                        : <span className="text-red-600 dark:text-red-400">{r.reason || "Failed"}</span>}
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </CardContent>
+        </Card>
+      )}
+    </div>
+  );
+}
+
 function AudioApiStatus() {
   const { data, isLoading, refetch, isFetching } = useQuery<{ ok: boolean; status: string; detail: string }>({
     queryKey: ['/api/admin/health/audio'],
@@ -1156,6 +1392,7 @@ export default function Admin() {
     { id: "community" as Tab, label: "Community", icon: Users },
     { id: "events" as Tab, label: "Events", icon: CalendarDays },
     { id: "ai-agent" as Tab, label: "AI Agent", icon: Bot },
+    { id: "push" as Tab, label: "Push", icon: Bell },
   ];
 
   return (
@@ -1193,6 +1430,7 @@ export default function Admin() {
         {activeTab === "community" && <CommunityTab />}
         {activeTab === "events" && <EventsTab />}
         {activeTab === "ai-agent" && <AIAgentTab />}
+        {activeTab === "push" && <PushTab />}
       </div>
     </div>
   );

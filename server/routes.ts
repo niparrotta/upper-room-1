@@ -2249,28 +2249,62 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Admin: send a push notification to a specific user
+  async function requirePushAdmin(req: any, res: any): Promise<boolean> {
+    if (!req.isAuthenticated()) { res.status(401).json({ error: 'Unauthorized' }); return false; }
+    const userId = req.user?.claims?.sub ?? req.user?.id;
+    const userData = await storage.getUser(userId);
+    if (!userData?.isAdmin) { res.status(403).json({ error: 'Forbidden' }); return false; }
+    return true;
+  }
+
+  // Admin: send a push notification to a specific user (returns per-token delivery results)
   app.post('/api/push/send', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const requester = (req.user as any).claims;
-    if (!requester.isAdmin) return res.status(403).json({ error: 'Forbidden' });
+    if (!await requirePushAdmin(req, res)) return;
     const { userId, title, body, path } = req.body;
     if (!userId || !title || !body) return res.status(400).json({ error: 'userId, title, body required' });
     try {
       const { sendPushToUser } = await import('./pushNotifications');
-      await sendPushToUser(userId, { title, body, data: path ? { path } : undefined });
-      res.json({ ok: true });
+      const results = await sendPushToUser(userId, { title, body, data: path ? { path } : undefined });
+      res.json({ ok: true, results });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
   });
 
-  // APNs status check (admin)
+  // APNs/FCM status check (admin)
   app.get('/api/push/status', async (req, res) => {
-    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
-    const requester = (req.user as any).claims;
-    if (!requester.isAdmin) return res.status(403).json({ error: 'Forbidden' });
+    if (!await requirePushAdmin(req, res)) return;
     res.json({ apnsConfigured: isApnsConfigured(), fcmConfigured: isFcmConfigured() });
+  });
+
+  // Admin: search users by name/email for push diagnostics
+  app.get('/api/admin/push/users/search', async (req, res) => {
+    if (!await requirePushAdmin(req, res)) return;
+    const query = typeof req.query.q === 'string' ? req.query.q.trim() : '';
+    if (!query || query.length < 2) return res.status(400).json({ error: 'q must be at least 2 characters' });
+    try {
+      const users = await storage.searchUsersForAdminPush(query);
+      res.json({ users });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Admin: get device tokens for a user
+  app.get('/api/admin/push/tokens/:userId', async (req, res) => {
+    if (!await requirePushAdmin(req, res)) return;
+    const { userId } = req.params;
+    try {
+      const tokens = await storage.getDeviceTokensWithPlatform(userId);
+      const sanitized = tokens.map(t => ({
+        platform: t.platform,
+        tokenSuffix: t.token.slice(-8),
+        updatedAt: t.updatedAt,
+      }));
+      res.json({ tokens: sanitized });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
   });
 
   // Privacy-safe contacts matching — accepts SHA-256 hashed emails, never stores raw contacts

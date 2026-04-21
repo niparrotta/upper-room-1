@@ -8,6 +8,14 @@ const BUNDLE_ID = "com.nicolaparrotta.upperroom";
 
 let apnProvider: apn.Provider | null = null;
 
+function isApnsProduction(): boolean {
+  const explicit = process.env.APNS_PRODUCTION;
+  if (explicit !== undefined) {
+    return explicit === "true" || explicit === "1";
+  }
+  return process.env.NODE_ENV === "production";
+}
+
 function getApnsProvider(): apn.Provider | null {
   if (apnProvider) return apnProvider;
   const keyId = process.env.APNS_KEY_ID;
@@ -17,14 +25,16 @@ function getApnsProvider(): apn.Provider | null {
     return null;
   }
   try {
+    const production = isApnsProduction();
     apnProvider = new apn.Provider({
       token: {
         key: Buffer.from(privateKey.replace(/\\n/g, "\n")),
         keyId,
         teamId,
       },
-      production: process.env.NODE_ENV === "production",
+      production,
     });
+    console.log(`[push] APNs provider created (production=${production})`);
     return apnProvider;
   } catch (err) {
     console.error("[push] Failed to create APNs provider:", err);
@@ -75,6 +85,10 @@ function fcmErrorCode(err: unknown): string {
   return "";
 }
 
+function tokenSuffix(token: string): string {
+  return token.slice(-8);
+}
+
 export interface PushPayload {
   title: string;
   body: string;
@@ -82,16 +96,26 @@ export interface PushPayload {
   badge?: number;
 }
 
+export interface PushResult {
+  platform: "ios" | "android";
+  tokenSuffix: string;
+  success: boolean;
+  reason?: string;
+}
+
 export async function sendPushToUser(
   userId: string,
   payload: PushPayload,
-): Promise<void> {
+): Promise<PushResult[]> {
   const tokens = await db
     .select({ token: deviceTokens.token, platform: deviceTokens.platform })
     .from(deviceTokens)
     .where(eq(deviceTokens.userId, userId));
 
-  if (!tokens.length) return;
+  if (!tokens.length) {
+    console.log(`[push] No device tokens for user ${userId} — skipping`);
+    return [];
+  }
 
   const iosTokens = tokens
     .filter((t) => t.platform === "ios")
@@ -100,6 +124,8 @@ export async function sendPushToUser(
   const androidTokens = tokens
     .filter((t) => t.platform === "android")
     .map((t) => t.token);
+
+  const results: PushResult[] = [];
 
   // iOS via APNs
   if (iosTokens.length > 0) {
@@ -114,11 +140,17 @@ export async function sendPushToUser(
       notification.sound = "default";
 
       for (const token of iosTokens) {
+        const suffix = tokenSuffix(token);
+        console.log(`[push] Sending iOS push to user ${userId} token=...${suffix}`);
         try {
           const result = await provider.send(notification, token);
           if (result.failed.length > 0) {
             const failure = result.failed[0];
-            const reason = (failure.response as any)?.reason;
+            const response = failure.response as any;
+            const reason = response?.reason ?? "Unknown";
+            console.warn(
+              `[push] APNs delivery failed for user ${userId} token=...${suffix}: reason=${reason} response=${JSON.stringify(response ?? {})}`,
+            );
             if (reason === "BadDeviceToken" || reason === "Unregistered") {
               await db
                 .delete(deviceTokens)
@@ -132,9 +164,15 @@ export async function sendPushToUser(
                 `[push] Removed stale iOS token for user ${userId} (reason: ${reason})`,
               );
             }
+            results.push({ platform: "ios", tokenSuffix: suffix, success: false, reason });
+          } else {
+            console.log(`[push] APNs delivered to user ${userId} token=...${suffix}`);
+            results.push({ platform: "ios", tokenSuffix: suffix, success: true });
           }
         } catch (err) {
-          console.error("[push] APNs send error for token:", err);
+          const msg = err instanceof Error ? err.message : String(err);
+          console.error(`[push] APNs send error for user ${userId} token=...${suffix}:`, err);
+          results.push({ platform: "ios", tokenSuffix: suffix, success: false, reason: msg });
         }
       }
     } else {
@@ -142,6 +180,9 @@ export async function sendPushToUser(
         "[push] APNs not configured — skipping iOS push for user",
         userId,
       );
+      for (const token of iosTokens) {
+        results.push({ platform: "ios", tokenSuffix: tokenSuffix(token), success: false, reason: "APNs not configured" });
+      }
     }
   }
 
@@ -151,8 +192,10 @@ export async function sendPushToUser(
     if (fcmApp) {
       const messaging = fcmApp.messaging();
       for (const token of androidTokens) {
+        const suffix = tokenSuffix(token);
+        console.log(`[push] Sending Android push to user ${userId} token=...${suffix}`);
         try {
-          await messaging.send({
+          const messageId = await messaging.send({
             token,
             notification: {
               title: payload.title,
@@ -166,8 +209,13 @@ export async function sendPushToUser(
               },
             },
           });
+          console.log(`[push] FCM delivered to user ${userId} token=...${suffix} messageId=${messageId}`);
+          results.push({ platform: "android", tokenSuffix: suffix, success: true });
         } catch (err: unknown) {
           const code = fcmErrorCode(err);
+          const msg = err instanceof Error ? err.message : String(err);
+          const errInfo = (err as any)?.errorInfo ? JSON.stringify((err as any).errorInfo) : null;
+          console.warn(`[push] FCM delivery failed for user ${userId} token=...${suffix}: code=${code} msg=${msg}${errInfo ? ` errorInfo=${errInfo}` : ''}`);
           if (
             code === "messaging/registration-token-not-registered" ||
             code === "messaging/invalid-registration-token"
@@ -186,6 +234,7 @@ export async function sendPushToUser(
           } else {
             console.error("[push] FCM send error for token:", err);
           }
+          results.push({ platform: "android", tokenSuffix: suffix, success: false, reason: code || msg });
         }
       }
     } else {
@@ -193,8 +242,13 @@ export async function sendPushToUser(
         "[push] FCM not configured — skipping Android push for user",
         userId,
       );
+      for (const token of androidTokens) {
+        results.push({ platform: "android", tokenSuffix: tokenSuffix(token), success: false, reason: "FCM not configured" });
+      }
     }
   }
+
+  return results;
 }
 
 export async function sendDailyReminder(
@@ -250,4 +304,24 @@ export function isApnsConfigured(): boolean {
 
 export function isFcmConfigured(): boolean {
   return !!process.env.FCM_SERVICE_ACCOUNT_JSON;
+}
+
+export function logPushCredentialStatus(): void {
+  const apns = isApnsConfigured();
+  const fcm = isFcmConfigured();
+  const apnsProd = isApnsProduction();
+  console.log(
+    `[push] Credential status — APNs: ${apns ? "configured" : "MISSING"} (endpoint: ${apnsProd ? "production" : "sandbox"}) | FCM: ${fcm ? "configured" : "MISSING"}`,
+  );
+  if (!apns) {
+    const missing = [
+      !process.env.APNS_KEY_ID && "APNS_KEY_ID",
+      !process.env.APNS_TEAM_ID && "APNS_TEAM_ID",
+      !process.env.APNS_PRIVATE_KEY && "APNS_PRIVATE_KEY",
+    ].filter(Boolean).join(", ");
+    console.warn(`[push] Missing APNs env vars: ${missing}`);
+  }
+  if (!fcm) {
+    console.warn("[push] Missing env var: FCM_SERVICE_ACCOUNT_JSON");
+  }
 }

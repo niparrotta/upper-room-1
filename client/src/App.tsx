@@ -33,7 +33,7 @@ import { Loader2 } from "lucide-react";
 import i18n from "@/lib/i18n";
 import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
-import { initPushNotifications, recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
+import { initPushNotifications, setPushNavigate } from "@/lib/pushNotifications";
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -282,11 +282,6 @@ function PushNotificationInitializer() {
     if (!isAuthenticated || initDoneRef.current) return;
     initDoneRef.current = true;
     initPushNotifications().catch(() => {});
-  }, [isAuthenticated]);
-
-  useEffect(() => {
-    if (!isAuthenticated) return;
-    recheckPushRegistration().catch(() => {});
   }, [isAuthenticated]);
 
   return null;

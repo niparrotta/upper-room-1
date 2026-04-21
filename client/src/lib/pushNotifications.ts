@@ -22,13 +22,21 @@ async function registerTokenWithServer(
   platform: string,
 ): Promise<void> {
   try {
-    await fetch("/api/push/register", {
+    const res = await fetch("/api/push/register", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ token, platform }),
       credentials: "include",
     });
-  } catch {}
+    if (!res.ok) {
+      const text = await res.text().catch(() => "");
+      console.warn(`[push] Token registration failed: HTTP ${res.status} — ${text}`);
+    } else {
+      console.log(`[push] Token registered with server (platform=${platform})`);
+    }
+  } catch (err) {
+    console.warn("[push] Token registration network error:", err);
+  }
 }
 
 export async function unregisterPushToken(): Promise<void> {
@@ -73,13 +81,15 @@ export async function initPushNotifications(): Promise<void> {
     const platform = await getNativePushPlatform();
 
     const permResult = await PushNotifications.requestPermissions();
-    if (permResult.receive !== "granted") return;
+    if (permResult.receive !== "granted") {
+      console.warn("[push] Permission not granted — receive:", permResult.receive);
+      return;
+    }
 
     await PushNotifications.register();
 
     PushNotifications.addListener("registration", async (token) => {
-      const existingToken = getSavedPushToken();
-      if (existingToken === token.value) return;
+      console.log(`[push] Device registered, sending token to server (platform=${platform})`);
       savePushToken(token.value);
       await registerTokenWithServer(token.value, platform);
     });
@@ -91,8 +101,6 @@ export async function initPushNotifications(): Promise<void> {
     PushNotifications.addListener(
       "pushNotificationReceived",
       (notification) => {
-        // Foreground notification — the app is open; the OS does not show a banner,
-        // so we just receive it silently (or could show a toast)
         console.log("[push] Foreground notification:", notification.title);
       },
     );
@@ -119,5 +127,6 @@ export async function recheckPushRegistration(): Promise<void> {
     return;
   }
   const platform = await getNativePushPlatform();
+  console.log(`[push] Rechecking token registration on app launch (platform=${platform})`);
   await registerTokenWithServer(existingToken, platform);
 }

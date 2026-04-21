@@ -257,6 +257,8 @@ export interface IStorage {
   upsertDeviceToken(userId: string, token: string, platform: string): Promise<void>;
   removeDeviceToken(token: string): Promise<void>;
   getDeviceTokensForUser(userId: string): Promise<string[]>;
+  getDeviceTokensWithPlatform(userId: string): Promise<{ token: string; platform: string; updatedAt: Date | null }[]>;
+  searchUsersForAdminPush(query: string): Promise<{ userId: string; displayName: string; email: string | null }[]>;
   getFriendProgressView(userId: string, friendId: string): Promise<{
     userId: string;
     username: string;
@@ -2351,6 +2353,28 @@ export class DatabaseStorage implements IStorage {
   async getDeviceTokensForUser(userId: string): Promise<string[]> {
     const rows = await db.select({ token: deviceTokens.token }).from(deviceTokens).where(eq(deviceTokens.userId, userId));
     return rows.map(r => r.token);
+  }
+
+  async getDeviceTokensWithPlatform(userId: string): Promise<{ token: string; platform: string; updatedAt: Date | null }[]> {
+    return db.select({ token: deviceTokens.token, platform: deviceTokens.platform, updatedAt: deviceTokens.updatedAt })
+      .from(deviceTokens).where(eq(deviceTokens.userId, userId));
+  }
+
+  async searchUsersForAdminPush(query: string): Promise<{ userId: string; displayName: string; email: string | null }[]> {
+    const like = `%${query}%`;
+    const rows = await db.select({
+      id: users.id,
+      firstName: users.firstName,
+      lastName: users.lastName,
+      email: users.email,
+    }).from(users).where(
+      sql`LOWER(${users.email}) LIKE LOWER(${like}) OR LOWER(COALESCE(${users.firstName}, '') || ' ' || COALESCE(${users.lastName}, '')) LIKE LOWER(${like})`
+    ).limit(20);
+    return rows.map(r => ({
+      userId: r.id,
+      displayName: [r.firstName, r.lastName].filter(Boolean).join(" ") || r.email || r.id,
+      email: r.email,
+    }));
   }
 
   async sendEncouragement(fromUserId: string, toUserId: string, message: string): Promise<Encouragement> {
