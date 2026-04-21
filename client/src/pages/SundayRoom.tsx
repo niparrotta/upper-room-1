@@ -81,12 +81,32 @@ function todayString(): string {
 function Ambient() {
   return (
     <>
+      <style>{`
+        @keyframes srPulse {
+          0%, 100% { opacity: 0.07; transform: translate(-50%, -50%) scale(1); }
+          50% { opacity: 0.12; transform: translate(-50%, -50%) scale(1.08); }
+        }
+        .sr-pulse { animation: srPulse 5s ease-in-out infinite; }
+      `}</style>
       <div className="pointer-events-none absolute inset-0" style={{
         background: [
           'radial-gradient(ellipse at 20% 10%, rgba(212,175,55,0.055) 0%, transparent 50%)',
           'radial-gradient(ellipse at 80% 90%, rgba(100,130,255,0.03) 0%, transparent 50%)',
         ].join(', '),
       }} />
+      {/* Animated ambient shimmer centered behind icon area */}
+      <div
+        className="sr-pulse pointer-events-none absolute"
+        style={{
+          top: '50%',
+          left: '50%',
+          transform: 'translate(-50%, -50%)',
+          width: '340px',
+          height: '340px',
+          borderRadius: '50%',
+          background: 'radial-gradient(ellipse at center, rgba(212,175,55,0.10) 0%, rgba(212,175,55,0.04) 40%, transparent 70%)',
+        }}
+      />
       <div className="pointer-events-none absolute inset-0" style={{
         backgroundImage: [
           'radial-gradient(1px 1px at 15% 20%, rgba(255,255,255,0.10) 0%, transparent 100%)',
@@ -104,6 +124,62 @@ function Ambient() {
 
 function GoldDivider() {
   return <div className="h-px w-full my-5" style={{ background: 'linear-gradient(90deg, transparent, rgba(212,175,55,0.2), transparent)' }} />;
+}
+
+// Enter Service button with haptic + fade
+
+function EnterServiceButton({ isPending, onEnter }: { isPending: boolean; onEnter: () => void }) {
+  const [fading, setFading] = useState(false);
+  const prevPendingRef = useRef(false);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (prevPendingRef.current && !isPending) {
+      setFading(false);
+    }
+    prevPendingRef.current = isPending;
+  }, [isPending]);
+
+  useEffect(() => {
+    return () => {
+      if (timerRef.current !== null) clearTimeout(timerRef.current);
+    };
+  }, []);
+
+  function handleClick() {
+    if (isPending || fading) return;
+    navigator.vibrate?.(12);
+    setFading(true);
+    timerRef.current = setTimeout(() => {
+      onEnter();
+      timerRef.current = setTimeout(() => setFading(false), 5000);
+    }, 180);
+  }
+
+  return (
+    <button
+      onClick={handleClick}
+      disabled={isPending || fading}
+      className="w-full flex items-center justify-center gap-2.5 font-semibold text-[15px] transition-all active:scale-[0.97] mb-8"
+      style={{
+        paddingTop: 20,
+        paddingBottom: 20,
+        borderRadius: 20,
+        background: 'linear-gradient(135deg, rgba(212,175,55,0.18), rgba(212,175,55,0.10))',
+        color: 'rgba(212,175,55,0.92)',
+        border: '1px solid rgba(212,175,55,0.26)',
+        boxShadow: '0 0 18px 4px rgba(212,175,55,0.08)',
+        opacity: fading ? 0 : (isPending ? 0.40 : 1),
+        transition: 'opacity 0.18s ease, transform 0.15s ease',
+      }}
+      data-testid="button-start-service"
+    >
+      {isPending
+        ? <Loader2 className="w-4 h-4 animate-spin" />
+        : <Church className="w-4 h-4" />}
+      {isPending ? 'Opening…' : 'Enter Service'}
+    </button>
+  );
 }
 
 // Past session card
@@ -1003,30 +1079,40 @@ export default function SundayRoom() {
 
               {/* Hero / empty state */}
               {!activeSession && pastSessions.length === 0 && (
-                <div className="text-center py-8 mb-8">
-                  <div className="w-16 h-16 mx-auto rounded-full flex items-center justify-center mb-5" style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.14)' }}>
-                    <Church className="w-7 h-7" style={{ color: 'rgba(212,175,55,0.55)' }} />
+                <div className="text-center pt-6 pb-7 mb-2">
+                  {/* Icon focal point with layered glow rings */}
+                  <div className="relative mx-auto mb-6 flex items-center justify-center" style={{ width: 88, height: 88 }}>
+                    {/* Outer glow ring */}
+                    <div className="absolute inset-0 rounded-full" style={{
+                      boxShadow: '0 0 40px 16px rgba(212,175,55,0.07), 0 0 80px 32px rgba(212,175,55,0.04)',
+                    }} />
+                    {/* Mid glow ring */}
+                    <div className="absolute rounded-full" style={{
+                      inset: 8,
+                      boxShadow: '0 0 20px 8px rgba(212,175,55,0.10)',
+                      borderRadius: '50%',
+                    }} />
+                    {/* Icon container */}
+                    <div className="relative w-full h-full rounded-full flex items-center justify-center" style={{
+                      background: 'rgba(212,175,55,0.07)',
+                      border: '1px solid rgba(212,175,55,0.22)',
+                      boxShadow: '0 0 0 1px rgba(212,175,55,0.10) inset',
+                    }}>
+                      <Church style={{ width: 38, height: 38, color: 'rgba(212,175,55,0.70)' }} />
+                    </div>
                   </div>
-                  <p className="font-bold text-[20px] text-white/80 mb-2">Sunday Room</p>
-                  <p className="text-[13px] leading-relaxed max-w-xs mx-auto" style={{ color: 'rgba(255,255,255,0.35)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
-                    Follow the Word live, save verses, and carry the sermon with you.
+                  <p className="font-bold mb-3" style={{ fontSize: 24, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.88)' }}>Sunday Room</p>
+                  <p className="text-[13px] leading-relaxed max-w-xs mx-auto" style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+                    Follow the Word. Save what speaks. Carry it with you.
                   </p>
                 </div>
               )}
 
               {!activeSession && (
-                <button
-                  onClick={() => startServiceMutation.mutate()}
-                  disabled={startServiceMutation.isPending}
-                  className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-semibold text-[15px] transition-all active:scale-[0.98] disabled:opacity-50 mb-8"
-                  style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.22)' }}
-                  data-testid="button-start-service"
-                >
-                  {startServiceMutation.isPending
-                    ? <Loader2 className="w-4 h-4 animate-spin" />
-                    : <Church className="w-4 h-4" />}
-                  Start Service
-                </button>
+                <EnterServiceButton
+                  isPending={startServiceMutation.isPending}
+                  onEnter={() => startServiceMutation.mutate()}
+                />
               )}
 
               {/* Past Sundays */}
