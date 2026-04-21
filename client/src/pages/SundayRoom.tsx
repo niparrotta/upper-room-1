@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import {
   Church, Plus, ChevronLeft, Search, Bookmark,
-  BookmarkCheck, Loader2, Sparkles, X, ChevronDown,
+  BookmarkCheck, Loader2, X, ChevronDown,
   ChevronUp, Pencil, Check, Trash2,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -678,38 +678,6 @@ function LiveSessionView({
 // Recap view
 
 function RecapView({ session, verseCount, onDone }: { session: SundaySession; verseCount: number; onDone: () => void }) {
-  const { toast } = useToast();
-  const [generating, setGenerating] = useState(false);
-  const [recap, setRecap] = useState<{ summary: string; themes: string; weeklyAction: string; prayer: string } | null>(
-    session.summary ? { summary: session.summary, themes: session.themes || '', weeklyAction: session.weeklyAction || '', prayer: session.prayer || '' } : null
-  );
-
-  const generateRecap = async () => {
-    setGenerating(true);
-    try {
-      const r = await fetch(`/api/sunday-room/sessions/${session.id}/recap`, {
-        method: 'POST',
-        credentials: 'include',
-        headers: { 'Content-Type': 'application/json' },
-      });
-      if (!r.ok) throw new Error('Generation failed');
-      const data = await r.json();
-      setRecap({ summary: data.summary, themes: data.themes, weeklyAction: data.weeklyAction, prayer: data.prayer });
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-    } catch {
-      toast({ title: 'Could not generate recap', variant: 'destructive' });
-    } finally {
-      setGenerating(false);
-    }
-  };
-
-  const RecapSection = ({ label, content }: { label: string; content: string }) => (
-    <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-      <p className="text-[9px] font-bold tracking-[0.25em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.40)' }}>{label}</p>
-      <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', fontFamily: 'Georgia, serif' }}>{content}</p>
-    </div>
-  );
-
   return (
     <div className="space-y-5">
       <div className="text-center py-4">
@@ -731,25 +699,7 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
         </div>
       </div>
 
-      {!recap ? (
-        <button
-          onClick={generateRecap}
-          disabled={generating}
-          className="w-full flex items-center justify-center gap-2.5 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-50 active:scale-[0.98]"
-          style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.22)' }}
-          data-testid="button-create-recap"
-        >
-          {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-          {generating ? 'Creating your recap…' : "Create today's recap"}
-        </button>
-      ) : (
-        <div className="space-y-3">
-          <RecapSection label="What was preached" content={recap.summary} />
-          <RecapSection label="Key themes" content={recap.themes} />
-          <RecapSection label="Carry this into the week" content={recap.weeklyAction} />
-          <RecapSection label="Prayer" content={recap.prayer} />
-        </div>
-      )}
+      {/* AI recap button and display hidden temporarily */}
 
       <button
         onClick={onDone}
@@ -784,33 +734,6 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     },
   });
 
-  const { toast } = useToast();
-  const [generating, setGenerating] = useState(false);
-  const [recap, setRecap] = useState<{ summary: string; themes: string; weeklyAction: string; prayer: string } | null>(null);
-
-  useEffect(() => {
-    if (session?.summary) {
-      setRecap({ summary: session.summary, themes: session.themes || '', weeklyAction: session.weeklyAction || '', prayer: session.prayer || '' });
-    }
-  }, [session]);
-
-  const generateRecap = async () => {
-    setGenerating(true);
-    try {
-      const r = await fetch(`/api/sunday-room/sessions/${sessionId}/recap`, {
-        method: 'POST', credentials: 'include', headers: { 'Content-Type': 'application/json' },
-      });
-      if (!r.ok) throw new Error('Generation failed');
-      const data = await r.json();
-      setRecap({ summary: data.summary, themes: data.themes, weeklyAction: data.weeklyAction, prayer: data.prayer });
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-    } catch {
-      toast({ title: 'Could not generate recap', variant: 'destructive' });
-    } finally {
-      setGenerating(false);
-    }
-  };
-
   if (sessionLoading || versesLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -820,13 +743,6 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
   }
 
   if (!session) return <p className="text-center text-white/40 py-12">Session not found</p>;
-
-  const RecapSection = ({ label, content }: { label: string; content: string }) => (
-    <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
-      <p className="text-[9px] font-bold tracking-[0.25em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.40)' }}>{label}</p>
-      <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.72)', fontFamily: 'Georgia, serif' }}>{content}</p>
-    </div>
-  );
 
   return (
     <div className="space-y-6" data-testid="page-sunday-detail">
@@ -871,31 +787,7 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
         </>
       )}
 
-      <GoldDivider />
-
-      {/* Recap */}
-      <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>Sermon Recap</p>
-        {recap ? (
-          <div className="space-y-3">
-            <RecapSection label="What was preached" content={recap.summary} />
-            <RecapSection label="Key themes" content={recap.themes} />
-            <RecapSection label="Carry this into the week" content={recap.weeklyAction} />
-            <RecapSection label="Prayer" content={recap.prayer} />
-          </div>
-        ) : (
-          <button
-            onClick={generateRecap}
-            disabled={generating}
-            className="w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-50 active:scale-[0.98]"
-            style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.15)' }}
-            data-testid="button-detail-create-recap"
-          >
-            {generating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-            {generating ? 'Generating…' : 'Create recap'}
-          </button>
-        )}
-      </div>
+      {/* AI recap section hidden temporarily */}
     </div>
   );
 }
