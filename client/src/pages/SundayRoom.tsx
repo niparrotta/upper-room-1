@@ -680,63 +680,43 @@ function LiveSessionView({
   };
 
   return (
-    <div className="space-y-6">
-      {/* Session header */}
-      <div className="rounded-2xl p-5" style={{ background: 'rgba(212,175,55,0.04)', border: '1px solid rgba(212,175,55,0.12)' }}>
-        <div className="flex items-start justify-between gap-3">
-          <div className="flex-1 min-w-0">
-            <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.45)' }}>
-              {formatShortDate(session.date)}
-            </p>
-            {session.churchName ? (
-              <p className="text-white/90 font-bold text-[17px] leading-snug">{session.churchName}</p>
-            ) : (
-              <button
-                onClick={() => setShowDetailsSheet(true)}
-                className="text-[14px] font-medium"
-                style={{ color: 'rgba(212,175,55,0.45)' }}
-                data-testid="button-add-church"
-              >
-                Add church
-              </button>
-            )}
-            <div className="flex flex-wrap items-center gap-x-2 mt-1">
-              {session.messageTitle ? (
-                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.42)' }}>"{session.messageTitle}"</p>
-              ) : (
-                <button onClick={() => setShowDetailsSheet(true)} className="text-[12px]" style={{ color: 'rgba(255,255,255,0.25)' }} data-testid="button-add-title">
-                  Add title
-                </button>
-              )}
-              {session.pastorName ? (
-                <p className="text-[12px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{session.pastorName}</p>
-              ) : (
-                <button onClick={() => setShowDetailsSheet(true)} className="text-[12px]" style={{ color: 'rgba(255,255,255,0.22)' }} data-testid="button-add-pastor">
-                  Add pastor
-                </button>
-              )}
-            </div>
-          </div>
-          <button
-            onClick={() => setShowDetailsSheet(true)}
-            className="w-8 h-8 flex items-center justify-center rounded-full flex-shrink-0 mt-0.5"
-            style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)' }}
-            aria-label="Edit service details"
-            data-testid="button-edit-service-details"
-          >
-            <Pencil className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
-          </button>
+    <div className="space-y-8">
+      {/* Session header — presence-first */}
+      <div className="flex flex-col items-center text-center pt-2 pb-1">
+        <div className="flex items-center gap-2.5 mb-3">
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
+          <span className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>Live Service</span>
+          <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
         </div>
-        <div className="flex items-center gap-2 mt-3">
-          <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.70)' }} />
-          <span className="text-[10px] font-semibold tracking-widest uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>Live</span>
-        </div>
+        <p
+          className="text-[15px] mb-3"
+          style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}
+        >
+          You are here with HIM
+        </p>
+        <p className="text-[10px] mb-4" style={{ color: 'rgba(255,255,255,0.22)' }}>
+          {formatShortDate(session.date)}
+        </p>
+        <button
+          onClick={() => setShowDetailsSheet(true)}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all active:scale-95"
+          style={{
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.08)',
+            color: 'rgba(255,255,255,0.30)',
+          }}
+          aria-label="Edit service details"
+          data-testid="button-edit-service-details"
+        >
+          <Pencil className="w-3 h-3" />
+          <span className="text-[11px] font-medium tracking-wide">Details</span>
+        </button>
       </div>
 
-      {/* Go to verse */}
+      {/* Follow along */}
       <div>
         <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
-          Go to verse
+          Follow Along
         </p>
 
         {/* Smart input */}
@@ -751,7 +731,7 @@ function LiveSessionView({
             onKeyDown={e => { if (e.key === 'Enter') lookup(); }}
             onFocus={() => setInputFocused(true)}
             onBlur={() => setTimeout(() => setInputFocused(false), 150)}
-            placeholder="John 3:16  ·  Romans 12  ·  Psalm 23"
+            placeholder="Type the verse your pastor says…"
             className="w-full rounded-2xl py-3 text-[14px] outline-none transition-all duration-200"
             style={{
               paddingLeft: '2.5rem',
@@ -857,12 +837,22 @@ function LiveSessionView({
 
       {/* Saved verses panel */}
       <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
-          Saved this service · {savedVerses.length} verse{savedVerses.length !== 1 ? 's' : ''}
-        </p>
+        <div className="flex items-center gap-2 mb-3">
+          <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+            Verses from today
+          </p>
+          {savedVerses.length > 0 && (
+            <span
+              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+              style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.15)' }}
+            >
+              {savedVerses.length}
+            </span>
+          )}
+        </div>
         {savedVerses.length === 0 ? (
-          <p className="text-[13px] text-center py-4" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>
-            Tap the bookmark on any verse to save it here
+          <p className="text-[13px] text-center py-5" style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>
+            Verses you save during service will appear here
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -902,23 +892,24 @@ function LiveSessionView({
 
       <GoldDivider />
 
-      {/* What stood out */}
+      {/* What did God show you */}
       <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
-          What stood out today?
+        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>
+          What did God show you?
         </p>
         <textarea
           value={sessionNotes}
           onChange={e => setSessionNotes(e.target.value)}
           onBlur={handleNotesBlur}
           placeholder="Write anything that spoke to your heart…"
-          rows={4}
-          className="w-full resize-none outline-none rounded-2xl px-4 py-3 text-[14px] leading-relaxed"
+          rows={5}
+          className="w-full resize-none outline-none rounded-2xl text-[15px] leading-loose"
           style={{
+            padding: '1.1rem 1.25rem',
             background: 'rgba(255,255,255,0.03)',
             border: '1px solid rgba(255,255,255,0.08)',
             color: 'rgba(255,255,255,0.75)',
-            caretColor: 'rgba(212,175,55,0.80)',
+            caretColor: 'rgba(212,175,55,0.85)',
             fontFamily: 'Georgia, serif',
           }}
           data-testid="textarea-session-notes"
@@ -928,8 +919,12 @@ function LiveSessionView({
       {/* End service */}
       <button
         onClick={onEnd}
-        className="w-full py-3.5 rounded-2xl font-semibold text-[14px] transition-all active:scale-[0.98]"
-        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+        className="w-full py-4 rounded-2xl font-semibold text-[14px] tracking-wide transition-all active:scale-[0.98]"
+        style={{
+          background: 'rgba(212,175,55,0.05)',
+          color: 'rgba(212,175,55,0.55)',
+          border: '1px solid rgba(212,175,55,0.22)',
+        }}
         data-testid="button-end-service"
       >
         End Service
