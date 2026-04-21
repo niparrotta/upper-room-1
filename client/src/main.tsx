@@ -39,13 +39,6 @@ async function initNativePlugins() {
     }
 
     try {
-      const { SplashScreen } = await import('@capacitor/splash-screen');
-      await SplashScreen.hide({ fadeOutDuration: 300 });
-    } catch {
-      // Splash may already be hidden by launchAutoHide; ignore.
-    }
-
-    try {
       const { App: CapApp } = await import('@capacitor/app');
       const { queryClient } = await import('./lib/queryClient');
 
