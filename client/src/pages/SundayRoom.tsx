@@ -5,6 +5,7 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
+import i18nInstance from "@/lib/i18n";
 import {
   Church, ChevronLeft, Search, Bookmark,
   BookmarkCheck, Loader2, X, ChevronDown,
@@ -65,20 +66,28 @@ type LookupResult = {
 type SRStep = 'book-grid' | 'chapter-grid' | 'read-along' | 'keyword-results';
 
 const SR_TRANSLATIONS: { id: string; label: string; unavailable?: boolean }[] = [
-  { id: 'KJV',  label: 'KJV'  },
-  { id: 'NKJV', label: 'NKJV' },
-  { id: 'ASV',  label: 'ASV'  },
-  { id: 'WEB',  label: 'WEB'  },
-  { id: 'YLT',  label: "Young's (YLT)" },
-  { id: 'DBY',  label: 'Darby (DBY)' },
+  { id: 'KJV',    label: 'KJV'  },
+  { id: 'NKJV',   label: 'NKJV' },
+  { id: 'ASV',    label: 'ASV'  },
+  { id: 'WEB',    label: 'WEB'  },
+  { id: 'YLT',    label: "Young's (YLT)" },
+  { id: 'DBY',    label: 'Darby (DBY)' },
+  { id: 'RV1960', label: 'Reina Valera (RV1960)' },
+  { id: 'NR06',   label: 'Nuova Riveduta (NR06)' },
   // NIV and ESV require a licensed API — not available via the open Bolls.life provider
-  { id: 'NIV',  label: 'NIV (licensed)', unavailable: true },
-  { id: 'ESV',  label: 'ESV (licensed)', unavailable: true },
+  { id: 'NIV',    label: 'NIV (licensed)', unavailable: true },
+  { id: 'ESV',    label: 'ESV (licensed)', unavailable: true },
 ];
 
 // Helpers
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
+
+const LANG_TRANSLATION_MAP: Record<string, string> = { es: 'RV1960', it: 'NR06' };
+
+function defaultTranslationForLang(lang: string): string {
+  return LANG_TRANSLATION_MAP[lang] || 'KJV';
+}
 
 function formatDate(str: string, lang = 'en'): string {
   try {
@@ -1165,7 +1174,8 @@ function LiveSessionView({
   const [srSelectedBook, setSrSelectedBook] = useState<BookCurriculum | null>(null);
   const [srSelectedChapter, setSrSelectedChapter] = useState<number | null>(null);
   const [srTargetVerse, setSrTargetVerse] = useState<number | null>(null);
-  const [srTranslation, setSrTranslation] = useState('KJV');
+  const [srTranslation, setSrTranslation] = useState(() => defaultTranslationForLang(i18nInstance.language?.split('-')[0] || 'en'));
+  const srTranslationManualRef = useRef(false);
   const [srFilter, setSrFilter] = useState('');
   const [srTestament, setSrTestament] = useState<'Old Testament' | 'New Testament'>('Old Testament');
   const [srKeywordQuery, setSrKeywordQuery] = useState('');
@@ -1189,6 +1199,11 @@ function LiveSessionView({
     verseReference: string;
   } | null>(null);
   const [sessionNotes, setSessionNotes] = useState(session.notes || '');
+
+  useEffect(() => {
+    if (srTranslationManualRef.current) return;
+    setSrTranslation(defaultTranslationForLang(lang));
+  }, [lang]);
 
   const { data: savedVerses = [] } = useQuery<SundaySavedVerse[]>({
     queryKey: ['/api/sunday-room/sessions', session.id, 'verses'],
@@ -1448,6 +1463,7 @@ function LiveSessionView({
             targetVerse={srTargetVerse}
             translation={srTranslation}
             onTranslationChange={v => {
+              srTranslationManualRef.current = true;
               setSrTranslation(v);
               if (srSelectedBook && srSelectedChapter) {
                 openReadAlong(srSelectedBook, srSelectedChapter, srTargetVerse, v);
