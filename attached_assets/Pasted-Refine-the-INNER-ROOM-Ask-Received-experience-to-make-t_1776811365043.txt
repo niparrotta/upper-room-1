@@ -1,0 +1,129 @@
+Refine the INNER ROOM (Ask / Received) experience to make the system instantly understandable for first-time users while preserving the calm, spiritual, premium feel.
+
+Do not redesign the feature.
+This is a clarity, guidance, and meaning refinement pass.
+
+MAIN GOALS
+
+1. Make the “Ask → Received” flow immediately clear
+2. Help users understand how verses connect to their questions
+3. Strengthen the feeling of a personal dialogue with God through scripture
+4. Keep the design minimal, reverent, and not overly instructional
+
+TABS AND HEADER
+
+1. Keep the two tabs:
+   - ASK
+   - RECEIVED
+
+2. Under the tabs, replace the current helper text with a clearer, simple line:
+
+   “Ask something. Then as you read, save the verse that answers you.”
+
+3. Keep the tone soft and centered.
+Do not make it feel like an app tutorial.
+
+ASK TAB IMPROVEMENTS
+
+1. The "+" button should open a creation flow with a clear prompt at the top:
+
+   “What are you bringing before God?”
+
+2. When a user creates a new entry:
+   - Automatically label it as:
+     “ASKING”
+   - Replace “SEEKING” with “ASKING” for clarity and alignment with the tab
+
+3. After saving a question, show a subtle guidance message below the entry:
+
+   “Now return to the Word and listen.”
+
+This should feel like a gentle nudge, not a notification.
+
+VERSE CONNECTION CLARITY
+
+1. When a verse is attached to an Ask entry, make the relationship clearer:
+
+   - Add a small label above the verse:
+     “Possible answer”
+     or
+     “What spoke to you”
+
+2. Keep “HIS ANSWER” styling for stronger confirmed moments, but only when the user explicitly marks it.
+
+3. Add a subtle instructional line (only when no answer is attached yet):
+
+   “When something speaks to you, hold the verse and mark it as the answer.”
+
+Make sure this disappears once an answer exists.
+
+RECEIVED TAB IMPROVEMENTS
+
+1. Keep “RECEIVED” as the label, but make it feel like a resolved state.
+
+2. When an Ask entry becomes Received:
+   - visually emphasize completion slightly (subtle glow, gold accent, or stronger contrast)
+   - maintain elegance, no heavy animation
+
+3. Keep the structure:
+
+   Question  
+   ↓  
+   HIS ANSWER (verse)
+
+4. Ensure spacing clearly separates:
+   - the user’s question
+   - the scripture response
+
+INNER ROOM FLOW CONNECTION
+
+1. Reinforce the loop between Inner Room and reading:
+
+   After a user writes a question, optionally show:
+
+   “Go into the Word and listen.”
+
+2. Do not force navigation, just guide behavior.
+
+3. Maintain the idea that answers are discovered during reading, not generated.
+
+MICROCOPY REFINEMENT
+
+Use warm, simple language.
+
+Replace:
+- “Seeking” → “Asking”
+- Keep “Received”
+- Keep “HIS ANSWER”
+
+Preferred tone examples:
+- “What are you bringing before God?”
+- “Ask something. Then as you read, save the verse that answers you.”
+- “Now return to the Word and listen.”
+- “When something speaks to you, mark it as the answer.”
+
+DO NOT
+
+1. Do not add complex AI explanations
+2. Do not clutter the UI with too many instructions
+3. Do not gamify this feature
+4. Do not remove the spiritual tone
+5. Do not make it feel like a productivity tool
+
+VISUAL GUIDELINES
+
+1. Keep dark navy background and gold accents
+2. Maintain soft glow and elegant spacing
+3. Use hierarchy to guide attention instead of heavy UI elements
+4. Ensure readability of verses remains high priority
+
+IMPLEMENTATION NOTES
+
+- Update labels and helper text
+- Update state names (Seeking → Asking)
+- Add conditional helper messages that disappear once user understands flow
+- Ensure all changes work smoothly on mobile
+- Preserve existing data structure while enhancing clarity
+
+End goal:
+Make it instantly obvious that this is a place to ask, listen, and recognize answers through scripture — without needing explanation.
