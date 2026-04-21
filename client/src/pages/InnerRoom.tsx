@@ -453,7 +453,7 @@ export default function InnerRoom() {
                         setOptionsOpenId(null);
                         setDeleteAnswerConfirmId(q.id);
                       }}
-                      onStartEditQuestion={() => { setEditingQuestionId(q.id); setEditQuestionDraft(q.questionText); setOptionsOpenId(null); }}
+                      onStartEditQuestion={() => { setEditingQuestionId(q.id); setEditQuestionDraft(q.questionText); setOptionsOpenId(null); setExpandedQuestionId(q.id); }}
                       onCancelEditQuestion={() => { setEditingQuestionId(null); setEditQuestionDraft(''); }}
                       onSaveEditQuestion={() => {
                         if (editQuestionDraft.trim()) {
