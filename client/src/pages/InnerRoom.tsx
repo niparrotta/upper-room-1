@@ -44,15 +44,21 @@ type ReceivedItem =
   | { type: 'verse'; data: SavedVerse; date: string }
   | { type: 'question'; data: Question; date: string };
 
-function formatDate(iso: string): string {
+const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
+
+function getLocale(lang: string): string {
+  return LOCALE_MAP[lang] || 'en-US';
+}
+
+function formatDate(iso: string, locale: string): string {
   try {
-    return new Intl.DateTimeFormat('en-US', {
+    return new Intl.DateTimeFormat(locale, {
       month: 'long', day: 'numeric', year: 'numeric',
     }).format(new Date(iso));
   } catch { return ''; }
 }
 
-function formatShortDate(iso: string): string {
+function formatShortDate(iso: string, locale: string): string {
   try {
     const d = new Date(iso);
     const now = new Date();
@@ -61,20 +67,20 @@ function formatShortDate(iso: string): string {
       d.getMonth() === now.getMonth() &&
       d.getDate() === now.getDate()
     ) {
-      return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit' }).format(d);
+      return new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit' }).format(d);
     }
-    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric' }).format(d);
+    return new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' }).format(d);
   } catch { return ''; }
 }
 
-function groupByTime<T extends { date: string }>(items: T[]): { label: string; items: T[] }[] {
+function groupByTime<T extends { date: string }>(items: T[]): { key: 'today' | 'thisWeek' | 'earlier'; items: T[] }[] {
   const now = new Date();
   const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   const weekStart = new Date(todayStart.getTime() - 6 * 24 * 60 * 60 * 1000);
-  const groups = [
-    { label: 'Today', items: [] as T[] },
-    { label: 'This Week', items: [] as T[] },
-    { label: 'Earlier', items: [] as T[] },
+  const groups: { key: 'today' | 'thisWeek' | 'earlier'; items: T[] }[] = [
+    { key: 'today', items: [] },
+    { key: 'thisWeek', items: [] },
+    { key: 'earlier', items: [] },
   ];
   for (const item of items) {
     const d = new Date(new Date(item.date).setHours(0, 0, 0, 0));
@@ -87,7 +93,8 @@ function groupByTime<T extends { date: string }>(items: T[]): { label: string; i
 
 export default function InnerRoom() {
   const [, navigate] = useLocation();
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.language);
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const { currentTrack, suppressMiniPlayer } = useGlobalAudio();
@@ -164,7 +171,7 @@ export default function InnerRoom() {
       setShowAddQuestion(false);
       setNewQuestionText('');
     },
-    onError: () => toast({ title: 'Could not save question', variant: 'destructive' }),
+    onError: () => toast({ title: t('innerRoom.couldNotSaveQuestion'), variant: 'destructive' }),
   });
 
   const updateQuestionMutation = useMutation({
@@ -176,7 +183,7 @@ export default function InnerRoom() {
       setEditQuestionDraft('');
       setOptionsOpenId(null);
     },
-    onError: () => toast({ title: 'Could not update', variant: 'destructive' }),
+    onError: () => toast({ title: t('innerRoom.couldNotUpdate'), variant: 'destructive' }),
   });
 
   const deleteQuestionMutation = useMutation({
@@ -187,7 +194,7 @@ export default function InnerRoom() {
       setDeleteConfirmId(null);
       setOptionsOpenId(null);
     },
-    onError: () => { setDeleteConfirmId(null); toast({ title: 'Could not delete question', variant: 'destructive' }); },
+    onError: () => { setDeleteConfirmId(null); toast({ title: t('innerRoom.couldNotDeleteQuestion'), variant: 'destructive' }); },
   });
 
   const deleteVerseMutation = useMutation({
@@ -299,7 +306,7 @@ export default function InnerRoom() {
               className="text-[11px] font-bold tracking-[0.28em] uppercase"
               style={{ color: 'rgba(212,175,55,0.55)' }}
             >
-              INNER ROOM
+              {t('innerRoom.pageTitle')}
             </p>
 
             {activeTab === 'ask' ? (
@@ -308,7 +315,7 @@ export default function InnerRoom() {
                 className="w-10 h-10 flex items-center justify-center rounded-full transition-all active:scale-90"
                 style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.18)' }}
                 data-testid="button-inner-room-add"
-                aria-label="Add question"
+                aria-label={t('innerRoom.addQuestionAria')}
               >
                 <Plus className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.65)' }} />
               </button>
@@ -344,13 +351,13 @@ export default function InnerRoom() {
                     className="text-[12px] font-semibold tracking-[0.14em] uppercase leading-none"
                     style={{ color: isActive ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.28)' }}
                   >
-                    {tab === 'ask' ? 'ASK' : 'RECEIVED'}
+                    {tab === 'ask' ? t('innerRoom.tabAsk') : t('innerRoom.tabReceived')}
                   </span>
                   <span
                     className="text-[8.5px] mt-0.5 leading-none font-medium tracking-[0.04em]"
                     style={{ color: isActive ? 'rgba(212,175,55,0.45)' : 'rgba(255,255,255,0.15)' }}
                   >
-                    {tab === 'ask' ? "What I'm bringing before God" : "What HE has shown me"}
+                    {tab === 'ask' ? t('innerRoom.tabAskSub') : t('innerRoom.tabReceivedSub')}
                   </span>
                 </button>
               );
@@ -368,7 +375,7 @@ export default function InnerRoom() {
               fontStyle: 'italic',
             }}
           >
-            {activeTab === 'ask' ? 'Ask. Seek. Return.' : 'A record of what HE has shown you.'}
+            {activeTab === 'ask' ? t('innerRoom.helperAsk') : t('innerRoom.helperReceived')}
           </p>
 
           {/* ── Add question inline panel ── */}
@@ -383,7 +390,7 @@ export default function InnerRoom() {
             >
               <div className="flex items-center justify-between mb-4">
                 <p className="text-[10px] font-semibold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-                  Bring something before God
+                  {t('innerRoom.bringBeforeGod')}
                 </p>
                 <button
                   onClick={() => { setShowAddQuestion(false); setNewQuestionText(''); }}
@@ -397,7 +404,7 @@ export default function InnerRoom() {
               <textarea
                 value={newQuestionText}
                 onChange={e => setNewQuestionText(e.target.value)}
-                placeholder="Write your question…"
+                placeholder={t('innerRoom.questionPlaceholder')}
                 rows={4}
                 className="w-full rounded-2xl px-4 py-3.5 text-[14.5px] resize-none outline-none"
                 style={{
@@ -421,7 +428,7 @@ export default function InnerRoom() {
                   data-testid="button-submit-new-question"
                 >
                   {createQuestionMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Feather className="w-3 h-3" />}
-                  Place it before HIM
+                  {t('innerRoom.placeBeforeHim')}
                 </button>
               </div>
             </div>
@@ -486,13 +493,13 @@ export default function InnerRoom() {
               ) : (
                 <div className="space-y-8">
                   {groupByTime(receivedItems).map(group => (
-                    <div key={group.label}>
+                    <div key={group.key}>
                       <div className="flex items-center gap-3 mb-4">
                         <p
                           className="text-[9px] font-bold uppercase tracking-[0.24em] flex-shrink-0"
                           style={{ color: 'rgba(212,175,55,0.32)' }}
                         >
-                          {group.label}
+                          {group.key === 'today' ? t('innerRoom.groupToday') : group.key === 'thisWeek' ? t('innerRoom.groupThisWeek') : t('innerRoom.groupEarlier')}
                         </p>
                         <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
                       </div>
@@ -600,10 +607,10 @@ export default function InnerRoom() {
           >
             <div className="px-7 pt-7 pb-6 text-center">
               <p className="text-[13px] font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                Delete this?
+                {t('innerRoom.deleteQuestionTitle')}
               </p>
               <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.34)' }}>
-                This question and any attached answer will be permanently removed.
+                {t('innerRoom.deleteQuestionDesc')}
               </p>
             </div>
             <div className="flex" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
@@ -613,7 +620,7 @@ export default function InnerRoom() {
                 onClick={() => setDeleteConfirmId(null)}
                 data-testid="button-delete-question-cancel"
               >
-                Cancel
+                {t('innerRoom.deleteQuestionCancel')}
               </button>
               <button
                 className="flex-1 py-4 text-[13px] font-semibold transition-all active:bg-red-500/10 disabled:opacity-40"
@@ -622,7 +629,7 @@ export default function InnerRoom() {
                 disabled={deleteQuestionMutation.isPending}
                 data-testid="button-delete-question-confirm"
               >
-                {deleteQuestionMutation.isPending ? 'Deleting...' : 'Delete'}
+                {deleteQuestionMutation.isPending ? t('innerRoom.deleteQuestionDeleting') : t('innerRoom.deleteQuestionConfirm')}
               </button>
             </div>
           </div>
@@ -648,10 +655,10 @@ export default function InnerRoom() {
           >
             <div className="px-7 pt-7 pb-6 text-center">
               <p className="text-[13px] font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                Clear this answer?
+                {t('innerRoom.deleteAnswerTitle')}
               </p>
               <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.34)' }}>
-                The verse, reference, and answer text will be removed and the question will return to seeking.
+                {t('innerRoom.deleteAnswerDesc')}
               </p>
             </div>
             <div className="flex" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
@@ -661,7 +668,7 @@ export default function InnerRoom() {
                 onClick={() => setDeleteAnswerConfirmId(null)}
                 data-testid="button-delete-answer-cancel"
               >
-                Cancel
+                {t('innerRoom.deleteAnswerCancel')}
               </button>
               <button
                 className="flex-1 py-4 text-[13px] font-semibold transition-all active:bg-red-500/10 disabled:opacity-40"
@@ -685,7 +692,7 @@ export default function InnerRoom() {
                 disabled={updateQuestionMutation.isPending}
                 data-testid="button-delete-answer-confirm"
               >
-                {updateQuestionMutation.isPending ? 'Clearing...' : 'Clear answer'}
+                {updateQuestionMutation.isPending ? t('innerRoom.deleteAnswerClearing') : t('innerRoom.deleteAnswerConfirm')}
               </button>
             </div>
           </div>
@@ -711,10 +718,10 @@ export default function InnerRoom() {
           >
             <div className="px-7 pt-7 pb-6 text-center">
               <p className="text-[13px] font-semibold mb-1.5" style={{ color: 'rgba(255,255,255,0.82)' }}>
-                Remove this verse?
+                {t('innerRoom.deleteVerseTitle')}
               </p>
               <p className="text-[11.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.34)' }}>
-                This verse and any notes will be permanently removed.
+                {t('innerRoom.deleteVerseDesc')}
               </p>
             </div>
             <div className="flex" style={{ borderTop: '1px solid rgba(255,255,255,0.06)' }}>
@@ -724,7 +731,7 @@ export default function InnerRoom() {
                 onClick={() => setDeleteVerseConfirmId(null)}
                 data-testid="button-delete-verse-cancel"
               >
-                Cancel
+                {t('innerRoom.deleteVerseCancel')}
               </button>
               <button
                 className="flex-1 py-4 text-[13px] font-semibold transition-all active:bg-red-500/10 disabled:opacity-40"
@@ -733,7 +740,7 @@ export default function InnerRoom() {
                 disabled={deleteVerseMutation.isPending}
                 data-testid="button-delete-verse-confirm"
               >
-                {deleteVerseMutation.isPending ? 'Removing...' : 'Remove'}
+                {deleteVerseMutation.isPending ? t('innerRoom.deleteVerseRemoving') : t('innerRoom.deleteVerseConfirm')}
               </button>
             </div>
           </div>
@@ -769,8 +776,10 @@ function QuestionCard({
   onCloseOptions: () => void;
   savePending: boolean;
 }) {
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.language);
   const isSeeking = q.status !== 'received';
-  const dateStr = formatShortDate(q.createdAt);
+  const dateStr = formatShortDate(q.createdAt, locale);
   const optionsBtnRef = useRef<HTMLButtonElement>(null);
   const [dropdownPos, setDropdownPos] = useState<{ top: number; right: number } | null>(null);
 
@@ -808,7 +817,7 @@ function QuestionCard({
           >
             <div className="w-1.5 h-1.5 rounded-full" style={{ background: q.status === 'received' ? 'rgba(212,175,55,0.60)' : 'rgba(180,200,255,0.55)' }} />
             <span className="text-[9.5px] font-bold uppercase tracking-[0.18em]" style={{ color: q.status === 'received' ? 'rgba(212,175,55,0.75)' : 'rgba(180,200,255,0.65)' }}>
-              {q.status === 'received' ? 'RECEIVED' : 'SEEKING'}
+              {q.status === 'received' ? t('innerRoom.statusReceived') : t('innerRoom.statusSeeking')}
             </span>
           </div>
           {q.scriptureReference && (
@@ -900,7 +909,7 @@ function QuestionCard({
                   data-testid={`button-edit-question-${q.id}`}
                 >
                   <Edit2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(180,200,255,0.45)' }} />
-                  <span>Edit question</span>
+                  <span>{t('innerRoom.editQuestion')}</span>
                 </button>
                 <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
                 <button
@@ -910,7 +919,7 @@ function QuestionCard({
                   data-testid={`button-delete-question-${q.id}`}
                 >
                   <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                  <span>Delete question</span>
+                  <span>{t('innerRoom.deleteQuestion')}</span>
                 </button>
                 {(q.answerVerseText || q.answerText || q.answerVerseReference) && (
                   <>
@@ -922,7 +931,7 @@ function QuestionCard({
                       data-testid={`button-delete-answer-${q.id}`}
                     >
                       <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                      <span>Delete answer</span>
+                      <span>{t('innerRoom.deleteAnswer')}</span>
                     </button>
                   </>
                 )}
@@ -975,7 +984,7 @@ function QuestionCard({
                   data-testid={`button-save-edit-question-${q.id}`}
                 >
                   {savePending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                  Save
+                  {t('innerRoom.save')}
                 </button>
                 <button
                   onClick={onCancelEditQuestion}
@@ -983,7 +992,7 @@ function QuestionCard({
                   style={{ color: 'rgba(255,255,255,0.22)' }}
                   data-testid={`button-cancel-edit-question-${q.id}`}
                 >
-                  Cancel
+                  {t('innerRoom.cancel')}
                 </button>
               </div>
             </div>
@@ -1030,7 +1039,7 @@ function QuestionCard({
                   <div className="flex items-center gap-2 mb-3">
                     <Sparkles className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.55)' }} />
                     <p className="text-[9px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
-                      HIS ANSWER
+                      {t('innerRoom.hisAnswer')}
                     </p>
                   </div>
                   {q.answerVerseReference && (
@@ -1057,7 +1066,7 @@ function QuestionCard({
                     </p>
                   )}
                   <p className="text-[9px] mt-2" style={{ color: 'rgba(212,175,55,0.30)' }}>
-                    Received {q.receivedAt ? formatShortDate(q.receivedAt) : ''}
+                    {t('innerRoom.receivedOn', { date: q.receivedAt ? formatShortDate(q.receivedAt, locale) : '' })}
                   </p>
                 </div>
               ) : (
@@ -1071,7 +1080,7 @@ function QuestionCard({
                 >
                   <BookOpen className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'rgba(212,175,55,0.35)' }} />
                   <p className="text-[12px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.32)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}>
-                    When HE answers, hold a verse during reading and tap "This is the Answer."
+                    {t('innerRoom.whenHeAnswers')}
                   </p>
                 </div>
               )}
@@ -1107,7 +1116,9 @@ function ReceivedQuestionCard({
   onCancelNote: () => void;
   savePending: boolean;
 }) {
-  const dateStr = formatShortDate(q.receivedAt ?? q.answeredAt ?? q.createdAt);
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.language);
+  const dateStr = formatShortDate(q.receivedAt ?? q.answeredAt ?? q.createdAt, locale);
   const optionsBtnRef = useRef<HTMLButtonElement>(null);
   const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
 
@@ -1141,7 +1152,7 @@ function ReceivedQuestionCard({
             className="text-[13px] font-bold tracking-[0.06em] truncate flex-1 min-w-0"
             style={{ color: 'rgba(212,175,55,0.85)' }}
           >
-            {verseRef || 'Received'}
+            {verseRef || t('innerRoom.statusReceived')}
           </p>
           <div className="flex items-center gap-2 flex-shrink-0">
             <span className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.20)' }}>
@@ -1176,7 +1187,7 @@ function ReceivedQuestionCard({
         <div className="flex items-center gap-1.5 mt-1">
           <div className="w-1 h-1 rounded-full" style={{ background: 'rgba(212,175,55,0.35)' }} />
           <span className="text-[9px] uppercase tracking-[0.18em]" style={{ color: 'rgba(212,175,55,0.30)' }}>
-            Received
+            {t('innerRoom.statusReceived')}
           </span>
         </div>
       </button>
@@ -1188,7 +1199,7 @@ function ReceivedQuestionCard({
             {/* What I asked */}
             <div>
               <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(180,200,255,0.40)' }}>
-                What I asked
+                {t('innerRoom.whatIAsked')}
               </p>
               <p
                 className="text-[13px] leading-relaxed"
@@ -1215,7 +1226,7 @@ function ReceivedQuestionCard({
               <div className="flex items-center gap-2 mb-3">
                 <Sparkles className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.55)' }} />
                 <p className="text-[9px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
-                  HIS ANSWER
+                  {t('innerRoom.hisAnswer')}
                 </p>
               </div>
               {verseRef && (
@@ -1272,7 +1283,7 @@ function ReceivedQuestionCard({
                     data-testid={`button-save-note-rq-${q.id}`}
                   >
                     {savePending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                    Save
+                    {t('innerRoom.save')}
                   </button>
                   <button
                     onClick={onCancelNote}
@@ -1280,7 +1291,7 @@ function ReceivedQuestionCard({
                     style={{ color: 'rgba(255,255,255,0.22)' }}
                     data-testid={`button-cancel-note-rq-${q.id}`}
                   >
-                    Cancel
+                    {t('innerRoom.cancel')}
                   </button>
                 </div>
               </div>
@@ -1298,7 +1309,7 @@ function ReceivedQuestionCard({
                     data-testid={`button-options-received-${q.id}`}
                   >
                     <MoreVertical className="w-3.5 h-3.5" />
-                    <span>Options</span>
+                    <span>{t('innerRoom.options')}</span>
                   </button>
                   {isOptionsOpen && dropdownPos && createPortal(
                     <div
@@ -1323,7 +1334,7 @@ function ReceivedQuestionCard({
                         data-testid={`button-edit-note-rq-${q.id}`}
                       >
                         <Edit2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
-                        <span>Edit note</span>
+                        <span>{t('innerRoom.editNote')}</span>
                       </button>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
                       <button
@@ -1333,7 +1344,7 @@ function ReceivedQuestionCard({
                         data-testid={`button-delete-note-rq-${q.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete note</span>
+                        <span>{t('innerRoom.deleteNote')}</span>
                       </button>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
                       <button
@@ -1343,7 +1354,7 @@ function ReceivedQuestionCard({
                         data-testid={`button-delete-rq-${q.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete revelation</span>
+                        <span>{t('innerRoom.deleteRevelation')}</span>
                       </button>
                     </div>,
                     document.body
@@ -1382,7 +1393,9 @@ function VerseCard({
   onNoteChange: (val: string) => void;
   savePending: boolean;
 }) {
-  const shortDate = formatShortDate(v.savedAt);
+  const { t, i18n } = useTranslation();
+  const locale = getLocale(i18n.language);
+  const shortDate = formatShortDate(v.savedAt, locale);
   const optionsBtnRef = useRef<HTMLButtonElement>(null);
   const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
 
@@ -1486,7 +1499,7 @@ function VerseCard({
                 <textarea
                   value={noteDraft}
                   onChange={e => onNoteChange(e.target.value)}
-                  placeholder="What did HE show you through this verse..."
+                  placeholder={t('innerRoom.verseNotePlaceholder')}
                   rows={3}
                   className="w-full rounded-xl px-4 py-3.5 text-[13px] resize-none outline-none"
                   style={{
@@ -1508,7 +1521,7 @@ function VerseCard({
                     data-testid={`button-save-note-${v.id}`}
                   >
                     {savePending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                    Save
+                    {t('innerRoom.save')}
                   </button>
                   <button
                     onClick={onCancelNote}
@@ -1516,7 +1529,7 @@ function VerseCard({
                     style={{ color: 'rgba(255,255,255,0.22)' }}
                     data-testid={`button-cancel-note-${v.id}`}
                   >
-                    Cancel
+                    {t('innerRoom.cancel')}
                   </button>
                 </div>
               </div>
@@ -1532,7 +1545,7 @@ function VerseCard({
                     data-testid={`button-options-verse-${v.id}`}
                   >
                     <MoreVertical className="w-3.5 h-3.5" />
-                    <span>Options</span>
+                    <span>{t('innerRoom.options')}</span>
                   </button>
                   {isOptionsOpen && dropdownPos && createPortal(
                     <div
@@ -1557,7 +1570,7 @@ function VerseCard({
                         data-testid={`button-edit-note-${v.id}`}
                       >
                         <Edit2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
-                        <span>Edit note</span>
+                        <span>{t('innerRoom.editNote')}</span>
                       </button>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
                       <button
@@ -1567,7 +1580,7 @@ function VerseCard({
                         data-testid={`button-delete-note-verse-${v.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete note</span>
+                        <span>{t('innerRoom.deleteNote')}</span>
                       </button>
                       <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
                       <button
@@ -1577,7 +1590,7 @@ function VerseCard({
                         data-testid={`button-delete-verse-${v.id}`}
                       >
                         <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>Delete verse</span>
+                        <span>{t('innerRoom.deleteVerse')}</span>
                       </button>
                     </div>,
                     document.body
@@ -1595,6 +1608,7 @@ function VerseCard({
 // ─── Empty states ─────────────────────────────────────────────────────────────
 
 function AskEmptyState({ onAsk }: { onAsk: () => void }) {
+  const { t } = useTranslation();
   return (
     <div
       className="flex flex-col items-center text-center py-16 px-6 reveal-in"
@@ -1614,13 +1628,13 @@ function AskEmptyState({ onAsk }: { onAsk: () => void }) {
         className="text-[17px] font-semibold mb-3"
         style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
       >
-        Bring something before God
+        {t('innerRoom.emptyAskTitle')}
       </p>
       <p
         className="text-[12.5px] leading-relaxed max-w-[230px] mb-8"
         style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.78 }}
       >
-        Save a question you want to return to later
+        {t('innerRoom.emptyAskDesc')}
       </p>
       <button
         onClick={onAsk}
@@ -1633,13 +1647,14 @@ function AskEmptyState({ onAsk }: { onAsk: () => void }) {
         data-testid="button-empty-ask-question"
       >
         <Feather className="w-3.5 h-3.5" />
-        Ask a question
+        {t('innerRoom.emptyAskButton')}
       </button>
     </div>
   );
 }
 
 function ReceivedEmptyState() {
+  const { t } = useTranslation();
   return (
     <div
       className="flex flex-col items-center text-center py-16 px-6 reveal-in"
@@ -1659,13 +1674,13 @@ function ReceivedEmptyState() {
         className="text-[17px] font-semibold mb-3"
         style={{ color: 'rgba(255,255,255,0.55)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
       >
-        What HE shows you can be kept here
+        {t('innerRoom.emptyReceivedTitle')}
       </p>
       <p
         className="text-[12.5px] max-w-[240px] mb-6"
         style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.78 }}
       >
-        Hold any verse during Daily Reading, Audio Bible, or Sunday to save an insight, ask a question, or mark an answer.
+        {t('innerRoom.emptyReceivedDesc')}
       </p>
       <div
         className="flex items-center gap-2.5 px-5 py-3 rounded-2xl"
@@ -1677,7 +1692,7 @@ function ReceivedEmptyState() {
       >
         <BookOpen className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
         <p className="text-[11.5px] font-medium" style={{ color: 'rgba(212,175,55,0.55)' }}>
-          Hold a verse while reading to begin
+          {t('innerRoom.emptyReceivedGuidance')}
         </p>
       </div>
     </div>

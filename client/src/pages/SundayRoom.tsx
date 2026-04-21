@@ -408,7 +408,7 @@ function VerseRow({
           background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
           border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid transparent',
         }}
-        aria-label={isSaved ? 'Saved' : 'Save verse'}
+        aria-label={isSaved ? t('sundayRoom.savedAria') : t('sundayRoom.saveVerseAria')}
         data-testid={`button-save-verse-${verse.verse}`}
       >
         {isSaved
@@ -770,7 +770,7 @@ function SRChapterGrid({
             value={chInput}
             onChange={e => setChInput(e.target.value)}
             onKeyDown={handleChKeyDown}
-            placeholder="ch or ch:vs"
+            placeholder={t('sundayRoom.chOrChVs')}
             className="rounded-xl py-1.5 px-3 text-[13px] outline-none text-right"
             style={{
               width: 100,
@@ -788,7 +788,7 @@ function SRChapterGrid({
               style={{ background: 'rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.85)' }}
               data-testid="button-sr-chapter-jump"
             >
-              Go
+              {t('sundayRoom.go')}
             </button>
           )}
         </div>
@@ -987,7 +987,7 @@ function SRReadAlongPanel({
                     background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
                     border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid transparent',
                   }}
-                  aria-label={isSaved ? 'Saved' : 'Save verse'}
+                  aria-label={isSaved ? t('sundayRoom.savedAria') : t('sundayRoom.saveVerseAria')}
                   data-testid={`button-sr-save-verse-${v.verse}`}
                 >
                   {isSaved
@@ -1034,7 +1034,7 @@ function SRReadAlongPanel({
               fontStyle: 'italic',
               whiteSpace: 'nowrap',
             }}>
-              Hold to save to your Inner Room
+              {t('sundayRoom.holdToSaveInnerRoom')}
             </p>
           </div>
         </div>
@@ -1142,7 +1142,7 @@ function SRKeywordResults({
                         background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
                         border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(255,255,255,0.08)',
                       }}
-                      aria-label={isSaved ? 'Saved' : 'Save'}
+                      aria-label={isSaved ? t('sundayRoom.savedAria') : t('sundayRoom.saveAria')}
                       data-testid={`button-sr-keyword-save-${i}`}
                     >
                       {isSaved
