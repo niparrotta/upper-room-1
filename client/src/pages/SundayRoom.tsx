@@ -8,12 +8,12 @@ import { useTranslation } from "react-i18next";
 import i18nInstance from "@/lib/i18n";
 import {
   Church, ChevronLeft, Search, Bookmark,
-  BookmarkCheck, Loader2, X, ChevronDown,
-  Pencil, Check, Trash2, ArrowLeft, Languages, BookOpen,
+  BookmarkCheck, Loader2, X,
+  Pencil, Check, Trash2, ArrowLeft, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
-import { parseReference, resolveBookByAlias, suggestBooks } from "@/lib/bibleReference";
+import { parseReference, suggestBooks } from "@/lib/bibleReference";
 import { toCanonicalBook } from "@/lib/bookUtils";
 import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
 import type { BookCurriculum } from "@/lib/bibleCurriculum";
@@ -64,20 +64,6 @@ type LookupResult = {
 };
 
 type SRStep = 'book-grid' | 'chapter-grid' | 'read-along' | 'keyword-results';
-
-const SR_TRANSLATIONS: { id: string; label: string; unavailable?: boolean }[] = [
-  { id: 'KJV',    label: 'KJV'  },
-  { id: 'NKJV',   label: 'NKJV' },
-  { id: 'ASV',    label: 'ASV'  },
-  { id: 'WEB',    label: 'WEB'  },
-  { id: 'YLT',    label: "Young's (YLT)" },
-  { id: 'DBY',    label: 'Darby (DBY)' },
-  { id: 'RV1960', label: 'Reina Valera (RV1960)' },
-  { id: 'NR06',   label: 'Nuova Riveduta (NR06)' },
-  // NIV and ESV require a licensed API — not available via the open Bolls.life provider
-  { id: 'NIV',    label: 'NIV (licensed)', unavailable: true },
-  { id: 'ESV',    label: 'ESV (licensed)', unavailable: true },
-];
 
 // Helpers
 
@@ -834,8 +820,6 @@ function SRChapterGrid({
 function SRReadAlongPanel({
   result,
   targetVerse,
-  translation,
-  onTranslationChange,
   onBack,
   savedRefs,
   onSaveVerse,
@@ -845,8 +829,6 @@ function SRReadAlongPanel({
 }: {
   result: LookupResult | null;
   targetVerse: number | null;
-  translation: string;
-  onTranslationChange: (v: string) => void;
   onBack: () => void;
   savedRefs: Set<string>;
   onSaveVerse: (verse: LookupVerse) => void;
@@ -856,7 +838,6 @@ function SRReadAlongPanel({
 }) {
   const { t } = useTranslation();
   const targetRef = useRef<HTMLDivElement | null>(null);
-  const [showTranslationPicker, setShowTranslationPicker] = useState(false);
 
   useEffect(() => {
     if (!targetRef.current) return;
@@ -886,67 +867,10 @@ function SRReadAlongPanel({
         </span>
       </button>
 
-      {/* Translation picker — fixed bottom-right floating pill */}
-      <div className="fixed bottom-6 right-4 z-30 pointer-events-auto">
-        <div className="relative">
-          <button
-            onClick={() => setShowTranslationPicker(p => !p)}
-            className="flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all"
-            style={{
-              background: 'rgba(212,175,55,0.08)',
-              border: '1px solid rgba(212,175,55,0.18)',
-              color: 'rgba(212,175,55,0.75)',
-              fontSize: 11,
-              fontWeight: 600,
-            }}
-            data-testid="button-sr-translation-picker"
-          >
-            <Languages className="w-3 h-3" />
-            {translation}
-            <ChevronDown className="w-3 h-3" />
-          </button>
-
-          {showTranslationPicker && (
-            <div
-              className="absolute right-0 bottom-full mb-1 rounded-xl overflow-hidden"
-              style={{
-                background: 'rgba(13,20,36,0.97)',
-                border: '1px solid rgba(212,175,55,0.18)',
-                boxShadow: '0 8px 32px rgba(0,0,0,0.45)',
-                zIndex: 50,
-                minWidth: 140,
-              }}
-            >
-              {SR_TRANSLATIONS.map(tr => (
-                <button
-                  key={tr.id}
-                  onClick={() => { if (!tr.unavailable) { onTranslationChange(tr.id); setShowTranslationPicker(false); } }}
-                  disabled={tr.unavailable}
-                  className="w-full text-left px-3 py-2 text-[12px] font-semibold transition-colors"
-                  style={{
-                    background: tr.id === translation ? 'rgba(212,175,55,0.12)' : 'transparent',
-                    color: tr.unavailable
-                      ? 'rgba(255,255,255,0.22)'
-                      : tr.id === translation
-                        ? 'rgba(212,175,55,0.90)'
-                        : 'rgba(255,255,255,0.65)',
-                    cursor: tr.unavailable ? 'not-allowed' : 'pointer',
-                  }}
-                  title={tr.unavailable ? 'Requires a licensed Bible API (not available via our open provider)' : undefined}
-                  data-testid={`button-sr-trans-${tr.id}`}
-                >
-                  {tr.label}
-                </button>
-              ))}
-            </div>
-          )}
-        </div>
-      </div>
-
       {/* Chapter title */}
       {result && (
         <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
-          {result.book} {result.chapter} · {translation} · {t('sundayRoom.holdToSave', 'hold to save')}
+          {result.book} {result.chapter}{result.version ? ` · ${result.version}` : ''} · {t('sundayRoom.holdToSave', 'hold to save')}
         </p>
       )}
 
@@ -1175,7 +1099,6 @@ function LiveSessionView({
   const [srSelectedChapter, setSrSelectedChapter] = useState<number | null>(null);
   const [srTargetVerse, setSrTargetVerse] = useState<number | null>(null);
   const [srTranslation, setSrTranslation] = useState(() => defaultTranslationForLang(i18nInstance.language?.split('-')[0] || 'en'));
-  const srTranslationManualRef = useRef(false);
   const [srFilter, setSrFilter] = useState('');
   const [srTestament, setSrTestament] = useState<'Old Testament' | 'New Testament'>('Old Testament');
   const [srKeywordQuery, setSrKeywordQuery] = useState('');
@@ -1201,7 +1124,6 @@ function LiveSessionView({
   const [sessionNotes, setSessionNotes] = useState(session.notes || '');
 
   useEffect(() => {
-    if (srTranslationManualRef.current) return;
     setSrTranslation(defaultTranslationForLang(lang));
   }, [lang]);
 
@@ -1461,14 +1383,6 @@ function LiveSessionView({
           <SRReadAlongPanel
             result={lookupResult}
             targetVerse={srTargetVerse}
-            translation={srTranslation}
-            onTranslationChange={v => {
-              srTranslationManualRef.current = true;
-              setSrTranslation(v);
-              if (srSelectedBook && srSelectedChapter) {
-                openReadAlong(srSelectedBook, srSelectedChapter, srTargetVerse, v);
-              }
-            }}
             onBack={() => setSrStep(srSelectedBook ? 'chapter-grid' : 'book-grid')}
             savedRefs={savedRefs}
             onSaveVerse={verse => handleSaveVerse(verse)}
