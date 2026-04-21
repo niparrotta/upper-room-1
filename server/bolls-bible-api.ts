@@ -1,6 +1,10 @@
-// Bolls.life Bible API integration for Italian text
+// Bolls.life Bible API integration for Italian, English, and Spanish text
 // Free, no API key required
 const BOLLS_BASE = 'https://bolls.life';
+
+export const BOLLS_VERSION_EN = 'KJV';
+export const BOLLS_VERSION_ES = 'RV1960';
+export const BOLLS_VERSION_IT = 'NR06';
 
 interface BollsVerse {
   pk: number;
@@ -122,7 +126,15 @@ export async function getChapterText(
     }
 
     const text = verses
-      .map(v => `${v.verse}. ${v.text}`)
+      .map(v => {
+        const clean = v.text
+          .replace(/<S>\d+<\/S>/g, '')
+          .replace(/<br\s*\/?>/gi, ' ')
+          .replace(/<[^>]+>/g, '')
+          .replace(/\s+/g, ' ')
+          .trim();
+        return `${v.verse}. ${clean}`;
+      })
       .join('\n');
 
     return { text, verses };

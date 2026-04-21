@@ -2150,6 +2150,18 @@ export function registerBibleApiRoutes(app: Express) {
         textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
       }
 
+      // IQ Bible text unavailable — fall back to bolls.life (KJV for EN, RVR60 for ES)
+      if (!textContent) {
+        const bollsVersion = language?.startsWith('es')
+          ? bollsBible.BOLLS_VERSION_ES
+          : bollsBible.BOLLS_VERSION_EN;
+        console.log(`[AudioBible] IQ Bible text empty — fetching fallback text from bolls.life (${bollsVersion})`);
+        const fallback = await bollsBible.getChapterText(bookName, chapterNum, bollsVersion);
+        if (fallback) {
+          textContent = fallback.text;
+        }
+      }
+
       // Use proxied URL for external audio to avoid CORS issues on iOS
       const proxiedAudioUrl = audioUrl ? `/api/audio-proxy?url=${encodeURIComponent(audioUrl)}` : null;
       
