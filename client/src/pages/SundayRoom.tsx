@@ -4,6 +4,7 @@ import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
+import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronLeft, Search, Bookmark,
   BookmarkCheck, Loader2, X, ChevronDown,
@@ -59,17 +60,19 @@ type LookupResult = {
 
 // Helpers
 
-function formatDate(str: string): string {
+const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
+
+function formatDate(str: string, lang = 'en'): string {
   try {
     const d = new Date(str + 'T12:00:00');
-    return new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(d);
+    return new Intl.DateTimeFormat(LOCALE_MAP[lang] || 'en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }).format(d);
   } catch { return str; }
 }
 
-function formatShortDate(str: string): string {
+function formatShortDate(str: string, lang = 'en'): string {
   try {
     const d = new Date(str + 'T12:00:00');
-    return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
+    return new Intl.DateTimeFormat(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' }).format(d);
   } catch { return str; }
 }
 
@@ -130,6 +133,7 @@ function GoldDivider() {
 // Enter Service button with haptic + fade
 
 function EnterServiceButton({ isPending, onEnter }: { isPending: boolean; onEnter: () => void }) {
+  const { t } = useTranslation();
   const [fading, setFading] = useState(false);
   const prevPendingRef = useRef(false);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -178,7 +182,7 @@ function EnterServiceButton({ isPending, onEnter }: { isPending: boolean; onEnte
       {isPending
         ? <Loader2 className="w-4 h-4 animate-spin" />
         : <Church className="w-4 h-4" />}
-      {isPending ? 'Opening…' : 'Enter Service'}
+      {isPending ? t('sundayRoom.opening') : t('sundayRoom.enterService')}
     </button>
   );
 }
@@ -190,6 +194,8 @@ function PastSessionCard({ session, verseCount, onClick }: {
   verseCount?: number;
   onClick: () => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'en';
   return (
     <button
       onClick={onClick}
@@ -203,10 +209,10 @@ function PastSessionCard({ session, verseCount, onClick }: {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.55)' }}>
-            {formatShortDate(session.date)}
+            {formatShortDate(session.date, lang)}
           </p>
           <p className="text-white/85 font-semibold text-[15px] leading-snug truncate">
-            {session.churchName || <span style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>Service</span>}
+            {session.churchName || <span style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>{t('sundayRoom.service')}</span>}
           </p>
           {session.messageTitle && (
             <p className="text-[12px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.42)' }}>
@@ -222,12 +228,12 @@ function PastSessionCard({ session, verseCount, onClick }: {
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           {verseCount !== undefined && verseCount > 0 && (
             <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}>
-              {verseCount} verse{verseCount !== 1 ? 's' : ''}
+              {t('sundayRoom.verse', { count: verseCount })}
             </span>
           )}
           {session.summary && (
             <span className="text-[9px] font-bold tracking-wide px-2 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.06)', color: 'rgba(212,175,55,0.40)', border: '1px solid rgba(212,175,55,0.12)' }}>
-              RECAP
+              {t('sundayRoom.recap')}
             </span>
           )}
         </div>
@@ -243,6 +249,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
   onClose: () => void;
   onSaved: (updated: Partial<SundaySession>) => void;
 }) {
+  const { t } = useTranslation();
   const [churchName, setChurchName] = useState(session.churchName || '');
   const [pastorName, setPastorName] = useState(session.pastorName || '');
   const [messageTitle, setMessageTitle] = useState(session.messageTitle || '');
@@ -259,7 +266,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
       onSaved(updated);
       onClose();
     },
-    onError: () => toast({ title: 'Could not save details', variant: 'destructive' }),
+    onError: () => toast({ title: t('sundayRoom.couldNotSaveDetails'), variant: 'destructive' }),
   });
 
   const inputStyle: React.CSSProperties = {
@@ -283,7 +290,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-            Service Details
+            {t('sundayRoom.serviceDetails')}
           </p>
           <button onClick={onClose} className="w-8 h-8 flex items-center justify-center rounded-full" style={{ color: 'rgba(255,255,255,0.30)' }} data-testid="button-close-details-sheet">
             <X className="w-4 h-4" />
@@ -293,12 +300,12 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Church <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
+              {t('sundayRoom.churchLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
             </label>
             <input
               value={churchName}
               onChange={e => setChurchName(e.target.value)}
-              placeholder="e.g. Grace Community Church"
+              placeholder={t('sundayRoom.churchPlaceholder')}
               style={inputStyle}
               autoFocus
               data-testid="input-church-name"
@@ -306,24 +313,24 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Pastor <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
+              {t('sundayRoom.pastorLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
             </label>
             <input
               value={pastorName}
               onChange={e => setPastorName(e.target.value)}
-              placeholder="e.g. Pastor David"
+              placeholder={t('sundayRoom.pastorPlaceholder')}
               style={inputStyle}
               data-testid="input-pastor-name"
             />
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              Message title <span style={{ color: 'rgba(255,255,255,0.18)' }}>(optional)</span>
+              {t('sundayRoom.messageTitleLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
             </label>
             <input
               value={messageTitle}
               onChange={e => setMessageTitle(e.target.value)}
-              placeholder="e.g. The Prodigal Son"
+              placeholder={t('sundayRoom.messageTitlePlaceholder')}
               style={inputStyle}
               data-testid="input-message-title"
             />
@@ -338,7 +345,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           data-testid="button-save-service-details"
         >
           {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-          Save Details
+          {t('sundayRoom.saveDetails')}
         </button>
       </div>
     </div>
@@ -408,19 +415,20 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
   onSave: (note: string) => void;
   onClose: () => void;
 }) {
+  const { t } = useTranslation();
   const [note, setNote] = useState(existingNote || '');
   return (
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 90 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10" style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}>
-        <p className="text-[11px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.50)' }}>Note on {verse.reference}</p>
+        <p className="text-[11px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.50)' }}>{t('sundayRoom.noteOn', { reference: verse.reference })}</p>
         <p className="text-[13px] italic mb-4 leading-relaxed" style={{ color: 'rgba(255,255,255,0.40)', fontFamily: 'Georgia, serif' }}>
           "{verse.text.slice(0, 80)}{verse.text.length > 80 ? '…' : ''}"
         </p>
         <textarea
           value={note}
           onChange={e => setNote(e.target.value)}
-          placeholder="What spoke to you here?"
+          placeholder={t('sundayRoom.whatSpokeToYou')}
           rows={3}
           className="w-full resize-none outline-none rounded-2xl px-4 py-3 text-[14px]"
           style={{
@@ -439,7 +447,7 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
             style={{ color: 'rgba(255,255,255,0.30)', border: '1px solid rgba(255,255,255,0.08)' }}
             data-testid="button-cancel-verse-note"
           >
-            Cancel
+            {t('sundayRoom.cancel')}
           </button>
           <button
             onClick={() => onSave(note.trim())}
@@ -447,7 +455,7 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
             style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.22)' }}
             data-testid="button-save-verse-note"
           >
-            Save Note
+            {t('sundayRoom.saveNote')}
           </button>
         </div>
       </div>
@@ -468,6 +476,8 @@ function LiveSessionView({
   onEnd: () => void;
   onSessionUpdate?: (updated: Partial<SundaySession>) => void;
 }) {
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'en';
   const { toast } = useToast();
   const [session, setSession] = useState(initialSession);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
@@ -509,7 +519,7 @@ function LiveSessionView({
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', session.id, 'verses'] });
     },
-    onError: () => toast({ title: 'Could not save verse', variant: 'destructive' }),
+    onError: () => toast({ title: t('sundayRoom.couldNotSaveVerse'), variant: 'destructive' }),
   });
 
   const deleteVerseMutation = useMutation({
@@ -685,14 +695,14 @@ function LiveSessionView({
       <div className="flex flex-col items-center text-center pt-2 pb-1">
         <div className="flex items-center gap-2.5 mb-3">
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
-          <span className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>Live Service</span>
+          <span className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>{t('sundayRoom.liveService')}</span>
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
         </div>
         <p
           className="text-[15px] mb-3"
           style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}
         >
-          You are here with HIM
+          {t('sundayRoom.youAreHereWithHim')}
         </p>
         <p className="text-[10px] mb-4" style={{ color: 'rgba(255,255,255,0.22)' }}>
           {formatShortDate(session.date)}
@@ -709,14 +719,14 @@ function LiveSessionView({
           data-testid="button-edit-service-details"
         >
           <Pencil className="w-3 h-3" />
-          <span className="text-[11px] font-medium tracking-wide">Details</span>
+          <span className="text-[11px] font-medium tracking-wide">{t('sundayRoom.details')}</span>
         </button>
       </div>
 
       {/* Follow along */}
       <div>
         <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
-          Follow Along
+          {t('sundayRoom.followAlong')}
         </p>
 
         {/* Smart input */}
@@ -731,7 +741,7 @@ function LiveSessionView({
             onKeyDown={e => { if (e.key === 'Enter') lookup(); }}
             onFocus={() => setInputFocused(true)}
             onBlur={() => setTimeout(() => setInputFocused(false), 150)}
-            placeholder="Type the verse your pastor says…"
+            placeholder={t('sundayRoom.typeTheVerse')}
             className="w-full rounded-2xl py-3 text-[14px] outline-none transition-all duration-200"
             style={{
               paddingLeft: '2.5rem',
@@ -775,7 +785,7 @@ function LiveSessionView({
               {canonicalRef}
             </span>
             {!lookupLoading && (
-              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>searching...</span>
+              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>{t('sundayRoom.searching')}</span>
             )}
           </div>
         )}
@@ -789,7 +799,7 @@ function LiveSessionView({
         {inputFocused && !refInput && recentRefs.length > 0 && (
           <div className="mt-3">
             <p className="text-[9px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.18)' }}>
-              Recent
+              {t('sundayRoom.recent')}
             </p>
             <div className="flex flex-wrap gap-2">
               {recentRefs.map(ref => (
@@ -812,7 +822,7 @@ function LiveSessionView({
       {lookupResult && (
         <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
           <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-4" style={{ color: 'rgba(212,175,55,0.45)' }}>
-            {lookupResult.book} {lookupResult.chapter} · KJV · Hold a verse to save or ask
+            {lookupResult.book} {lookupResult.chapter} · {lang === 'it' ? 'NR06' : lang === 'es' ? 'RV1960' : 'KJV'} · {t('sundayRoom.holdToSave')}
           </p>
           <div className="space-y-1">
             {lookupResult.verses.map(v => {
@@ -839,7 +849,7 @@ function LiveSessionView({
       <div>
         <div className="flex items-center gap-2 mb-3">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-            Verses from today
+            {t('sundayRoom.versesFromToday')}
           </p>
           {savedVerses.length > 0 && (
             <span
@@ -852,7 +862,7 @@ function LiveSessionView({
         </div>
         {savedVerses.length === 0 ? (
           <p className="text-[13px] text-center py-5" style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>
-            Verses you save during service will appear here
+            {t('sundayRoom.versesFromTodayEmpty')}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -895,13 +905,13 @@ function LiveSessionView({
       {/* What did God show you */}
       <div>
         <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>
-          What did God show you?
+          {t('sundayRoom.whatDidGodShowYou')}
         </p>
         <textarea
           value={sessionNotes}
           onChange={e => setSessionNotes(e.target.value)}
           onBlur={handleNotesBlur}
-          placeholder="Write anything that spoke to your heart…"
+          placeholder={t('sundayRoom.notesPlaceholder')}
           rows={5}
           className="w-full resize-none outline-none rounded-2xl text-[15px] leading-loose"
           style={{
@@ -927,7 +937,7 @@ function LiveSessionView({
         }}
         data-testid="button-end-service"
       >
-        End Service
+        {t('sundayRoom.endService')}
       </button>
 
       {/* Save verse sheet (long-press) */}
@@ -957,6 +967,7 @@ function LiveSessionView({
 // Recap view
 
 function RecapView({ session, verseCount, onDone }: { session: SundaySession; verseCount: number; onDone: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="space-y-5">
       <div className="text-center py-4">
@@ -967,15 +978,15 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
           {formatShortDate(session.date)}
         </p>
         <p className="text-white/85 font-bold text-[18px]">
-          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>Service</span>}
+          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>{t('sundayRoom.service')}</span>}
         </p>
         {session.messageTitle && <p className="text-[13px] mt-1" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
         <div className="flex items-center justify-center gap-4 mt-3">
           <span className="text-[12px]" style={{ color: 'rgba(212,175,55,0.50)' }}>
-            {verseCount} verse{verseCount !== 1 ? 's' : ''} saved
+            {t('sundayRoom.verseSaved', { count: verseCount })}
           </span>
           {session.notes && (
-            <span className="text-[12px]" style={{ color: 'rgba(255,255,255,0.25)' }}>+ notes</span>
+            <span className="text-[12px]" style={{ color: 'rgba(255,255,255,0.25)' }}>{t('sundayRoom.plusNotes')}</span>
           )}
         </div>
       </div>
@@ -988,7 +999,7 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
         style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.07)' }}
         data-testid="button-recap-done"
       >
-        Done
+        {t('sundayRoom.done')}
       </button>
     </div>
   );
@@ -997,6 +1008,7 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
 // Detail view
 
 function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => void }) {
+  const { t } = useTranslation();
   const { data: session, isLoading: sessionLoading } = useQuery<SundaySession>({
     queryKey: ['/api/sunday-room/sessions', sessionId],
     queryFn: async () => {
@@ -1023,7 +1035,7 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     );
   }
 
-  if (!session) return <p className="text-center text-white/40 py-12">Session not found</p>;
+  if (!session) return <p className="text-center text-white/40 py-12">{t('sundayRoom.sessionNotFound')}</p>;
 
   return (
     <div className="space-y-6" data-testid="page-sunday-detail">
@@ -1032,12 +1044,12 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
           {formatDate(session.date)}
         </p>
         <p className="text-white/90 font-bold text-[18px]">
-          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>Service</span>}
+          {session.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.45)' }}>{t('sundayRoom.service')}</span>}
         </p>
         {session.messageTitle && <p className="text-[13px] mt-0.5 italic" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>}
         {session.pastorName && <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.30)' }}>{session.pastorName}</p>}
         <p className="text-[11px] mt-2" style={{ color: 'rgba(212,175,55,0.40)' }}>
-          {verses.length} verse{verses.length !== 1 ? 's' : ''} saved
+          {t('sundayRoom.verseSaved', { count: verses.length })}
         </p>
       </div>
 
@@ -1045,7 +1057,7 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
       {verses.length > 0 && (
         <div>
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>
-            Saved Verses
+            {t('sundayRoom.savedVerses')}
           </p>
           <div className="space-y-3">
             {verses.map(v => (
@@ -1064,7 +1076,7 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
         <>
           <GoldDivider />
           <div>
-            <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>Personal Notes</p>
+            <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>{t('sundayRoom.personalNotes')}</p>
             <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif' }}>{session.notes}</p>
           </div>
         </>
@@ -1084,6 +1096,7 @@ type View =
   | { type: 'detail'; sessionId: number };
 
 export default function SundayRoom() {
+  const { t } = useTranslation();
   const [, navigate] = useLocation();
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
@@ -1118,7 +1131,7 @@ export default function SundayRoom() {
     },
     onError: (err: Error) => {
       console.error('Start service failed:', err);
-      toast({ title: `Could not start service: ${err.message}`, variant: 'destructive' });
+      toast({ title: `${t('sundayRoom.couldNotStartService')}: ${err.message}`, variant: 'destructive' });
     },
   });
 
@@ -1159,15 +1172,15 @@ export default function SundayRoom() {
       setView({ type: 'recap', session: { ...session, endedAt: new Date().toISOString() } });
       setVerseCounts(prev => ({ ...prev, [session.id]: verses.length }));
     } catch {
-      toast({ title: 'Could not end service', variant: 'destructive' });
+      toast({ title: t('sundayRoom.couldNotEndService'), variant: 'destructive' });
     }
   };
 
   const getTitle = () => {
-    if (view.type === 'live') return 'LIVE SERVICE';
-    if (view.type === 'recap') return 'SERVICE RECAP';
-    if (view.type === 'detail') return 'SERVICE RECORD';
-    return 'SUNDAY ROOM';
+    if (view.type === 'live') return t('sundayRoom.liveServiceTitle').toUpperCase();
+    if (view.type === 'recap') return t('sundayRoom.serviceRecapTitle').toUpperCase();
+    if (view.type === 'detail') return t('sundayRoom.serviceRecordTitle').toUpperCase();
+    return t('sundayRoom.pageTitle').toUpperCase();
   };
 
   const handleBack = () => {
@@ -1229,13 +1242,13 @@ export default function SundayRoom() {
                 >
                   <div className="flex items-center gap-2 mb-2">
                     <span className="w-2 h-2 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
-                    <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.65)' }}>Active Service</p>
+                    <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.65)' }}>{t('sundayRoom.activeService')}</p>
                   </div>
                   <p className="text-white/85 font-bold text-[16px]">
-                    {activeSession.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.50)' }}>Service in progress</span>}
+                    {activeSession.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.50)' }}>{t('sundayRoom.serviceInProgress')}</span>}
                   </p>
                   <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.40)' }}>{formatShortDate(activeSession.date)}</p>
-                  <p className="text-[12px] mt-3 font-semibold" style={{ color: 'rgba(212,175,55,0.65)' }}>Continue →</p>
+                  <p className="text-[12px] mt-3 font-semibold" style={{ color: 'rgba(212,175,55,0.65)' }}>{t('sundayRoom.continueSession')} →</p>
                 </div>
               )}
 
@@ -1263,9 +1276,9 @@ export default function SundayRoom() {
                       <Church style={{ width: 38, height: 38, color: 'rgba(212,175,55,0.70)' }} />
                     </div>
                   </div>
-                  <p className="font-bold mb-3" style={{ fontSize: 24, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.88)' }}>Sunday Room</p>
+                  <p className="font-bold mb-3" style={{ fontSize: 24, letterSpacing: '0.04em', color: 'rgba(255,255,255,0.88)' }}>{t('sundayRoom.heroTitle')}</p>
                   <p className="text-[13px] leading-relaxed max-w-xs mx-auto" style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
-                    Follow the Word. Save what speaks. Carry it with you.
+                    {t('sundayRoom.heroTagline')}
                   </p>
                 </div>
               )}
@@ -1282,7 +1295,7 @@ export default function SundayRoom() {
                 <div>
                   {pastSessions.length > 0 && !activeSession && <GoldDivider />}
                   <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-4" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                    Past Sundays
+                    {t('sundayRoom.pastSundays')}
                   </p>
                   {isLoading ? (
                     <div className="space-y-3">
