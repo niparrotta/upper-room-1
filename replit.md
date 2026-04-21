@@ -32,7 +32,7 @@ Preferred communication style: Simple, everyday language.
 - **Leaderboard**: Displays top listeners with level badges and a world map of listener locations.
 - **Settings**: Language, Bible Version, and Daily Goal selection.
 - **Listen Together (Group Listening Sessions)**: Real-time synchronized listening sessions with shareable codes, host controls, and SSE-based sync.
-- **Social Accountability (Friends)**: Friend management, encouragements, and notifications with privacy settings.
+- **Social Accountability (Friends)**: Friend management, encouragements, and notifications with privacy settings. Contact sync matches by both email hash and phone number hash (privacy-safe, SHA-256 hashed on device). Users can add a phone number to their profile and control discoverability via the "Allow friends to find me by phone" toggle (stored in `userSettings.allowFindByPhone`). Manual "Sync Contacts" taps clear the local 24-hour cache so a fresh search always runs.
 - **Push Notifications (iOS)**: Daily reminders, friend activity, and milestone notifications with deep linking.
 - **Friend Profile Page**: Public profile for friends, showing stats and interaction options.
 - **Save Verse Feature**: Allows users to save verses to custom collections or share them with friends.

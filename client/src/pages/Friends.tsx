@@ -699,11 +699,11 @@ export default function Friends() {
 
   const isNative = (): boolean => Capacitor.isNativePlatform();
 
-  const hashEmails = async (emails: string[]): Promise<string[]> => {
+  const hashStrings = async (values: string[]): Promise<string[]> => {
     const encoder = new TextEncoder();
     const results: string[] = [];
-    for (const email of emails) {
-      const data = encoder.encode(email.trim().toLowerCase());
+    for (const v of values) {
+      const data = encoder.encode(v);
       const hashBuffer = await crypto.subtle.digest('SHA-256', data);
       const hashArray = Array.from(new Uint8Array(hashBuffer));
       results.push(hashArray.map(b => b.toString(16).padStart(2, '0')).join(''));
@@ -711,8 +711,18 @@ export default function Friends() {
     return results;
   };
 
+  const normalizePhone = (raw: string): string => {
+    const stripped = raw.replace(/[\s\-().]/g, '');
+    return stripped.startsWith('+') ? stripped : '+' + stripped;
+  };
+
   const handleContactSync = async ({ background = false }: { background?: boolean } = {}) => {
     if (!isAuthenticated || !isNative()) return;
+
+    if (!background && user?.id) {
+      localStorage.removeItem(contactSyncCacheKey(user.id));
+    }
+
     setIsSyncingContacts(true);
     setContactSyncError(null);
     setContactSyncDone(false);
@@ -746,30 +756,42 @@ export default function Friends() {
         return;
       }
       const { contacts } = await Contacts.getContacts({
-        projection: { name: true, emails: true },
+        projection: { name: true, emails: true, phones: true },
       });
       const allEmails: string[] = [];
+      const allPhones: string[] = [];
       for (const c of contacts) {
         for (const e of (c.emails ?? [])) {
-          if (e.address) allEmails.push(e.address);
+          if (e.address) allEmails.push(e.address.trim().toLowerCase());
+        }
+        for (const p of (c.phones ?? [])) {
+          const raw = p.number ?? '';
+          if (raw.trim()) allPhones.push(normalizePhone(raw));
         }
       }
-      if (allEmails.length === 0) {
+      if (allEmails.length === 0 && allPhones.length === 0) {
         if (user?.id) writeContactSyncCache(user.id, []);
         setContactMatches([]);
         setContactSyncDone(true);
         setIsSyncingContacts(false);
         return;
       }
-      const hashed = await hashEmails(allEmails);
+      const hashedEmails = await hashStrings(allEmails);
+      const hashedPhones = await hashStrings(allPhones);
       const chunkSize = 500;
       const allMatched: { userId: string; displayName: string; profileImage: string | null }[] = [];
-      for (let i = 0; i < hashed.length; i += chunkSize) {
-        const chunk = hashed.slice(i, i + chunkSize);
+      const totalChunks = Math.max(
+        Math.ceil(hashedEmails.length / chunkSize),
+        Math.ceil(hashedPhones.length / chunkSize),
+        1,
+      );
+      for (let i = 0; i < totalChunks; i++) {
+        const emailChunk = hashedEmails.slice(i * chunkSize, (i + 1) * chunkSize);
+        const phoneChunk = hashedPhones.slice(i * chunkSize, (i + 1) * chunkSize);
         const res = await fetch('/api/social/contacts-match', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ emailHashes: chunk }),
+          body: JSON.stringify({ emailHashes: emailChunk, phoneHashes: phoneChunk }),
         });
         if (!res.ok) throw new Error('server error');
         const data = await res.json();

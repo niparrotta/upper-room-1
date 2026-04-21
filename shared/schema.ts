@@ -18,6 +18,7 @@ export const profiles = pgTable("profiles", {
   username: text("username"),
   profileImageUrl: text("profile_image_url"),
   hasVoiceCloning: boolean("has_voice_cloning").default(true).notNull(), // Voice cloning enabled for all users (free)
+  phone: text("phone"), // Normalized phone number (optional, e.g. +15551234567)
 });
 
 // Daily Bible Content
@@ -151,6 +152,7 @@ export const userSettings = pgTable("user_settings", {
   lastListenedAt: timestamp("last_listened_at"),
   // Social / privacy settings
   allowFindByEmail: boolean("allow_find_by_email").default(true),
+  allowFindByPhone: boolean("allow_find_by_phone").default(true),
   allowFindByUsername: boolean("allow_find_by_username").default(true),
   showProgressToFriends: boolean("show_progress_to_friends").default(true),
   allowEncouragement: boolean("allow_encouragement").default(true),

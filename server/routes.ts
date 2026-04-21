@@ -396,12 +396,25 @@ export async function registerRoutes(
     if (!req.isAuthenticated()) return res.status(401).json({ message: "Unauthorized" });
     const user = req.user as any;
     const userId = user.claims.sub;
-    const { displayName, username, bio, profileImageUrl } = req.body;
+    const { displayName, username, bio, profileImageUrl, phone } = req.body;
+
+    let normalizedPhone: string | null | undefined = undefined;
+    if (phone !== undefined) {
+      if (phone === null || String(phone).trim() === '') {
+        normalizedPhone = null;
+      } else {
+        const stripped = String(phone).replace(/[\s\-().]/g, '');
+        const withPlus = stripped.startsWith('+') ? stripped : '+' + stripped;
+        normalizedPhone = withPlus.length > 1 ? withPlus : null;
+      }
+    }
+
     const profile = await storage.updateProfile(userId, {
       ...(displayName !== undefined && displayName !== '' && { displayName }),
       ...(username !== undefined && { username }),
       ...(bio !== undefined && { bio }),
       ...(profileImageUrl !== undefined && { profileImageUrl }),
+      ...(normalizedPhone !== undefined && { phone: normalizedPhone }),
     });
     res.json(profile);
   });
@@ -2328,11 +2341,12 @@ export function registerBibleApiRoutes(app: Express) {
   app.post('/api/social/contacts-match', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const currentUserId = (req.user as any).claims.sub;
-    const { emailHashes } = req.body;
-    if (!Array.isArray(emailHashes)) return res.status(400).json({ error: 'emailHashes must be an array' });
-    if (emailHashes.length > 500) return res.status(400).json({ error: 'Too many hashes (max 500)' });
+    const { emailHashes, phoneHashes } = req.body;
+    const safeEmailHashes: string[] = Array.isArray(emailHashes) ? emailHashes.slice(0, 500) : [];
+    const safePhoneHashes: string[] = Array.isArray(phoneHashes) ? phoneHashes.slice(0, 500) : [];
+    if (safeEmailHashes.length === 0 && safePhoneHashes.length === 0) return res.status(400).json({ error: 'emailHashes or phoneHashes must be provided' });
     try {
-      const matched = await storage.matchContactsByEmailHashes(emailHashes, currentUserId);
+      const matched = await storage.matchContactsByHashes(safeEmailHashes, safePhoneHashes, currentUserId);
       res.json({ matched });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -2562,10 +2576,11 @@ export function registerBibleApiRoutes(app: Express) {
   app.patch('/api/social/privacy', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
-    const { allowFindByEmail, allowFindByUsername, showProgressToFriends, allowEncouragement, muteEncouragements, socialFeaturesEnabled } = req.body;
+    const { allowFindByEmail, allowFindByPhone, allowFindByUsername, showProgressToFriends, allowEncouragement, muteEncouragements, socialFeaturesEnabled } = req.body;
     try {
       const updated = await storage.updateUserSettings(userId, {
         allowFindByEmail,
+        allowFindByPhone,
         allowFindByUsername,
         showProgressToFriends,
         allowEncouragement,

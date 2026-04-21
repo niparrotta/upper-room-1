@@ -6,11 +6,12 @@ import { useCurrentUser } from "@/hooks/use-user";
 import { useProgress } from "@/hooks/use-progress";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
-import { LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, ChevronDown } from "lucide-react";
+import { LogOut, Settings, Shield, Loader2, Pencil, Camera, X, Check, Trash2, ChevronDown, Phone } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from "@/components/ui/sheet";
 import { Link, useLocation } from "wouter";
 import type { UserJourney, Profile, AchievementsResponse } from "@shared/schema";
@@ -496,20 +497,36 @@ function EditProfileSheet({
 }) {
   const { toast } = useToast();
   const { t } = useTranslation();
+  const { isAuthenticated } = useAuth();
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [displayName, setDisplayName] = useState('');
   const [username, setUsername] = useState('');
   const [bio, setBio] = useState('');
+  const [phone, setPhone] = useState('');
+  const [allowFindByPhone, setAllowFindByPhone] = useState(true);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [pendingFile, setPendingFile] = useState<File | null>(null);
   const [uploadingPhoto, setUploadingPhoto] = useState(false);
   const [removePhoto, setRemovePhoto] = useState(false);
+  const [privacySaving, setPrivacySaving] = useState(false);
+
+  const { data: userSettings } = useQuery<{ allowFindByPhone: boolean }>({
+    queryKey: ['/api/settings'],
+    enabled: isAuthenticated && open,
+  });
+
+  useEffect(() => {
+    if (userSettings?.allowFindByPhone !== undefined) {
+      setAllowFindByPhone(userSettings.allowFindByPhone);
+    }
+  }, [userSettings]);
 
   const initForm = useCallback(() => {
     setDisplayName(currentProfile?.displayName || currentDisplayName || '');
     setUsername(currentProfile?.username || '');
     setBio(currentProfile?.bio || '');
+    setPhone(currentProfile?.phone || '');
     setPreviewUrl(null);
     setPendingFile(null);
     setUploadingPhoto(false);
@@ -525,7 +542,7 @@ function EditProfileSheet({
   };
 
   const saveProfileMutation = useMutation({
-    mutationFn: async (data: { displayName: string; username: string; bio: string; profileImageUrl?: string | null }) => {
+    mutationFn: async (data: { displayName: string; username: string; bio: string; phone: string; profileImageUrl?: string | null }) => {
       return apiRequest('PATCH', '/api/profiles/me', data);
     },
     onSuccess: () => {
@@ -590,17 +607,35 @@ function EditProfileSheet({
       setUploadingPhoto(false);
     }
 
-    saveProfileMutation.mutate({
-      displayName: displayName.trim(),
-      username: trimmedUsername,
-      bio: bio.trim(),
-      ...(profileImageUrl !== undefined && { profileImageUrl }),
-    });
+    setPrivacySaving(true);
+    let privacyFailed = false;
+    try {
+      await apiRequest('PATCH', '/api/social/privacy', { allowFindByPhone });
+      queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+    } catch {
+      privacyFailed = true;
+    } finally {
+      setPrivacySaving(false);
+    }
+
+    try {
+      await saveProfileMutation.mutateAsync({
+        displayName: displayName.trim(),
+        username: trimmedUsername,
+        bio: bio.trim(),
+        phone: phone.trim(),
+        ...(profileImageUrl !== undefined && { profileImageUrl }),
+      });
+      if (privacyFailed) {
+        toast({ title: t('profile.privacySaveFailed', 'Profile saved, but the privacy setting could not be updated. Try again.') });
+      }
+    } catch {
+    }
   };
 
   const shownAvatar = removePhoto ? null : previewUrl || currentAvatarSrc;
   const shownName = displayName || currentDisplayName || t('profile.member', 'Member');
-  const isBusy = uploadingPhoto || saveProfileMutation.isPending;
+  const isBusy = uploadingPhoto || saveProfileMutation.isPending || privacySaving;
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
@@ -661,6 +696,32 @@ function EditProfileSheet({
               <label className="text-sm font-medium text-foreground mb-1.5 block">{t('profile.bioLabel', 'Bio')}</label>
               <Textarea value={bio} onChange={e => setBio(e.target.value)} placeholder={t('profile.bioPlaceholder', 'A short note about your journey...')} maxLength={200} rows={3} data-testid="input-bio" />
               <p className="text-xs text-muted-foreground mt-1 text-right">{bio.length}/200</p>
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1.5 flex items-center gap-1.5">
+                <Phone className="w-3.5 h-3.5 text-muted-foreground" />
+                {t('profile.phoneLabel', 'Phone number')}
+                <span className="text-xs font-normal text-muted-foreground ml-1">({t('common.optional', 'optional')})</span>
+              </label>
+              <Input
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                placeholder={t('profile.phonePlaceholder', '+1 555 000 0000')}
+                type="tel"
+                data-testid="input-phone"
+              />
+              <div className="flex items-center justify-between mt-2.5 py-2 px-3 rounded-lg bg-muted/20 border border-border/20">
+                <div className="flex-1 min-w-0">
+                  <p className="text-xs font-medium text-foreground">{t('profile.allowFindByPhone', 'Allow friends to find me by phone')}</p>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{t('profile.allowFindByPhoneHint', 'Let contacts who have your number discover you on Upper Room')}</p>
+                </div>
+                <Switch
+                  checked={allowFindByPhone}
+                  onCheckedChange={setAllowFindByPhone}
+                  disabled={!phone.trim()}
+                  data-testid="switch-allow-find-by-phone"
+                />
+              </div>
             </div>
           </div>
 

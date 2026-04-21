@@ -254,7 +254,7 @@ export interface IStorage {
   }>;
   searchUserByUsername(query: string): Promise<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null>;
   searchUsersByEmails(emails: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null; email: string }[]>;
-  matchContactsByEmailHashes(emailHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]>;
+  matchContactsByHashes(emailHashes: string[], phoneHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]>;
   // Device tokens
   upsertDeviceToken(userId: string, token: string, platform: string): Promise<void>;
   removeDeviceToken(token: string): Promise<void>;
@@ -2318,9 +2318,10 @@ export class DatabaseStorage implements IStorage {
     return results;
   }
 
-  async matchContactsByEmailHashes(emailHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]> {
-    if (!emailHashes.length) return [];
-    const hashSet = new Set(emailHashes.map(h => h.toLowerCase()));
+  async matchContactsByHashes(emailHashes: string[], phoneHashes: string[], currentUserId: string): Promise<{ userId: string; displayName: string; profileImage: string | null }[]> {
+    if (!emailHashes.length && !phoneHashes.length) return [];
+    const emailHashSet = new Set(emailHashes.map(h => h.toLowerCase()));
+    const phoneHashSet = new Set(phoneHashes.map(h => h.toLowerCase()));
 
     // Build set of user IDs already connected (any status: accepted, pending, declined)
     const existingRelationships = await db.select({
@@ -2334,25 +2335,57 @@ export class DatabaseStorage implements IStorage {
       connectedIds.add(r.userId === currentUserId ? r.friendId : r.userId);
     }
 
-    const allUsers = await db.select({
-      id: users.id,
-      email: users.email,
-    }).from(users).where(
-      sql`${users.id} != ${currentUserId} AND ${users.email} IS NOT NULL`
-    );
-
+    const matchedUserIds = new Set<string>();
     const results: { userId: string; displayName: string; profileImage: string | null }[] = [];
-    for (const u of allUsers) {
-      if (!u.email) continue;
-      if (connectedIds.has(u.id)) continue;
-      const settings = await this.getUserSettings(u.id);
-      if (settings?.allowFindByEmail === false) continue;
-      const hashed = createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex');
-      if (hashSet.has(hashed)) {
-        const info = await this.getUserDisplayInfo(u.id);
-        results.push({ userId: u.id, displayName: info.displayName, profileImage: info.profileImage });
+
+    // Email matching
+    if (emailHashSet.size > 0) {
+      const allUsers = await db.select({
+        id: users.id,
+        email: users.email,
+      }).from(users).where(
+        sql`${users.id} != ${currentUserId} AND ${users.email} IS NOT NULL`
+      );
+
+      for (const u of allUsers) {
+        if (!u.email) continue;
+        if (connectedIds.has(u.id)) continue;
+        if (matchedUserIds.has(u.id)) continue;
+        const settings = await this.getUserSettings(u.id);
+        if (settings?.allowFindByEmail === false) continue;
+        const hashed = createHash('sha256').update(u.email.trim().toLowerCase()).digest('hex');
+        if (emailHashSet.has(hashed)) {
+          const info = await this.getUserDisplayInfo(u.id);
+          results.push({ userId: u.id, displayName: info.displayName, profileImage: info.profileImage });
+          matchedUserIds.add(u.id);
+        }
       }
     }
+
+    // Phone matching
+    if (phoneHashSet.size > 0) {
+      const allProfiles = await db.select({
+        userId: profiles.userId,
+        phone: profiles.phone,
+      }).from(profiles).where(
+        sql`${profiles.userId} != ${currentUserId} AND ${profiles.phone} IS NOT NULL`
+      );
+
+      for (const p of allProfiles) {
+        if (!p.phone) continue;
+        if (connectedIds.has(p.userId)) continue;
+        if (matchedUserIds.has(p.userId)) continue;
+        const settings = await this.getUserSettings(p.userId);
+        if (settings?.allowFindByPhone === false) continue;
+        const hashed = createHash('sha256').update(p.phone).digest('hex');
+        if (phoneHashSet.has(hashed)) {
+          const info = await this.getUserDisplayInfo(p.userId);
+          results.push({ userId: p.userId, displayName: info.displayName, profileImage: info.profileImage });
+          matchedUserIds.add(p.userId);
+        }
+      }
+    }
+
     return results;
   }
 
