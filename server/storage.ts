@@ -306,6 +306,7 @@ export interface IStorage {
   markVerseMessagesRead(userId: string): Promise<void>;
   markSingleVerseMessageRead(userId: string, messageId: number): Promise<void>;
   deleteVerseMessage(userId: string, messageId: number): Promise<void>;
+  reactToVerseMessage(recipientUserId: string, messageId: number, reaction: string): Promise<VerseMessage | null>;
 
   // Scripture Questions
   getScriptureQuestions(userId: string): Promise<ScriptureQuestion[]>;
@@ -2634,6 +2635,15 @@ export class DatabaseStorage implements IStorage {
 
   async deleteVerseMessage(userId: string, messageId: number): Promise<void> {
     await db.delete(verseMessages).where(and(eq(verseMessages.toUserId, userId), eq(verseMessages.id, messageId)));
+  }
+
+  async reactToVerseMessage(recipientUserId: string, messageId: number, reaction: string): Promise<VerseMessage | null> {
+    const [row] = await db
+      .update(verseMessages)
+      .set({ reaction })
+      .where(and(eq(verseMessages.id, messageId), eq(verseMessages.toUserId, recipientUserId)))
+      .returning();
+    return row ?? null;
   }
 
   async getSentVerseMessages(userId: string): Promise<VerseMessage[]> {

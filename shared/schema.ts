@@ -493,6 +493,7 @@ export const verseMessages = pgTable("verse_messages", {
   chapter: integer("chapter").notNull(),
   verseReference: text("verse_reference").notNull(),
   isRead: boolean("is_read").default(false).notNull(),
+  reaction: text("reaction"),
   sentAt: timestamp("sent_at").defaultNow(),
 });
 export type VerseMessage = typeof verseMessages.$inferSelect;

@@ -461,6 +461,7 @@ export default function Friends() {
     chapter: number;
     sentAt: string;
     isRead: boolean;
+    reaction: string | null;
   }>>({
     queryKey: ['/api/verse-messages/received'],
     enabled: isAuthenticated,
@@ -478,6 +479,7 @@ export default function Friends() {
     chapter: number;
     sentAt: string;
     isRead: boolean;
+    reaction: string | null;
   }>>({
     queryKey: ['/api/verse-messages/sent'],
     enabled: isAuthenticated,
@@ -496,6 +498,7 @@ export default function Friends() {
     chapter: number;
     sentAt: string;
     isRead: boolean;
+    reaction: string | null;
     senderName: string | null;
     senderImage: string | null;
   }>>({
@@ -524,6 +527,15 @@ export default function Friends() {
   const markAllVerseReadMutation = useMutation({
     mutationFn: () => apiRequest('POST', '/api/verse-messages/read', {}),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
+  });
+
+  const reactVerseMutation = useMutation({
+    mutationFn: ({ id, reaction }: { id: number; reaction: string }) =>
+      apiRequest('POST', `/api/verse-messages/${id}/react`, { reaction }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/thread', threadFriendId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+    },
   });
 
   const [savingMsgId, setSavingMsgId] = useState<number | null>(null);
@@ -1127,12 +1139,35 @@ export default function Friends() {
                           >
                             {msg.verseText}
                           </blockquote>
+                          {msg.reaction && (
+                            <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mt-1`}>
+                              <span
+                                className="text-base px-1.5 py-0.5 rounded-full"
+                                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
+                                data-testid={`reaction-badge-${msg.id}`}
+                              >
+                                {msg.reaction}
+                              </span>
+                            </div>
+                          )}
                           <div className={`flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-between'}`}>
                             <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
                               {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
                             </span>
                             {!isMe && (
                               <div className="flex items-center gap-0.5">
+                                {(['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
+                                  <button
+                                    key={emoji}
+                                    onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
+                                    disabled={reactVerseMutation.isPending}
+                                    className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
+                                    title={t('friends.reactToVerse', 'React to this verse')}
+                                    data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
                                 <button
                                   onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
                                   className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}

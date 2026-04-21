@@ -2789,6 +2789,27 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  app.post('/api/verse-messages/:id/react', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const { reaction } = req.body;
+    const ALLOWED_REACTIONS = ['❤️', '🙏', '✨', '🔥'];
+    if (!reaction || !ALLOWED_REACTIONS.includes(reaction)) {
+      return res.status(400).json({ error: 'Invalid reaction' });
+    }
+    try {
+      const msg = await storage.reactToVerseMessage(userId, Number(req.params.id), reaction);
+      if (!msg) return res.status(404).json({ error: 'Verse message not found' });
+      // Notify the original sender (verse owner) that someone reacted to their verse
+      const reactorProfile = await storage.getBasicUserInfo(userId);
+      const reactorName = reactorProfile?.displayName || 'A friend';
+      sendSocialNotification(msg.fromUserId, reactorName, `reacted ${reaction} to your verse`, '/friends').catch(() => {});
+      res.json({ success: true, message: msg });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // ===================== SCRIPTURE QUESTIONS =====================
 
   app.get('/api/scripture-questions', async (req: any, res) => {
