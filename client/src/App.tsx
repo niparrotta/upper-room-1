@@ -161,6 +161,11 @@ function AppLayout({ children }: { children: ReactNode }) {
     apiRequest('POST', '/api/progress/backfill-journey', {}).then(() => {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
     }).catch(() => {});
+
+    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (detectedTimezone) {
+      apiRequest('PATCH', '/api/user/settings', { timezone: detectedTimezone }).catch(() => {});
+    }
   }, [isAuthenticated]);
 
   if (isAuthenticated && !authLoading && !settingsLoading && settings?.onboardingComplete === false) {

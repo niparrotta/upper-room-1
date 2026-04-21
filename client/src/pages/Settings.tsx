@@ -167,6 +167,7 @@ export default function Settings() {
     }
 
     try {
+      const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
       // Only general/profile fields — plan fields are intentionally excluded
       await updateSettingsMutation.mutateAsync({
         language,
@@ -174,6 +175,7 @@ export default function Settings() {
         scriptureReminderEnabled,
         scriptureReminderTime,
         socialNotificationsEnabled,
+        timezone: detectedTimezone,
       });
 
       savedLanguageRef.current = language;

@@ -115,18 +115,18 @@ app.use((req, res, next) => {
   await ensureSundayRoomTables();
   await registerRoutes(httpServer, app);
 
+  function getCurrentUTCHHMM(): string {
+    const now = new Date();
+    const hh = String(now.getUTCHours()).padStart(2, '0');
+    const mm = String(now.getUTCMinutes()).padStart(2, '0');
+    return `${hh}:${mm}`;
+  }
+
   // Daily reminder scheduler — runs every minute to check which users have
   // a reminder time matching the current UTC HH:MM and sends them a push.
   function startDailyReminderScheduler() {
     const TITLE = 'Time in the Word 📖';
     const BODY = 'Your daily reading is waiting for you.';
-
-    function getCurrentUTCHHMM(): string {
-      const now = new Date();
-      const hh = String(now.getUTCHours()).padStart(2, '0');
-      const mm = String(now.getUTCMinutes()).padStart(2, '0');
-      return `${hh}:${mm}`;
-    }
 
     async function fireReminders() {
       const currentTime = getCurrentUTCHHMM();
@@ -159,6 +159,58 @@ app.use((req, res, next) => {
   }
 
   startDailyReminderScheduler();
+
+  // Streak-at-risk evening reminder — fires every minute, sends push at 18:33 local time
+  // to users who have an active streak but haven't completed today's reading yet.
+  function startStreakReminderScheduler() {
+    const STREAK_TITLES: Record<string, string> = {
+      en: "Don't break your streak! 🔥",
+      es: "¡No rompas tu racha! 🔥",
+      it: "Non spezzare la tua striscia! 🔥",
+    };
+    const STREAK_BODIES: Record<string, string> = {
+      en: "You're {{n}}-days strong — finish today's reading to keep it alive!",
+      es: "Llevas {{n}} días seguidos — ¡termina la lectura de hoy para mantenerla!",
+      it: "Hai {{n}} giorni di fila — finisci la lettura di oggi per mantenerla!",
+    };
+
+    function buildBody(lang: string, streak: number): string {
+      const template = STREAK_BODIES[lang] ?? STREAK_BODIES.en;
+      return template.replace('{{n}}', String(streak));
+    }
+
+    async function fireStreakReminders() {
+      const currentTime = getCurrentUTCHHMM();
+      try {
+        const eligible = await storage.getUsersEligibleForStreakReminder();
+        if (eligible.length === 0) return;
+        log(`[streak-reminder] Sending streak-at-risk push to ${eligible.length} user(s) at UTC ${currentTime}`, 'scheduler');
+        for (const { userId, currentStreak, language } of eligible) {
+          try {
+            const lang = language in STREAK_TITLES ? language : 'en';
+            const title = STREAK_TITLES[lang];
+            const body = buildBody(lang, currentStreak);
+            await sendPushToUser(userId, { title, body, data: { path: '/' } });
+          } catch (err) {
+            console.error(`[streak-reminder] Failed to send to user ${userId}:`, err);
+          }
+        }
+      } catch (err) {
+        console.error('[streak-reminder] Scheduler error:', err);
+      }
+    }
+
+    const now = new Date();
+    const msUntilNextMinute = (60 - now.getSeconds()) * 1000 - now.getMilliseconds();
+    setTimeout(() => {
+      fireStreakReminders();
+      setInterval(fireStreakReminders, 60_000);
+    }, msUntilNextMinute);
+
+    log(`Streak reminder scheduler started (fires every minute, next tick in ${Math.round(msUntilNextMinute / 1000)}s)`, 'scheduler');
+  }
+
+  startStreakReminderScheduler();
 
   app.use((err: any, _req: Request, res: Response, next: NextFunction) => {
     const status = err.status || err.statusCode || 500;

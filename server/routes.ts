@@ -245,6 +245,9 @@ const userSettingsUpdateSchema = z.object({
   dailyGoalChapters: z.number().int().min(1).max(25).optional(),
   planType: z.enum(['community']).optional(),
   whatsappBannerDismissed: z.boolean().optional(),
+  // IANA timezone strings: letters, digits, underscores, hyphens, slashes, plus signs only.
+  // Length cap and character whitelist prevent injection into PostgreSQL AT TIME ZONE.
+  timezone: z.string().regex(/^[A-Za-z][A-Za-z0-9_+\-\/]{0,63}$/).optional(),
 });
 
 

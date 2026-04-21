@@ -290,6 +290,7 @@ export interface IStorage {
   getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
   getAllUserIds(): Promise<string[]>;
   getUsersEligibleForReminder(utcHHMM: string): Promise<string[]>;
+  getUsersEligibleForStreakReminder(): Promise<{ userId: string; currentStreak: number; language: string }[]>;
 
   // Verse Collections & Saved Verses
   getOrCreateDefaultCollections(userId: string): Promise<VerseCollection[]>;
@@ -2540,6 +2541,52 @@ export class DatabaseStorage implements IStorage {
         )
       );
     return rows.map(r => r.userId);
+  }
+
+  async getUsersEligibleForStreakReminder(): Promise<{ userId: string; currentStreak: number; language: string }[]> {
+    // Return users who:
+    //  1. Have notifications enabled
+    //  2. Have an active streak > 0
+    //  3. Have NOT completed today's reading in their local timezone
+    //  4. Have a registered iOS device token
+    //  5. Their stored IANA timezone is valid (verified against pg_timezone_names)
+    //  6. Their current local time is 18:33
+    //
+    // Users without a stored timezone are excluded to preserve the local-time guarantee —
+    // the timezone is synced on every app load so it should be populated quickly.
+    // The pg_timezone_names INNER JOIN ensures the AT TIME ZONE expression never
+    // receives an invalid string, preventing query-wide failures from bad stored values.
+    const rows = await db.selectDistinct({
+      userId: userSettings.userId,
+      currentStreak: userJourney.currentStreak,
+      language: userSettings.language,
+    })
+      .from(userSettings)
+      .innerJoin(deviceTokens, eq(deviceTokens.userId, userSettings.userId))
+      .innerJoin(userJourney, eq(userJourney.userId, userSettings.userId))
+      // Only include rows where the stored timezone is a recognised IANA name.
+      // This acts as both a validity guard and a NULL-exclusion filter.
+      .innerJoin(sql`pg_timezone_names AS tz`, sql`tz.name = ${userSettings.timezone}`)
+      .where(
+        and(
+          eq(userSettings.notificationsEnabled, true),
+          eq(deviceTokens.platform, 'ios'),
+          gt(userJourney.currentStreak, 0),
+          // Local time must be 18:33.
+          sql`to_char(now() AT TIME ZONE tz.name, 'HH24:MI') = '18:33'`,
+          // User has NOT completed today's reading in their local timezone.
+          or(
+            sql`${userJourney.lastJourneyDayCompletedAt} IS NULL`,
+            sql`date(${userJourney.lastJourneyDayCompletedAt} AT TIME ZONE tz.name)
+                < date(now() AT TIME ZONE tz.name)`,
+          ),
+        )
+      );
+    return rows.map(r => ({
+      userId: r.userId,
+      currentStreak: r.currentStreak,
+      language: r.language,
+    }));
   }
 
   // ==================== END SOCIAL FEATURES ====================

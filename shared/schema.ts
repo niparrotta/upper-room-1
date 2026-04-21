@@ -160,6 +160,7 @@ export const userSettings = pgTable("user_settings", {
   socialNotificationsEnabled: boolean("social_notifications_enabled").default(true),
   milestoneNotificationsEnabled: boolean("milestone_notifications_enabled").default(true),
   whatsappBannerDismissed: boolean("whatsapp_banner_dismissed").default(false),
+  timezone: text("timezone"), // IANA timezone, e.g. "America/New_York"
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
