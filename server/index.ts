@@ -6,6 +6,51 @@ import path from "path";
 import { storage } from "./storage";
 import { sendPushToUser, logPushCredentialStatus } from "./pushNotifications";
 import { checkIQBibleHealth } from "./iq-bible-api";
+import { Pool } from "pg";
+
+async function ensureSundayRoomTables() {
+  const pool = new Pool({ connectionString: process.env.DATABASE_URL });
+  try {
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sunday_sessions (
+        id SERIAL PRIMARY KEY,
+        user_id TEXT NOT NULL,
+        church_name TEXT NOT NULL DEFAULT '',
+        date DATE NOT NULL,
+        message_title TEXT,
+        pastor_name TEXT,
+        notes TEXT,
+        summary TEXT,
+        themes TEXT,
+        weekly_action TEXT,
+        prayer TEXT,
+        ended_at TIMESTAMP,
+        created_at TIMESTAMP DEFAULT NOW(),
+        updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sunday_saved_verses (
+        id SERIAL PRIMARY KEY,
+        session_id INTEGER NOT NULL,
+        reference TEXT NOT NULL,
+        book TEXT NOT NULL,
+        chapter INTEGER NOT NULL,
+        verse_start INTEGER NOT NULL,
+        verse_end INTEGER,
+        text TEXT NOT NULL,
+        note TEXT,
+        tag TEXT,
+        saved_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    console.log('[db] sunday_sessions and sunday_saved_verses tables ensured');
+  } catch (err) {
+    console.error('[db] Failed to ensure Sunday Room tables:', err);
+  } finally {
+    await pool.end();
+  }
+}
 
 const app = express();
 const httpServer = createServer(app);
@@ -67,6 +112,7 @@ app.use((req, res, next) => {
 });
 
 (async () => {
+  await ensureSundayRoomTables();
   await registerRoutes(httpServer, app);
 
   // Daily reminder scheduler — runs every minute to check which users have
