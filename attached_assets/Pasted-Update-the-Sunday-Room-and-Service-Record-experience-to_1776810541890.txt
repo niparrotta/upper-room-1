@@ -1,0 +1,144 @@
+Update the Sunday Room and Service Record experience to make saved Sunday sessions feel more meaningful, easier to understand, and easier to edit.
+
+Main goals:
+
+1. Make it obvious that church name, pastor name, and sermon title are editable
+2. Let users save their church and pastor as defaults for future Sundays
+3. Improve the finished saved session screen so it feels like a meaningful spiritual record, not just stored data
+4. Keep the current premium dark and gold design language
+5. Prioritize clarity, warmth, and ease of use on mobile
+
+Please implement the following:
+
+SUNDAY ROOM LIST SCREEN
+
+1. Keep the top “Active Service” card and past sessions list, but improve clarity.
+2. On the Active Service card, if church or pastor is missing, show more helpful copy such as:
+   - “Add your church and pastor”
+   - or “Continue setting up this service”
+3. In past session cards, improve metadata hierarchy:
+   - primary line: church name
+   - secondary line: pastor name
+   - tertiary line: sermon title if available
+4. Change verse count pill wording from mechanical labels like “4 verses” to warmer labels like:
+   - “4 verses saved”
+   - or “4 verses that spoke to you”
+5. Make each past session card feel clearly tappable and alive with subtle hover or press feedback.
+
+SERVICE RECORD SCREEN
+
+Redesign the saved session detail page with this order:
+
+1. Top header card:
+   - full date
+   - church name
+   - pastor name
+   - sermon title
+   - theme
+   - saved verse count
+
+2. Directly under the header card, add a short helper line:
+   “You can edit your church, pastor, and sermon details anytime.”
+
+3. Add a clear edit affordance for each editable field:
+   - church name
+   - pastor name
+   - sermon title
+   - theme
+Use either a small pencil icon or an Edit text button beside the label or value.
+Do not make the user guess that fields are editable.
+
+4. Add support for editing these fields with a clean mobile interaction:
+   - tapping edit opens either an inline editor or a modal sheet
+   - fields save smoothly
+   - empty fields show placeholders:
+     - Church name
+     - Pastor name
+     - Sermon title
+     - Theme of the message
+
+5. Add a “Save as default” option for church and pastor.
+When a user enters or edits church and pastor, allow them to save those as default Sunday values.
+
+6. On future Sunday sessions, auto fill saved church and pastor values by default.
+Users should still be able to change them for a specific session without overwriting defaults unless they explicitly choose to.
+
+MEANINGFUL POST SERVICE EXPERIENCE
+
+Turn the saved service screen into a meaningful reflection page.
+
+1. Add a “Theme” section near the top.
+   - Can be user entered
+   - If empty, show placeholder: “What was the main theme today?”
+
+2. Add a featured “Key Verse” section above the rest of the saved verses.
+   - If multiple verses are saved, allow the user to mark one as the key verse
+   - If none is selected, default to the first saved verse
+   - Style this card larger and more prominent than the rest
+
+3. Move notes much higher in the layout.
+Change “Personal Notes” to:
+   “What spoke to you”
+This section should appear above the full list of saved verses.
+
+4. Replace cold wording:
+   - “4 verses saved” can become “4 verses that spoke to you”
+   - “Personal Notes” becomes “What spoke to you”
+
+5. Keep the remaining verses in a “Saved Verses” section below the reflection area.
+
+6. Add a soft completion moment at the bottom of the page.
+Example:
+   - “Service saved”
+   - or a small subtle encouragement card
+Do not make it flashy.
+
+DEFAULTS AND USER EDUCATION
+
+1. Add a one time helper tooltip or subtle onboarding message the first time a user uses Sunday Room:
+   - “Set your church and pastor once, and we will remember them for future Sundays.”
+2. On the service detail page, add a small helper caption:
+   - “Your church and pastor can be edited anytime.”
+3. If a user has saved defaults, show a subtle label when they are being used, such as:
+   - “Using your saved church”
+   - “Using your saved pastor”
+
+DATA MODEL AND BEHAVIOR
+
+Please add or update data handling so each Sunday service record can store:
+- date
+- churchName
+- pastorName
+- sermonTitle
+- theme
+- notes
+- savedVerses
+- keyVerseId
+- useDefaultChurchPastor flag if needed
+
+Also add persistent user level preferences for:
+- defaultChurchName
+- defaultPastorName
+
+Behavior rules:
+1. New Sunday services should auto fill church and pastor from defaults if available
+2. Users can edit church and pastor for one service without automatically changing defaults
+3. Only update defaults when user explicitly taps “Save as default”
+4. Existing saved sessions should still render correctly even if some fields are empty
+
+VISUAL DESIGN REQUIREMENTS
+
+1. Keep the current dark navy background and gold typography accents
+2. Preserve the elegant premium spiritual feel
+3. Improve spacing and hierarchy for readability
+4. Make section labels easier to understand
+5. Make the screen feel more like a meaningful Sunday memory and less like a raw database record
+
+MOBILE UX REQUIREMENTS
+
+1. Ensure all interactions are smooth on iPhone
+2. Larger tap targets for edit actions
+3. Keep notes and key verse visible without requiring too much scrolling
+4. Delete session should remain low priority at the bottom and visually de emphasized
+
+Please implement the UI updates, data persistence for defaults, and any needed schema or state changes. Also clean up the wording throughout the Sunday Room feature so it feels warm, spiritually meaningful, and easy for first time users to understand.
