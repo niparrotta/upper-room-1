@@ -280,14 +280,24 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
   const [churchName, setChurchName] = useState(session.churchName || '');
   const [pastorName, setPastorName] = useState(session.pastorName || '');
   const [messageTitle, setMessageTitle] = useState(session.messageTitle || '');
+  const [saveAsDefault, setSaveAsDefault] = useState(false);
   const { toast } = useToast();
 
   const saveMutation = useMutation({
-    mutationFn: () => apiRequest('PATCH', `/api/sunday-room/sessions/${session.id}`, {
-      churchName: churchName.trim(),
-      pastorName: pastorName.trim() || null,
-      messageTitle: messageTitle.trim() || null,
-    }).then(r => r.json()),
+    mutationFn: async () => {
+      const updated = await apiRequest('PATCH', `/api/sunday-room/sessions/${session.id}`, {
+        churchName: churchName.trim(),
+        pastorName: pastorName.trim() || null,
+        messageTitle: messageTitle.trim() || null,
+      }).then(r => r.json());
+      if (saveAsDefault) {
+        await apiRequest('PUT', '/api/sunday-room/preferences', {
+          defaultChurchName: churchName.trim() || null,
+          defaultPastorName: pastorName.trim() || null,
+        });
+      }
+      return updated;
+    },
     onSuccess: (updated: SundaySession) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       onSaved(updated);
@@ -327,7 +337,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.churchLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
+              {t('sundayRoom.churchLabel')}
             </label>
             <input
               value={churchName}
@@ -340,7 +350,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.pastorLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
+              {t('sundayRoom.pastorLabel')}
             </label>
             <input
               value={pastorName}
@@ -352,7 +362,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.messageTitleLabel')} <span style={{ color: 'rgba(255,255,255,0.18)' }}>{t('sundayRoom.optional')}</span>
+              {t('sundayRoom.messageTitleLabel')}
             </label>
             <input
               value={messageTitle}
@@ -362,6 +372,34 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
               data-testid="input-message-title"
             />
           </div>
+
+          {/* Save as default toggle */}
+          <button
+            type="button"
+            onClick={() => setSaveAsDefault(prev => !prev)}
+            className="w-full flex items-center justify-between gap-3 px-3.5 py-3 rounded-xl transition-all mt-1"
+            style={{
+              background: saveAsDefault ? 'rgba(212,175,55,0.08)' : 'rgba(255,255,255,0.02)',
+              border: saveAsDefault ? '1px solid rgba(212,175,55,0.20)' : '1px solid rgba(255,255,255,0.06)',
+            }}
+            data-testid="toggle-save-as-default"
+          >
+            <span className="text-[12px] font-medium text-left" style={{ color: saveAsDefault ? 'rgba(212,175,55,0.85)' : 'rgba(255,255,255,0.45)' }}>
+              {t('sundayRoom.saveChurchForFuture')}
+            </span>
+            <div
+              className="w-9 h-5 rounded-full flex-shrink-0 relative transition-all"
+              style={{ background: saveAsDefault ? 'rgba(212,175,55,0.55)' : 'rgba(255,255,255,0.12)' }}
+            >
+              <div
+                className="absolute top-0.5 w-4 h-4 rounded-full transition-all"
+                style={{
+                  background: saveAsDefault ? 'rgba(212,175,55,1)' : 'rgba(255,255,255,0.45)',
+                  left: saveAsDefault ? '18px' : '2px',
+                }}
+              />
+            </div>
+          </button>
         </div>
 
         <button
@@ -372,7 +410,7 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           data-testid="button-save-service-details"
         >
           {saveMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
-          {t('sundayRoom.saveDetails')}
+          {saveAsDefault ? t('sundayRoom.saveAndUseEverySunday') : t('sundayRoom.saveDetails')}
         </button>
       </div>
     </div>
@@ -859,8 +897,28 @@ function SRReadAlongPanel({
   const [srHintVisible, setSrHintVisible] = useState(false);
   const [srHintExiting, setSrHintExiting] = useState(false);
   const srHintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-
   const srHintExitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  // Track recently-saved verse numbers for glow + "Saved" feedback
+  const [justSaved, setJustSaved] = useState<Set<number>>(new Set());
+  const [justUnsaved, setJustUnsaved] = useState<Set<number>>(new Set());
+
+  const handleSaveWithFeedback = (verse: LookupVerse) => {
+    const ref = result ? `${result.book} ${result.chapter}:${verse.verse}` : null;
+    const wasSaved = ref ? savedRefs.has(ref) : false;
+    onSaveVerse(verse);
+    if (!wasSaved) {
+      setJustSaved(prev => { const next = new Set(Array.from(prev)); next.add(verse.verse); return next; });
+      setTimeout(() => {
+        setJustSaved(prev => { const next = new Set(Array.from(prev)); next.delete(verse.verse); return next; });
+      }, 1000);
+    } else {
+      setJustUnsaved(prev => { const next = new Set(Array.from(prev)); next.add(verse.verse); return next; });
+      setTimeout(() => {
+        setJustUnsaved(prev => { const next = new Set(Array.from(prev)); next.delete(verse.verse); return next; });
+      }, 500);
+    }
+  };
 
   const dismissSRHint = () => {
     if (localStorage.getItem(SR_VERSE_HINT_KEY)) return;
@@ -907,6 +965,12 @@ function SRReadAlongPanel({
         }
         .sr-hint-enter { animation: srHintIn 0.45s cubic-bezier(0.25,0.1,0.25,1) both; }
         .sr-hint-exit  { animation: srHintOut 0.38s ease-in both; }
+        @keyframes verseGoldGlow {
+          0%   { box-shadow: 0 0 0 0 rgba(212,175,55,0); background: rgba(212,175,55,0.04); }
+          40%  { box-shadow: 0 0 0 6px rgba(212,175,55,0.12), 0 0 20px rgba(212,175,55,0.10); background: rgba(212,175,55,0.12); }
+          100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); background: rgba(212,175,55,0.04); }
+        }
+        .verse-gold-glow { animation: verseGoldGlow 0.85s ease-out both; }
       `}</style>
 
       {/* Floating back button — fixed bottom-center, clear of scripture text */}
@@ -956,17 +1020,20 @@ function SRReadAlongPanel({
             const ref = `${result.book} ${result.chapter}:${v.verse}`;
             const isTarget = v.verse === targetVerse;
             const isSaved = savedRefs.has(ref);
+            const isJustSaved = justSaved.has(v.verse);
+            const isJustUnsaved = justUnsaved.has(v.verse);
             const pressTimer = { current: null as ReturnType<typeof setTimeout> | null };
 
             return (
               <div
                 key={v.verse}
                 ref={isTarget ? (el: HTMLDivElement | null) => { targetRef.current = el; } : undefined}
-                className="flex items-start gap-2.5 py-2 px-2 rounded-xl transition-all"
+                className={`flex items-start gap-2.5 py-2 px-2 rounded-xl transition-all ${isJustSaved ? 'verse-gold-glow' : ''}`}
                 style={{
                   background: isTarget ? 'rgba(212,175,55,0.08)' : isSaved ? 'rgba(212,175,55,0.04)' : 'transparent',
                   boxShadow: isTarget ? '0 0 0 1px rgba(212,175,55,0.18), 0 0 12px rgba(212,175,55,0.08)' : 'none',
-                  transition: 'background 0.5s ease, box-shadow 0.5s ease',
+                  transition: isJustSaved ? undefined : 'background 0.5s ease, box-shadow 0.5s ease',
+                  opacity: isJustUnsaved ? 0.5 : 1,
                 }}
                 onPointerDown={() => {
                   pressTimer.current = setTimeout(() => {
@@ -996,19 +1063,28 @@ function SRReadAlongPanel({
                   {v.text}
                 </p>
                 <button
-                  onClick={() => onSaveVerse(v)}
+                  onClick={() => handleSaveWithFeedback(v)}
                   className="flex-shrink-0 w-8 h-8 flex items-center justify-center rounded-full transition-all active:scale-90 mt-0.5"
                   style={{
                     background: isSaved ? 'rgba(212,175,55,0.14)' : 'transparent',
                     border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid transparent',
+                    minWidth: isJustSaved ? '3.5rem' : undefined,
+                    width: isJustSaved ? 'auto' : undefined,
+                    padding: isJustSaved ? '0 8px' : undefined,
+                    borderRadius: isJustSaved ? '100px' : undefined,
                   }}
                   aria-label={isSaved ? t('sundayRoom.savedAria') : t('sundayRoom.saveVerseAria')}
                   data-testid={`button-sr-save-verse-${v.verse}`}
                 >
-                  {isSaved
-                    ? <BookmarkCheck className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.80)' }} />
-                    : <Bookmark className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.28)' }} />
-                  }
+                  {isJustSaved ? (
+                    <span className="text-[11px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)', whiteSpace: 'nowrap' }}>
+                      {t('sundayRoom.verseSavedFeedback')}
+                    </span>
+                  ) : isSaved ? (
+                    <BookmarkCheck className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.80)' }} />
+                  ) : (
+                    <Bookmark className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                  )}
                 </button>
               </div>
             );
@@ -1197,6 +1273,38 @@ function LiveSessionView({
   const { toast } = useToast();
   const [session, setSession] = useState(initialSession);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
+  const [endingService, setEndingService] = useState(false);
+
+  const SR_LIVE_HINT_KEY = 'sr_live_hint_seen';
+  const SR_CHURCH_HELPER_KEY = 'sr_church_helper_seen';
+  const [liveHintVisible, setLiveHintVisible] = useState(false);
+  const [liveHintExiting, setLiveHintExiting] = useState(false);
+  const [churchHelperVisible, setChurchHelperVisible] = useState(false);
+
+  useEffect(() => {
+    if (!localStorage.getItem(SR_LIVE_HINT_KEY)) {
+      const timer = setTimeout(() => {
+        setLiveHintVisible(true);
+        const fadeTimer = setTimeout(() => {
+          setLiveHintExiting(true);
+          setTimeout(() => {
+            setLiveHintVisible(false);
+            setLiveHintExiting(false);
+            localStorage.setItem(SR_LIVE_HINT_KEY, '1');
+          }, 400);
+        }, 3000);
+        return () => clearTimeout(fadeTimer);
+      }, 800);
+      return () => clearTimeout(timer);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!localStorage.getItem(SR_CHURCH_HELPER_KEY) && !session.churchName && !session.pastorName) {
+      setChurchHelperVisible(true);
+      localStorage.setItem(SR_CHURCH_HELPER_KEY, '1');
+    }
+  }, [session.churchName, session.pastorName]);
 
   // Multi-step search state
   const [srStep, setSrStep] = useState<SRStep>('book-grid');
@@ -1400,8 +1508,33 @@ function LiveSessionView({
     if (onSessionUpdate) onSessionUpdate(updated);
   };
 
+  const hasChurchOrPastor = !!(session.churchName || session.pastorName);
+  const detailsButtonLabel = hasChurchOrPastor
+    ? t('sundayRoom.editChurch')
+    : t('sundayRoom.setChurch');
+  const bothDefaultsUsed = defaultsUsed?.church && defaultsUsed?.pastor && session.churchName && session.pastorName;
+  const eitherDefaultUsed = (defaultsUsed?.church && session.churchName) || (defaultsUsed?.pastor && session.pastorName);
+
+  const handleFinishService = () => {
+    setEndingService(true);
+    setTimeout(() => {
+      onEnd();
+    }, 1100);
+  };
+
   return (
     <div className="space-y-8">
+      <style>{`
+        @keyframes liveHintIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+        @keyframes liveHintOut { from { opacity: 1; transform: translateY(0); } to { opacity: 0; transform: translateY(4px); } }
+        .live-hint-enter { animation: liveHintIn 0.45s cubic-bezier(0.25,0.1,0.25,1) both; }
+        .live-hint-exit  { animation: liveHintOut 0.4s ease-in both; }
+        @keyframes badgeScaleIn { from { transform: scale(0); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+        .badge-scale-in { animation: badgeScaleIn 0.3s cubic-bezier(0.34,1.56,0.64,1) both; }
+        @keyframes verseGoldGlow { 0% { box-shadow: 0 0 0 0 rgba(212,175,55,0); background: rgba(212,175,55,0.04); } 40% { box-shadow: 0 0 0 6px rgba(212,175,55,0.12), 0 0 20px rgba(212,175,55,0.10); background: rgba(212,175,55,0.12); } 100% { box-shadow: 0 0 0 0 rgba(212,175,55,0); background: rgba(212,175,55,0.04); } }
+        .verse-gold-glow { animation: verseGoldGlow 0.85s ease-out both; }
+      `}</style>
+
       {/* Session header — presence-first */}
       <div className="flex flex-col items-center text-center pt-2 pb-1">
         <div className="flex items-center gap-2.5 mb-3">
@@ -1410,39 +1543,69 @@ function LiveSessionView({
           <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ background: 'rgba(212,175,55,0.80)' }} />
         </div>
         <p
-          className="text-[15px] mb-3"
+          className="text-[15px] mb-1"
           style={{ color: 'rgba(255,255,255,0.50)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}
         >
           {t('sundayRoom.youAreHereWithHim')}
         </p>
+        {!hasChurchOrPastor && (
+          <p className="text-[11px] mb-2" style={{ color: 'rgba(255,255,255,0.28)', fontStyle: 'italic' }}>
+            {t('sundayRoom.setChurchHelper')}
+          </p>
+        )}
         <p className="text-[10px] mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
           {formatShortDate(session.date)}
         </p>
-        {/* Defaults used labels */}
-        {defaultsUsed?.church && session.churchName && (
-          <p className="text-[11px] mb-1" style={{ color: 'rgba(212,175,55,0.45)', fontStyle: 'italic' }}>
-            {t('sundayRoom.usingYourSavedChurch', 'Using your saved church')} · {session.churchName}
-          </p>
-        )}
-        {defaultsUsed?.pastor && session.pastorName && (
-          <p className="text-[11px] mb-2" style={{ color: 'rgba(212,175,55,0.40)', fontStyle: 'italic' }}>
-            {t('sundayRoom.usingYourSavedPastor', 'Using your saved pastor')} · {session.pastorName}
+        {/* Combined defaults used label */}
+        {eitherDefaultUsed && (
+          <p className="text-[11px] mb-2" style={{ color: 'rgba(212,175,55,0.45)', fontStyle: 'italic' }}>
+            {bothDefaultsUsed
+              ? t('sundayRoom.usingYourSavedChurchAndPastor')
+              : defaultsUsed?.church && session.churchName
+                ? `${t('sundayRoom.usingYourSavedChurchAndPastor')} · ${session.churchName}`
+                : `${t('sundayRoom.usingYourSavedChurchAndPastor')} · ${session.pastorName}`
+            }
           </p>
         )}
         <button
-          onClick={() => setShowDetailsSheet(true)}
+          onClick={() => {
+            setChurchHelperVisible(false);
+            setShowDetailsSheet(true);
+          }}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all active:scale-95"
           style={{
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(255,255,255,0.08)',
-            color: 'rgba(255,255,255,0.30)',
+            background: hasChurchOrPastor ? 'rgba(255,255,255,0.03)' : 'rgba(212,175,55,0.08)',
+            border: hasChurchOrPastor ? '1px solid rgba(255,255,255,0.08)' : '1px solid rgba(212,175,55,0.20)',
+            color: hasChurchOrPastor ? 'rgba(255,255,255,0.30)' : 'rgba(212,175,55,0.70)',
           }}
-          aria-label="Edit service details"
+          aria-label={t('sundayRoom.editServiceDetailsAria')}
           data-testid="button-edit-service-details"
         >
           <Pencil className="w-3 h-3" />
-          <span className="text-[11px] font-medium tracking-wide">{t('sundayRoom.details')}</span>
+          <span className="text-[11px] font-medium tracking-wide">{detailsButtonLabel}</span>
         </button>
+        {/* First-time church helper label */}
+        {churchHelperVisible && !hasChurchOrPastor && (
+          <p className="text-[11px] mt-2" style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>
+            {t('sundayRoom.addChurchHelper')}
+          </p>
+        )}
+        {/* First-time live service tap hint */}
+        {liveHintVisible && (
+          <div
+            className={`mt-3 px-4 py-2 rounded-full ${liveHintExiting ? 'live-hint-exit' : 'live-hint-enter'}`}
+            style={{
+              background: 'rgba(10,14,24,0.86)',
+              border: '1px solid rgba(212,175,55,0.22)',
+              backdropFilter: 'blur(12px)',
+            }}
+            data-testid="hint-live-tap-or-hold"
+          >
+            <p style={{ fontSize: 12, color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+              {t('sundayRoom.tapOrHoldHint')}
+            </p>
+          </div>
+        )}
       </div>
 
       {/* Follow along — multi-step book → chapter → read-along */}
@@ -1451,7 +1614,15 @@ function LiveSessionView({
         style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}
       >
         <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>
-          {t('sundayRoom.followAlong')}
+          {srStep === 'read-along' && lookupResult
+            ? t('sundayRoom.followAlongInstruction', {
+                book: lookupResult.book,
+                ch: lookupResult.chapter,
+                translation: srTranslation,
+              })
+            : srStep === 'book-grid'
+              ? t('sundayRoom.followAlongStart')
+              : t('sundayRoom.followAlong')}
         </p>
 
         {srStep === 'book-grid' && (
@@ -1530,8 +1701,9 @@ function LiveSessionView({
           </p>
           {savedVerses.length > 0 && (
             <span
-              className="text-[10px] font-semibold px-1.5 py-0.5 rounded-full"
+              className={`text-[10px] font-semibold px-1.5 py-0.5 rounded-full ${savedVerses.length === 1 ? 'badge-scale-in' : ''}`}
               style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.15)' }}
+              data-testid="badge-saved-verses-count"
             >
               {savedVerses.length}
             </span>
@@ -1581,7 +1753,7 @@ function LiveSessionView({
 
       {/* What did God show you */}
       <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.28)' }}>
+        <p className="text-[10px] font-bold tracking-[0.26em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
           {t('sundayRoom.whatDidGodShowYou')}
         </p>
         <textarea
@@ -1589,12 +1761,12 @@ function LiveSessionView({
           onChange={e => setSessionNotes(e.target.value)}
           onBlur={handleNotesBlur}
           placeholder={t('sundayRoom.notesPlaceholder')}
-          rows={5}
+          rows={7}
           className="w-full resize-none outline-none rounded-2xl text-[15px] leading-loose"
           style={{
             padding: '1.1rem 1.25rem',
             background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(255,255,255,0.08)',
+            border: '1px solid rgba(255,255,255,0.14)',
             color: 'rgba(255,255,255,0.75)',
             caretColor: 'rgba(212,175,55,0.85)',
             fontFamily: 'Georgia, serif',
@@ -1603,18 +1775,26 @@ function LiveSessionView({
         />
       </div>
 
-      {/* End service */}
+      {/* Finish & Save This Sunday */}
       <button
-        onClick={onEnd}
-        className="w-full py-4 rounded-2xl font-semibold text-[14px] tracking-wide transition-all active:scale-[0.98]"
+        onClick={handleFinishService}
+        disabled={endingService}
+        className="w-full py-4 rounded-2xl font-semibold text-[14px] tracking-wide transition-all active:scale-[0.98] flex items-center justify-center gap-2"
         style={{
-          background: 'rgba(212,175,55,0.05)',
-          color: 'rgba(212,175,55,0.55)',
+          background: endingService ? 'rgba(212,175,55,0.12)' : 'rgba(212,175,55,0.05)',
+          color: endingService ? 'rgba(212,175,55,0.85)' : 'rgba(212,175,55,0.55)',
           border: '1px solid rgba(212,175,55,0.22)',
         }}
         data-testid="button-end-service"
       >
-        {t('sundayRoom.endService')}
+        {endingService ? (
+          <>
+            <Check className="w-4 h-4" />
+            {t('sundayRoom.savedForThisSunday')}
+          </>
+        ) : (
+          t('sundayRoom.finishAndSaveThisSunday')
+        )}
       </button>
 
       {/* Save verse sheet (long-press) */}
