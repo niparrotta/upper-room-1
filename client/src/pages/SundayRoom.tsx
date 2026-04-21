@@ -473,10 +473,17 @@ function LiveSessionView({
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
   const [refInput, setRefInput] = useState('');
   const [debouncedRef, setDebouncedRef] = useState('');
+  const [inputFocused, setInputFocused] = useState(false);
   const [lookupResult, setLookupResult] = useState<LookupResult | null>(null);
   const [lookupLoading, setLookupLoading] = useState(false);
   const [lookupError, setLookupError] = useState('');
   const lookupAbortRef = useRef<AbortController | null>(null);
+  const [recentRefs, setRecentRefs] = useState<string[]>(() => {
+    try {
+      const s = localStorage.getItem('sr_recent_refs');
+      return s ? JSON.parse(s) : [];
+    } catch { return []; }
+  });
   const [saveSheetTarget, setSaveSheetTarget] = useState<{
     verseText: string;
     bookName: string;
@@ -566,8 +573,10 @@ function LiveSessionView({
           setLookupError(e.error || 'Not found');
           setLookupResult(null);
         } else {
-          setLookupResult(await r.json());
+          const result = await r.json();
+          setLookupResult(result);
           setLookupError('');
+          if (canonicalRef) saveToRecent(canonicalRef);
         }
       })
       .catch((err: unknown) => {
@@ -602,6 +611,7 @@ function LiveSessionView({
       } else {
         setLookupResult(await r.json());
         setLookupError('');
+        saveToRecent(ref);
       }
     } catch (err: unknown) {
       if (!(err instanceof DOMException && err.name === 'AbortError')) {
@@ -648,6 +658,20 @@ function LiveSessionView({
       credentials: 'include',
       body: JSON.stringify({ notes: sessionNotes }),
     }).catch(() => {});
+  };
+
+  const saveToRecent = (ref: string) => {
+    setRecentRefs(prev => {
+      const next = [ref, ...prev.filter(r => r !== ref)].slice(0, 5);
+      try { localStorage.setItem('sr_recent_refs', JSON.stringify(next)); } catch {}
+      return next;
+    });
+  };
+
+  const clearSearch = () => {
+    setRefInput('');
+    setLookupResult(null);
+    setLookupError('');
   };
 
   const handleDetailsUpdated = (updated: Partial<SundaySession>) => {
@@ -714,32 +738,94 @@ function LiveSessionView({
         <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
           Go to verse
         </p>
-        <div className="flex gap-2">
+
+        {/* Smart input */}
+        <div className="relative">
+          <Search
+            className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 w-4 h-4 transition-colors duration-200"
+            style={{ color: parsedRef ? 'rgba(212,175,55,0.70)' : 'rgba(255,255,255,0.22)' }}
+          />
           <input
             value={refInput}
-            onChange={e => setRefInput(e.target.value)}
+            onChange={e => { setRefInput(e.target.value); if (lookupResult) setLookupResult(null); }}
             onKeyDown={e => { if (e.key === 'Enter') lookup(); }}
-            placeholder="e.g. John 3:16  ·  Romans 12  ·  Psalm 23:1-6"
-            className="flex-1 rounded-2xl px-4 py-3 text-[14px] outline-none"
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setTimeout(() => setInputFocused(false), 150)}
+            placeholder="John 3:16  ·  Romans 12  ·  Psalm 23"
+            className="w-full rounded-2xl py-3 text-[14px] outline-none transition-all duration-200"
             style={{
+              paddingLeft: '2.5rem',
+              paddingRight: refInput ? '2.5rem' : '1rem',
               background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.10)',
-              color: 'rgba(255,255,255,0.80)',
+              border: parsedRef
+                ? '1px solid rgba(212,175,55,0.45)'
+                : lookupError
+                  ? '1px solid rgba(255,100,100,0.35)'
+                  : '1px solid rgba(255,255,255,0.10)',
+              boxShadow: parsedRef ? '0 0 14px rgba(212,175,55,0.10)' : 'none',
+              color: 'rgba(255,255,255,0.85)',
               caretColor: 'rgba(212,175,55,0.80)',
             }}
             data-testid="input-verse-lookup"
           />
-          <button
-            onClick={lookup}
-            disabled={!refInput.trim() || lookupLoading}
-            className="px-4 rounded-2xl flex items-center gap-2 transition-all disabled:opacity-40 active:scale-95"
-            style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.20)' }}
-            data-testid="button-lookup-verse"
-          >
-            {lookupLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Search className="w-4 h-4" />}
-          </button>
+          {/* Right-side: spinner or clear */}
+          <div className="absolute right-3 top-1/2 -translate-y-1/2">
+            {lookupLoading ? (
+              <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.60)' }} />
+            ) : refInput ? (
+              <button
+                onMouseDown={e => { e.preventDefault(); clearSearch(); }}
+                className="w-5 h-5 flex items-center justify-center rounded-full transition-opacity hover:opacity-100 opacity-50"
+                aria-label="Clear search"
+                data-testid="button-clear-search"
+              >
+                <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
+              </button>
+            ) : null}
+          </div>
         </div>
-        {lookupError && <p className="text-[12px] mt-2" style={{ color: 'rgba(255,100,100,0.70)' }}>{lookupError}</p>}
+
+        {/* Canonical reference preview pill */}
+        {parsedRef && !lookupResult && !lookupError && (
+          <div className="flex items-center gap-2 mt-2">
+            <span
+              className="text-[11px] font-semibold px-2.5 py-0.5 rounded-full"
+              style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.70)', border: '1px solid rgba(212,175,55,0.18)' }}
+            >
+              {canonicalRef}
+            </span>
+            {!lookupLoading && (
+              <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>searching...</span>
+            )}
+          </div>
+        )}
+
+        {/* Error message */}
+        {lookupError && (
+          <p className="text-[12px] mt-2" style={{ color: 'rgba(255,100,100,0.70)' }}>{lookupError}</p>
+        )}
+
+        {/* Recent searches */}
+        {inputFocused && !refInput && recentRefs.length > 0 && (
+          <div className="mt-3">
+            <p className="text-[9px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.18)' }}>
+              Recent
+            </p>
+            <div className="flex flex-wrap gap-2">
+              {recentRefs.map(ref => (
+                <button
+                  key={ref}
+                  onMouseDown={e => { e.preventDefault(); setRefInput(ref); }}
+                  className="text-[12px] font-medium px-3 py-1 rounded-full transition-all active:scale-95"
+                  style={{ background: 'rgba(212,175,55,0.07)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}
+                  data-testid={`button-recent-ref-${ref.replace(/\s+/g, '-')}`}
+                >
+                  {ref}
+                </button>
+              ))}
+            </div>
+          </div>
+        )}
       </div>
 
       {/* Bible text */}
