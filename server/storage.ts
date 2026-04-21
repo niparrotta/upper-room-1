@@ -9,7 +9,7 @@ import {
   chapterCompletions, playbackState, userJourney,
   friends, encouragements, notifications, deviceTokens,
   verseCollections, savedVerses, verseMessages, scriptureQuestions, audioUrlCache,
-  sundaySessions, sundaySavedVerses,
+  sundaySessions, sundaySavedVerses, sundayUserPreferences,
   type Profile, type DailyReading, type CommunityMessage, type Course,
   type ScriptureProgress, 
   type Video, type AdminMessage, type UserProgress, type User,
@@ -20,7 +20,7 @@ import {
   type Friend, type Encouragement, type Notification,
   type VerseCollection, type SavedVerse, type VerseMessage,
   type ScriptureQuestion,
-  type SundaySession, type SundaySavedVerse,
+  type SundaySession, type SundaySavedVerse, type SundayUserPreferences,
 } from "@shared/schema";
 import { eq, desc, sql, and, gte, asc, or, lt, gt, ne, inArray } from "drizzle-orm";
 import { BOOK_TOTALS } from "./achievements";
@@ -328,12 +328,14 @@ export interface IStorage {
   createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null }): Promise<SundaySession>;
   getSundaySessions(userId: string): Promise<SundaySession[]>;
   getSundaySession(userId: string, sessionId: number): Promise<SundaySession | null>;
-  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle'>>): Promise<SundaySession | null>;
+  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'keyVerseId'>>): Promise<SundaySession | null>;
   deleteSundaySession(userId: string, sessionId: number): Promise<void>;
   addSundaySavedVerse(sessionId: number, data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null; tag?: string | null }): Promise<SundaySavedVerse>;
   getSundaySavedVerses(sessionId: number): Promise<SundaySavedVerse[]>;
   updateSundaySavedVerse(sessionId: number, verseId: number, data: Partial<Pick<SundaySavedVerse, 'note' | 'tag'>>): Promise<SundaySavedVerse | null>;
   deleteSundaySavedVerse(sessionId: number, verseId: number): Promise<void>;
+  getSundayUserPreferences(userId: string): Promise<SundayUserPreferences | null>;
+  upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null }): Promise<SundayUserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2887,12 +2889,22 @@ export class DatabaseStorage implements IStorage {
 
   // Sunday Room
   async createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null }): Promise<SundaySession> {
+    // Auto-fill church/pastor from defaults when not explicitly provided
+    let churchName = data.churchName;
+    let pastorName = data.pastorName ?? null;
+    if (!churchName || !pastorName) {
+      const prefs = await this.getSundayUserPreferences(userId);
+      if (prefs) {
+        if (!churchName && prefs.defaultChurchName) churchName = prefs.defaultChurchName;
+        if (!pastorName && prefs.defaultPastorName) pastorName = prefs.defaultPastorName;
+      }
+    }
     const [row] = await db.insert(sundaySessions).values({
       userId,
-      churchName: data.churchName,
+      churchName,
       date: data.date,
       messageTitle: data.messageTitle || null,
-      pastorName: data.pastorName || null,
+      pastorName,
     }).returning();
     return row;
   }
@@ -2909,7 +2921,7 @@ export class DatabaseStorage implements IStorage {
     return row ?? null;
   }
 
-  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle'>>): Promise<SundaySession | null> {
+  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'keyVerseId'>>): Promise<SundaySession | null> {
     const [row] = await db.update(sundaySessions)
       .set({ ...data, updatedAt: new Date() })
       .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)))
@@ -2960,6 +2972,23 @@ export class DatabaseStorage implements IStorage {
   async deleteSundaySavedVerse(sessionId: number, verseId: number): Promise<void> {
     await db.delete(sundaySavedVerses)
       .where(and(eq(sundaySavedVerses.id, verseId), eq(sundaySavedVerses.sessionId, sessionId)));
+  }
+
+  async getSundayUserPreferences(userId: string): Promise<SundayUserPreferences | null> {
+    const [row] = await db.select().from(sundayUserPreferences)
+      .where(eq(sundayUserPreferences.userId, userId));
+    return row ?? null;
+  }
+
+  async upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null }): Promise<SundayUserPreferences> {
+    const [row] = await db.insert(sundayUserPreferences)
+      .values({ userId, ...data, updatedAt: new Date() })
+      .onConflictDoUpdate({
+        target: sundayUserPreferences.userId,
+        set: { ...data, updatedAt: new Date() },
+      })
+      .returning();
+    return row;
   }
 }
 

@@ -9,7 +9,7 @@ import i18nInstance from "@/lib/i18n";
 import {
   Church, ChevronLeft, Search, Bookmark,
   BookmarkCheck, Loader2, X,
-  Pencil, Check, Trash2, ArrowLeft, BookOpen,
+  Pencil, Check, Trash2, ArrowLeft, BookOpen, Star,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -27,6 +27,8 @@ type SundaySession = {
   date: string;
   messageTitle: string | null;
   pastorName: string | null;
+  theme: string | null;
+  keyVerseId: number | null;
   notes: string | null;
   summary: string | null;
   themes: string | null;
@@ -35,6 +37,11 @@ type SundaySession = {
   endedAt: string | null;
   createdAt: string;
   updatedAt: string;
+};
+
+type SundayPreferences = {
+  defaultChurchName: string | null;
+  defaultPastorName: string | null;
 };
 
 type SundaySavedVerse = {
@@ -209,39 +216,46 @@ function PastSessionCard({ session, verseCount, onClick }: {
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'en';
+  const [hovered, setHovered] = useState(false);
   return (
     <button
       onClick={onClick}
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
       className="w-full text-left rounded-2xl p-5 transition-all active:scale-[0.98]"
       style={{
-        background: 'rgba(255,255,255,0.02)',
-        border: '1px solid rgba(255,255,255,0.07)',
+        background: hovered ? 'rgba(255,255,255,0.035)' : 'rgba(255,255,255,0.02)',
+        border: hovered ? '1px solid rgba(255,255,255,0.10)' : '1px solid rgba(255,255,255,0.07)',
+        transition: 'background 0.18s ease, border 0.18s ease',
       }}
       data-testid={`card-sunday-session-${session.id}`}
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
-          <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.55)' }}>
+          <p className="text-[10px] font-bold tracking-[0.18em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.50)' }}>
             {formatShortDate(session.date, lang)}
           </p>
+          {/* Church name — primary */}
           <p className="text-white/85 font-semibold text-[15px] leading-snug truncate">
             {session.churchName || <span style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>{t('sundayRoom.service')}</span>}
           </p>
-          {session.messageTitle && (
-            <p className="text-[12px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.42)' }}>
-              "{session.messageTitle}"
+          {/* Pastor name — secondary */}
+          {session.pastorName && (
+            <p className="text-[12.5px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.48)' }}>
+              {session.pastorName}
             </p>
           )}
-          {session.pastorName && (
-            <p className="text-[11px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {session.pastorName}
+          {/* Sermon title — tertiary */}
+          {session.messageTitle && (
+            <p className="text-[11.5px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.32)', fontStyle: 'italic' }}>
+              "{session.messageTitle}"
             </p>
           )}
         </div>
         <div className="flex flex-col items-end gap-1.5 flex-shrink-0">
           {verseCount !== undefined && verseCount > 0 && (
-            <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full" style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}>
-              {t('sundayRoom.verse', { count: verseCount })}
+            <span className="text-[10px] font-semibold px-2.5 py-1 rounded-full whitespace-nowrap" style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.65)', border: '1px solid rgba(212,175,55,0.15)' }}>
+              {verseCount} {verseCount === 1 ? t('sundayRoom.verseThatSpokeToYou', 'verse that spoke to you') : t('sundayRoom.versesThatSpokeToYou', 'verses that spoke to you')}
             </span>
           )}
           {session.summary && (
@@ -377,6 +391,7 @@ function VerseRow({
   onSave: () => void;
   onLongPress: () => void;
 }) {
+  const { t } = useTranslation();
   const pressTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const handlePointerDown = () => {
@@ -1169,11 +1184,13 @@ function LiveSessionView({
   onBack,
   onEnd,
   onSessionUpdate,
+  defaultsUsed,
 }: {
   session: SundaySession;
   onBack: () => void;
   onEnd: () => void;
   onSessionUpdate?: (updated: Partial<SundaySession>) => void;
+  defaultsUsed?: { church: boolean; pastor: boolean } | null;
 }) {
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'en';
@@ -1398,9 +1415,20 @@ function LiveSessionView({
         >
           {t('sundayRoom.youAreHereWithHim')}
         </p>
-        <p className="text-[10px] mb-4" style={{ color: 'rgba(255,255,255,0.22)' }}>
+        <p className="text-[10px] mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
           {formatShortDate(session.date)}
         </p>
+        {/* Defaults used labels */}
+        {defaultsUsed?.church && session.churchName && (
+          <p className="text-[11px] mb-1" style={{ color: 'rgba(212,175,55,0.45)', fontStyle: 'italic' }}>
+            {t('sundayRoom.usingYourSavedChurch', 'Using your saved church')} · {session.churchName}
+          </p>
+        )}
+        {defaultsUsed?.pastor && session.pastorName && (
+          <p className="text-[11px] mb-2" style={{ color: 'rgba(212,175,55,0.40)', fontStyle: 'italic' }}>
+            {t('sundayRoom.usingYourSavedPastor', 'Using your saved pastor')} · {session.pastorName}
+          </p>
+        )}
         <button
           onClick={() => setShowDetailsSheet(true)}
           className="flex items-center gap-1.5 px-3 py-1.5 rounded-full transition-all active:scale-95"
@@ -1654,20 +1682,134 @@ function RecapView({ session, verseCount, onDone }: { session: SundaySession; ve
   );
 }
 
-// Detail view
+// ── Field Edit Bottom Sheet ────────────────────────────────────────────────
+
+const SR_DEFAULTS_HINT_KEY = 'sr_defaults_hint_seen';
+
+type EditableField = 'church' | 'pastor' | 'title' | 'theme';
+
+function FieldEditSheet({
+  field,
+  currentValue,
+  onSave,
+  onClose,
+  showSaveAsDefault,
+  isPending,
+}: {
+  field: EditableField;
+  currentValue: string;
+  onSave: (value: string, saveAsDefault: boolean) => void;
+  onClose: () => void;
+  showSaveAsDefault: boolean;
+  isPending: boolean;
+}) {
+  const { t } = useTranslation();
+  const [value, setValue] = useState(currentValue);
+  const [saveAsDefault, setSaveAsDefault] = useState(false);
+
+  const labels: Record<EditableField, string> = {
+    church: t('sundayRoom.churchLabel', 'Church'),
+    pastor: t('sundayRoom.pastorLabel', 'Pastor'),
+    title: t('sundayRoom.messageTitleLabel', 'Sermon Title'),
+    theme: t('sundayRoom.themeLabel', 'Theme'),
+  };
+  const placeholders: Record<EditableField, string> = {
+    church: t('sundayRoom.churchPlaceholder', 'e.g. Grace Community Church'),
+    pastor: t('sundayRoom.pastorPlaceholder', 'e.g. Pastor David'),
+    title: t('sundayRoom.messageTitlePlaceholder', 'e.g. Walking in Faith'),
+    theme: t('sundayRoom.themePlaceholder', 'e.g. Surrender, Hope, Identity in Christ…'),
+  };
+
+  return (
+    <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 90 }}>
+      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
+      <div
+        className="relative w-full max-w-lg rounded-t-3xl p-6 pb-10"
+        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}
+      >
+        <div className="flex items-center justify-between mb-4">
+          <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
+            {labels[field]}
+          </p>
+          <button onClick={onClose} className="w-7 h-7 flex items-center justify-center rounded-full" style={{ color: 'rgba(255,255,255,0.30)' }} data-testid="button-close-field-sheet">
+            <X className="w-4 h-4" />
+          </button>
+        </div>
+
+        <input
+          value={value}
+          onChange={e => setValue(e.target.value)}
+          placeholder={placeholders[field]}
+          autoFocus
+          className="w-full rounded-2xl px-4 py-3 text-[15px] outline-none"
+          style={{
+            background: 'rgba(255,255,255,0.04)',
+            border: '1px solid rgba(255,255,255,0.12)',
+            color: 'rgba(255,255,255,0.85)',
+            caretColor: 'rgba(212,175,55,0.80)',
+          }}
+          data-testid={`input-field-edit-${field}`}
+          onKeyDown={e => { if (e.key === 'Enter') { e.preventDefault(); onSave(value.trim(), saveAsDefault); } }}
+        />
+
+        {showSaveAsDefault && (
+          <button
+            onClick={() => setSaveAsDefault(v => !v)}
+            className="mt-3 flex items-center gap-2.5 w-full px-1 py-0.5"
+            data-testid={`checkbox-save-default-${field}`}
+          >
+            <div
+              className="w-4.5 h-4.5 rounded flex items-center justify-center flex-shrink-0 transition-all"
+              style={{
+                width: 18, height: 18,
+                background: saveAsDefault ? 'rgba(212,175,55,0.22)' : 'rgba(255,255,255,0.04)',
+                border: saveAsDefault ? '1px solid rgba(212,175,55,0.50)' : '1px solid rgba(255,255,255,0.15)',
+                borderRadius: 5,
+              }}
+            >
+              {saveAsDefault && <Check className="w-2.5 h-2.5" style={{ color: 'rgba(212,175,55,0.90)' }} />}
+            </div>
+            <span className="text-[12.5px]" style={{ color: saveAsDefault ? 'rgba(212,175,55,0.75)' : 'rgba(255,255,255,0.40)' }}>
+              {t('sundayRoom.saveAsDefault', 'Remember for future Sundays')}
+            </span>
+          </button>
+        )}
+
+        <button
+          onClick={() => onSave(value.trim(), saveAsDefault)}
+          disabled={isPending}
+          className="mt-5 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
+          style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+          data-testid="button-save-field-edit"
+        >
+          {isPending ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+          {t('sundayRoom.save', 'Save')}
+        </button>
+      </div>
+    </div>
+  );
+}
+
+// ── Detail view ────────────────────────────────────────────────────────────
 
 function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => void }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const lang = i18n.language?.split('-')[0] || 'en';
   const { toast } = useToast();
   const [confirmDelete, setConfirmDelete] = useState(false);
-  const [churchName, setChurchName] = useState('');
-  const [pastorName, setPastorName] = useState('');
+  const [editField, setEditField] = useState<EditableField | null>(null);
   const [notes, setNotes] = useState('');
-
-  const savedChurchName = useRef('');
-  const savedPastorName = useRef('');
   const savedNotes = useRef('');
   const initialized = useRef(false);
+
+  // First-use defaults tooltip
+  const [showDefaultsHint, setShowDefaultsHint] = useState(() => {
+    try { return !localStorage.getItem(SR_DEFAULTS_HINT_KEY); } catch { return false; }
+  });
+  const dismissDefaultsHint = () => {
+    try { localStorage.setItem(SR_DEFAULTS_HINT_KEY, '1'); } catch {}
+    setShowDefaultsHint(false);
+  };
 
   const { data: session, isLoading: sessionLoading } = useQuery<SundaySession>({
     queryKey: ['/api/sunday-room/sessions', sessionId],
@@ -1678,21 +1820,6 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     },
   });
 
-  useEffect(() => {
-    if (session && !initialized.current) {
-      const cn = session.churchName || '';
-      const pn = session.pastorName || '';
-      const n = session.notes || '';
-      setChurchName(cn);
-      setPastorName(pn);
-      setNotes(n);
-      savedChurchName.current = cn;
-      savedPastorName.current = pn;
-      savedNotes.current = n;
-      initialized.current = true;
-    }
-  }, [session?.id, session?.churchName, session?.pastorName, session?.notes]);
-
   const { data: verses = [], isLoading: versesLoading } = useQuery<SundaySavedVerse[]>({
     queryKey: ['/api/sunday-room/sessions', sessionId, 'verses'],
     queryFn: async () => {
@@ -1702,21 +1829,37 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     },
   });
 
+  useEffect(() => {
+    if (session && !initialized.current) {
+      setNotes(session.notes || '');
+      savedNotes.current = session.notes || '';
+      initialized.current = true;
+    }
+  }, [session?.id]);
+
   const patchMutation = useMutation({
-    mutationFn: (fields: { churchName?: string; pastorName?: string | null; notes?: string | null }) =>
+    mutationFn: (fields: Record<string, unknown>) =>
       apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, fields).then(async r => {
         if (!r.ok) throw new Error('Failed to save');
         return r.json();
       }),
-    onSuccess: (data: SundaySession, fields) => {
-      if ('churchName' in fields) savedChurchName.current = fields.churchName ?? '';
-      if ('pastorName' in fields) savedPastorName.current = fields.pastorName ?? '';
-      if ('notes' in fields) savedNotes.current = fields.notes ?? '';
+    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', sessionId] });
     },
     onError: () => {
       toast({ title: t('sundayRoom.couldNotSave', 'Could not save changes'), variant: 'destructive' });
+    },
+  });
+
+  const prefsMutation = useMutation({
+    mutationFn: (data: { defaultChurchName?: string | null; defaultPastorName?: string | null }) =>
+      apiRequest('PUT', '/api/sunday-room/preferences', data).then(async r => {
+        if (!r.ok) throw new Error('Failed to save preferences');
+        return r.json();
+      }),
+    onError: () => {
+      toast({ title: t('sundayRoom.couldNotSaveDefaults', 'Could not save church/pastor defaults'), variant: 'destructive' });
     },
   });
 
@@ -1735,6 +1878,24 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
     },
   });
 
+  const handleFieldSave = (field: EditableField, value: string, saveAsDefault: boolean) => {
+    const updates: Record<string, unknown> = {};
+    if (field === 'church') updates.churchName = value;
+    if (field === 'pastor') updates.pastorName = value || null;
+    if (field === 'title') updates.messageTitle = value || null;
+    if (field === 'theme') updates.theme = value || null;
+    patchMutation.mutate(updates);
+    if (saveAsDefault) {
+      if (field === 'church') prefsMutation.mutate({ defaultChurchName: value || null });
+      if (field === 'pastor') prefsMutation.mutate({ defaultPastorName: value || null });
+    }
+    setEditField(null);
+  };
+
+  const setKeyVerse = (verseId: number | null) => {
+    patchMutation.mutate({ keyVerseId: verseId });
+  };
+
   if (sessionLoading || versesLoading) {
     return (
       <div className="flex items-center justify-center py-20">
@@ -1745,98 +1906,254 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
 
   if (!session) return <p className="text-center text-white/40 py-12">{t('sundayRoom.sessionNotFound')}</p>;
 
-  const inputBase = "w-full bg-transparent outline-none resize-none";
+  // Key verse: user-selected or default to first verse
+  const keyVerse = session.keyVerseId
+    ? verses.find(v => v.id === session.keyVerseId) ?? (verses[0] || null)
+    : (verses[0] || null);
+  const otherVerses = verses.filter(v => v !== keyVerse);
+
+  const inputStyle: React.CSSProperties = {
+    background: 'transparent',
+    border: 'none',
+    outline: 'none',
+    resize: 'none',
+  };
+
+  const editIconStyle: React.CSSProperties = {
+    color: 'rgba(255,255,255,0.20)',
+    cursor: 'pointer',
+    flexShrink: 0,
+  };
+
+  const getFieldValue = (field: EditableField): string => {
+    if (field === 'church') return session.churchName || '';
+    if (field === 'pastor') return session.pastorName || '';
+    if (field === 'title') return session.messageTitle || '';
+    if (field === 'theme') return session.theme || '';
+    return '';
+  };
 
   return (
-    <div className="space-y-6" data-testid="page-sunday-detail">
-      <div className="rounded-2xl p-5" style={{ background: 'rgba(212,175,55,0.03)', border: '1px solid rgba(212,175,55,0.10)' }}>
-        <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
-          {formatDate(session.date)}
+    <div className="space-y-5" data-testid="page-sunday-detail">
+
+      {/* ── First-use defaults hint ── */}
+      {showDefaultsHint && (
+        <div
+          className="rounded-2xl px-4 py-3 flex items-start gap-3"
+          style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.18)' }}
+          data-testid="hint-defaults-first-use"
+        >
+          <Star className="w-3.5 h-3.5 flex-shrink-0 mt-0.5" style={{ color: 'rgba(212,175,55,0.60)' }} />
+          <div className="flex-1">
+            <p className="text-[12.5px] leading-snug" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+              {t('sundayRoom.defaultsHint', 'Set your church and pastor once, and we\'ll remember them for future Sundays.')}
+            </p>
+          </div>
+          <button onClick={dismissDefaultsHint} className="flex-shrink-0" data-testid="button-dismiss-defaults-hint">
+            <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.25)' }} />
+          </button>
+        </div>
+      )}
+
+      {/* ── Header card ── */}
+      <div className="rounded-2xl p-5" style={{ background: 'rgba(212,175,55,0.03)', border: '1px solid rgba(212,175,55,0.12)' }}>
+        <p className="text-[10px] font-bold tracking-[0.25em] uppercase mb-4" style={{ color: 'rgba(212,175,55,0.45)' }}>
+          {formatDate(session.date, lang)}
         </p>
 
-        {/* Editable church name */}
-        <input
-          className={inputBase}
-          value={churchName}
-          onChange={e => setChurchName(e.target.value)}
-          onBlur={() => { if (churchName !== savedChurchName.current) patchMutation.mutate({ churchName }); }}
-          placeholder={t('sundayRoom.service')}
-          style={{
-            fontSize: 18,
-            fontWeight: 700,
-            color: churchName ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.35)',
-            fontStyle: churchName ? 'normal' : 'italic',
-          }}
-          data-testid="input-detail-church-name"
-        />
+        {/* Church name */}
+        <div className="flex items-center gap-2 mb-1">
+          <p
+            className="text-[19px] font-bold flex-1 leading-snug"
+            style={{ color: session.churchName ? 'rgba(255,255,255,0.90)' : 'rgba(255,255,255,0.28)', fontStyle: session.churchName ? 'normal' : 'italic' }}
+          >
+            {session.churchName || t('sundayRoom.addChurchName', 'Add church name')}
+          </p>
+          <button onClick={() => setEditField('church')} className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90 hover:bg-white/5" aria-label="Edit church name" data-testid="button-edit-church">
+            <Pencil className="w-3.5 h-3.5" style={editIconStyle} />
+          </button>
+        </div>
 
-        {session.messageTitle && (
-          <p className="text-[13px] mt-0.5 italic" style={{ color: 'rgba(255,255,255,0.45)' }}>"{session.messageTitle}"</p>
-        )}
+        {/* Pastor name */}
+        <div className="flex items-center gap-2 mb-1">
+          <p
+            className="text-[13px] flex-1"
+            style={{ color: session.pastorName ? 'rgba(255,255,255,0.50)' : 'rgba(255,255,255,0.22)', fontStyle: session.pastorName ? 'normal' : 'italic' }}
+          >
+            {session.pastorName || t('sundayRoom.addPastorName', 'Add pastor name')}
+          </p>
+          <button onClick={() => setEditField('pastor')} className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90 hover:bg-white/5" aria-label="Edit pastor name" data-testid="button-edit-pastor">
+            <Pencil className="w-3 h-3" style={editIconStyle} />
+          </button>
+        </div>
 
-        {/* Editable pastor name */}
-        <input
-          className={cn(inputBase, "mt-1")}
-          value={pastorName}
-          onChange={e => setPastorName(e.target.value)}
-          onBlur={() => { if (pastorName !== savedPastorName.current) patchMutation.mutate({ pastorName: pastorName || null }); }}
-          placeholder={t('sundayRoom.pastorNamePlaceholder', 'Pastor name')}
-          style={{
-            fontSize: 12,
-            color: pastorName ? 'rgba(255,255,255,0.30)' : 'rgba(255,255,255,0.18)',
-            fontStyle: pastorName ? 'normal' : 'italic',
-          }}
-          data-testid="input-detail-pastor-name"
-        />
+        {/* Sermon title */}
+        <div className="flex items-center gap-2 mb-2">
+          <p
+            className="text-[12px] flex-1 italic"
+            style={{ color: session.messageTitle ? 'rgba(255,255,255,0.38)' : 'rgba(255,255,255,0.20)' }}
+          >
+            {session.messageTitle ? `"${session.messageTitle}"` : t('sundayRoom.addSermonTitle', 'Add sermon title')}
+          </p>
+          <button onClick={() => setEditField('title')} className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90 hover:bg-white/5" aria-label="Edit sermon title" data-testid="button-edit-title">
+            <Pencil className="w-3 h-3" style={editIconStyle} />
+          </button>
+        </div>
 
-        <p className="text-[11px] mt-2" style={{ color: 'rgba(212,175,55,0.40)' }}>
-          {t('sundayRoom.verseSaved', { count: verses.length })}
+        <p className="text-[11px] mt-1" style={{ color: 'rgba(212,175,55,0.40)' }}>
+          {verses.length === 0
+            ? t('sundayRoom.noVersesYet', 'No verses saved')
+            : verses.length === 1
+              ? t('sundayRoom.verseThatSpokeToYou', '1 verse that spoke to you')
+              : `${verses.length} ${t('sundayRoom.versesThatSpokeToYou', 'verses that spoke to you')}`}
         </p>
       </div>
 
-      {/* Verses */}
-      {verses.length > 0 && (
-        <div>
-          <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>
-            {t('sundayRoom.savedVerses')}
+      {/* ── Helper caption ── */}
+      <p className="text-[11.5px] text-center" style={{ color: 'rgba(255,255,255,0.28)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>
+        {t('sundayRoom.editableAnytime', 'Your church and pastor can be edited anytime')}
+      </p>
+
+      {/* ── Theme ── */}
+      <div className="rounded-2xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.07)' }}>
+        <div className="flex items-center gap-2">
+          <p className="text-[10px] font-bold tracking-[0.22em] uppercase flex-1" style={{ color: 'rgba(255,255,255,0.28)' }}>
+            {t('sundayRoom.themeLabel', 'Theme')}
           </p>
-          <div className="space-y-3">
-            {verses.map(v => (
-              <div key={v.id} className="rounded-xl p-4" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }} data-testid={`detail-verse-${v.id}`}>
-                <p className="text-[11px] font-bold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.55)' }}>{v.reference}</p>
-                <p className="text-[14.5px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{v.text}</p>
-                {v.note && <p className="text-[12px] mt-2 italic" style={{ color: 'rgba(255,255,255,0.40)' }}>"{v.note}"</p>}
-              </div>
-            ))}
+          <button onClick={() => setEditField('theme')} className="w-7 h-7 flex items-center justify-center rounded-full transition-all active:scale-90 hover:bg-white/5" aria-label="Edit theme" data-testid="button-edit-theme">
+            <Pencil className="w-3 h-3" style={editIconStyle} />
+          </button>
+        </div>
+        <p
+          className="text-[14px] mt-1 leading-snug"
+          style={{
+            color: session.theme ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.22)',
+            fontStyle: session.theme ? 'normal' : 'italic',
+            fontFamily: session.theme ? 'Georgia, serif' : 'inherit',
+          }}
+          data-testid="text-session-theme"
+        >
+          {session.theme || t('sundayRoom.themePlaceholder', 'e.g. Surrender, Hope, Identity in Christ…')}
+        </p>
+      </div>
+
+      {/* ── Key Verse ── */}
+      {verses.length > 0 && keyVerse && (
+        <div>
+          <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.50)' }}>
+            {t('sundayRoom.keyVerse', 'Key Verse')}
+          </p>
+          <div
+            className="rounded-2xl p-5"
+            style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.20)', boxShadow: '0 0 20px 4px rgba(212,175,55,0.06)' }}
+            data-testid="card-key-verse"
+          >
+            <p className="text-[11px] font-bold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.65)' }}>{keyVerse.reference}</p>
+            <p className="text-[16px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.85)', fontFamily: 'Georgia, serif' }}>
+              {keyVerse.text}
+            </p>
+            {keyVerse.note && (
+              <p className="text-[12px] mt-2.5 italic" style={{ color: 'rgba(255,255,255,0.42)' }}>"{keyVerse.note}"</p>
+            )}
           </div>
         </div>
       )}
 
-      {/* Editable personal notes */}
-      <GoldDivider />
+      {/* ── What spoke to you (notes) ── */}
       <div>
-        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.25)' }}>
-          {t('sundayRoom.personalNotes')}
+        <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.28)' }}>
+          {t('sundayRoom.whatSpokeToYouLabel', 'What spoke to you')}
         </p>
         <textarea
-          className={inputBase}
           rows={4}
           value={notes}
           onChange={e => setNotes(e.target.value)}
-          onBlur={() => { if (notes !== savedNotes.current) patchMutation.mutate({ notes: notes || null }); }}
-          placeholder={t('sundayRoom.notesPlaceholder', 'Add personal notes…')}
+          onBlur={() => {
+            if (notes !== savedNotes.current) {
+              patchMutation.mutate({ notes: notes || null });
+              savedNotes.current = notes;
+            }
+          }}
+          placeholder={t('sundayRoom.notesPlaceholder', 'What moved your heart today…')}
+          className="w-full outline-none resize-none rounded-2xl px-4 py-3"
           style={{
+            background: 'rgba(255,255,255,0.02)',
+            border: '1px solid rgba(255,255,255,0.07)',
             fontSize: 14,
-            lineHeight: 1.6,
-            color: notes ? 'rgba(255,255,255,0.60)' : 'rgba(255,255,255,0.22)',
+            lineHeight: 1.7,
+            color: notes ? 'rgba(255,255,255,0.65)' : 'rgba(255,255,255,0.22)',
             fontFamily: 'Georgia, serif',
             fontStyle: notes ? 'normal' : 'italic',
+            caretColor: 'rgba(212,175,55,0.80)',
           }}
           data-testid="textarea-detail-notes"
         />
       </div>
 
-      {/* Delete section */}
+      {/* ── Saved Verses list (excludes the featured key verse above) ── */}
+      {otherVerses.length > 0 && (
+        <div>
+          <p className="text-[10px] font-bold tracking-[0.22em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.22)' }}>
+            {t('sundayRoom.savedVerses', 'Saved Verses')}
+          </p>
+          <div className="space-y-2.5">
+            {otherVerses.map(v => {
+              const isKey = v.id === session.keyVerseId || (!session.keyVerseId && v === verses[0]);
+              return (
+                <div
+                  key={v.id}
+                  className="rounded-xl p-4 transition-all"
+                  style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}
+                  data-testid={`detail-verse-${v.id}`}
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="flex-1 min-w-0">
+                      <p className="text-[11px] font-bold tracking-wider mb-1.5" style={{ color: 'rgba(212,175,55,0.55)' }}>{v.reference}</p>
+                      <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{v.text}</p>
+                      {v.note && <p className="text-[12px] mt-2 italic" style={{ color: 'rgba(255,255,255,0.40)' }}>"{v.note}"</p>}
+                    </div>
+                    <button
+                      onClick={() => setKeyVerse(isKey && session.keyVerseId ? null : v.id)}
+                      className="w-7 h-7 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
+                      style={{
+                        background: isKey ? 'rgba(212,175,55,0.12)' : 'transparent',
+                        border: isKey ? '1px solid rgba(212,175,55,0.28)' : '1px solid transparent',
+                      }}
+                      title={isKey ? 'Key verse' : 'Mark as key verse'}
+                      aria-label={isKey ? 'Key verse' : 'Mark as key verse'}
+                      data-testid={`button-key-verse-${v.id}`}
+                    >
+                      <Star
+                        className="w-3.5 h-3.5"
+                        style={{ color: isKey ? 'rgba(212,175,55,0.80)' : 'rgba(255,255,255,0.20)' }}
+                        fill={isKey ? 'rgba(212,175,55,0.80)' : 'none'}
+                      />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* ── Soft completion card ── */}
+      {verses.length > 0 && (
+        <div
+          className="rounded-2xl p-5 text-center"
+          style={{ background: 'rgba(212,175,55,0.03)', border: '1px solid rgba(212,175,55,0.09)' }}
+          data-testid="card-soft-completion"
+        >
+          <div className="w-8 h-8 mx-auto mb-2 rounded-full flex items-center justify-center" style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.16)' }}>
+            <Church className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.55)' }} />
+          </div>
+          <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.38)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+            {t('sundayRoom.completionMessage', 'The Word you received today is alive and working in you.')}
+          </p>
+        </div>
+      )}
+
+      {/* ── Delete section ── */}
       <GoldDivider />
       {!confirmDelete ? (
         <button
@@ -1879,7 +2196,17 @@ function DetailView({ sessionId, onBack }: { sessionId: number; onBack: () => vo
         </div>
       )}
 
-      {/* AI recap section hidden temporarily */}
+      {/* ── Field edit sheet ── */}
+      {editField && (
+        <FieldEditSheet
+          field={editField}
+          currentValue={getFieldValue(editField)}
+          onSave={(value, saveAsDefault) => handleFieldSave(editField, value, saveAsDefault)}
+          onClose={() => setEditField(null)}
+          showSaveAsDefault={editField === 'church' || editField === 'pastor'}
+          isPending={patchMutation.isPending}
+        />
+      )}
     </div>
   );
 }
@@ -1898,6 +2225,7 @@ export default function SundayRoom() {
   const { isAuthenticated } = useAuth();
   const { toast } = useToast();
   const [view, setView] = useState<View>({ type: 'home' });
+  const [sessionDefaultsUsed, setSessionDefaultsUsed] = useState<{ church: boolean; pastor: boolean } | null>(null);
 
   const { data: sessions = [], isLoading } = useQuery<SundaySession[]>({
     queryKey: ['/api/sunday-room/sessions'],
@@ -1922,8 +2250,10 @@ export default function SundayRoom() {
       }
       return r.json();
     }),
-    onSuccess: (session: SundaySession) => {
+    onSuccess: (data: SundaySession & { defaultsUsed?: { church: boolean; pastor: boolean } }) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      const { defaultsUsed, ...session } = data;
+      setSessionDefaultsUsed(defaultsUsed ?? null);
       setView({ type: 'live', session });
     },
     onError: (err: Error) => {
@@ -2044,8 +2374,18 @@ export default function SundayRoom() {
                   <p className="text-white/85 font-bold text-[16px]">
                     {activeSession.churchName || <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.50)' }}>{t('sundayRoom.serviceInProgress')}</span>}
                   </p>
+                  {activeSession.pastorName && (
+                    <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.45)' }}>{activeSession.pastorName}</p>
+                  )}
                   <p className="text-[12px] mt-0.5" style={{ color: 'rgba(255,255,255,0.40)' }}>{formatShortDate(activeSession.date)}</p>
-                  <p className="text-[12px] mt-3 font-semibold" style={{ color: 'rgba(212,175,55,0.65)' }}>{t('sundayRoom.continueSession')} →</p>
+                  {(!activeSession.churchName || !activeSession.pastorName) && (
+                    <p className="text-[11.5px] mt-2" style={{ color: 'rgba(212,175,55,0.50)', fontStyle: 'italic' }}>
+                      {!activeSession.churchName && !activeSession.pastorName
+                        ? t('sundayRoom.addChurchAndPastor', 'Add your church and pastor')
+                        : t('sundayRoom.continueSettingUp', 'Continue setting up this service')}
+                    </p>
+                  )}
+                  <p className="text-[12px] mt-2 font-semibold" style={{ color: 'rgba(212,175,55,0.65)' }}>{t('sundayRoom.continueSession')} →</p>
                 </div>
               )}
 
@@ -2121,13 +2461,14 @@ export default function SundayRoom() {
           {view.type === 'live' && (
             <LiveSessionView
               session={view.session}
-              onBack={() => setView({ type: 'home' })}
-              onEnd={() => endSession(view.session)}
+              onBack={() => { setSessionDefaultsUsed(null); setView({ type: 'home' }); }}
+              onEnd={() => { setSessionDefaultsUsed(null); endSession(view.session); }}
               onSessionUpdate={(updated) => {
                 if (view.type === 'live') {
                   setView({ type: 'live', session: { ...view.session, ...updated } });
                 }
               }}
+              defaultsUsed={sessionDefaultsUsed}
             />
           )}
 

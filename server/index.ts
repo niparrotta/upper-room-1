@@ -49,6 +49,18 @@ async function ensureSundayRoomTables() {
       )
     `);
     console.log('[db] sunday_sessions and sunday_saved_verses tables ensured');
+    await pool.query(`ALTER TABLE sunday_sessions ADD COLUMN IF NOT EXISTS theme TEXT`);
+    await pool.query(`ALTER TABLE sunday_sessions ADD COLUMN IF NOT EXISTS key_verse_id INTEGER`);
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS sunday_user_preferences (
+        id SERIAL PRIMARY KEY,
+        user_id TEXT NOT NULL UNIQUE,
+        default_church_name TEXT,
+        default_pastor_name TEXT,
+        updated_at TIMESTAMP DEFAULT NOW()
+      )
+    `);
+    console.log('[db] sunday_sessions theme/key_verse_id columns and sunday_user_preferences table ensured');
   } catch (err) {
     console.error('[db] Failed to ensure Sunday Room tables:', err);
   } finally {

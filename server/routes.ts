@@ -3117,8 +3117,14 @@ export function registerBibleApiRoutes(app: Express) {
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
     try {
+      const sentChurch = parsed.data.churchName;
+      const sentPastor = parsed.data.pastorName ?? null;
       const session = await storage.createSundaySession(userId, parsed.data);
-      res.status(201).json(session);
+      const defaultsUsed = {
+        church: !sentChurch && !!session.churchName,
+        pastor: !sentPastor && !!session.pastorName,
+      };
+      res.status(201).json({ ...session, defaultsUsed });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -3139,7 +3145,7 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Update session (notes, end service, etc.)
+  // Update session (notes, end service, metadata, theme, keyVerseId, etc.)
   app.patch('/api/sunday-room/sessions/:id', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
@@ -3151,19 +3157,64 @@ export function registerBibleApiRoutes(app: Express) {
       churchName: z.string().max(200).optional(),
       pastorName: z.string().max(200).optional().nullable(),
       messageTitle: z.string().max(300).optional().nullable(),
+      theme: z.string().max(300).optional().nullable(),
+      keyVerseId: z.number().int().optional().nullable(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
     try {
+      // Verify ownership first before any dependent lookups
+      const existingSession = await storage.getSundaySession(userId, sessionId);
+      if (!existingSession) return res.status(404).json({ error: 'Session not found' });
       const updates: any = {};
       if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
       if (parsed.data.endedAt !== undefined) updates.endedAt = parsed.data.endedAt ? new Date(parsed.data.endedAt) : null;
       if (parsed.data.churchName !== undefined) updates.churchName = parsed.data.churchName;
       if (parsed.data.pastorName !== undefined) updates.pastorName = parsed.data.pastorName;
       if (parsed.data.messageTitle !== undefined) updates.messageTitle = parsed.data.messageTitle;
+      if (parsed.data.theme !== undefined) updates.theme = parsed.data.theme;
+      if (parsed.data.keyVerseId !== undefined) {
+        if (parsed.data.keyVerseId !== null) {
+          const verses = await storage.getSundaySavedVerses(sessionId);
+          if (!verses.find(v => v.id === parsed.data.keyVerseId)) {
+            return res.status(400).json({ error: 'keyVerseId does not belong to this session' });
+          }
+        }
+        updates.keyVerseId = parsed.data.keyVerseId;
+      }
       const session = await storage.updateSundaySession(userId, sessionId, updates);
       if (!session) return res.status(404).json({ error: 'Session not found' });
       res.json(session);
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Get Sunday Room preferences (default church/pastor)
+  app.get('/api/sunday-room/preferences', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    try {
+      const prefs = await storage.getSundayUserPreferences(userId);
+      res.json(prefs ?? { userId, defaultChurchName: null, defaultPastorName: null });
+    } catch (err: any) {
+      res.status(500).json({ error: err.message });
+    }
+  });
+
+  // Update Sunday Room preferences (default church/pastor)
+  app.put('/api/sunday-room/preferences', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const userId = (req.user as any).claims.sub;
+    const schema = z.object({
+      defaultChurchName: z.string().max(200).optional().nullable(),
+      defaultPastorName: z.string().max(200).optional().nullable(),
+    });
+    const parsed = schema.safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
+    try {
+      const prefs = await storage.upsertSundayUserPreferences(userId, parsed.data);
+      res.json(prefs);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }

@@ -556,6 +556,8 @@ export const sundaySessions = pgTable("sunday_sessions", {
   date: date("date").notNull(), // YYYY-MM-DD
   messageTitle: text("message_title"),
   pastorName: text("pastor_name"),
+  theme: text("theme"), // user-entered sermon theme
+  keyVerseId: integer("key_verse_id"), // nullable FK to sunday_saved_verses.id
   notes: text("notes"), // freeform "what stood out" notes
   summary: text("summary"), // AI-generated recap text
   themes: text("themes"), // AI key themes
@@ -588,6 +590,19 @@ export const sundaySavedVerses = pgTable("sunday_saved_verses", {
 export const insertSundaySavedVerseSchema = createInsertSchema(sundaySavedVerses).omit({ id: true, savedAt: true });
 export type InsertSundaySavedVerse = z.infer<typeof insertSundaySavedVerseSchema>;
 export type SundaySavedVerse = typeof sundaySavedVerses.$inferSelect;
+
+// Sunday Room — per-user preferences (defaults for church/pastor)
+export const sundayUserPreferences = pgTable("sunday_user_preferences", {
+  id: serial("id").primaryKey(),
+  userId: text("user_id").notNull().unique(),
+  defaultChurchName: text("default_church_name"),
+  defaultPastorName: text("default_pastor_name"),
+  updatedAt: timestamp("updated_at").defaultNow(),
+});
+
+export const insertSundayUserPreferencesSchema = createInsertSchema(sundayUserPreferences).omit({ id: true, updatedAt: true });
+export type InsertSundayUserPreferences = z.infer<typeof insertSundayUserPreferencesSchema>;
+export type SundayUserPreferences = typeof sundayUserPreferences.$inferSelect;
 
 // Persistent cache for audio Bible URLs (survives server restarts and API outages)
 export const audioUrlCache = pgTable("audio_url_cache", {
