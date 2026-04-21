@@ -105,9 +105,21 @@ export default function Profile() {
           50%  { opacity: 0.65; }
           100% { opacity: 0.35; }
         }
+        @keyframes innerRoomSweep {
+          0%   { transform: translateX(-130%) skewX(-18deg); opacity: 0; }
+          15%  { opacity: 1; }
+          85%  { opacity: 1; }
+          100% { transform: translateX(230%) skewX(-18deg); opacity: 0; }
+        }
         .inner-room-btn {
           animation: innerRoomBreath 3.5s ease-in-out infinite;
-          transition: transform 0.17s ease, box-shadow 0.17s ease, border-color 0.17s ease;
+          transition: transform 0.3s ease, box-shadow 0.3s ease, border-color 0.3s ease;
+        }
+        .inner-room-btn:hover {
+          transform: scale(1.02);
+          box-shadow: 0 0 64px rgba(212,175,55,0.38), 0 0 26px rgba(212,175,55,0.22) !important;
+          border-color: rgba(212,175,55,0.60) !important;
+          animation-play-state: paused;
         }
         .inner-room-btn:active {
           transform: scale(0.970);
@@ -117,6 +129,12 @@ export default function Profile() {
         }
         .inner-room-shimmer {
           animation: innerRoomShimmer 7s ease-in-out infinite;
+        }
+        .inner-room-sweep {
+          animation: none;
+        }
+        .inner-room-btn:hover .inner-room-sweep {
+          animation: innerRoomSweep 2.8s ease-in-out infinite;
         }
       `}</style>
       <div
@@ -278,10 +296,10 @@ export default function Profile() {
         <div className="mt-8 mb-8">
             <button
               onClick={handleEnterInnerRoom}
-              className="inner-room-btn w-full relative overflow-hidden flex flex-col items-center justify-center py-8 px-6"
+              className="inner-room-btn w-full relative overflow-hidden flex flex-col items-center justify-center py-5 px-6"
               style={{
                 borderRadius: '100px',
-                background: 'radial-gradient(ellipse at 50% 38%, rgba(28,17,4,0.55) 0%, rgba(5,3,0,0.82) 72%)',
+                background: 'radial-gradient(ellipse at 50% 38%, rgba(30,18,4,0.70) 0%, rgba(4,2,0,0.88) 72%)',
                 border: '1px solid rgba(212,175,55,0.30)',
               }}
               data-testid="button-enter-inner-room"
@@ -307,20 +325,45 @@ export default function Profile() {
                 className="pointer-events-none absolute inset-0"
                 style={{
                   borderRadius: 'inherit',
-                  background: 'radial-gradient(ellipse at 50% 46%, rgba(212,175,55,0.11) 0%, transparent 65%)',
+                  background: 'radial-gradient(ellipse at 50% 46%, rgba(212,175,55,0.16) 0%, transparent 60%)',
+                }}
+              />
+
+              {/* Hover light-sweep shimmer */}
+              <div
+                className="inner-room-sweep pointer-events-none absolute inset-y-0"
+                style={{
+                  left: '-40%',
+                  width: '40%',
+                  background: 'linear-gradient(90deg, transparent 0%, rgba(212,175,55,0.10) 50%, transparent 100%)',
+                  borderRadius: 'inherit',
+                }}
+              />
+
+              {/* Inner text glow — sits directly behind the text */}
+              <div
+                className="pointer-events-none absolute"
+                style={{
+                  left: '50%',
+                  top: '50%',
+                  transform: 'translate(-50%, -50%)',
+                  width: '60%',
+                  height: '70%',
+                  background: 'radial-gradient(ellipse at 50% 50%, rgba(212,175,55,0.16) 0%, transparent 75%)',
+                  filter: 'blur(8px)',
                 }}
               />
 
               {/* Text content */}
               <p
-                className="relative text-[15px] font-bold uppercase"
+                className="relative text-[15px] font-bold"
                 style={{
                   color: 'rgba(222,188,68,1.0)',
-                  letterSpacing: '0.22em',
+                  letterSpacing: '0.28em',
                   textShadow: '0 0 24px rgba(212,175,55,0.65)',
                 }}
               >
-                ENTER YOUR INNER ROOM
+                Enter the Inner Room
               </p>
               <p
                 className="relative text-[11.5px] mt-1.5"
@@ -331,7 +374,7 @@ export default function Profile() {
                   fontStyle: 'italic',
                 }}
               >
-                Be still. Listen. Receive.
+                Be still. And know.
               </p>
             </button>
         </div>
