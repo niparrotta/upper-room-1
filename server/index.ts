@@ -5,6 +5,7 @@ import { createServer } from "http";
 import path from "path";
 import { storage } from "./storage";
 import { sendPushToUser } from "./pushNotifications";
+import { checkIQBibleHealth } from "./iq-bible-api";
 
 const app = express();
 const httpServer = createServer(app);
@@ -147,8 +148,15 @@ app.use((req, res, next) => {
       host: "0.0.0.0",
       reusePort: true,
     },
-    () => {
+    async () => {
       log(`serving on port ${port}`);
+      // Audio API health check on startup
+      const audioHealth = await checkIQBibleHealth();
+      if (audioHealth.ok) {
+        log(`[AudioAPI] IQ Bible API is healthy`);
+      } else {
+        log(`[AudioAPI] WARNING: IQ Bible API is NOT working — status=${audioHealth.status} — ${audioHealth.detail}`);
+      }
     },
   );
 })();

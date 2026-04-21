@@ -1197,6 +1197,12 @@ export async function registerRoutes(
     }
   });
 
+  // Admin: Audio API health check
+  app.get('/api/admin/health/audio', requireAdmin, async (req, res) => {
+    const result = await iqBible.checkIQBibleHealth();
+    res.json(result);
+  });
+
   // Admin Subscribers
   app.get('/api/admin/subscribers', requireAdmin, async (req, res) => {
     const subscribers = await storage.getAllSubscribers();

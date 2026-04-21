@@ -18,7 +18,8 @@ import {
   Trash2, Mail, Phone, Shield, ShieldCheck,
   ArrowLeft, MessageSquare,
   CalendarDays, Plus, Pencil, MapPin, MessageCircle,
-  Bot, Send, Sparkles, Copy, Check, KeyRound
+  Bot, Send, Sparkles, Copy, Check, KeyRound,
+  Radio, RefreshCw, AlertTriangle, CheckCircle2
 } from "lucide-react";
 import type { WalkEvent, EmailSubscriber } from "@shared/schema";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -1093,6 +1094,45 @@ function AIAgentTab() {
   );
 }
 
+function AudioApiStatus() {
+  const { data, isLoading, refetch, isFetching } = useQuery<{ ok: boolean; status: string; detail: string }>({
+    queryKey: ['/api/admin/health/audio'],
+    staleTime: 60_000,
+    refetchOnWindowFocus: false,
+  });
+
+  return (
+    <div className={`flex items-start gap-3 rounded-lg border px-4 py-3 text-sm ${
+      isLoading || isFetching ? 'border-border bg-muted/30' :
+      data?.ok ? 'border-green-600/30 bg-green-600/10' : 'border-yellow-500/40 bg-yellow-500/10'
+    }`} data-testid="card-audio-api-status">
+      <Radio className={`w-4 h-4 mt-0.5 flex-shrink-0 ${
+        isLoading || isFetching ? 'text-muted-foreground animate-pulse' :
+        data?.ok ? 'text-green-500' : 'text-yellow-500'
+      }`} />
+      <div className="flex-1 min-w-0">
+        <p className="font-medium leading-none mb-1">
+          {isLoading ? 'Checking Audio Bible API...' :
+           data?.ok ? 'Audio Bible API is working' : `Audio Bible API issue: ${data?.status}`}
+        </p>
+        {data && !isLoading && (
+          <p className="text-xs text-muted-foreground leading-relaxed">{data.detail}</p>
+        )}
+      </div>
+      <Button
+        variant="ghost"
+        size="icon"
+        className="w-7 h-7 flex-shrink-0"
+        onClick={() => refetch()}
+        disabled={isFetching}
+        data-testid="button-refresh-audio-status"
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${isFetching ? 'animate-spin' : ''}`} />
+      </Button>
+    </div>
+  );
+}
+
 export default function Admin() {
   const { data: user, isLoading } = useCurrentUser();
   const [activeTab, setActiveTab] = useState<Tab>("community");
@@ -1128,6 +1168,8 @@ export default function Admin() {
           <p className="text-muted-foreground">Manage your community and events</p>
         </div>
       </div>
+
+      <AudioApiStatus />
 
       <div className="flex gap-2 border-b border-border pb-2 overflow-x-auto">
         {tabs.map((tab) => (

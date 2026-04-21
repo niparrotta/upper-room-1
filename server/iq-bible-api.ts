@@ -221,6 +221,37 @@ export function mapVersionId(apiBibleVersion: string): string {
   return 'kjv';
 }
 
+// Health check: tests whether the IQ Bible API is reachable and returning JSON
+export async function checkIQBibleHealth(): Promise<{ ok: boolean; status: string; detail: string }> {
+  if (!RAPIDAPI_KEY) {
+    return { ok: false, status: 'NO_KEY', detail: 'RAPIDAPI_KEY environment variable is not set.' };
+  }
+  try {
+    const response = await fetch(
+      `${IQ_BIBLE_BASE}/GetAudioNarration?bookId=01&chapterId=01&versionId=kjv`,
+      { headers: { 'x-rapidapi-host': RAPIDAPI_HOST, 'x-rapidapi-key': RAPIDAPI_KEY } }
+    );
+    const contentType = response.headers.get('content-type') || '';
+    if (response.status === 401 || response.status === 403) {
+      return { ok: false, status: 'KEY_INVALID', detail: `API rejected the key (HTTP ${response.status}). Go to rapidapi.com and regenerate your IQ Bible key, then update the RAPIDAPI_KEY secret.` };
+    }
+    if (!contentType.includes('application/json')) {
+      const body = await response.text();
+      if (body.includes('mysqli') || body.includes('database')) {
+        return { ok: false, status: 'API_SERVER_DOWN', detail: 'IQ Bible API server has a database error. This is on their end — wait and retry later.' };
+      }
+      return { ok: false, status: 'UNEXPECTED_RESPONSE', detail: `Non-JSON response (${contentType}): ${body.slice(0, 120)}` };
+    }
+    const data = await response.json();
+    if (data && (data as any).fileName) {
+      return { ok: true, status: 'OK', detail: 'IQ Bible API is healthy and returning audio URLs.' };
+    }
+    return { ok: true, status: 'OK_NO_FILE', detail: 'API responded with JSON but no fileName field — may still work.' };
+  } catch (err: any) {
+    return { ok: false, status: 'NETWORK_ERROR', detail: err.message };
+  }
+}
+
 // Get IQ Bible version ID for a user's language preference
 export function getVersionIdForLanguage(language: string): string {
   // IQ Bible supports: kjv (English), rv1909 (Spanish Reina-Valera), svd (Arabic)
