@@ -48,41 +48,22 @@ type GatheringSession = {
   updatedAt: string;
 };
 
-const CATEGORIES = [
+const CATEGORY_SUGGESTIONS = [
   'Church',
   'Bible Study',
   'Small Group',
   'Prayer',
   'Personal Reflection',
-  'Other',
-] as const;
+];
 
-type Category = typeof CATEGORIES[number] | 'All';
+const FALLBACK_CATEGORY_COLOR = { bg: 'rgba(212,175,55,0.10)', text: 'rgba(212,175,55,0.85)', border: 'rgba(212,175,55,0.22)' };
 
-function categoryLabel(cat: string | null | undefined, t: (k: string, fallback?: string) => string): string {
-  if (!cat) return t('gatherings.categoryOther', 'Other');
-  const map: Record<string, string> = {
-    'Church': t('gatherings.categoryChurch', 'Church'),
-    'Bible Study': t('gatherings.categoryBibleStudy', 'Bible Study'),
-    'Small Group': t('gatherings.categorySmallGroup', 'Small Group'),
-    'Prayer': t('gatherings.categoryPrayer', 'Prayer'),
-    'Personal Reflection': t('gatherings.categoryPersonalReflection', 'Personal Reflection'),
-    'Other': t('gatherings.categoryOther', 'Other'),
-  };
-  return map[cat] || cat;
+function getCategoryColor(_cat: string | null | undefined) {
+  return FALLBACK_CATEGORY_COLOR;
 }
 
-const CATEGORY_COLORS: Record<string, { bg: string; text: string; border: string }> = {
-  'Church':               { bg: 'rgba(212,175,55,0.10)', text: 'rgba(212,175,55,0.85)', border: 'rgba(212,175,55,0.22)' },
-  'Bible Study':          { bg: 'rgba(100,180,255,0.09)', text: 'rgba(120,190,255,0.80)', border: 'rgba(100,180,255,0.18)' },
-  'Small Group':          { bg: 'rgba(160,120,255,0.09)', text: 'rgba(170,140,255,0.80)', border: 'rgba(160,120,255,0.18)' },
-  'Prayer':               { bg: 'rgba(255,180,100,0.09)', text: 'rgba(255,190,120,0.80)', border: 'rgba(255,180,100,0.18)' },
-  'Personal Reflection':  { bg: 'rgba(100,220,180,0.09)', text: 'rgba(120,225,190,0.80)', border: 'rgba(100,220,180,0.18)' },
-  'Other':                { bg: 'rgba(255,255,255,0.05)', text: 'rgba(255,255,255,0.45)', border: 'rgba(255,255,255,0.12)' },
-};
-
-function getCategoryColor(cat: string | null | undefined) {
-  return CATEGORY_COLORS[cat || 'Other'] || CATEGORY_COLORS['Other'];
+function categoryLabel(cat: string | null | undefined): string {
+  return cat && cat.trim() ? cat.trim() : '';
 }
 
 // Ambient background
@@ -120,6 +101,109 @@ const labelStyle: CSSProperties = {
   marginBottom: 6,
 };
 
+// Free-form category input with suggestion dropdown
+function CategorySuggestionInput({
+  value,
+  onChange,
+  onBlur,
+  testId,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onBlur?: (v: string) => void;
+  testId?: string;
+}) {
+  const [open, setOpen] = useState(false);
+  const [inputVal, setInputVal] = useState(value);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const skipBlurRef = useRef(false);
+
+  useEffect(() => { setInputVal(value); }, [value]);
+
+  const filtered = inputVal.trim()
+    ? CATEGORY_SUGGESTIONS.filter(s => s.toLowerCase().includes(inputVal.toLowerCase()))
+    : CATEGORY_SUGGESTIONS;
+
+  function handleSelect(s: string) {
+    skipBlurRef.current = true;
+    setInputVal(s);
+    onChange(s);
+    setOpen(false);
+    onBlur?.(s);
+  }
+
+  function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
+    setInputVal(e.target.value);
+    onChange(e.target.value);
+    setOpen(true);
+  }
+
+  function handleBlur() {
+    setTimeout(() => {
+      if (!containerRef.current?.contains(document.activeElement)) {
+        setOpen(false);
+        if (!skipBlurRef.current) {
+          onBlur?.(inputVal);
+        }
+        skipBlurRef.current = false;
+      }
+    }, 120);
+  }
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <input
+        value={inputVal}
+        onChange={handleInputChange}
+        onFocus={() => setOpen(true)}
+        onBlur={handleBlur}
+        placeholder="e.g. Church, Bible Study, Youth Camp…"
+        style={inputStyle}
+        data-testid={testId}
+        autoComplete="off"
+      />
+      {open && filtered.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            right: 0,
+            zIndex: 200,
+            background: '#0d1424',
+            border: '1px solid rgba(255,255,255,0.10)',
+            borderRadius: 10,
+            marginTop: 4,
+            overflow: 'hidden',
+          }}
+        >
+          {filtered.map(s => (
+            <button
+              key={s}
+              type="button"
+              onMouseDown={() => handleSelect(s)}
+              style={{
+                display: 'block',
+                width: '100%',
+                textAlign: 'left',
+                padding: '9px 14px',
+                fontSize: 13,
+                color: s === value ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.70)',
+                background: s === value ? 'rgba(212,175,55,0.07)' : 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+              data-testid={`suggestion-category-${s.toLowerCase().replace(/\s/g, '-')}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Detail sheet — read-only + edit mode
 function GatheringDetailSheet({
   session,
@@ -148,7 +232,7 @@ function GatheringDetailSheet({
 
   // Edit form state (seeded from session)
   const [title, setTitle] = useState(session.messageTitle || '');
-  const [category, setCategory] = useState<string>(session.category || 'Church');
+  const [category, setCategory] = useState<string>(session.category || '');
   const [date, setDate] = useState(session.date);
   const [groupName, setGroupName] = useState(session.groupName || session.churchName || '');
   const [pastorName, setPastorName] = useState(session.pastorName || '');
@@ -194,7 +278,7 @@ function GatheringDetailSheet({
   // Cancel editing — reset form fields to current session values
   function handleCancelEdit() {
     setTitle(session.messageTitle || '');
-    setCategory(session.category || 'Church');
+    setCategory(session.category || '');
     setDate(session.date);
     setGroupName(session.groupName || session.churchName || '');
     setPastorName(session.pastorName || '');
@@ -281,32 +365,11 @@ function GatheringDetailSheet({
               {/* Category */}
               <div>
                 <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
-                <div className="flex flex-wrap gap-2">
-                  {CATEGORIES.map(cat => {
-                    const isSelected = category === cat;
-                    const c = getCategoryColor(cat);
-                    return (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setCategory(cat)}
-                        className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-                        style={isSelected ? {
-                          background: c.bg,
-                          color: c.text,
-                          border: `1px solid ${c.border}`,
-                        } : {
-                          background: 'rgba(255,255,255,0.04)',
-                          color: 'rgba(255,255,255,0.35)',
-                          border: '1px solid rgba(255,255,255,0.08)',
-                        }}
-                        data-testid={`button-edit-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
-                      >
-                        {categoryLabel(cat, t)}
-                      </button>
-                    );
-                  })}
-                </div>
+                <CategorySuggestionInput
+                  value={category}
+                  onChange={setCategory}
+                  testId="input-edit-category"
+                />
               </div>
 
               {/* Date */}
@@ -436,13 +499,15 @@ function GatheringDetailSheet({
             <div className="space-y-5">
               {/* Category + Date */}
               <div className="flex items-center gap-2 flex-wrap">
-                <span
-                  className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
-                  style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
-                  data-testid="badge-detail-category"
-                >
-                  {categoryLabel(session.category, t)}
-                </span>
+                {session.category && session.category.trim() && (
+                  <span
+                    className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                    style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
+                    data-testid="badge-detail-category"
+                  >
+                    {categoryLabel(session.category)}
+                  </span>
+                )}
                 <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
                   {formatShortDate(session.date, lang)}
                 </span>
@@ -584,13 +649,15 @@ function GatheringCard({ session, onOpen, lang }: {
       <div className="flex items-start justify-between gap-3">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
-            <span
-              className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
-              style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
-              data-testid={`badge-category-${session.id}`}
-            >
-              {categoryLabel(session.category, t)}
-            </span>
+            {session.category && session.category.trim() && (
+              <span
+                className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
+                data-testid={`badge-category-${session.id}`}
+              >
+                {categoryLabel(session.category)}
+              </span>
+            )}
             <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
               {formatShortDate(session.date, lang)}
             </span>
@@ -972,36 +1039,15 @@ function DetailsPanel({
           {/* Category */}
           <div>
             <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
-            <div className="flex flex-wrap gap-2">
-              {CATEGORIES.map(cat => {
-                const isSelected = localCategory === cat;
-                const c = getCategoryColor(cat);
-                return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => {
-                      setLocalCategory(cat);
-                      onCategoryChange(cat);
-                      saveField('category', cat);
-                    }}
-                    className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-                    style={isSelected ? {
-                      background: c.bg,
-                      color: c.text,
-                      border: `1px solid ${c.border}`,
-                    } : {
-                      background: 'rgba(255,255,255,0.04)',
-                      color: 'rgba(255,255,255,0.35)',
-                      border: '1px solid rgba(255,255,255,0.08)',
-                    }}
-                    data-testid={`button-details-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
-                  >
-                    {categoryLabel(cat, t)}
-                  </button>
-                );
-              })}
-            </div>
+            <CategorySuggestionInput
+              value={localCategory}
+              onChange={(v) => {
+                setLocalCategory(v);
+                onCategoryChange(v);
+              }}
+              onBlur={(v) => saveField('category', v)}
+              testId="input-details-category"
+            />
           </div>
 
           {/* Church Name */}
@@ -1122,7 +1168,7 @@ function GatheringModeSheet({
   const { toast } = useToast();
 
   // Session metadata state
-  const [category, setCategory] = useState(initialCategory || 'Church');
+  const [category, setCategory] = useState(initialCategory || '');
   const [detailTitle, setDetailTitle] = useState(initialTitle);
   const [detailChurchName, setDetailChurchName] = useState(initialChurchName);
   const [detailPastorName, setDetailPastorName] = useState(initialPastorName);
@@ -1391,7 +1437,7 @@ function GatheringModeSheet({
 
         {/* Centered category label */}
         <p className="flex-1 text-center text-[11px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>
-          {categoryLabel(category, t)}
+          {categoryLabel(category)}
         </p>
 
         {/* Spacer to balance back button */}
@@ -1404,13 +1450,15 @@ function GatheringModeSheet({
 
           {/* Hero section */}
           <div className="flex flex-col items-center mb-7">
-            <div className="flex items-center gap-2 mb-2">
-              <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
-              <p className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.82)' }}>
-                {categoryLabel(category, t)}
-              </p>
-              <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
-            </div>
+            {category && category.trim() && (
+              <div className="flex items-center gap-2 mb-2">
+                <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
+                <p className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.82)' }}>
+                  {categoryLabel(category)}
+                </p>
+                <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
+              </div>
+            )}
             <p className="text-[17px] mb-1.5" style={{ color: 'rgba(255,255,255,0.70)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
               You are here with HIM
             </p>
@@ -1933,7 +1981,7 @@ export default function Gatherings() {
   const { toast } = useToast();
   const lang = i18n.language?.split('-')[0] || 'en';
 
-  const [activeCategory, setActiveCategory] = useState<Category>('All');
+  const [activeCategory, setActiveCategory] = useState<string>('All');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
   const [gatheringMode, setGatheringMode] = useState<{
@@ -1957,7 +2005,7 @@ export default function Gatherings() {
     mutationFn: async () => {
       const churchName = prefs?.defaultChurchName || '';
       const pastorName = prefs?.defaultPastorName || '';
-      const category = prefs?.defaultCategory || 'Church';
+      const category = prefs?.defaultCategory || '';
       const res = await apiRequest('POST', '/api/sunday-room/sessions', {
         churchName,
         date: todayString(),
@@ -1976,7 +2024,7 @@ export default function Gatherings() {
       setGatheringMode({
         sessionId: data.id,
         initialNotes: data.notes || '',
-        initialCategory: data.category || prefs?.defaultCategory || 'Church',
+        initialCategory: data.category || prefs?.defaultCategory || '',
         initialTitle: data.messageTitle || '',
         initialChurchName: data.churchName || prefs?.defaultChurchName || '',
         initialPastorName: data.pastorName || prefs?.defaultPastorName || '',
@@ -2002,15 +2050,23 @@ export default function Gatherings() {
     enabled: isAuthenticated,
   });
 
-  const allFilterLabels: { key: Category; label: string }[] = [
-    { key: 'All', label: t('gatherings.filterAll', 'All') },
-    { key: 'Church', label: t('gatherings.categoryChurch', 'Church') },
-    { key: 'Bible Study', label: t('gatherings.categoryBibleStudy', 'Bible Study') },
-    { key: 'Small Group', label: t('gatherings.categorySmallGroup', 'Small Group') },
-    { key: 'Prayer', label: t('gatherings.categoryPrayer', 'Prayer') },
-    { key: 'Personal Reflection', label: t('gatherings.categoryPersonalReflection', 'Personal Reflection') },
-    { key: 'Other', label: t('gatherings.categoryOther', 'Other') },
-  ];
+  const { data: allSessionsUnfiltered = [] } = useQuery<GatheringSession[]>({
+    queryKey: ['/api/sunday-room/sessions', 'unfiltered'],
+    queryFn: async () => {
+      const params = new URLSearchParams({ sort: 'newest' });
+      const res = await fetch(`/api/sunday-room/sessions?${params.toString()}`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to fetch gatherings');
+      return res.json();
+    },
+    enabled: isAuthenticated,
+  });
+
+  const distinctCategories = useMemo(() => {
+    const cats = allSessionsUnfiltered
+      .map(s => s.category?.trim())
+      .filter((c): c is string => !!c && c !== '');
+    return [...new Set(cats)];
+  }, [allSessionsUnfiltered]);
 
   if (!isAuthenticated) {
     return (
@@ -2058,19 +2114,15 @@ export default function Gatherings() {
         <div className="mb-5 space-y-3">
           {/* Category filter pills */}
           <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-            {allFilterLabels.map(({ key, label }) => {
+            {(['All', ...distinctCategories] as string[]).map((key) => {
               const isActive = activeCategory === key;
-              const color = key === 'All' ? null : getCategoryColor(key);
+              const label = key === 'All' ? t('gatherings.filterAll', 'All') : key;
               return (
                 <button
                   key={key}
                   onClick={() => setActiveCategory(key)}
                   className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
-                  style={isActive && color ? {
-                    background: color.bg,
-                    color: color.text,
-                    border: `1px solid ${color.border}`,
-                  } : isActive ? {
+                  style={isActive ? {
                     background: 'rgba(212,175,55,0.12)',
                     color: 'rgba(212,175,55,0.85)',
                     border: '1px solid rgba(212,175,55,0.22)',
@@ -2164,7 +2216,7 @@ export default function Gatherings() {
             setGatheringMode({
               sessionId: draft.id,
               initialNotes: draft.notes || '',
-              initialCategory: draft.category || 'Church',
+              initialCategory: draft.category || '',
               initialTitle: draft.messageTitle || '',
               initialChurchName: draft.churchName || draft.groupName || '',
               initialPastorName: draft.pastorName || '',
@@ -2191,9 +2243,11 @@ export default function Gatherings() {
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
                         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                          <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.18)' }}>
-                            {categoryLabel(mostRecentDraft.category, t)}
-                          </span>
+                          {mostRecentDraft.category && mostRecentDraft.category.trim() && (
+                            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.18)' }}>
+                              {categoryLabel(mostRecentDraft.category)}
+                            </span>
+                          )}
                           <span className="text-[10px] font-bold tracking-[0.12em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
                             {formatShortDate(mostRecentDraft.date, lang)}
                           </span>
