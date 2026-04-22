@@ -634,7 +634,7 @@ function SendView({
           {t('treasures.couldNotLoadFriends', 'Could not load friends. Try again.')}
         </p>
       )}
-      <div className="space-y-2 mb-4 overflow-y-auto" style={{ maxHeight: '40vh', WebkitOverflowScrolling: 'touch' }}>
+      <div className="space-y-2 mb-4">
         {(friends || []).map(friend => {
           const isSelected = selectedFriendIds.has(friend.userId);
           return (

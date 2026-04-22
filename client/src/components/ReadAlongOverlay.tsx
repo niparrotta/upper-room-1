@@ -212,7 +212,7 @@ function SRBookGrid({
       )}
 
       {!parsedJump && (
-        <div className="grid grid-cols-2 gap-1.5 max-h-56 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+        <div className="grid grid-cols-2 gap-1.5">
           {books.map(book => (
             <button
               key={book.name}
@@ -325,7 +325,7 @@ function SRChapterGrid({
         </div>
       </div>
 
-      <div className="grid grid-cols-5 gap-1.5 max-h-52 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+      <div className="grid grid-cols-5 gap-1.5">
         {Array.from({ length: book.totalChapters }, (_, i) => i + 1).map(ch => (
           <button
             key={ch}
