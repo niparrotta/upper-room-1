@@ -1038,11 +1038,13 @@ function DetailsPanel({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
         ref={scrollRef}
-        className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10 overflow-y-auto"
+        className="relative w-full max-w-lg rounded-t-3xl overflow-y-auto"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.08)',
-          maxHeight: '88vh',
+          maxHeight: 'calc(88vh - env(safe-area-inset-bottom, 0px))',
+          padding: '1.25rem 1.25rem 0 1.25rem',
+          paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))',
           transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
           transition: 'transform 0.2s ease-out',
         }}
@@ -1503,7 +1505,7 @@ function GatheringModeSheet({
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="max-w-xl mx-auto px-5 pt-8 pb-16">
+        <div className="max-w-xl mx-auto px-5 pt-8" style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}>
 
           {/* Hero section */}
           <div className="flex flex-col items-center mb-7">
