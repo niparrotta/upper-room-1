@@ -1800,7 +1800,17 @@ export class DatabaseStorage implements IStorage {
 
     for (const [userId, chapters] of Array.from(userChapterMap)) {
       const journey = await this.getOrCreateJourney(userId);
-      const runNumber = journey.currentRunNumber;
+
+      // Only backfill run-1 data. Users who have already completed at least one
+      // full Bible run had their run-1 chapters backfilled previously. Re-running
+      // the backfill for them would incorrectly insert historical run-1 chapters
+      // under their current (run 2+) run number, corrupting the new journey.
+      if (journey.bibleCompletions > 0) {
+        usersProcessed++;
+        continue;
+      }
+
+      const runNumber = 1;
 
       const existingCompletions = await db.select({
         bookName: chapterCompletions.bookName,
