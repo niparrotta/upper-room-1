@@ -1,0 +1,53 @@
+Simplify the Community screen to reduce visual overload and fix bottom cutoff behind the tab bar.
+
+Goals:
+1. Reduce the amount of information shown per user row
+2. Make the screen feel shorter and cleaner
+3. Ensure the last item can scroll fully above the fixed bottom navigation
+4. Create stronger visual separation between My Circle and Leaderboard
+
+Design changes:
+1. My Circle section
+   • Show only the first 6 users by default
+   • Add a “View All” button under the section
+   • Remove repeated filler text like “Showing up in the Word”
+   • Each user row should contain only:
+     avatar
+     display name
+     one useful stat only, preferably minutes listened today or current streak
+     Encourage button
+   • Remove stage and role from this list view unless there is extra space
+   • Remove chevron if tapping the row is not essential
+
+2. Leaderboard section
+   • Show top 10 only
+   • Each row should contain only:
+     rank
+     avatar
+     name
+     minutes listened today
+   • Keep the first place highlight subtle, not oversized
+
+3. Reduce card height
+   • Tighten vertical padding
+   • Reduce spacing between cards
+   • Make rows more compact while preserving readability
+
+4. Improve hierarchy
+   • Add more spacing between section headers and cards
+   • Make “My Circle” and “Leaderboard” feel like separate blocks
+   • Keep one clean summary line such as “79 in the Word today”
+
+5. Fix bottom cutoff
+   • The scrollable container must have enough bottom padding so the last item is never hidden behind the fixed tab bar
+   • Add bottom padding using:
+     padding-bottom: calc(110px + env(safe-area-inset-bottom));
+   • Ensure the page content respects safe area insets on iPhone
+   • Verify that the last card can scroll fully into view above the bottom nav
+
+6. Keep the same visual style
+   • Preserve the current dark blue and gold aesthetic
+   • Do not redesign the whole app
+   • Just simplify, tighten, and improve usability
+
+Please implement the UI changes directly and make the Community page feel calmer, shorter, and easier to scan on mobile.

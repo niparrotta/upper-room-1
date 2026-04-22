@@ -378,67 +378,51 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
   const goToProfile = () => navigate(`/user/${friend.userId}?from=/leaderboard`);
 
-  const identityLine = (() => {
-    const raw = friend.bio?.trim();
-    if (raw) return raw.length > 40 ? raw.slice(0, 40).trimEnd() + '\u2026' : raw;
-    return t('userProfile.showingUpInWord', 'Showing up in the Word');
-  })();
-
   return (
     <div
-      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.985] hover:bg-card ${
-        isActive ? 'bg-card/90' : 'bg-card/70'
+      className={`relative rounded-xl border backdrop-blur-sm transition-all duration-150 cursor-pointer active:scale-[0.985] hover:bg-card/80 ${
+        isActive ? 'bg-card/85' : 'bg-card/60'
       }`}
       style={
         isActive
-          ? { borderColor: 'hsl(142 70% 45% / 0.22)', boxShadow: ts.boxShadow ?? undefined }
-          : { borderColor: ts.borderColor || 'hsl(var(--border) / 0.5)', boxShadow: ts.boxShadow ?? undefined }
+          ? { borderColor: 'hsl(142 70% 45% / 0.18)' }
+          : { borderColor: 'hsl(var(--border) / 0.35)' }
       }
       onClick={goToProfile}
       data-testid={`card-friend-${friend.userId}`}
     >
       {isActive && (
-        <div className="absolute left-0 top-3 bottom-3 w-[2px] bg-green-500/30 rounded-full" />
+        <div className="absolute left-0 top-2.5 bottom-2.5 w-[2px] bg-green-500/30 rounded-full" />
       )}
 
-      <div className="flex items-center gap-3 px-4 py-3.5">
-        <div className={`flex-shrink-0 ${isActive ? '' : 'opacity-75'}`} data-testid={`avatar-friend-${friend.userId}`}>
+      <div className="flex items-center gap-3 px-3.5 py-2.5">
+        <div className={`flex-shrink-0 ${isActive ? '' : 'opacity-70'}`} data-testid={`avatar-friend-${friend.userId}`}>
           <StageAvatar
             src={friend.profileImage}
             name={friend.displayName || friend.username}
             title={friend.currentTitle || 'Seeker'}
-            size="lg"
+            size="md"
           />
         </div>
 
         <div className="flex-1 min-w-0">
           <span
-            className="font-semibold text-sm truncate block text-foreground"
+            className="font-semibold text-sm truncate block text-foreground/90 leading-tight"
             data-testid={`text-friend-name-${friend.userId}`}
           >
             {friend.displayName || friend.username}
           </span>
-
-          <p
-            className={`text-[11px] truncate leading-snug mt-0.5 ${isActive ? 'text-muted-foreground/70' : 'text-muted-foreground/60'}`}
-            data-testid={`text-friend-identity-${friend.userId}`}
-          >
-            {identityLine}
-          </p>
-
-          <div className="flex items-center gap-2 mt-1.5">
-            <span
-              className={`text-[10px] ${isActive ? 'text-primary/60' : 'text-muted-foreground/45'}`}
-              data-testid={`text-friend-title-${friend.userId}`}
-            >
-              {tTitle} · {t('titles.stage', 'Stage')} {friend.currentStage ?? 1}
-            </span>
-            {friend.currentStreak > 0 && (
-              <span className="flex items-center gap-0.5 text-xs font-medium text-orange-400/75" data-testid={`text-streak-${friend.userId}`}>
+          <div className="flex items-center gap-2 mt-0.5">
+            {friend.currentStreak > 0 ? (
+              <span className="flex items-center gap-0.5 text-[11px] font-medium text-orange-400/75" data-testid={`text-streak-${friend.userId}`}>
                 <Flame className="w-3 h-3" />
-                {friend.currentStreak}
+                {friend.currentStreak}d
               </span>
-            )}
+            ) : isActive ? (
+              <span className="text-[11px] text-green-400/60" data-testid={`text-friend-active-${friend.userId}`}>
+                {t('friends.activeToday', 'Active today')}
+              </span>
+            ) : null}
           </div>
         </div>
 
@@ -446,7 +430,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           <button
             onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
             disabled={encourageMutation.isPending || encouraged}
-            className={`flex items-center gap-1.5 text-xs px-3 py-2 rounded-lg border transition-all duration-200 ${
+            className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
               encouraged
                 ? 'bg-transparent border-border/20 text-muted-foreground/40'
                 : encourageMutation.isPending
@@ -477,8 +461,6 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
               />
             );
           })()}
-
-          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/25" data-testid={`icon-friend-chevron-${friend.userId}`} />
         </div>
       </div>
     </div>
@@ -557,33 +539,13 @@ function LeaderRow({
           <p className="font-semibold text-sm text-foreground truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
             {entry.displayName}
           </p>
-          {(() => {
-            const titleName = entry.currentTitle || 'Seeker';
-            const tTitle = t(getTitleI18nKey(titleName), titleName);
-            return (
-              <p className={`text-[10px] mt-0.5 ${
-                index === 0 ? 'text-yellow-400/80' : index === 1 ? 'text-slate-400' : 'text-amber-500/80'
-              }`} data-testid={`text-leaderboard-title-${index}`}>
-                {tTitle} · {t('titles.stage', 'Stage')} {entry.currentStage ?? 1}
-              </p>
-            );
-          })()}
         </div>
 
-        <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+        <div className="flex items-center gap-1.5 flex-shrink-0">
           <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
             {formatTime(entry.totalScriptureTime, range)}
           </p>
-          {(entry.currentStreak ?? 0) > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/80 tabular-nums" title="Current Path" aria-label="Current Path" data-testid={`text-leaderboard-streak-${index}`}>
-              <Flame className="w-2.5 h-2.5" />
-              {entry.currentStreak}
-            </span>
-          )}
         </div>
-        {isClickable && (
-          <svg xmlns="http://www.w3.org/2000/svg" className="w-3 h-3 text-muted-foreground/30" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 18 6-6-6-6"/></svg>
-        )}
       </div>
     );
   }
@@ -613,15 +575,6 @@ function LeaderRow({
         <p className="font-medium text-xs text-foreground/85 truncate leading-tight" data-testid={`text-leaderboard-name-${index}`}>
           {entry.displayName}
         </p>
-        {(() => {
-          const titleName = entry.currentTitle || 'Seeker';
-          const tTitle = t(getTitleI18nKey(titleName), titleName);
-          return (
-            <p className="text-[10px] mt-0.5 text-muted-foreground/50" data-testid={`text-leaderboard-title-${index}`}>
-              {tTitle} · {t('titles.stage', 'Stage')} {entry.currentStage ?? 1}
-            </p>
-          );
-        })()}
       </div>
 
       <div className="flex items-center gap-1.5 flex-shrink-0">
@@ -629,8 +582,8 @@ function LeaderRow({
           <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
             {formatTime(entry.totalScriptureTime, range)}
           </p>
-          {(entry.currentStreak ?? 0) > 0 && (
-            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" title="Current Path" aria-label="Current Path" data-testid={`text-leaderboard-streak-${index}`}>
+          {(false) && (
+            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" title="Current Path" aria-label="Current Path">
               <Flame className="w-2.5 h-2.5" />
               {entry.currentStreak}
             </span>
@@ -655,6 +608,7 @@ export default function Leaderboard() {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const [range, setRange] = useState<LeaderboardRange>('today');
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [showAllFriends, setShowAllFriends] = useState(false);
   const [communityTab, setCommunityTab] = useState<CommunityTab>('circle');
   const inviteLink = `${window.location.origin}/start`;
 
@@ -1049,7 +1003,7 @@ export default function Leaderboard() {
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
-      <div className="space-y-3 pb-1">
+      <div className="space-y-3" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
         <div className="space-y-1">
           <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
@@ -1518,17 +1472,28 @@ export default function Leaderboard() {
                   )}
                 </p>
 
-                {activeToday.map(friend => (
-                  <FriendCard key={friend.userId} friend={friend} />
-                ))}
-
-                {notActiveToday.length > 0 && (
-                  <>
-                    {notActiveToday.map(friend => (
-                      <FriendCard key={friend.userId} friend={friend} />
-                    ))}
-                  </>
-                )}
+                {(() => {
+                  const allFriends = [...activeToday, ...notActiveToday];
+                  const visibleFriends = showAllFriends ? allFriends : allFriends.slice(0, 6);
+                  return (
+                    <>
+                      {visibleFriends.map(friend => (
+                        <FriendCard key={friend.userId} friend={friend} />
+                      ))}
+                      {allFriends.length > 6 && (
+                        <button
+                          onClick={() => setShowAllFriends(v => !v)}
+                          className="w-full text-[12px] text-muted-foreground/50 hover:text-primary/70 py-1.5 transition-colors"
+                          data-testid="button-view-all-friends"
+                        >
+                          {showAllFriends
+                            ? t('friends.showLess', 'Show less')
+                            : t('friends.viewAll', `View all ${allFriends.length}`)}
+                        </button>
+                      )}
+                    </>
+                  );
+                })()}
 
                 <div className="flex gap-2 pt-1" data-testid="circle-actions">
                   <Button
@@ -1563,7 +1528,8 @@ export default function Leaderboard() {
             )}
           </div>
 
-          {/* Compact stats strip */}
+          {/* Divider + stats strip */}
+          <hr className="border-border/20" />
           {globalStats && (
             <p className="text-xs px-0.5" style={{ color: 'hsl(45 55% 62% / 0.75)' }} data-testid="banner-community-scale">
               {(globalStats.totalMembers || 0) > 0 && (
@@ -1612,7 +1578,7 @@ export default function Leaderboard() {
             ) : (
               <div className="space-y-1">
                 {entries.slice(0, Math.min(3, entries.length)).length > 0 && (
-                  <div className="space-y-1.5 mb-2">
+                  <div className="space-y-1.5 mb-1.5">
                     {entries.slice(0, Math.min(3, entries.length)).map((entry, index) => (
                       <LeaderRow
                         key={entry.userId}
@@ -1628,9 +1594,9 @@ export default function Leaderboard() {
                   </div>
                 )}
 
-                {entries.slice(3).length > 0 && (
+                {entries.slice(3, 10).length > 0 && (
                   <div className="space-y-0.5">
-                    {entries.slice(3).map((entry, i) => (
+                    {entries.slice(3, 10).map((entry, i) => (
                       <LeaderRow
                         key={entry.userId}
                         entry={entry}
