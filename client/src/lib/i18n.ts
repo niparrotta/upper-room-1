@@ -2660,6 +2660,7 @@ const resources = {
         followAlong: "Seguir Junto",
         versesFromToday: "Versículos de Hoy",
         versesFromTodayEmpty: "Los versículos que guardes durante el servicio aparecerán aquí",
+        backToSearch: "Volver a buscar",
       },
       innerRoom: {
         pageTitle: "SALA INTERIOR",
@@ -4058,6 +4059,7 @@ const resources = {
         followAlong: "Segui Insieme",
         versesFromToday: "Versetti di Oggi",
         versesFromTodayEmpty: "I versetti che salvi durante il servizio appariranno qui",
+        backToSearch: "Torna alla ricerca",
       },
       innerRoom: {
         pageTitle: "STANZA INTERIORE",
