@@ -3183,6 +3183,7 @@ export function registerBibleApiRoutes(app: Express) {
     const schema = z.object({
       notes: z.string().optional().nullable(),
       endedAt: z.string().optional().nullable(),
+      date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/).optional(),
       churchName: z.string().max(200).optional(),
       pastorName: z.string().max(200).optional().nullable(),
       messageTitle: z.string().max(300).optional().nullable(),
@@ -3200,6 +3201,7 @@ export function registerBibleApiRoutes(app: Express) {
       const updates: any = {};
       if (parsed.data.notes !== undefined) updates.notes = parsed.data.notes;
       if (parsed.data.endedAt !== undefined) updates.endedAt = parsed.data.endedAt ? new Date(parsed.data.endedAt) : null;
+      if (parsed.data.date !== undefined) updates.date = parsed.data.date;
       if (parsed.data.churchName !== undefined) updates.churchName = parsed.data.churchName;
       if (parsed.data.pastorName !== undefined) updates.pastorName = parsed.data.pastorName;
       if (parsed.data.messageTitle !== undefined) updates.messageTitle = parsed.data.messageTitle;

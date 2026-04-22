@@ -5,7 +5,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
-  Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check,
+  Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -87,20 +87,466 @@ function Ambient() {
   );
 }
 
-// Entry card
-function GatheringCard({ session, onDelete, lang }: {
+// Shared style constants
+const inputStyle: React.CSSProperties = {
+  background: 'rgba(255,255,255,0.03)',
+  border: '1px solid rgba(255,255,255,0.09)',
+  borderRadius: 12,
+  color: 'rgba(255,255,255,0.80)',
+  padding: '10px 14px',
+  fontSize: 14,
+  outline: 'none',
+  width: '100%',
+  caretColor: 'rgba(212,175,55,0.80)',
+};
+
+const labelStyle: React.CSSProperties = {
+  display: 'block',
+  fontSize: 11,
+  fontWeight: 700,
+  letterSpacing: '0.18em',
+  textTransform: 'uppercase',
+  color: 'rgba(255,255,255,0.28)',
+  marginBottom: 6,
+};
+
+// Detail sheet — read-only + edit mode
+function GatheringDetailSheet({
+  session,
+  lang,
+  onClose,
+  onDeleted,
+  onUpdated,
+}: {
   session: GatheringSession;
-  onDelete: (id: number) => void;
+  lang: string;
+  onClose: () => void;
+  onDeleted: (id: number) => void;
+  onUpdated: (updated: GatheringSession) => void;
+}) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const [editing, setEditing] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+
+  // Edit form state (seeded from session)
+  const [title, setTitle] = useState(session.messageTitle || '');
+  const [category, setCategory] = useState<string>(session.category || 'Church');
+  const [date, setDate] = useState(session.date);
+  const [groupName, setGroupName] = useState(session.groupName || session.churchName || '');
+  const [pastorName, setPastorName] = useState(session.pastorName || '');
+  const [keyVerse, setKeyVerse] = useState(session.theme || '');
+  const [notes, setNotes] = useState(session.notes || '');
+
+  const updateMutation = useMutation({
+    mutationFn: async () => {
+      const res = await apiRequest('PATCH', `/api/sunday-room/sessions/${session.id}`, {
+        churchName: groupName.trim() || '',
+        date,
+        messageTitle: title.trim() || null,
+        pastorName: pastorName.trim() || null,
+        category,
+        groupName: groupName.trim() || null,
+        theme: keyVerse.trim() || null,
+        notes: notes.trim() || null,
+      });
+      return res.json() as Promise<GatheringSession>;
+    },
+    onSuccess: (updated) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onUpdated(updated);
+      setEditing(false);
+    },
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
+  });
+
+  const deleteMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('DELETE', `/api/sunday-room/sessions/${session.id}`);
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onDeleted(session.id);
+      onClose();
+    },
+    onError: () => toast({ title: t('gatherings.couldNotDelete', 'Could not delete entry'), variant: 'destructive' }),
+  });
+
+  const color = getCategoryColor(session.category);
+
+  // Cancel editing — reset form fields to current session values
+  function handleCancelEdit() {
+    setTitle(session.messageTitle || '');
+    setCategory(session.category || 'Church');
+    setDate(session.date);
+    setGroupName(session.groupName || session.churchName || '');
+    setPastorName(session.pastorName || '');
+    setKeyVerse(session.theme || '');
+    setNotes(session.notes || '');
+    setConfirmDelete(false);
+    setEditing(false);
+  }
+
+  return (
+    <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
+      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
+      <div
+        className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
+        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '90vh' }}
+        data-testid="sheet-gathering-detail"
+      >
+        <div className="p-6 pb-10">
+          {/* Header */}
+          <div className="flex items-center justify-between mb-5">
+            <div className="flex items-center gap-2">
+              {editing ? (
+                <button
+                  onClick={handleCancelEdit}
+                  className="w-8 h-8 flex items-center justify-center rounded-full"
+                  style={{ color: 'rgba(255,255,255,0.35)' }}
+                  data-testid="button-detail-cancel-edit"
+                >
+                  <ArrowLeft className="w-4 h-4" />
+                </button>
+              ) : null}
+              <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                {editing
+                  ? t('gatherings.editEntry', 'Edit Entry')
+                  : t('gatherings.detailTitle', 'Entry Details')}
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              {!editing && (
+                <button
+                  onClick={() => setEditing(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
+                  style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.20)' }}
+                  data-testid="button-detail-edit"
+                >
+                  <Pencil className="w-3 h-3" />
+                  {t('gatherings.edit', 'Edit')}
+                </button>
+              )}
+              <button
+                onClick={onClose}
+                className="w-8 h-8 flex items-center justify-center rounded-full"
+                style={{ color: 'rgba(255,255,255,0.30)' }}
+                data-testid="button-detail-close"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
+
+          {editing ? (
+            /* ── EDIT MODE ── */
+            <div className="space-y-4">
+              {/* Title */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</label>
+                <input
+                  value={title}
+                  onChange={e => setTitle(e.target.value)}
+                  placeholder={t('gatherings.fieldTitlePlaceholder', 'What was this gathering about?')}
+                  style={inputStyle}
+                  autoFocus
+                  data-testid="input-edit-gathering-title"
+                />
+              </div>
+
+              {/* Category */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
+                <div className="flex flex-wrap gap-2">
+                  {CATEGORIES.map(cat => {
+                    const isSelected = category === cat;
+                    const c = getCategoryColor(cat);
+                    return (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategory(cat)}
+                        className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
+                        style={isSelected ? {
+                          background: c.bg,
+                          color: c.text,
+                          border: `1px solid ${c.border}`,
+                        } : {
+                          background: 'rgba(255,255,255,0.04)',
+                          color: 'rgba(255,255,255,0.35)',
+                          border: '1px solid rgba(255,255,255,0.08)',
+                        }}
+                        data-testid={`button-edit-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
+                      >
+                        {categoryLabel(cat, t)}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Date */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldDate', 'Date')}</label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={e => setDate(e.target.value)}
+                  style={{ ...inputStyle, colorScheme: 'dark' }}
+                  data-testid="input-edit-gathering-date"
+                />
+              </div>
+
+              {/* Group/Church Name */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
+                <input
+                  value={groupName}
+                  onChange={e => setGroupName(e.target.value)}
+                  placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
+                  style={inputStyle}
+                  data-testid="input-edit-gathering-group-name"
+                />
+              </div>
+
+              {/* Pastor / Speaker */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
+                <input
+                  value={pastorName}
+                  onChange={e => setPastorName(e.target.value)}
+                  placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
+                  style={inputStyle}
+                  data-testid="input-edit-gathering-pastor"
+                />
+              </div>
+
+              {/* Key Verse */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse (Optional)')}</label>
+                <input
+                  value={keyVerse}
+                  onChange={e => setKeyVerse(e.target.value)}
+                  placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
+                  style={inputStyle}
+                  data-testid="input-edit-gathering-key-verse"
+                />
+              </div>
+
+              {/* Notes */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</label>
+                <textarea
+                  value={notes}
+                  onChange={e => setNotes(e.target.value)}
+                  placeholder={t('gatherings.fieldNotesPlaceholder', 'What spoke to your heart? What did God show you?')}
+                  rows={4}
+                  className="w-full resize-none"
+                  style={{ ...inputStyle, borderRadius: 14, padding: '12px 14px', lineHeight: 1.6 }}
+                  data-testid="textarea-edit-gathering-notes"
+                />
+              </div>
+
+              {/* Save button */}
+              <button
+                onClick={() => updateMutation.mutate()}
+                disabled={updateMutation.isPending || !title.trim()}
+                className="mt-2 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
+                style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+                data-testid="button-save-edit-gathering"
+              >
+                {updateMutation.isPending
+                  ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.saving', 'Saving…')}</>
+                  : <><Check className="w-4 h-4" /> {t('gatherings.saveEntry', 'Save Entry')}</>
+                }
+              </button>
+
+              {/* Delete button (edit mode) */}
+              <div className="pt-2">
+                {!confirmDelete ? (
+                  <button
+                    onClick={() => setConfirmDelete(true)}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-[13px] transition-all"
+                    style={{ background: 'rgba(239,68,68,0.07)', color: 'rgba(239,68,68,0.65)', border: '1px solid rgba(239,68,68,0.14)' }}
+                    data-testid="button-detail-delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {t('gatherings.deleteEntry', 'Delete this entry')}
+                  </button>
+                ) : (
+                  <div
+                    className="rounded-2xl p-4 space-y-3"
+                    style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.16)' }}
+                  >
+                    <p className="text-center text-[13px] font-semibold" style={{ color: 'rgba(239,68,68,0.80)' }}>
+                      {t('gatherings.deleteConfirmQuestion', 'Delete this entry? This cannot be undone.')}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setConfirmDelete(false)}
+                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all"
+                        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                        data-testid="button-detail-cancel-delete"
+                      >
+                        {t('gatherings.cancel', 'Cancel')}
+                      </button>
+                      <button
+                        onClick={() => deleteMutation.mutate()}
+                        disabled={deleteMutation.isPending}
+                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all disabled:opacity-40"
+                        style={{ background: 'rgba(239,68,68,0.18)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.24)' }}
+                        data-testid="button-detail-confirm-delete"
+                      >
+                        {deleteMutation.isPending
+                          ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                          : t('gatherings.confirmDelete', 'Yes, Delete')
+                        }
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          ) : (
+            /* ── READ-ONLY MODE ── */
+            <div className="space-y-5">
+              {/* Category + Date */}
+              <div className="flex items-center gap-2 flex-wrap">
+                <span
+                  className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
+                  style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
+                  data-testid="badge-detail-category"
+                >
+                  {categoryLabel(session.category, t)}
+                </span>
+                <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+                  {formatShortDate(session.date, lang)}
+                </span>
+              </div>
+
+              {/* Title */}
+              {session.messageTitle && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</p>
+                  <p className="text-white/85 font-semibold text-[17px] leading-snug" data-testid="text-detail-title">
+                    {session.messageTitle}
+                  </p>
+                </div>
+              )}
+
+              {/* Church / Group */}
+              {(session.groupName || session.churchName) && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</p>
+                  <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-group">
+                    {session.groupName || session.churchName}
+                  </p>
+                </div>
+              )}
+
+              {/* Pastor */}
+              {session.pastorName && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</p>
+                  <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-pastor">
+                    {session.pastorName}
+                  </p>
+                </div>
+              )}
+
+              {/* Key Verse / Theme */}
+              {session.theme && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse / Theme')}</p>
+                  <p className="text-[14px] font-medium" style={{ color: 'rgba(212,175,55,0.75)' }} data-testid="text-detail-theme">
+                    {session.theme}
+                  </p>
+                </div>
+              )}
+
+              {/* Notes */}
+              {session.notes && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</p>
+                  <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.55)' }} data-testid="text-detail-notes">
+                    {session.notes}
+                  </p>
+                </div>
+              )}
+
+              {/* No content at all */}
+              {!session.messageTitle && !session.groupName && !session.churchName && !session.pastorName && !session.theme && !session.notes && (
+                <p className="text-[13px] text-center py-6" style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic' }}>
+                  {t('gatherings.emptyDetail', 'No details recorded for this entry.')}
+                </p>
+              )}
+
+              {/* Delete button (read-only mode) */}
+              <div className="pt-3 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
+                {!confirmDelete ? (
+                  <button
+                    onClick={() => setConfirmDelete(true)}
+                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-[13px] transition-all"
+                    style={{ background: 'rgba(239,68,68,0.07)', color: 'rgba(239,68,68,0.65)', border: '1px solid rgba(239,68,68,0.14)' }}
+                    data-testid="button-detail-delete"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                    {t('gatherings.deleteEntry', 'Delete this entry')}
+                  </button>
+                ) : (
+                  <div
+                    className="rounded-2xl p-4 space-y-3"
+                    style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.16)' }}
+                  >
+                    <p className="text-center text-[13px] font-semibold" style={{ color: 'rgba(239,68,68,0.80)' }}>
+                      {t('gatherings.deleteConfirmQuestion', 'Delete this entry? This cannot be undone.')}
+                    </p>
+                    <div className="flex gap-2">
+                      <button
+                        onClick={() => setConfirmDelete(false)}
+                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all"
+                        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                        data-testid="button-detail-cancel-delete"
+                      >
+                        {t('gatherings.cancel', 'Cancel')}
+                      </button>
+                      <button
+                        onClick={() => deleteMutation.mutate()}
+                        disabled={deleteMutation.isPending}
+                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all disabled:opacity-40"
+                        style={{ background: 'rgba(239,68,68,0.18)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.24)' }}
+                        data-testid="button-detail-confirm-delete"
+                      >
+                        {deleteMutation.isPending
+                          ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                          : t('gatherings.confirmDelete', 'Yes, Delete')
+                        }
+                      </button>
+                    </div>
+                  </div>
+                )}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+// Entry card
+function GatheringCard({ session, onOpen, lang }: {
+  session: GatheringSession;
+  onOpen: (session: GatheringSession) => void;
   lang: string;
 }) {
   const { t } = useTranslation();
   const [hovered, setHovered] = useState(false);
-  const [confirmDelete, setConfirmDelete] = useState(false);
   const color = getCategoryColor(session.category);
 
   return (
     <div
-      className="group w-full rounded-2xl p-5 transition-all"
+      className="group w-full rounded-2xl p-5 transition-all cursor-pointer"
       style={{
         background: hovered ? 'rgba(255,255,255,0.03)' : 'rgba(255,255,255,0.015)',
         border: hovered ? '1px solid rgba(255,255,255,0.09)' : '1px solid rgba(255,255,255,0.06)',
@@ -108,6 +554,7 @@ function GatheringCard({ session, onDelete, lang }: {
       }}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
+      onClick={() => onOpen(session)}
       data-testid={`card-gathering-${session.id}`}
     >
       <div className="flex items-start justify-between gap-3">
@@ -165,37 +612,16 @@ function GatheringCard({ session, onDelete, lang }: {
           )}
         </div>
 
-        <div className="flex-shrink-0">
-          {!confirmDelete ? (
-            <button
-              onClick={() => setConfirmDelete(true)}
-              className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
-              style={{ color: 'rgba(255,255,255,0.20)', opacity: hovered ? 1 : 0.2 }}
-              data-testid={`button-delete-gathering-${session.id}`}
-              aria-label={t('gatherings.deleteEntry', 'Delete this entry')}
-            >
-              <Trash2 className="w-3.5 h-3.5" />
-            </button>
-          ) : (
-            <div className="flex items-center gap-1">
-              <button
-                onClick={() => onDelete(session.id)}
-                className="w-7 h-7 flex items-center justify-center rounded-full"
-                style={{ background: 'rgba(239,68,68,0.15)', color: 'rgba(239,68,68,0.80)', border: '1px solid rgba(239,68,68,0.20)' }}
-                data-testid={`button-confirm-delete-gathering-${session.id}`}
-              >
-                <Check className="w-3.5 h-3.5" />
-              </button>
-              <button
-                onClick={() => setConfirmDelete(false)}
-                className="w-7 h-7 flex items-center justify-center rounded-full"
-                style={{ color: 'rgba(255,255,255,0.30)' }}
-                data-testid={`button-cancel-delete-gathering-${session.id}`}
-              >
-                <X className="w-3.5 h-3.5" />
-              </button>
-            </div>
-          )}
+        <div className="flex-shrink-0" onClick={e => e.stopPropagation()}>
+          <button
+            onClick={() => onOpen(session)}
+            className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
+            style={{ color: 'rgba(255,255,255,0.25)', opacity: hovered ? 1 : 0.3 }}
+            data-testid={`button-open-gathering-${session.id}`}
+            aria-label={t('gatherings.openDetails', 'Open details')}
+          >
+            <Pencil className="w-3.5 h-3.5" />
+          </button>
         </div>
       </div>
     </div>
@@ -236,28 +662,6 @@ function NewEntryForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
     },
     onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
   });
-
-  const inputStyle: React.CSSProperties = {
-    background: 'rgba(255,255,255,0.03)',
-    border: '1px solid rgba(255,255,255,0.09)',
-    borderRadius: 12,
-    color: 'rgba(255,255,255,0.80)',
-    padding: '10px 14px',
-    fontSize: 14,
-    outline: 'none',
-    width: '100%',
-    caretColor: 'rgba(212,175,55,0.80)',
-  };
-
-  const labelStyle: React.CSSProperties = {
-    display: 'block',
-    fontSize: 11,
-    fontWeight: 700,
-    letterSpacing: '0.18em',
-    textTransform: 'uppercase',
-    color: 'rgba(255,255,255,0.28)',
-    marginBottom: 6,
-  };
 
   return (
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
@@ -417,6 +821,7 @@ export default function Gatherings() {
   const [activeCategory, setActiveCategory] = useState<Category>('All');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [showForm, setShowForm] = useState(false);
+  const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
 
   const queryKey = ['/api/sunday-room/sessions', activeCategory, sort];
 
@@ -430,16 +835,6 @@ export default function Gatherings() {
       return res.json();
     },
     enabled: isAuthenticated,
-  });
-
-  const deleteMutation = useMutation({
-    mutationFn: async (id: number) => {
-      await apiRequest('DELETE', `/api/sunday-room/sessions/${id}`);
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-    },
-    onError: () => toast({ title: t('gatherings.couldNotDelete', 'Could not delete entry'), variant: 'destructive' }),
   });
 
   const allFilterLabels: { key: Category; label: string }[] = [
@@ -585,7 +980,11 @@ export default function Gatherings() {
           </div>
         ) : (
           // Session list grouped by month
-          <GatheringList sessions={sessions} onDelete={id => deleteMutation.mutate(id)} lang={lang} />
+          <GatheringList
+            sessions={sessions}
+            onOpen={session => setSelectedSession(session)}
+            lang={lang}
+          />
         )}
       </div>
 
@@ -597,13 +996,23 @@ export default function Gatherings() {
           }}
         />
       )}
+
+      {selectedSession && (
+        <GatheringDetailSheet
+          session={selectedSession}
+          lang={lang}
+          onClose={() => setSelectedSession(null)}
+          onDeleted={() => setSelectedSession(null)}
+          onUpdated={(updated) => setSelectedSession(updated)}
+        />
+      )}
     </div>
   );
 }
 
-function GatheringList({ sessions, onDelete, lang }: {
+function GatheringList({ sessions, onOpen, lang }: {
   sessions: GatheringSession[];
-  onDelete: (id: number) => void;
+  onOpen: (session: GatheringSession) => void;
   lang: string;
 }) {
   const groupedByMonth = sessions.reduce<Record<string, GatheringSession[]>>((acc, session) => {
@@ -621,7 +1030,7 @@ function GatheringList({ sessions, onDelete, lang }: {
     return (
       <div className="space-y-3">
         {sessions.map(session => (
-          <GatheringCard key={session.id} session={session} onDelete={onDelete} lang={lang} />
+          <GatheringCard key={session.id} session={session} onOpen={onOpen} lang={lang} />
         ))}
       </div>
     );
@@ -636,7 +1045,7 @@ function GatheringList({ sessions, onDelete, lang }: {
           </p>
           <div className="space-y-3">
             {groupedByMonth[month].map(session => (
-              <GatheringCard key={session.id} session={session} onDelete={onDelete} lang={lang} />
+              <GatheringCard key={session.id} session={session} onOpen={onOpen} lang={lang} />
             ))}
           </div>
         </div>
