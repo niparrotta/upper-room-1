@@ -1566,6 +1566,13 @@ export default function Leaderboard() {
           {/* Compact stats strip */}
           {globalStats && (
             <p className="text-xs px-0.5" style={{ color: 'hsl(45 55% 62% / 0.75)' }} data-testid="banner-community-scale">
+              {(globalStats.totalMembers || 0) > 0 && (
+                <>
+                  <span className="font-semibold tabular-nums" data-testid="text-total-members">{globalStats.totalMembers}</span>
+                  {' '}{t('community.inWord', 'in the Word')}
+                  {' • '}
+                </>
+              )}
               <span className="font-semibold tabular-nums" data-testid="text-walking-today-header">{globalStats.listenersToday || 0}</span>
               {' '}{t('community.walkingToday', 'walking today')}
               {(globalStats.listeningNow || 0) > 0 && (
