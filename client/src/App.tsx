@@ -167,6 +167,21 @@ function AppLayout({ children }: { children: ReactNode }) {
   );
 }
 
+function GatheringsLayout({ children }: { children: ReactNode }) {
+  const globalAudio = useGlobalAudio();
+  return (
+    <div className="app-shell text-foreground font-sans">
+      <Navigation />
+      <main className="app-content md:pl-64 md:min-h-screen">
+        <div className={`pt-env-safe animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
+          {children}
+        </div>
+      </main>
+      <MobileBottomNav />
+    </div>
+  );
+}
+
 function AdminRoute() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
@@ -211,9 +226,9 @@ function Router() {
         <Redirect to="/gatherings" />
       </Route>
       <Route path="/gatherings">
-        <AppLayout>
+        <GatheringsLayout>
           <Suspense fallback={<PageLoader />}><Gatherings /></Suspense>
-        </AppLayout>
+        </GatheringsLayout>
       </Route>
       <Route path="/admin">
         <AdminRoute />
