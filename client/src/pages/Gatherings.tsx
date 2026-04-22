@@ -202,10 +202,16 @@ function GatheringDetailSheet({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '90vh' }}
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          maxHeight: 'calc(90vh - 64px - env(safe-area-inset-bottom, 0px))',
+          WebkitOverflowScrolling: 'touch',
+          overscrollBehavior: 'contain',
+        }}
         data-testid="sheet-gathering-detail"
       >
-        <div className="p-6 pb-10">
+        <div className="p-6" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
