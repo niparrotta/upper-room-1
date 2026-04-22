@@ -1140,11 +1140,33 @@ function VerseCard({
         onClick={onToggle}
         data-testid={`button-expand-verse-${v.id}`}
       >
-        {/* Row 1: Reference (gold) + Date + Chevron */}
+        {/* Row 1: Small label */}
+        <p className="text-[9px] font-semibold tracking-[0.10em] uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.22)' }}>
+          HE showed me:
+        </p>
+
+        {/* Row 2: Primary content — personal note or title fallback */}
+        {(v.note || v.title) && (
+          <p
+            className="text-[15px] font-semibold mb-2 leading-snug"
+            style={{
+              color: 'rgba(255,255,255,0.88)',
+              letterSpacing: '0.01em',
+              display: isExpanded ? 'block' : '-webkit-box',
+              WebkitLineClamp: isExpanded ? undefined : 2,
+              WebkitBoxOrient: 'vertical' as const,
+              overflow: isExpanded ? 'visible' : 'hidden',
+            } as React.CSSProperties}
+          >
+            {v.note || v.title}
+          </p>
+        )}
+
+        {/* Row 3: Reference (gold, secondary) + Date + Chevron */}
         <div className="flex items-center gap-2 mb-2">
           <p
-            className="flex-1 min-w-0 text-[13.5px] font-bold tracking-[0.06em] truncate"
-            style={{ color: 'rgba(212,175,55,0.88)' }}
+            className="flex-1 min-w-0 text-[11.5px] font-semibold tracking-[0.05em] truncate"
+            style={{ color: 'rgba(212,175,55,0.75)' }}
           >
             {v.verseReference}
           </p>
@@ -1157,33 +1179,16 @@ function VerseCard({
           />
         </div>
 
-        {/* Row 2: Note title (if any) */}
-        {v.title && (
-          <p className="text-[10.5px] mb-1.5 font-medium" style={{ color: 'rgba(255,255,255,0.30)', letterSpacing: '0.02em' }}>
-            {v.title}
-          </p>
-        )}
-
-        {/* Row 3: Note preview */}
-        {v.note && !isExpanded && (
-          <p
-            className="text-[11.5px] mb-2 truncate"
-            style={{ color: 'rgba(255,255,255,0.36)', fontStyle: 'italic', letterSpacing: '0.01em' }}
-          >
-            {v.note}
-          </p>
-        )}
-
-        {/* Row 4: Verse text */}
+        {/* Row 4: Verse text — softer */}
         <p
-          className="text-[13.5px]"
+          className="text-[13px]"
           style={{
-            color: 'rgba(255,255,255,0.65)',
+            color: 'rgba(255,255,255,0.42)',
             fontStyle: 'italic',
             lineHeight: 1.80,
             fontFamily: 'var(--font-serif)',
             display: isExpanded ? 'block' : '-webkit-box',
-            WebkitLineClamp: isExpanded ? undefined : 3,
+            WebkitLineClamp: isExpanded ? undefined : 2,
             WebkitBoxOrient: 'vertical' as const,
             overflow: isExpanded ? 'visible' : 'hidden',
           } as React.CSSProperties}

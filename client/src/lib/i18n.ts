@@ -1263,7 +1263,7 @@ const resources = {
         tabAsk: "ASK",
         tabReceived: "RECEIVED",
         tabAskSub: "What I'm bringing before God",
-        tabReceivedSub: "What HE has shown me",
+        tabReceivedSub: "Moments where HE spoke to you",
         helperAsk: "Ask something. Then as you read, save the verse that answers you.",
         helperReceived: "A record of what HE has shown you.",
         bringBeforeGod: "What are you bringing before God?",
