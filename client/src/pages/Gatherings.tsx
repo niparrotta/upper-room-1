@@ -1474,15 +1474,56 @@ function GatheringModeSheet({
   const color = getCategoryColor(category);
   const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric' });
 
+  // Keyboard-aware bottom offset: lift the action bar above the software keyboard
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onResize() {
+      const windowH = window.innerHeight;
+      const vvBottom = (vv!.offsetTop + vv!.height);
+      const offset = Math.max(0, windowH - vvBottom);
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onResize);
+    vv.addEventListener('scroll', onResize);
+    return () => {
+      vv.removeEventListener('resize', onResize);
+      vv.removeEventListener('scroll', onResize);
+    };
+  }, []);
+
+  async function handleSave() {
+    // Flush any pending saves immediately and close
+    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
+    if (titleTimerRef.current) clearTimeout(titleTimerRef.current);
+    try {
+      if (notes !== savedNotesRef.current) {
+        await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { notes: notes || null });
+        savedNotesRef.current = notes;
+      }
+      if (title !== savedTitleRef.current) {
+        await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { messageTitle: title.trim() || null });
+        savedTitleRef.current = title;
+      }
+    } catch { /* silent */ }
+    queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+    onClose();
+  }
+
   return (
     <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
 
       {/* Zone A: Top bar */}
       <div
-        className="flex-shrink-0 px-4 pt-safe pt-4 pb-3"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(8,12,24,0.98)' }}
+        className="flex-shrink-0 px-5 pb-3"
+        style={{
+          paddingTop: 'max(env(safe-area-inset-top, 0px), 16px)',
+          borderBottom: '1px solid rgba(255,255,255,0.06)',
+          background: 'rgba(8,12,24,0.98)',
+        }}
       >
-        <div className="flex items-center gap-2 max-w-xl mx-auto">
+        <div className="flex items-center gap-3 max-w-xl mx-auto">
           <button
             onClick={onClose}
             className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
@@ -1528,29 +1569,28 @@ function GatheringModeSheet({
 
       {/* Zone B: Scrollable body */}
       <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="max-w-xl mx-auto px-4 py-5 pb-8">
+        <div className="max-w-xl mx-auto px-5 pt-6 pb-14">
           {/* Notes area */}
           <textarea
             value={notes}
             onChange={e => setNotes(e.target.value)}
             placeholder={t('gatherings.notesPlaceholder', 'What are you hearing? What is God saying to you? Type your notes here…')}
             rows={8}
-            className="w-full resize-none bg-transparent outline-none text-[15.5px] leading-[1.75] min-h-[180px]"
+            className="w-full resize-none bg-transparent outline-none text-[15.5px] leading-[1.82] min-h-[180px]"
             style={{
               color: notes ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.22)',
               caretColor: 'rgba(212,175,55,0.80)',
               fontFamily: 'Georgia, serif',
             }}
-            autoFocus
             data-testid="textarea-session-notes"
           />
 
           {/* Divider */}
-          <div className="my-5" style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.06), transparent)' }} />
+          <div className="my-7" style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)' }} />
 
           {/* Saved Verses section */}
           <div>
-            <div className="flex items-center gap-2 mb-3">
+            <div className="flex items-center gap-2 mb-4">
               <p className="text-[10px] font-bold tracking-[0.20em] uppercase" style={{ color: 'rgba(255,255,255,0.25)' }}>
                 {t('gatherings.savedVerses', 'Saved Verses')}
               </p>
@@ -1565,14 +1605,19 @@ function GatheringModeSheet({
             </div>
 
             {savedVerses.length === 0 ? (
-              <div className="text-center py-10">
-                <Bookmark className="w-7 h-7 mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.09)' }} />
-                <p className="text-[13px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                  {t('gatherings.noSavedVerses', 'Tap "Search Scripture" to add verses')}
+              <div className="flex flex-col items-center py-8 gap-3">
+                <div
+                  className="w-12 h-12 rounded-full flex items-center justify-center"
+                  style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.12)' }}
+                >
+                  <BookOpen className="w-5 h-5" style={{ color: 'rgba(212,175,55,0.40)' }} />
+                </div>
+                <p className="text-[13px] font-medium" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                  {t('gatherings.noSavedVerses', 'No verses saved yet')}
                 </p>
               </div>
             ) : (
-              <div className="space-y-2">
+              <div className="space-y-2.5">
                 {savedVerses.map(verse => (
                   <SavedVerseRow
                     key={verse.id}
@@ -1595,28 +1640,50 @@ function GatheringModeSheet({
         </div>
       </div>
 
-      {/* Zone C: Sticky bottom — Search Scripture */}
+      {/* Zone C: Sticky bottom action bar — keyboard-aware */}
       <div
-        className="flex-shrink-0 px-4 pb-safe pb-6 pt-3"
-        style={{ borderTop: '1px solid rgba(255,255,255,0.05)', background: 'rgba(8,12,24,0.97)' }}
+        className="flex-shrink-0 px-5 pt-3"
+        style={{
+          paddingBottom: `max(calc(env(safe-area-inset-bottom, 0px) + 16px), ${keyboardOffset > 0 ? keyboardOffset + 12 : 20}px)`,
+          borderTop: '1px solid rgba(255,255,255,0.06)',
+          background: 'rgba(8,12,24,0.97)',
+          transition: 'padding-bottom 0.18s ease',
+        }}
       >
-        <div className="max-w-xl mx-auto">
+        <div className="max-w-xl mx-auto flex gap-3">
+          {/* Primary: Search Scripture */}
           <button
             onClick={() => setShowSearch(true)}
-            className="w-full flex items-center justify-center gap-2.5 font-semibold text-[15px] transition-all active:scale-[0.98]"
+            className="flex-1 flex items-center justify-center gap-2.5 font-semibold text-[15px] transition-all active:scale-[0.97]"
             style={{
-              paddingTop: 18,
-              paddingBottom: 18,
-              borderRadius: 18,
-              background: 'linear-gradient(135deg, rgba(212,175,55,0.16), rgba(212,175,55,0.09))',
-              color: 'rgba(212,175,55,0.90)',
-              border: '1px solid rgba(212,175,55,0.24)',
-              boxShadow: '0 0 18px 2px rgba(212,175,55,0.07)',
+              paddingTop: 17,
+              paddingBottom: 17,
+              borderRadius: 16,
+              background: 'linear-gradient(135deg, rgba(212,175,55,0.18), rgba(212,175,55,0.10))',
+              color: 'rgba(212,175,55,0.92)',
+              border: '1px solid rgba(212,175,55,0.26)',
+              boxShadow: '0 0 20px 2px rgba(212,175,55,0.07)',
             }}
             data-testid="button-search-scripture"
           >
-            <Search className="w-4.5 h-4.5" />
+            <Search className="w-4 h-4" />
             {t('gatherings.searchScripture', 'Search Scripture')}
+          </button>
+
+          {/* Secondary: Save & close */}
+          <button
+            onClick={handleSave}
+            className="flex-shrink-0 w-14 flex items-center justify-center transition-all active:scale-[0.95]"
+            style={{
+              borderRadius: 16,
+              background: 'rgba(255,255,255,0.04)',
+              border: '1px solid rgba(255,255,255,0.09)',
+              color: 'rgba(255,255,255,0.45)',
+            }}
+            data-testid="button-save-gathering"
+            aria-label="Save and close"
+          >
+            <Check className="w-5 h-5" />
           </button>
         </div>
       </div>
