@@ -1437,7 +1437,7 @@ function GatheringModeSheet({
               </p>
             </div>
 
-            <div className="p-4">
+            <div className="p-4 overflow-y-auto max-h-[60vh]">
               {/* Search input row with optional inline back */}
               <div className="flex items-center gap-2 mb-3">
                 {isInSubStep && (
