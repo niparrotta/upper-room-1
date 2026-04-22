@@ -48,6 +48,8 @@ const MSG_I18N_KEYS: Record<string, string> = {
   "Return to the Word": "notifications.encouragementMessages.returnToWord",
   "You are doing well": "notifications.encouragementMessages.doingWell",
   "Today's reading is waiting for you": "notifications.encouragementMessages.readingWaiting",
+  "Jump back in today": "notifications.encouragementMessages.keepGoing",
+  "You are doing great": "notifications.encouragementMessages.doingWell",
 };
 
 interface FriendProgress {
@@ -1041,7 +1043,7 @@ export default function Leaderboard() {
   const tabs: Array<{ key: CommunityTab; label: string; badge: number }> = [
     { key: 'circle', label: t('community.tabCircle', 'My Circle'), badge: 0 },
     { key: 'notifications', label: t('community.tabNotifications', 'Notifications'), badge: notifUnreadCount },
-    { key: 'messages', label: t('community.tabMessages', 'Verses'), badge: unreadVerseCount },
+    { key: 'messages', label: t('community.tabMessages', 'Verse Messages'), badge: unreadVerseCount },
   ];
 
   return (
