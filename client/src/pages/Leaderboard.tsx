@@ -1205,7 +1205,7 @@ export default function Leaderboard() {
                               <span className="sr-only">Close</span>
                             </DrawerClose>
                           </DrawerHeader>
-                          <div className="overflow-y-auto flex-1 px-4 py-3 space-y-2">
+                          <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 space-y-2">
                             {allFriends.map(friend => (
                               <FriendCard key={friend.userId} friend={friend} />
                             ))}

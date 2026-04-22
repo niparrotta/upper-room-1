@@ -793,7 +793,7 @@ export function ReadAlongOverlay({ onClose }: { onClose: () => void }) {
           </button>
         </div>
 
-        <div className="flex-1 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}>
+        <div className="flex-1 overflow-y-auto" style={{ WebkitOverflowScrolling: 'touch', overscrollBehavior: 'contain' } as React.CSSProperties}>
           <div
             className="max-w-xl mx-auto px-5 py-4 ra-slide-in"
             style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)' }}

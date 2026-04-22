@@ -447,7 +447,7 @@ export function ShareCard({
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="sm:max-w-[400px] bg-card border-border max-h-[95vh] overflow-y-auto p-4">
+      <DialogContent className="sm:max-w-[400px] bg-card border-border max-h-[95vh] overflow-y-auto overscroll-contain p-4">
         <DialogHeader className="pb-1">
           <DialogTitle className="text-foreground text-base">{cardTitle}</DialogTitle>
         </DialogHeader>

@@ -774,7 +774,7 @@ function SingleChapterPlayer({
                 </button>
                 <span className="font-semibold text-foreground text-sm">{t('bible.selectBook', 'Select Book')}</span>
               </div>
-              <div className="overflow-y-auto flex-1 py-2">
+              <div className="overflow-y-auto overscroll-contain flex-1 py-2">
                 {(['Old Testament', 'New Testament'] as const).map(testament => (
                   <div key={testament}>
                     <p className="text-[10px] font-bold text-muted-foreground/50 uppercase tracking-widest px-4 pt-3 pb-1.5">
@@ -826,7 +826,7 @@ function SingleChapterPlayer({
               </button>
 
               {/* Chapter ranges + expandable grids */}
-              <div className="overflow-y-auto flex-1 px-4 py-3 space-y-2">
+              <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-3 space-y-2">
                 {ranges.map((range, idx) => {
                   const isExpanded = expandedRange === idx;
                   const containsCurrent = chapter >= range.start && chapter <= range.end;

@@ -180,7 +180,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
       />
 
       <div
-        className="relative z-10 w-full max-w-[360px] rounded-2xl overflow-y-auto"
+        className="relative z-10 w-full max-w-[360px] rounded-2xl overflow-y-auto overscroll-contain"
         style={{
           background: cardBg,
           border: `1px solid ${cardBorder}`,

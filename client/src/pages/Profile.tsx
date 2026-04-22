@@ -639,7 +639,7 @@ function EditProfileSheet({
 
   return (
     <Sheet open={open} onOpenChange={handleOpenChange}>
-      <SheetContent side="bottom" className="rounded-t-2xl max-h-[90vh] overflow-y-auto pb-safe">
+      <SheetContent side="bottom" className="rounded-t-2xl max-h-[90vh] overflow-y-auto overscroll-contain pb-safe">
         <SheetHeader className="mb-5">
           <SheetTitle className="text-lg font-display">{t('profile.editProfile', 'Edit Profile')}</SheetTitle>
         </SheetHeader>
