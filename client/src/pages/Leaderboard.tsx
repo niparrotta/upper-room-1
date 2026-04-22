@@ -543,9 +543,17 @@ function LeaderRow({
         </div>
 
         <div className="flex items-center gap-1.5 flex-shrink-0">
-          <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
-            {formatTime(entry.totalScriptureTime, range)}
-          </p>
+          <div className="flex flex-col items-end gap-0.5">
+            <p className="font-semibold text-sm text-primary tabular-nums" data-testid={`text-leaderboard-time-${index}`}>
+              {formatTime(entry.totalScriptureTime, range)}
+            </p>
+            {(entry.currentStreak ?? 0) > 0 && (
+              <span className="flex items-center gap-0.5 text-[10px] font-medium text-orange-400/75 tabular-nums" data-testid={`text-streak-${entry.userId}`}>
+                <Flame className="w-2.5 h-2.5" />
+                {entry.currentStreak}d
+              </span>
+            )}
+          </div>
         </div>
       </div>
     );
@@ -583,10 +591,10 @@ function LeaderRow({
           <p className="text-xs text-foreground/65 tabular-nums font-medium" data-testid={`text-leaderboard-time-${index}`}>
             {formatTime(entry.totalScriptureTime, range)}
           </p>
-          {(false) && (
-            <span className="flex items-center gap-0.5 text-[10px] text-orange-400/70 tabular-nums" title="Current Path" aria-label="Current Path">
+          {(entry.currentStreak ?? 0) > 0 && (
+            <span className="flex items-center gap-0.5 text-[10px] font-medium text-orange-400/75 tabular-nums" data-testid={`text-streak-${entry.userId}`}>
               <Flame className="w-2.5 h-2.5" />
-              {entry.currentStreak}
+              {entry.currentStreak}d
             </span>
           )}
         </div>
@@ -1670,7 +1678,15 @@ export default function Leaderboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
                     </div>
-                    <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, range)}</p>
+                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+                      <p className="text-xs text-foreground/50 tabular-nums">{formatTime(myRank.above.totalScriptureTime, range)}</p>
+                      {(myRank.above.currentStreak ?? 0) > 0 && (
+                        <span className="flex items-center gap-0.5 text-[10px] font-medium text-orange-400/75 tabular-nums">
+                          <Flame className="w-2.5 h-2.5" />
+                          {myRank.above.currentStreak}d
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
 
@@ -1686,7 +1702,15 @@ export default function Leaderboard() {
                     <p className="text-xs font-semibold text-foreground truncate">{myRank.entry.displayName}</p>
                     <p className="text-[10px] text-muted-foreground/50">{t('community.you', 'You')}</p>
                   </div>
-                  <p className="text-xs font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, range)}</p>
+                  <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+                    <p className="text-xs font-semibold text-primary tabular-nums">{formatTime(myRank.entry.totalScriptureTime, range)}</p>
+                    {(myRank.entry.currentStreak ?? 0) > 0 && (
+                      <span className="flex items-center gap-0.5 text-[10px] font-medium text-orange-400/75 tabular-nums" data-testid="text-streak-my-rank">
+                        <Flame className="w-2.5 h-2.5" />
+                        {myRank.entry.currentStreak}d
+                      </span>
+                    )}
+                  </div>
                 </div>
 
                 {myRank.below && (
@@ -1698,7 +1722,15 @@ export default function Leaderboard() {
                     <div className="flex-1 min-w-0">
                       <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
                     </div>
-                    <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, range)}</p>
+                    <div className="flex flex-col items-end gap-0.5 flex-shrink-0">
+                      <p className="text-xs text-foreground/50 tabular-nums">{formatTime(myRank.below.totalScriptureTime, range)}</p>
+                      {(myRank.below.currentStreak ?? 0) > 0 && (
+                        <span className="flex items-center gap-0.5 text-[10px] font-medium text-orange-400/75 tabular-nums">
+                          <Flame className="w-2.5 h-2.5" />
+                          {myRank.below.currentStreak}d
+                        </span>
+                      )}
+                    </div>
                   </div>
                 )}
               </div>
