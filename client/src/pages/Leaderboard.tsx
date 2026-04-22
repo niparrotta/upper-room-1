@@ -1038,34 +1038,6 @@ export default function Leaderboard() {
           </div>
         )}
 
-        {/* Range control — only on My Circle tab */}
-        {communityTab === 'circle' && (
-          <div
-            className="flex rounded-xl p-0.5 gap-0.5"
-            style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
-            data-testid="segmented-range"
-          >
-            {(Object.keys(RANGE_LABELS) as LeaderboardRange[]).map(r => (
-              <button
-                key={r}
-                data-testid={`btn-range-${r}`}
-                onClick={() => setRange(r)}
-                className="flex-1 text-[11px] font-semibold py-1.5 rounded-lg transition-all duration-150"
-                style={range === r ? {
-                  background: 'hsl(var(--primary) / 0.18)',
-                  color: 'hsl(var(--primary))',
-                  boxShadow: '0 0 8px hsl(var(--primary) / 0.18)',
-                  border: '1px solid hsl(var(--primary) / 0.28)',
-                } : {
-                  color: 'hsl(var(--muted-foreground) / 0.6)',
-                  border: '1px solid transparent',
-                }}
-              >
-                {t(`community.range${r.charAt(0).toUpperCase() + r.slice(1)}`, RANGE_LABELS[r])}
-              </button>
-            ))}
-          </div>
-        )}
       </div>
 
       {/* Notifications Tab */}
@@ -1556,6 +1528,32 @@ export default function Leaderboard() {
 
           {/* Leaderboard */}
           <div>
+            {/* Range control — directly above the leaderboard heading */}
+            <div
+              className="flex rounded-xl p-0.5 gap-0.5 mb-3"
+              style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
+              data-testid="segmented-range"
+            >
+              {(Object.keys(RANGE_LABELS) as LeaderboardRange[]).map(r => (
+                <button
+                  key={r}
+                  data-testid={`btn-range-${r}`}
+                  onClick={() => setRange(r)}
+                  className="flex-1 text-[11px] font-semibold py-1.5 rounded-lg transition-all duration-150"
+                  style={range === r ? {
+                    background: 'hsl(var(--primary) / 0.18)',
+                    color: 'hsl(var(--primary))',
+                    boxShadow: '0 0 8px hsl(var(--primary) / 0.18)',
+                    border: '1px solid hsl(var(--primary) / 0.28)',
+                  } : {
+                    color: 'hsl(var(--muted-foreground) / 0.6)',
+                    border: '1px solid transparent',
+                  }}
+                >
+                  {t(`community.range${r.charAt(0).toUpperCase() + r.slice(1)}`, RANGE_LABELS[r])}
+                </button>
+              ))}
+            </div>
             <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
               {t('community.leaderboard', 'Leaderboard')}
             </p>
