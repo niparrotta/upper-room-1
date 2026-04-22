@@ -1142,7 +1142,7 @@ function VerseCard({
       >
         {/* Row 1: Small label */}
         <p className="text-[9px] font-semibold tracking-[0.10em] uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.22)' }}>
-          HE showed me:
+          {t('innerRoom.heShowedMeLabel')}
         </p>
 
         {/* Row 2: Primary content — personal note or title fallback */}
