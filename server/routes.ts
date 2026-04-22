@@ -375,21 +375,6 @@ export async function registerRoutes(
     if (result.deletedCount > 0) {
       console.log(`[startup] Stuck-chapter cleanup: removed ${result.deletedCount} rows from iOS screen-lock bug`);
     }
-    // TEMP: one-time cleanup of 1,188 bogus run-2 chapter_completions for user 56535309
-    // (@digitalpaulo). On 2026-04-22 a server restart after their Bible completion caused
-    // the backfill to re-insert all run-1 chapters under run_number=2. The delete is
-    // scoped to the exact minute the bulk-insert happened (18:45 UTC on 2026-04-22) so
-    // any legitimate run-2 progress recorded after that window is never touched.
-    return db.execute(sql`
-      DELETE FROM chapter_completions
-      WHERE user_id = '56535309'
-        AND run_number = 2
-        AND completed_at >= '2026-04-22 18:44:00'
-        AND completed_at <  '2026-04-22 18:47:00'
-    `).then(r => {
-      const count = Number((r as any).rowCount ?? 0);
-      if (count > 0) console.log(`[startup] One-time cleanup: removed ${count} bogus run-2 chapter_completions for user 56535309 (@digitalpaulo)`);
-    });
   }).then(() => {
     // Backfill chapter completions after deduplication so time totals are clean
     return storage.backfillChapterCompletionsFromProgress();
