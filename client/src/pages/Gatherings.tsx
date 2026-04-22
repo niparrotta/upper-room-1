@@ -225,6 +225,12 @@ function GatheringDetailSheet({
   const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, []);
+
+  useEffect(() => {
     if (editing && scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
@@ -336,6 +342,14 @@ function GatheringDetailSheet({
                 </button>
               )}
               <button
+                onClick={() => setConfirmDelete(true)}
+                className="w-8 h-8 flex items-center justify-center rounded-full transition-all"
+                style={{ color: 'rgba(239,68,68,0.55)' }}
+                data-testid="button-detail-delete"
+              >
+                <Trash2 className="w-4 h-4" />
+              </button>
+              <button
                 onClick={onClose}
                 className="w-8 h-8 flex items-center justify-center rounded-full"
                 style={{ color: 'rgba(255,255,255,0.30)' }}
@@ -345,6 +359,40 @@ function GatheringDetailSheet({
               </button>
             </div>
           </div>
+
+          {/* Delete confirmation — shown below header, visible without scrolling */}
+          {confirmDelete && (
+            <div
+              className="rounded-2xl p-4 space-y-3 mb-5"
+              style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.16)' }}
+            >
+              <p className="text-center text-[13px] font-semibold" style={{ color: 'rgba(239,68,68,0.80)' }}>
+                {t('gatherings.deleteConfirmQuestion', 'Delete this entry? This cannot be undone.')}
+              </p>
+              <div className="flex gap-2">
+                <button
+                  onClick={() => setConfirmDelete(false)}
+                  className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  data-testid="button-detail-cancel-delete"
+                >
+                  {t('gatherings.cancel', 'Cancel')}
+                </button>
+                <button
+                  onClick={() => deleteMutation.mutate()}
+                  disabled={deleteMutation.isPending}
+                  className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all disabled:opacity-40"
+                  style={{ background: 'rgba(239,68,68,0.18)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.24)' }}
+                  data-testid="button-detail-confirm-delete"
+                >
+                  {deleteMutation.isPending
+                    ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
+                    : t('gatherings.confirmDelete', 'Yes, Delete')
+                  }
+                </button>
+              </div>
+            </div>
+          )}
 
           {editing ? (
             /* ── EDIT MODE ── */
@@ -448,51 +496,6 @@ function GatheringDetailSheet({
                 }
               </button>
 
-              {/* Delete button (edit mode) */}
-              <div className="pt-2">
-                {!confirmDelete ? (
-                  <button
-                    onClick={() => setConfirmDelete(true)}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-[13px] transition-all"
-                    style={{ background: 'rgba(239,68,68,0.07)', color: 'rgba(239,68,68,0.65)', border: '1px solid rgba(239,68,68,0.14)' }}
-                    data-testid="button-detail-delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {t('gatherings.deleteEntry', 'Delete this entry')}
-                  </button>
-                ) : (
-                  <div
-                    className="rounded-2xl p-4 space-y-3"
-                    style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.16)' }}
-                  >
-                    <p className="text-center text-[13px] font-semibold" style={{ color: 'rgba(239,68,68,0.80)' }}>
-                      {t('gatherings.deleteConfirmQuestion', 'Delete this entry? This cannot be undone.')}
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setConfirmDelete(false)}
-                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all"
-                        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
-                        data-testid="button-detail-cancel-delete"
-                      >
-                        {t('gatherings.cancel', 'Cancel')}
-                      </button>
-                      <button
-                        onClick={() => deleteMutation.mutate()}
-                        disabled={deleteMutation.isPending}
-                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all disabled:opacity-40"
-                        style={{ background: 'rgba(239,68,68,0.18)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.24)' }}
-                        data-testid="button-detail-confirm-delete"
-                      >
-                        {deleteMutation.isPending
-                          ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                          : t('gatherings.confirmDelete', 'Yes, Delete')
-                        }
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
           ) : (
             /* ── READ-ONLY MODE ── */
@@ -570,51 +573,6 @@ function GatheringDetailSheet({
                 </p>
               )}
 
-              {/* Delete button (read-only mode) */}
-              <div className="pt-3 border-t" style={{ borderColor: 'rgba(255,255,255,0.06)' }}>
-                {!confirmDelete ? (
-                  <button
-                    onClick={() => setConfirmDelete(true)}
-                    className="w-full flex items-center justify-center gap-2 py-3 rounded-2xl font-semibold text-[13px] transition-all"
-                    style={{ background: 'rgba(239,68,68,0.07)', color: 'rgba(239,68,68,0.65)', border: '1px solid rgba(239,68,68,0.14)' }}
-                    data-testid="button-detail-delete"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    {t('gatherings.deleteEntry', 'Delete this entry')}
-                  </button>
-                ) : (
-                  <div
-                    className="rounded-2xl p-4 space-y-3"
-                    style={{ background: 'rgba(239,68,68,0.08)', border: '1px solid rgba(239,68,68,0.16)' }}
-                  >
-                    <p className="text-center text-[13px] font-semibold" style={{ color: 'rgba(239,68,68,0.80)' }}>
-                      {t('gatherings.deleteConfirmQuestion', 'Delete this entry? This cannot be undone.')}
-                    </p>
-                    <div className="flex gap-2">
-                      <button
-                        onClick={() => setConfirmDelete(false)}
-                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all"
-                        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
-                        data-testid="button-detail-cancel-delete"
-                      >
-                        {t('gatherings.cancel', 'Cancel')}
-                      </button>
-                      <button
-                        onClick={() => deleteMutation.mutate()}
-                        disabled={deleteMutation.isPending}
-                        className="flex-1 py-2.5 rounded-xl font-semibold text-[13px] transition-all disabled:opacity-40"
-                        style={{ background: 'rgba(239,68,68,0.18)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.24)' }}
-                        data-testid="button-detail-confirm-delete"
-                      >
-                        {deleteMutation.isPending
-                          ? <Loader2 className="w-4 h-4 animate-spin mx-auto" />
-                          : t('gatherings.confirmDelete', 'Yes, Delete')
-                        }
-                      </button>
-                    </div>
-                  </div>
-                )}
-              </div>
             </div>
           )}
         </div>
