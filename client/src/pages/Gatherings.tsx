@@ -223,6 +223,7 @@ function GatheringDetailSheet({
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -235,6 +236,34 @@ function GatheringDetailSheet({
       scrollRef.current.scrollTop = 0;
     }
   }, [editing]);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    onViewportChange();
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
+
+  function scrollFocusedIntoView() {
+    const container = scrollRef.current;
+    if (!container) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !container.contains(active)) return;
+    const containerRect = container.getBoundingClientRect();
+    const elRect = active.getBoundingClientRect();
+    const relBottom = elRect.bottom - containerRect.top;
+    const visibleHeight = container.clientHeight;
+    if (relBottom > visibleHeight) container.scrollTop += relBottom - visibleHeight + 16;
+  }
 
   // Edit form state (seeded from session)
   const [title, setTitle] = useState(session.messageTitle || '');
@@ -306,8 +335,11 @@ function GatheringDetailSheet({
           maxHeight: 'calc(90vh - 64px - env(safe-area-inset-bottom, 0px))',
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transition: 'transform 0.2s ease-out',
         }}
         data-testid="sheet-gathering-detail"
+        onFocus={scrollFocusedIntoView}
       >
         <div className="p-6" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {/* Header */}

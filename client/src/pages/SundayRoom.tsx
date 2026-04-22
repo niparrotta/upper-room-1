@@ -306,6 +306,38 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
     onError: () => toast({ title: t('sundayRoom.couldNotSaveDetails'), variant: 'destructive' }),
   });
 
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) scrollRef.current.scrollTop = 0;
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    onViewportChange();
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
+
+  function scrollFocusedIntoView() {
+    const container = scrollRef.current;
+    if (!container) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !container.contains(active)) return;
+    const containerRect = container.getBoundingClientRect();
+    const elRect = active.getBoundingClientRect();
+    const relBottom = elRect.bottom - containerRect.top;
+    const visibleHeight = container.clientHeight;
+    if (relBottom > visibleHeight) container.scrollTop += relBottom - visibleHeight + 16;
+  }
+
   const inputStyle: React.CSSProperties = {
     background: 'rgba(255,255,255,0.03)',
     border: '1px solid rgba(255,255,255,0.10)',
@@ -322,8 +354,16 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
-        className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl p-6 pb-10"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}
+        ref={scrollRef}
+        className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl p-6 pb-10 overflow-y-auto"
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          maxHeight: '88vh',
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transition: 'transform 0.2s ease-out',
+        }}
+        onFocus={scrollFocusedIntoView}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
@@ -483,10 +523,36 @@ function NoteModal({ verse, existingNote, onSave, onClose }: {
 }) {
   const { t } = useTranslation();
   const [note, setNote] = useState(existingNote || '');
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    onViewportChange();
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
+
   return (
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 90 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
-      <div className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10" style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}>
+      <div
+        className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10"
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transition: 'transform 0.2s ease-out',
+        }}
+      >
         <p className="text-[11px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.50)' }}>{t('sundayRoom.noteOn', { reference: verse.reference })}</p>
         <p className="text-[13px] italic mb-4 leading-relaxed" style={{ color: 'rgba(255,255,255,0.40)', fontFamily: 'Georgia, serif' }}>
           "{verse.text.slice(0, 80)}{verse.text.length > 80 ? '…' : ''}"
@@ -1886,6 +1952,23 @@ function FieldEditSheet({
   const { t } = useTranslation();
   const [value, setValue] = useState(currentValue);
   const [saveAsDefault, setSaveAsDefault] = useState(false);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    onViewportChange();
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
 
   const labels: Record<EditableField, string> = {
     church: t('sundayRoom.churchLabel', 'Church'),
@@ -1905,7 +1988,12 @@ function FieldEditSheet({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl p-6 pb-10"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)' }}
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transition: 'transform 0.2s ease-out',
+        }}
       >
         <div className="flex items-center justify-between mb-4">
           <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
