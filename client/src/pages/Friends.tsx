@@ -532,6 +532,7 @@ export default function Friends() {
   });
 
   const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
 
   const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
     id: number;
@@ -558,6 +559,12 @@ export default function Friends() {
     },
     staleTime: 30_000,
   });
+
+  useEffect(() => {
+    if (!threadLoading && messagesEndRef.current) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
+    }
+  }, [threadFriendId, threadLoading]);
 
   const deleteVerseMsgMutation = useMutation({
     mutationFn: (id: number) => apiRequest('DELETE', `/api/verse-messages/${id}`),
@@ -1496,42 +1503,40 @@ export default function Friends() {
                             <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
                               {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
                             </span>
-                            {!isMe && (
-                              <div className="flex items-center gap-0.5">
-                                {(['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
-                                  <button
-                                    key={emoji}
-                                    onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
-                                    disabled={reactVerseMutation.isPending}
-                                    className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
-                                    title={t('friends.reactToVerse', 'React to this verse')}
-                                    data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
+                            <div className="flex items-center gap-0.5">
+                              {!isMe && (['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
                                 <button
-                                  onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
-                                  className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
-                                  title={t('friends.saveVerse', 'Save this verse')}
-                                  data-testid={`button-save-verse-thread-${msg.id}`}
+                                  key={emoji}
+                                  onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
+                                  disabled={reactVerseMutation.isPending}
+                                  className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
+                                  title={t('friends.reactToVerse', 'React to this verse')}
+                                  data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
                                 >
-                                  <BookmarkPlus className="w-3 h-3" />
+                                  {emoji}
                                 </button>
-                                <button
-                                  onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
-                                  className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
-                                  title={t('friends.forwardVerse', 'Forward to friends')}
-                                  data-testid={`button-forward-thread-${msg.id}`}
-                                >
-                                  <Share2 className="w-3 h-3" />
-                                </button>
-                              </div>
-                            )}
+                              ))}
+                              <button
+                                onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
+                                className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
+                                title={t('friends.saveVerse', 'Save this verse')}
+                                data-testid={`button-save-verse-thread-${msg.id}`}
+                              >
+                                <BookmarkPlus className="w-3 h-3" />
+                              </button>
+                              <button
+                                onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
+                                title={t('friends.forwardVerse', 'Forward to friends')}
+                                data-testid={`button-forward-thread-${msg.id}`}
+                              >
+                                <Share2 className="w-3 h-3" />
+                              </button>
+                            </div>
                           </div>
                         </div>
 
-                        {isSaving && !isMe && (
+                        {isSaving && (
                           <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-1.5">
                             {saveMsgTarget === null && (
                               <div className="flex flex-col gap-1.5 pt-2">
@@ -1596,26 +1601,11 @@ export default function Friends() {
                     </div>
                   );
                 })}
+                <div ref={messagesEndRef} />
               </div>
             )}
 
             <div className="flex flex-col items-center gap-2 pt-2 pb-1">
-              <button
-                onClick={() => {
-                  const conv = conversations.find(c => c.partnerId === threadFriendId);
-                  if (threadFriendId) {
-                    sessionStorage.setItem('pendingShareFriend', JSON.stringify({ friendId: threadFriendId, friendName: conv?.partnerName || null }));
-                  }
-                  toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conv?.partnerName || 'your friend'}`) });
-                  navigateTo('/library');
-                }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
-                style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
-                data-testid="button-thread-share-verse"
-              >
-                <Share2 className="w-4 h-4" />
-                {t('friends.shareAVerse', 'Share a verse')}
-              </button>
               <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
                 {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
               </p>
