@@ -6,7 +6,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Bookmark, Share2, ArrowRight,
+  Search, Bookmark, Share2,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -636,225 +636,6 @@ type UserPreferences = {
   defaultCategory: string | null;
 };
 
-// Setup step: church, pastor, category, save-as-defaults toggle
-function StartGatheringSetup({ onClose, onStart }: {
-  onClose: () => void;
-  onStart: (sessionId: number, churchName: string, pastorName: string, category: string) => void;
-}) {
-  const { t } = useTranslation();
-  const { toast } = useToast();
-
-  const { data: prefs } = useQuery<UserPreferences>({
-    queryKey: ['/api/sunday-room/preferences'],
-  });
-
-  const [churchName, setChurchName] = useState('');
-  const [pastorName, setPastorName] = useState('');
-  const [category, setCategory] = useState<string>('Church');
-  const [customCategory, setCustomCategory] = useState('');
-  const [saveDefaults, setSaveDefaults] = useState(true);
-  const [prefsLoaded, setPrefsLoaded] = useState(false);
-
-  const effectiveCategory = category === 'Other' && customCategory.trim()
-    ? customCategory.trim()
-    : category;
-
-  useEffect(() => {
-    if (prefs && !prefsLoaded) {
-      setChurchName(prefs.defaultChurchName || '');
-      setPastorName(prefs.defaultPastorName || '');
-      const savedCat = prefs.defaultCategory || 'Church';
-      const isKnown = (CATEGORIES as readonly string[]).includes(savedCat);
-      if (isKnown) {
-        setCategory(savedCat);
-      } else {
-        setCategory('Other');
-        setCustomCategory(savedCat);
-      }
-      setPrefsLoaded(true);
-    }
-  }, [prefs, prefsLoaded]);
-
-  const savePrefsMutation = useMutation({
-    mutationFn: async () => {
-      await apiRequest('PUT', '/api/sunday-room/preferences', {
-        defaultChurchName: churchName.trim() || null,
-        defaultPastorName: pastorName.trim() || null,
-        defaultCategory: effectiveCategory || null,
-      });
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/preferences'] });
-    },
-  });
-
-  const createMutation = useMutation({
-    mutationFn: async () => {
-      const res = await apiRequest('POST', '/api/sunday-room/sessions', {
-        churchName: churchName.trim() || '',
-        date: todayString(),
-        messageTitle: null,
-        pastorName: pastorName.trim() || null,
-        category: effectiveCategory || null,
-        groupName: churchName.trim() || null,
-        theme: null,
-        notes: null,
-      });
-      return res.json();
-    },
-    onSuccess: async (data) => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-      if (saveDefaults) {
-        try {
-          await savePrefsMutation.mutateAsync();
-        } catch {
-          toast({ title: t('gatherings.couldNotSaveDefaults', 'Could not save defaults — gathering started anyway'), variant: 'destructive' });
-        }
-      }
-      onStart(data.id, churchName.trim(), pastorName.trim(), effectiveCategory);
-    },
-    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not start gathering'), variant: 'destructive' }),
-  });
-
-  return (
-    <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
-      <div
-        className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
-        style={{
-          background: '#0d1424',
-          border: '1px solid rgba(255,255,255,0.08)',
-          maxHeight: '90vh',
-          paddingBottom: 'calc(40px + env(safe-area-inset-bottom))',
-        }}
-        data-testid="sheet-start-gathering-setup"
-      >
-        <div className="p-6">
-          <div className="flex items-center justify-between mb-6">
-            <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-              {t('gatherings.startGathering', 'Start Gathering')}
-            </p>
-            <button
-              onClick={onClose}
-              className="w-8 h-8 flex items-center justify-center rounded-full"
-              style={{ color: 'rgba(255,255,255,0.30)' }}
-              data-testid="button-close-start-gathering"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          </div>
-
-          <div className="space-y-4">
-            {/* Church / Group name */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
-              <input
-                value={churchName}
-                onChange={e => setChurchName(e.target.value)}
-                placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
-                style={inputStyle}
-                autoFocus
-                data-testid="input-start-gathering-church"
-              />
-            </div>
-
-            {/* Pastor / Speaker */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
-              <input
-                value={pastorName}
-                onChange={e => setPastorName(e.target.value)}
-                placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
-                style={inputStyle}
-                data-testid="input-start-gathering-pastor"
-              />
-            </div>
-
-            {/* Category */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
-              <div className="flex flex-wrap gap-2 mb-2">
-                {CATEGORIES.map(cat => {
-                  const isSelected = category === cat;
-                  const c = getCategoryColor(cat);
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => { setCategory(cat); if (cat !== 'Other') setCustomCategory(''); }}
-                      className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-                      style={isSelected ? {
-                        background: c.bg,
-                        color: c.text,
-                        border: `1px solid ${c.border}`,
-                      } : {
-                        background: 'rgba(255,255,255,0.04)',
-                        color: 'rgba(255,255,255,0.35)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
-                      data-testid={`button-start-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
-                    >
-                      {categoryLabel(cat, t)}
-                    </button>
-                  );
-                })}
-              </div>
-              {category === 'Other' && (
-                <input
-                  value={customCategory}
-                  onChange={e => setCustomCategory(e.target.value)}
-                  placeholder={t('gatherings.customCategoryPlaceholder', 'Custom category name…')}
-                  style={inputStyle}
-                  autoFocus
-                  data-testid="input-start-gathering-custom-category"
-                />
-              )}
-            </div>
-
-            {/* Save as defaults toggle */}
-            <button
-              type="button"
-              onClick={() => setSaveDefaults(v => !v)}
-              className="flex items-center gap-3 w-full py-3 px-4 rounded-xl transition-all"
-              style={{
-                background: saveDefaults ? 'rgba(212,175,55,0.06)' : 'rgba(255,255,255,0.02)',
-                border: saveDefaults ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
-              }}
-              data-testid="button-toggle-save-defaults"
-            >
-              <div
-                className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
-                style={{
-                  background: saveDefaults ? 'rgba(212,175,55,0.25)' : 'rgba(255,255,255,0.06)',
-                  border: saveDefaults ? '1px solid rgba(212,175,55,0.50)' : '1px solid rgba(255,255,255,0.12)',
-                }}
-              >
-                {saveDefaults && <Check className="w-2.5 h-2.5" style={{ color: 'rgba(212,175,55,0.90)' }} />}
-              </div>
-              <span className="text-[13px] font-medium" style={{ color: saveDefaults ? 'rgba(212,175,55,0.75)' : 'rgba(255,255,255,0.38)' }}>
-                {t('gatherings.saveAsDefaults', 'Save as my defaults')}
-              </span>
-            </button>
-          </div>
-
-          <button
-            onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending}
-            className="mt-6 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
-            style={{ background: 'rgba(212,175,55,0.16)', color: 'rgba(212,175,55,0.92)', border: '1px solid rgba(212,175,55,0.26)' }}
-            data-testid="button-confirm-start-gathering"
-          >
-            {createMutation.isPending
-              ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.starting', 'Starting…')}</>
-              : <><ArrowRight className="w-4 h-4" /> {t('gatherings.beginGathering', 'Begin Gathering')}</>
-            }
-          </button>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 type BibleSearchPassage = {
   reference?: string;
   text?: string;
@@ -1251,7 +1032,6 @@ export default function Gatherings() {
 
   const [activeCategory, setActiveCategory] = useState<Category>('All');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
-  const [showSetup, setShowSetup] = useState(false);
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
   const [gatheringMode, setGatheringMode] = useState<{
     sessionId: number;
@@ -1259,6 +1039,38 @@ export default function Gatherings() {
     pastorName: string;
     category: string;
   } | null>(null);
+
+  const { data: prefs } = useQuery<UserPreferences>({
+    queryKey: ['/api/sunday-room/preferences'],
+    enabled: isAuthenticated,
+  });
+
+  const startGatheringMutation = useMutation({
+    mutationFn: async () => {
+      const churchName = prefs?.defaultChurchName || '';
+      const pastorName = prefs?.defaultPastorName || '';
+      const category = prefs?.defaultCategory || null;
+      const res = await apiRequest('POST', '/api/sunday-room/sessions', {
+        churchName,
+        date: todayString(),
+        messageTitle: null,
+        pastorName: pastorName || null,
+        category,
+        groupName: churchName || null,
+        theme: null,
+        notes: null,
+      });
+      return res.json();
+    },
+    onSuccess: (data) => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      const churchName = prefs?.defaultChurchName || '';
+      const pastorName = prefs?.defaultPastorName || '';
+      const category = prefs?.defaultCategory || '';
+      setGatheringMode({ sessionId: data.id, churchName, pastorName, category });
+    },
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not start gathering'), variant: 'destructive' }),
+  });
 
   const queryKey = ['/api/sunday-room/sessions', activeCategory, sort];
 
@@ -1375,13 +1187,16 @@ export default function Gatherings() {
             </button>
 
             <button
-              onClick={() => setShowSetup(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
+              onClick={() => startGatheringMutation.mutate()}
+              disabled={startGatheringMutation.isPending}
+              className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97] disabled:opacity-50"
               style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
               data-testid="button-start-gathering"
             >
-              <Plus className="w-4 h-4" />
-              {t('gatherings.startGathering', 'Start Gathering')}
+              {startGatheringMutation.isPending
+                ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.starting', 'Starting…')}</>
+                : <><Plus className="w-4 h-4" /> {t('gatherings.startGathering', 'Start Gathering')}</>
+              }
             </button>
           </div>
         </div>
@@ -1407,12 +1222,16 @@ export default function Gatherings() {
               {t('gatherings.emptyBody', 'Save church messages, Bible studies, and moments from your walk.')}
             </p>
             <button
-              onClick={() => setShowSetup(true)}
-              className="px-5 py-2.5 rounded-2xl font-semibold text-[13px] transition-all active:scale-[0.97]"
+              onClick={() => startGatheringMutation.mutate()}
+              disabled={startGatheringMutation.isPending}
+              className="px-5 py-2.5 rounded-2xl font-semibold text-[13px] transition-all active:scale-[0.97] disabled:opacity-50"
               style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.85)', border: '1px solid rgba(212,175,55,0.20)' }}
               data-testid="button-create-first-entry"
             >
-              {t('gatherings.startGathering', 'Start Gathering')}
+              {startGatheringMutation.isPending
+                ? <><Loader2 className="w-4 h-4 animate-spin inline mr-1" /> {t('gatherings.starting', 'Starting…')}</>
+                : t('gatherings.startGathering', 'Start Gathering')
+              }
             </button>
           </div>
         ) : (
@@ -1424,16 +1243,6 @@ export default function Gatherings() {
           />
         )}
       </div>
-
-      {showSetup && (
-        <StartGatheringSetup
-          onClose={() => setShowSetup(false)}
-          onStart={(sessionId, churchName, pastorName, category) => {
-            setShowSetup(false);
-            setGatheringMode({ sessionId, churchName, pastorName, category });
-          }}
-        />
-      )}
 
       {selectedSession && (
         <GatheringDetailSheet
