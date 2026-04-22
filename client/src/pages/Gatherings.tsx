@@ -1394,7 +1394,7 @@ function GatheringModeSheet({
   const [detailTheme, setDetailTheme] = useState(initialTheme);
   const [detailLocation, setDetailLocation] = useState(initialLocation);
   const [detailTags, setDetailTags] = useState(initialTags);
-  const [showSearch, setShowSearch] = useState(false);
+  const [showSearch, setShowSearch] = useState(true);
   const [showDetails, setShowDetails] = useState(false);
   const [expandedVerseId, setExpandedVerseId] = useState<number | null>(null);
   const [innerRoomVerse, setInnerRoomVerse] = useState<SavedGatheringVerse | null>(null);
