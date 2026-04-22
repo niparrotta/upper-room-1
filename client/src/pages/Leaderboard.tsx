@@ -1459,25 +1459,27 @@ export default function Leaderboard() {
                 <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
               </div>
             ) : friendList.length === 0 ? (
-              <div
-                className="rounded-xl border px-4 py-5 space-y-3"
-                style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.35)' }}
-                data-testid="my-circle-empty"
-              >
-                <div className="text-center space-y-1">
-                  <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
-                  <p className="text-sm font-medium text-foreground/80">
-                    {t('community.circleEmptyTitle', 'Your circle will appear here')}
-                  </p>
-                  <p className="text-xs text-muted-foreground/55 leading-relaxed">
-                    {t('community.circleEmptyDesc', 'Invite friends and walk through the Word together.')}
-                  </p>
+              <div className="space-y-2">
+                <div
+                  className="rounded-xl border px-4 py-5"
+                  style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.35)' }}
+                  data-testid="my-circle-empty"
+                >
+                  <div className="text-center space-y-1">
+                    <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
+                    <p className="text-sm font-medium text-foreground/80">
+                      {t('community.circleEmptyTitle', 'Your circle will appear here')}
+                    </p>
+                    <p className="text-xs text-muted-foreground/55 leading-relaxed">
+                      {t('community.circleEmptyDesc', 'Invite friends and walk through the Word together.')}
+                    </p>
+                  </div>
                 </div>
-                <div className="flex gap-2 pt-1">
+                <div className="flex gap-2 pt-1" data-testid="circle-actions">
                   <Button
-                    variant="outline"
+                    variant="ghost"
                     size="sm"
-                    className="flex-1 gap-1.5 border-primary/30 text-primary/80 hover:border-primary/50 hover:bg-primary/8 text-xs"
+                    className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
                     onClick={handleCopyInvite}
                     data-testid="button-invite-friends-empty"
                   >
@@ -1486,9 +1488,9 @@ export default function Leaderboard() {
                   </Button>
                   {isNative() && (
                     <Button
-                      variant="outline"
+                      variant="ghost"
                       size="sm"
-                      className="flex-1 gap-1.5 border-border/40 text-muted-foreground hover:border-primary/30 text-xs"
+                      className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground/80"
                       onClick={() => handleContactSync()}
                       disabled={isSyncingContacts}
                       data-testid="button-sync-contacts-empty"
@@ -1522,11 +1524,6 @@ export default function Leaderboard() {
 
                 {notActiveToday.length > 0 && (
                   <>
-                    {activeToday.length > 0 && (
-                      <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-wider px-1 pt-2">
-                        {t('friends.restOfCircle', 'Others')}
-                      </p>
-                    )}
                     {notActiveToday.map(friend => (
                       <FriendCard key={friend.userId} friend={friend} />
                     ))}
@@ -1566,67 +1563,22 @@ export default function Leaderboard() {
             )}
           </div>
 
-          {/* Community scale banner */}
+          {/* Compact stats strip */}
           {globalStats && (
-            <div
-              className="px-4 py-3 rounded-xl space-y-2"
-              style={{
-                background: 'hsl(45 70% 55% / 0.06)',
-                border: '1px solid hsl(45 60% 55% / 0.15)',
-              }}
-              data-testid="banner-community-scale"
-            >
-              <div className="flex items-baseline gap-2">
-                <span
-                  className="font-display font-bold tabular-nums"
-                  style={{ fontSize: '1.45rem', color: 'hsl(45 70% 72% / 0.95)', textShadow: '0 0 22px hsl(45 80% 55% / 0.30)', lineHeight: 1 }}
-                  data-testid="text-total-members-banner"
-                >
-                  {globalStats.totalMembers || 0}
-                </span>
-                <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
-                  {t('community.inWord', 'in the Word')}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-2" style={{ borderTop: '1px solid hsl(45 40% 40% / 0.12)', paddingTop: '0.45rem' }}>
-                <span
-                  className="font-semibold tabular-nums text-sm"
-                  style={{ color: 'hsl(45 60% 60% / 0.72)' }}
-                  data-testid="text-walking-today-header"
-                >
-                  {globalStats.listenersToday || 0}
-                </span>
-                <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
-                  {t('community.walkingToday', 'walking today')}
-                </span>
-                {(globalStats.listeningNow || 0) > 0 && (
-                  <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
+            <p className="text-xs px-0.5" style={{ color: 'hsl(45 55% 62% / 0.75)' }} data-testid="banner-community-scale">
+              <span className="font-semibold tabular-nums" data-testid="text-walking-today-header">{globalStats.listenersToday || 0}</span>
+              {' '}{t('community.walkingToday', 'walking today')}
+              {(globalStats.listeningNow || 0) > 0 && (
+                <>
+                  {' • '}
+                  <span className="inline-flex items-center gap-1">
                     <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
-                    {globalStats.listeningNow} {t('community.now', 'now')}
+                    <span className="tabular-nums">{globalStats.listeningNow}</span>
+                    {' '}{t('community.now', 'now')}
                   </span>
-                )}
-              </div>
-            </div>
-          )}
-
-          {/* Join Prompt for non-authenticated */}
-          {!isAuthenticated && (
-            <Card className="bg-card/60 backdrop-blur-sm border-primary/15">
-              <CardContent className="p-4 flex items-center gap-4">
-                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <User className="w-4 h-4 text-primary" />
-                </div>
-                <p className="flex-1 text-sm text-foreground">
-                  {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
-                </p>
-                <a href={getLoginUrl()}>
-                  <Button size="sm" data-testid="button-signin-leaderboard">
-                    {t('nav.signIn', 'Sign In')}
-                  </Button>
-                </a>
-              </CardContent>
-            </Card>
+                </>
+              )}
+            </p>
           )}
 
           {/* Leaderboard */}
@@ -1689,45 +1641,21 @@ export default function Leaderboard() {
             )}
           </div>
 
-          {/* Community Stats */}
-          {globalStats && (
-            <Card
-              className="backdrop-blur-sm border-primary/18 shadow-sm"
-              style={{ background: 'hsl(var(--card) / 0.72)' }}
-              data-testid="card-global-stats"
-            >
-              <CardContent className="p-4">
-                <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-4" data-testid="text-community-stats-label">
-                  {t('community.communityStats', 'Community Stats')}
-                </p>
-                <div className="space-y-3">
-                  <div className="flex items-center gap-3" data-testid="stat-total-time">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                      <Clock className="w-4 h-4 text-primary" />
-                    </div>
-                    <div>
-                      <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatHours(globalStats.totalTimeAllTime)}</p>
-                      <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.totalTime', 'Total time in the Word')}</p>
-                    </div>
-                  </div>
-                  <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/10">
-                    <div className="text-center" data-testid="stat-listening-now">
-                      <Radio className={`w-3 h-3 mx-auto mb-1 ${(globalStats.listeningNow || 0) > 0 ? 'text-primary/60 animate-pulse' : 'text-muted-foreground/50'}`} />
-                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
-                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
-                    </div>
-                    <div className="text-center" data-testid="stat-walking-today">
-                      <Users className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
-                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listenersToday || 0}</p>
-                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listenersToday', 'Walking today')}</p>
-                    </div>
-                    <div className="text-center" data-testid="stat-countries">
-                      <Globe className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
-                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.countriesCount}</p>
-                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
-                    </div>
-                  </div>
+          {/* Join Prompt for non-authenticated */}
+          {!isAuthenticated && (
+            <Card className="bg-card/60 backdrop-blur-sm border-primary/15">
+              <CardContent className="p-4 flex items-center gap-4">
+                <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                  <User className="w-4 h-4 text-primary" />
                 </div>
+                <p className="flex-1 text-sm text-foreground">
+                  {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
+                </p>
+                <a href={getLoginUrl()}>
+                  <Button size="sm" data-testid="button-signin-leaderboard">
+                    {t('nav.signIn', 'Sign In')}
+                  </Button>
+                </a>
               </CardContent>
             </Card>
           )}
