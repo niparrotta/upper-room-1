@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Share2,
+  Search, Share2, ChevronRight,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -316,6 +316,7 @@ function GatheringDetailSheet({
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       onUpdated(updated);
+      setShowMoreDetails(false);
       setEditing(false);
     },
     onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
@@ -334,6 +335,7 @@ function GatheringDetailSheet({
   });
 
   const color = getCategoryColor(session.category);
+  const [showMoreDetails, setShowMoreDetails] = useState(false);
 
   // Cancel editing — reset form fields to current session values
   function handleCancelEdit() {
@@ -345,22 +347,24 @@ function GatheringDetailSheet({
     setKeyVerse(session.theme || '');
     setNotes(session.notes || '');
     setConfirmDelete(false);
+    setShowMoreDetails(false);
     setEditing(false);
   }
 
   return (
-    <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
+    <div className="fixed inset-0 flex items-center justify-center px-4" style={{ zIndex: 80 }}>
+      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
       <div
         ref={scrollRef}
-        className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
+        className="relative w-full max-w-lg rounded-3xl overflow-y-auto"
         style={{
           background: '#0d1424',
-          border: '1px solid rgba(255,255,255,0.08)',
-          maxHeight: 'calc(90vh - 64px - env(safe-area-inset-bottom, 0px))',
+          border: '1px solid rgba(255,255,255,0.09)',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
+          maxHeight: 'calc(90vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
-          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transform: keyboardOffset > 0 ? `translateY(-${Math.min(keyboardOffset, 120)}px)` : undefined,
           transition: 'transform 0.2s ease-out',
         }}
         data-testid="sheet-gathering-detail"
@@ -371,7 +375,7 @@ function GatheringDetailSheet({
           scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
         }}
       >
-        <div className="p-6" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
+        <div className="p-6 pb-8">
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
@@ -394,7 +398,7 @@ function GatheringDetailSheet({
             <div className="flex items-center gap-2">
               {!editing && (
                 <button
-                  onClick={() => setEditing(true)}
+                  onClick={() => { setShowMoreDetails(false); setEditing(true); }}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
                   style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.20)' }}
                   data-testid="button-detail-edit"
@@ -494,42 +498,6 @@ function GatheringDetailSheet({
                 />
               </div>
 
-              {/* Group/Church Name */}
-              <div>
-                <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
-                <input
-                  value={groupName}
-                  onChange={e => setGroupName(e.target.value)}
-                  placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
-                  style={inputStyle}
-                  data-testid="input-edit-gathering-group-name"
-                />
-              </div>
-
-              {/* Pastor / Speaker */}
-              <div>
-                <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
-                <input
-                  value={pastorName}
-                  onChange={e => setPastorName(e.target.value)}
-                  placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
-                  style={inputStyle}
-                  data-testid="input-edit-gathering-pastor"
-                />
-              </div>
-
-              {/* Key Verse */}
-              <div>
-                <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse (Optional)')}</label>
-                <input
-                  value={keyVerse}
-                  onChange={e => setKeyVerse(e.target.value)}
-                  placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
-                  style={inputStyle}
-                  data-testid="input-edit-gathering-key-verse"
-                />
-              </div>
-
               {/* Notes */}
               <div>
                 <label style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</label>
@@ -544,11 +512,66 @@ function GatheringDetailSheet({
                 />
               </div>
 
+              {/* More details toggle */}
+              <button
+                type="button"
+                onClick={() => setShowMoreDetails(v => !v)}
+                className="flex items-center gap-2 w-full py-2 text-left transition-all"
+                style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', background: 'none', border: 'none' }}
+                data-testid="button-toggle-more-details"
+              >
+                {showMoreDetails
+                  ? <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" />
+                  : <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
+                }
+                {t('gatherings.moreDetails', 'More details')}
+              </button>
+
+              {showMoreDetails && (
+                <div className="space-y-4">
+                  {/* Pastor / Speaker */}
+                  <div>
+                    <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
+                    <input
+                      value={pastorName}
+                      onChange={e => setPastorName(e.target.value)}
+                      placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
+                      style={inputStyle}
+                      data-testid="input-edit-gathering-pastor"
+                    />
+                  </div>
+
+                  {/* Group/Church Name */}
+                  <div>
+                    <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
+                    <input
+                      value={groupName}
+                      onChange={e => setGroupName(e.target.value)}
+                      placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
+                      style={inputStyle}
+                      data-testid="input-edit-gathering-group-name"
+                    />
+                  </div>
+
+                  {/* Key Verse */}
+                  <div>
+                    <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse')}</label>
+                    <input
+                      value={keyVerse}
+                      onChange={e => setKeyVerse(e.target.value)}
+                      placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
+                      style={inputStyle}
+                      data-testid="input-edit-gathering-key-verse"
+                    />
+                  </div>
+                </div>
+              )}
+
               {/* Save button */}
               <button
                 onClick={() => updateMutation.mutate()}
                 disabled={updateMutation.isPending || !title.trim()}
-                className="mt-2 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
+                className="mt-1 w-full flex items-center justify-center gap-2 py-3.5 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
                 style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
                 data-testid="button-save-edit-gathering"
               >
@@ -562,7 +585,7 @@ function GatheringDetailSheet({
           ) : (
             /* ── READ-ONLY MODE ── */
             <div className="space-y-5">
-              {/* Category + Date */}
+              {/* Meta row: category badge + date */}
               <div className="flex items-center gap-2 flex-wrap">
                 {session.category && session.category.trim() && (
                   <span
@@ -573,7 +596,7 @@ function GatheringDetailSheet({
                     {categoryLabel(session.category)}
                   </span>
                 )}
-                <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+                <span className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
                   {formatShortDate(session.date, lang)}
                 </span>
               </div>
@@ -581,39 +604,8 @@ function GatheringDetailSheet({
               {/* Title */}
               {session.messageTitle && (
                 <div>
-                  <p style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</p>
-                  <p className="text-white/85 font-semibold text-[17px] leading-snug" data-testid="text-detail-title">
+                  <p className="text-white font-semibold text-[18px] leading-snug" data-testid="text-detail-title">
                     {session.messageTitle}
-                  </p>
-                </div>
-              )}
-
-              {/* Church / Group */}
-              {(session.groupName || session.churchName) && (
-                <div>
-                  <p style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</p>
-                  <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-group">
-                    {session.groupName || session.churchName}
-                  </p>
-                </div>
-              )}
-
-              {/* Pastor */}
-              {session.pastorName && (
-                <div>
-                  <p style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</p>
-                  <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-pastor">
-                    {session.pastorName}
-                  </p>
-                </div>
-              )}
-
-              {/* Key Verse / Theme */}
-              {session.theme && (
-                <div>
-                  <p style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse / Theme')}</p>
-                  <p className="text-[14px] font-medium" style={{ color: 'rgba(212,175,55,0.75)' }} data-testid="text-detail-theme">
-                    {session.theme}
                   </p>
                 </div>
               )}
@@ -622,9 +614,48 @@ function GatheringDetailSheet({
               {session.notes && (
                 <div>
                   <p style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</p>
-                  <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.55)' }} data-testid="text-detail-notes">
+                  <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.60)' }} data-testid="text-detail-notes">
                     {session.notes}
                   </p>
+                </div>
+              )}
+
+              {/* Secondary details: group, pastor, key verse */}
+              {(session.groupName || session.churchName || session.pastorName || session.theme) && (
+                <div
+                  className="rounded-2xl p-4 space-y-3"
+                  style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)' }}
+                >
+                  {(session.groupName || session.churchName) && (
+                    <div className="flex items-start gap-3">
+                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
+                        {t('gatherings.fieldGroupName', 'Church / Group')}
+                      </span>
+                      <p className="text-[13px] flex-1" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-group">
+                        {session.groupName || session.churchName}
+                      </p>
+                    </div>
+                  )}
+                  {session.pastorName && (
+                    <div className="flex items-start gap-3">
+                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
+                        {t('gatherings.fieldPastor', 'Speaker')}
+                      </span>
+                      <p className="text-[13px] flex-1" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-pastor">
+                        {session.pastorName}
+                      </p>
+                    </div>
+                  )}
+                  {session.theme && (
+                    <div className="flex items-start gap-3">
+                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
+                        {t('gatherings.fieldKeyVerse', 'Key Verse')}
+                      </span>
+                      <p className="text-[13px] flex-1 font-medium" style={{ color: 'rgba(212,175,55,0.75)' }} data-testid="text-detail-theme">
+                        {session.theme}
+                      </p>
+                    </div>
+                  )}
                 </div>
               )}
 
