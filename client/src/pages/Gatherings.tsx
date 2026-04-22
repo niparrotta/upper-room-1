@@ -1564,35 +1564,41 @@ function ScriptureSearchOverlay({
 // Details bottom sheet panel
 function DetailsPanel({
   sessionId,
+  messageTitle,
   category,
   churchName,
   pastorName,
   theme,
   location,
   tags,
+  notes,
   onCategoryChange,
   onDetailsChange,
   onClose,
 }: {
   sessionId: number;
+  messageTitle: string;
   category: string;
   churchName: string;
   pastorName: string;
   theme: string;
   location: string;
   tags: string;
+  notes: string;
   onCategoryChange: (cat: string) => void;
   onDetailsChange?: (field: string, value: string) => void;
   onClose: () => void;
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();
+  const [localTitle, setLocalTitle] = useState(messageTitle);
   const [localCategory, setLocalCategory] = useState(category);
   const [localChurch, setLocalChurch] = useState(churchName);
   const [localPastor, setLocalPastor] = useState(pastorName);
   const [localTheme, setLocalTheme] = useState(theme);
   const [localLocation, setLocalLocation] = useState(location);
   const [localTags, setLocalTags] = useState(tags);
+  const [localNotes, setLocalNotes] = useState(notes);
 
   async function saveField(field: string, value: string | null) {
     try {
@@ -1609,7 +1615,7 @@ function DetailsPanel({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10 overflow-y-auto"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '80vh' }}
+        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '88vh' }}
         data-testid="panel-gathering-details"
       >
         <div className="flex items-center justify-between mb-5">
@@ -1627,6 +1633,19 @@ function DetailsPanel({
         </div>
 
         <div className="space-y-4">
+          {/* Title */}
+          <div>
+            <label style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</label>
+            <input
+              value={localTitle}
+              onChange={e => setLocalTitle(e.target.value)}
+              onBlur={() => saveField('messageTitle', localTitle)}
+              placeholder={t('gatherings.sessionTitlePlaceholder', 'Session title (optional)…')}
+              style={inputStyle}
+              data-testid="input-details-title"
+            />
+          </div>
+
           {/* Category */}
           <div>
             <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
@@ -1726,6 +1745,21 @@ function DetailsPanel({
               data-testid="input-details-tags"
             />
           </div>
+
+          {/* Notes */}
+          <div>
+            <label style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</label>
+            <textarea
+              value={localNotes}
+              onChange={e => setLocalNotes(e.target.value)}
+              onBlur={() => saveField('notes', localNotes)}
+              placeholder={t('gatherings.fieldNotesPlaceholder', 'What spoke to your heart? What did God show you?')}
+              rows={5}
+              className="w-full resize-none"
+              style={{ ...inputStyle, borderRadius: 14, padding: '12px 14px', lineHeight: 1.6 }}
+              data-testid="textarea-details-notes"
+            />
+          </div>
         </div>
 
         <p className="text-[11px] mt-5" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
@@ -1736,7 +1770,7 @@ function DetailsPanel({
   );
 }
 
-// Live gathering mode — redesigned three-zone layout
+// Live gathering mode — new layout with inline search
 function GatheringModeSheet({
   sessionId,
   initialNotes,
@@ -1764,25 +1798,45 @@ function GatheringModeSheet({
   const lang = i18n.language?.split('-')[0] || 'en';
   const { toast } = useToast();
 
-  const [notes, setNotes] = useState(initialNotes);
-  const [title, setTitle] = useState(initialTitle);
+  // Session metadata state
   const [category, setCategory] = useState(initialCategory || 'Church');
+  const [detailTitle, setDetailTitle] = useState(initialTitle);
   const [detailChurchName, setDetailChurchName] = useState(initialChurchName);
   const [detailPastorName, setDetailPastorName] = useState(initialPastorName);
   const [detailTheme, setDetailTheme] = useState(initialTheme);
   const [detailLocation, setDetailLocation] = useState(initialLocation);
   const [detailTags, setDetailTags] = useState(initialTags);
-  const [showSearch, setShowSearch] = useState(true);
+  const [detailNotes, setDetailNotes] = useState(initialNotes);
   const [showDetails, setShowDetails] = useState(false);
+
+  // Saved verses state
   const [expandedVerseId, setExpandedVerseId] = useState<number | null>(null);
   const [innerRoomVerse, setInnerRoomVerse] = useState<SavedGatheringVerse | null>(null);
   const [shareVerse, setShareVerse] = useState<SavedGatheringVerse | null>(null);
-
-  const savedNotesRef = useRef(initialNotes);
-  const notesTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const savedTitleRef = useRef(initialTitle);
-  const titleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const versesEndRef = useRef<HTMLDivElement | null>(null);
+
+  // ── Inline scripture search state ──────────────────────────────────────────
+  const [step, setStep] = useState<GatheringSearchStep>('book-grid');
+  const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [targetVerse, setTargetVerse] = useState<number | null>(null);
+  const [filter, setFilter] = useState('');
+  const [testament, setTestament] = useState<'Old Testament' | 'New Testament'>('New Testament');
+  const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
+  const [isLoadingVerses, setIsLoadingVerses] = useState(false);
+  const [verseError, setVerseError] = useState('');
+  const [keywordResults, setKeywordResults] = useState<SearchVerse[]>([]);
+  const [isSearchingKeyword, setIsSearchingKeyword] = useState(false);
+  const [keywordError, setKeywordError] = useState('');
+  const [savingKey, setSavingKey] = useState<string | null>(null);
+  const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+  const [selectedVerse, setSelectedVerse] = useState<SearchVerse | null>(null);
+  const [noteForSelected, setNoteForSelected] = useState('');
+  const [showNoteInSheet, setShowNoteInSheet] = useState(false);
+  const [innerRoomSearchVerse, setInnerRoomSearchVerse] = useState<SearchVerse | null>(null);
+  const [shareSearchVerse, setShareSearchVerse] = useState<SearchVerse | null>(null);
+  const searchInputRef = useRef<HTMLInputElement>(null);
+  const targetVerseRef = useRef<HTMLDivElement | null>(null);
 
   // Fetch saved verses from API
   const { data: savedVerses = [], refetch: refetchVerses } = useQuery<SavedGatheringVerse[]>({
@@ -1794,54 +1848,153 @@ function GatheringModeSheet({
     },
   });
 
-  // Notes debounced auto-save
-  useEffect(() => {
-    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
-    notesTimerRef.current = setTimeout(async () => {
-      if (notes !== savedNotesRef.current) {
-        try {
-          await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { notes: notes || null });
-          savedNotesRef.current = notes;
-        } catch {
-          // silent — will retry on next keystroke
-        }
-      }
-    }, 800);
-    return () => { if (notesTimerRef.current) clearTimeout(notesTimerRef.current); };
-  }, [notes, sessionId]);
+  // Alias-aware book filtering
+  const books = useMemo(() => {
+    if (!filter.trim()) {
+      return ALL_GATHERING_BOOKS.find(g => g.testament === testament)?.books ?? [];
+    }
+    const allBooks = ALL_GATHERING_BOOKS.flatMap(g => g.books);
+    const englishMatches = suggestBooks(filter, allBooks, allBooks.length);
+    const seen = new Set(englishMatches.map(b => b.name));
+    const q = filter.trim().toLowerCase();
+    const localizedPrefix: BookCurriculum[] = [];
+    const localizedSubstring: BookCurriculum[] = [];
+    for (const book of allBooks) {
+      if (seen.has(book.name)) continue;
+      const localized = t(`bibleBooks.${book.name}`, book.name).toLowerCase();
+      if (localized.startsWith(q)) { localizedPrefix.push(book); seen.add(book.name); }
+      else if (localized.includes(q)) { localizedSubstring.push(book); seen.add(book.name); }
+    }
+    return [...englishMatches, ...localizedPrefix, ...localizedSubstring];
+  }, [filter, testament, t]);
 
-  // Debounced title autosave (mirrors notes autosave)
-  useEffect(() => {
-    if (titleTimerRef.current) clearTimeout(titleTimerRef.current);
-    titleTimerRef.current = setTimeout(async () => {
-      if (title !== savedTitleRef.current) {
-        try {
-          await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { messageTitle: title.trim() || null });
-          savedTitleRef.current = title;
-          queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-        } catch {
-          // silent — will retry on next keystroke
-        }
+  // Detect full reference for direct-jump pill
+  const parsedJump = useMemo(() => {
+    if (!filter.trim()) return null;
+    const p = parseReference(filter);
+    if (p && p.chapter > 0) return p;
+    const m = filter.trim().match(/^((?:[123]\s+)?[^\d]+?)\s+(\d+(?::\d+)?)$/i);
+    if (m) {
+      const rawBook = m[1].trim();
+      const titleCased = rawBook.replace(/\b\w/g, c => c.toUpperCase());
+      const canonical = toCanonicalBook(titleCased) !== titleCased
+        ? toCanonicalBook(titleCased) : toCanonicalBook(rawBook);
+      if (canonical !== rawBook && canonical !== titleCased) {
+        const p2 = parseReference(`${canonical} ${m[2]}`);
+        if (p2 && p2.chapter > 0) return p2;
       }
-    }, 800);
-    return () => { if (titleTimerRef.current) clearTimeout(titleTimerRef.current); };
-  }, [title, sessionId]);
+    }
+    return null;
+  }, [filter]);
 
-  // Flush notes and title on unmount
+  // Load chapter verses when entering verse-list step
   useEffect(() => {
-    return () => {
-      if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
-      if (titleTimerRef.current) clearTimeout(titleTimerRef.current);
-      if (notes !== savedNotesRef.current) {
-        apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { notes: notes || null }).catch(() => {});
-      }
-      if (title !== savedTitleRef.current) {
-        apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { messageTitle: title.trim() || null }).catch(() => {});
-      }
+    if (step !== 'verse-list' || !selectedBook || !selectedChapter) return;
+    let cancelled = false;
+    setIsLoadingVerses(true);
+    setVerseError('');
+    setChapterVerses([]);
+    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(`${selectedBook.name} ${selectedChapter}`)}`)
+      .then(r => r.json())
+      .then((data: { book?: string; chapter?: number; verses?: { verse: number; text: string }[]; error?: string }) => {
+        if (cancelled) return;
+        if (data.error || !data.verses) setVerseError(t('gatherings.couldNotLoadChapter', 'Could not load chapter'));
+        else setChapterVerses(data.verses);
+      })
+      .catch(() => { if (!cancelled) setVerseError(t('gatherings.couldNotLoadChapter', 'Could not load chapter')); })
+      .finally(() => { if (!cancelled) setIsLoadingVerses(false); });
+    return () => { cancelled = true; };
+  }, [step, selectedBook, selectedChapter, t]);
+
+  // Scroll target verse into view once verses are loaded
+  useEffect(() => {
+    if (!targetVerse || chapterVerses.length === 0) return;
+    const timer = setTimeout(() => targetVerseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 180);
+    return () => clearTimeout(timer);
+  }, [targetVerse, chapterVerses]);
+
+  function doKeywordSearch(query: string) {
+    setStep('keyword-results');
+    setIsSearchingKeyword(true);
+    setKeywordError('');
+    setKeywordResults([]);
+    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&language=${lang}`)
+      .then(r => r.json())
+      .then(parseKeywordResults)
+      .then(verses => {
+        setKeywordResults(verses);
+        if (verses.length === 0) setKeywordError(t('gatherings.noSearchResults', 'No results found'));
+      })
+      .catch(() => setKeywordError(t('gatherings.searchError', 'Search failed — try again')))
+      .finally(() => setIsSearchingKeyword(false));
+  }
+
+  async function handleInstantSave(verse: SearchVerse) {
+    const key = verse.reference;
+    if (savedKeys.has(key) || savingKey === key) return;
+    setSavingKey(key);
+    try {
+      const res = await apiRequest('POST', `/api/sunday-room/sessions/${sessionId}/verses`, {
+        reference: verse.reference, book: verse.bookName, chapter: verse.chapter,
+        verseStart: verse.verseStart, verseEnd: null, text: verse.text, note: null,
+      });
+      const saved: SavedGatheringVerse = await res.json();
+      setSavedKeys(prev => new Set(prev).add(key));
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      handleVerseAdded(saved);
+    } catch {
+      toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
+    } finally {
+      setSavingKey(null);
+    }
+  }
+
+  async function handleAddToGathering(verse: SearchVerse, note?: string) {
+    const key = verse.reference;
+    if (savedKeys.has(key) || savingKey === key) return;
+    setSavingKey(key);
+    try {
+      const res = await apiRequest('POST', `/api/sunday-room/sessions/${sessionId}/verses`, {
+        reference: verse.reference, book: verse.bookName, chapter: verse.chapter,
+        verseStart: verse.verseStart, verseEnd: null, text: verse.text, note: note?.trim() || null,
+      });
+      const saved: SavedGatheringVerse = await res.json();
+      setSavedKeys(prev => new Set(prev).add(key));
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      handleVerseAdded(saved);
+      setSelectedVerse(null);
+    } catch {
+      toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
+    } finally {
+      setSavingKey(null);
+    }
+  }
+
+  function handleJumpRef(book: BookCurriculum, chapter: number, verse: number | null) {
+    setSelectedBook(book); setSelectedChapter(chapter); setTargetVerse(verse); setStep('verse-list');
+  }
+
+  function handleSelectBook(book: BookCurriculum) {
+    setSelectedBook(book); setStep('chapter-grid');
+  }
+
+  function handleSelectChapter(chapter: number, verse?: number) {
+    setSelectedChapter(chapter); setTargetVerse(verse ?? null); setStep('verse-list');
+  }
+
+  function handleSearchBack() {
+    if (step === 'verse-list') { setStep('chapter-grid'); setChapterVerses([]); }
+    else if (step === 'chapter-grid') { setStep('book-grid'); setSelectedBook(null); }
+    else if (step === 'keyword-results') { setStep('book-grid'); setKeywordResults([]); }
+  }
+
+  function chapterVerseToSearchVerse(v: { verse: number; text: string }): SearchVerse {
+    return {
+      reference: `${selectedBook!.name} ${selectedChapter}:${v.verse}`,
+      text: v.text, bookName: selectedBook!.name,
+      chapter: selectedChapter!, verseStart: v.verse,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }
 
   function handleVerseAdded(verse: SavedGatheringVerse) {
     refetchVerses();
@@ -1850,127 +2003,357 @@ function GatheringModeSheet({
   }
 
   const color = getCategoryColor(category);
-  const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric' });
+  const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
-  // Keyboard-aware bottom offset: lift the action bar above the software keyboard
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
-  useEffect(() => {
-    const vv = window.visualViewport;
-    if (!vv) return;
-    function onResize() {
-      const windowH = window.innerHeight;
-      const vvBottom = (vv!.offsetTop + vv!.height);
-      const offset = Math.max(0, windowH - vvBottom);
-      setKeyboardOffset(offset);
-    }
-    vv.addEventListener('resize', onResize);
-    vv.addEventListener('scroll', onResize);
-    return () => {
-      vv.removeEventListener('resize', onResize);
-      vv.removeEventListener('scroll', onResize);
-    };
-  }, []);
+  const srInputStyle: CSSProperties = {
+    background: 'rgba(255,255,255,0.04)',
+    border: parsedJump ? '1px solid rgba(212,175,55,0.40)' : '1px solid rgba(255,255,255,0.10)',
+    borderRadius: 14,
+    color: 'rgba(255,255,255,0.82)',
+    padding: '11px 36px 11px 38px',
+    fontSize: 15,
+    outline: 'none',
+    width: '100%',
+    caretColor: 'rgba(212,175,55,0.80)',
+  };
 
-  async function handleSave() {
-    // Flush any pending saves immediately and close
-    if (notesTimerRef.current) clearTimeout(notesTimerRef.current);
-    if (titleTimerRef.current) clearTimeout(titleTimerRef.current);
-    try {
-      if (notes !== savedNotesRef.current) {
-        await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { notes: notes || null });
-        savedNotesRef.current = notes;
-      }
-      if (title !== savedTitleRef.current) {
-        await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { messageTitle: title.trim() || null });
-        savedTitleRef.current = title;
-      }
-    } catch { /* silent */ }
-    queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-    onClose();
-  }
+  const isInSubStep = step === 'chapter-grid' || step === 'verse-list' || step === 'keyword-results';
 
   return (
     <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
 
-      {/* Zone A: Top bar */}
+      {/* Fixed top bar: back | category label | date + Details */}
       <div
-        className="flex-shrink-0 px-5 pb-3"
+        className="flex-shrink-0 flex items-center gap-3 px-4"
         style={{
-          paddingTop: 'max(env(safe-area-inset-top, 0px), 16px)',
-          borderBottom: '1px solid rgba(255,255,255,0.06)',
-          background: 'rgba(8,12,24,0.98)',
+          paddingTop: 'max(env(safe-area-inset-top, 0px), 14px)',
+          paddingBottom: 10,
+          background: 'rgba(8,12,24,0.97)',
+          borderBottom: '1px solid rgba(255,255,255,0.05)',
         }}
       >
-        <div className="flex items-center gap-3 max-w-xl mx-auto">
-          <button
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
-            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)' }}
-            data-testid="button-exit-gathering"
-          >
-            <ArrowLeft className="w-4 h-4" />
-          </button>
+        <button
+          onClick={() => {
+            queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+            onClose();
+          }}
+          className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
+          style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)' }}
+          data-testid="button-exit-gathering"
+        >
+          <ArrowLeft className="w-4 h-4" />
+        </button>
 
-          <div className="flex-1 min-w-0">
-            <div className="flex items-center gap-2 mb-1">
-              <span
-                className="text-[10px] font-semibold px-2 py-0.5 rounded-full flex-shrink-0"
-                style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
-              >
-                {categoryLabel(category, t)}
-              </span>
-              <span className="text-[10px] font-bold tracking-[0.12em] uppercase" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                {today}
-              </span>
-            </div>
-            <input
-              value={title}
-              onChange={e => setTitle(e.target.value)}
-              placeholder={t('gatherings.sessionTitlePlaceholder', 'Session title (optional)…')}
-              className="w-full bg-transparent outline-none font-medium text-[15px] truncate"
-              style={{ color: title ? 'rgba(255,255,255,0.80)' : 'rgba(255,255,255,0.25)', caretColor: 'rgba(212,175,55,0.80)' }}
-              data-testid="input-session-title"
-            />
-          </div>
-
-          <button
-            onClick={() => setShowDetails(true)}
-            className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all active:scale-95"
-            style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
-            data-testid="button-session-details"
-          >
-            <Pencil className="w-3 h-3" />
-            {t('gatherings.details', 'Details')}
-          </button>
+        {/* Center: category label */}
+        <div className="flex-1 flex flex-col items-center min-w-0">
+          <p className="text-[11px] font-bold tracking-[0.22em] uppercase leading-tight" style={{ color: 'rgba(212,175,55,0.70)' }}>
+            {categoryLabel(category, t)}
+          </p>
+          <p className="text-[10px] font-bold tracking-[0.10em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+            {today}
+          </p>
         </div>
+
+        {/* Right: Details button */}
+        <button
+          onClick={() => setShowDetails(true)}
+          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all active:scale-95"
+          style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.09)' }}
+          data-testid="button-session-details"
+        >
+          <Pencil className="w-3 h-3" />
+          {t('gatherings.details', 'Details')}
+        </button>
       </div>
 
-      {/* Zone B: Scrollable body */}
+      {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="max-w-xl mx-auto px-5 pt-6 pb-14">
-          {/* Notes area */}
-          <textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder={t('gatherings.notesPlaceholder', 'What are you hearing? What is God saying to you? Type your notes here…')}
-            rows={8}
-            className="w-full resize-none bg-transparent outline-none text-[15.5px] leading-[1.82] min-h-[180px]"
-            style={{
-              color: notes ? 'rgba(255,255,255,0.78)' : 'rgba(255,255,255,0.22)',
-              caretColor: 'rgba(212,175,55,0.80)',
-              fontFamily: 'Georgia, serif',
-            }}
-            data-testid="textarea-session-notes"
-          />
+        <div className="max-w-xl mx-auto px-5 pt-6 pb-16">
 
-          {/* Divider */}
-          <div className="my-7" style={{ height: 1, background: 'linear-gradient(90deg, transparent, rgba(255,255,255,0.07), transparent)' }} />
+          {/* Title (shown when set) */}
+          {detailTitle ? (
+            <p className="text-center text-[17px] font-medium mb-6" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+              {detailTitle}
+            </p>
+          ) : null}
 
-          {/* Saved Verses section */}
+          {/* Follow Along card */}
+          <div
+            className="rounded-2xl overflow-hidden mb-8"
+            style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.015)' }}
+          >
+            {/* Card header */}
+            <div className="px-4 pt-4 pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                {t('gatherings.followAlong', 'Follow Along')}
+              </p>
+            </div>
+
+            <div className="p-4">
+              {/* Search input row with optional inline back */}
+              <div className="flex items-center gap-2 mb-3">
+                {isInSubStep && (
+                  <button
+                    onClick={handleSearchBack}
+                    className="w-8 h-8 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
+                    style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.50)' }}
+                    data-testid="button-search-back"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                  </button>
+                )}
+                <div className="relative flex-1">
+                  <Search
+                    className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                    style={{ color: parsedJump ? 'rgba(212,175,55,0.60)' : 'rgba(255,255,255,0.22)' }}
+                  />
+                  <input
+                    ref={searchInputRef}
+                    value={filter}
+                    onChange={e => {
+                      setFilter(e.target.value);
+                      if (step !== 'book-grid') { setStep('book-grid'); setChapterVerses([]); setKeywordResults([]); }
+                    }}
+                    onKeyDown={e => {
+                      if (e.key !== 'Enter') return;
+                      if (parsedJump) handleJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null);
+                      else if (books.length === 0 && filter.trim()) doKeywordSearch(filter.trim());
+                      else if (books.length === 1) handleSelectBook(books[0]);
+                    }}
+                    placeholder={t('gatherings.searchBookOrVerse', 'Book, reference, or topic…')}
+                    style={srInputStyle}
+                    autoComplete="off"
+                    spellCheck={false}
+                    data-testid="input-scripture-search"
+                  />
+                  {filter && (
+                    <button
+                      onMouseDown={e => { e.preventDefault(); setFilter(''); setStep('book-grid'); setChapterVerses([]); setKeywordResults([]); }}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100"
+                      data-testid="button-clear-search"
+                    >
+                      <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Step: book-grid */}
+              {step === 'book-grid' && (
+                <div>
+                  {/* Direct-jump pill */}
+                  {parsedJump && (
+                    <button
+                      onClick={() => handleJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null)}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+                      style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.25)' }}
+                      data-testid="button-jump-ref"
+                    >
+                      <span className="text-[13px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)' }}>
+                        {t(`bibleBooks.${parsedJump.book.name}`, parsedJump.book.name)} {parsedJump.chapter}{parsedJump.verse ? `:${parsedJump.verse}` : ''}
+                      </span>
+                      <span className="text-[11px]" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                        {t('sundayRoom.jumpTo', 'Jump to')} ↵
+                      </span>
+                    </button>
+                  )}
+
+                  {/* Keyword search fallback */}
+                  {!parsedJump && filter.trim() && books.length === 0 && (
+                    <button
+                      onClick={() => doKeywordSearch(filter.trim())}
+                      className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.10)' }}
+                      data-testid="button-keyword-search"
+                    >
+                      <span className="text-[13px]" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                        {t('sundayRoom.searchFor', 'Search for')} "<span style={{ color: 'rgba(255,255,255,0.80)' }}>{filter.trim()}</span>"
+                      </span>
+                      <Search className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                    </button>
+                  )}
+
+                  {/* OT/NT toggle */}
+                  {!filter.trim() && (
+                    <div className="flex gap-2 mb-3">
+                      {(['Old Testament', 'New Testament'] as const).map(tab => (
+                        <button
+                          key={tab}
+                          onClick={() => setTestament(tab)}
+                          className="flex-1 py-1.5 rounded-xl text-[11px] font-bold tracking-widest uppercase transition-all"
+                          style={{
+                            background: testament === tab ? 'rgba(212,175,55,0.14)' : 'rgba(255,255,255,0.03)',
+                            color: testament === tab ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.35)',
+                            border: testament === tab ? '1px solid rgba(212,175,55,0.25)' : '1px solid rgba(255,255,255,0.07)',
+                          }}
+                          data-testid={`button-testament-${tab === 'Old Testament' ? 'ot' : 'nt'}`}
+                        >
+                          {tab === 'Old Testament' ? t('bible.oldTestament', 'Old Testament') : t('bible.newTestament', 'New Testament')}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+
+                  {/* Book grid */}
+                  {!parsedJump && (
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {books.map(book => (
+                        <button
+                          key={book.name}
+                          onClick={() => handleSelectBook(book)}
+                          className="text-left px-3 py-2.5 rounded-xl transition-all active:scale-[0.97]"
+                          style={{
+                            background: 'rgba(255,255,255,0.03)',
+                            border: '1px solid rgba(255,255,255,0.07)',
+                            color: 'rgba(255,255,255,0.75)',
+                            fontSize: 13,
+                          }}
+                          data-testid={`button-book-${book.name.replace(/\s+/g, '-')}`}
+                        >
+                          <span className="font-medium leading-snug block">{t(`bibleBooks.${book.name}`, book.name)}</span>
+                          <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} ch</span>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Step: chapter-grid */}
+              {step === 'chapter-grid' && selectedBook && (
+                <div>
+                  <p className="text-[11px] mb-2" style={{ color: 'rgba(255,255,255,0.30)' }}>
+                    {t(`bibleBooks.${selectedBook.name}`, selectedBook.name)} — {selectedBook.totalChapters} {t('bible.chapters', 'chapters')}
+                  </p>
+                  <div className="grid grid-cols-5 gap-1.5">
+                    {Array.from({ length: selectedBook.totalChapters }, (_, i) => i + 1).map(ch => (
+                      <button
+                        key={ch}
+                        onClick={() => handleSelectChapter(ch)}
+                        className="py-3.5 rounded-xl text-[13px] font-semibold transition-all active:scale-95"
+                        style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.75)' }}
+                        data-testid={`button-chapter-${ch}`}
+                      >
+                        {ch}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* Step: verse-list */}
+              {step === 'verse-list' && (
+                <div className="space-y-2">
+                  {isLoadingVerses && (
+                    <div className="flex items-center justify-center py-10">
+                      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                    </div>
+                  )}
+                  {!isLoadingVerses && verseError && (
+                    <p className="text-center text-[13px] py-6" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{verseError}</p>
+                  )}
+                  {chapterVerses.map(v => {
+                    const sv = chapterVerseToSearchVerse(v);
+                    const key = sv.reference;
+                    const isSaved = savedKeys.has(key);
+                    const isSaving = savingKey === key;
+                    const isTarget = v.verse === targetVerse;
+                    return (
+                      <div key={key} ref={isTarget ? targetVerseRef : null} className="flex items-stretch gap-2">
+                        <button
+                          onClick={() => handleInstantSave(sv)}
+                          disabled={isSaving}
+                          className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                          style={{
+                            background: isSaved ? 'rgba(212,175,55,0.06)' : isTarget ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
+                            border: isSaved ? '1px solid rgba(212,175,55,0.22)' : isTarget ? '1px solid rgba(212,175,55,0.15)' : '1px solid rgba(255,255,255,0.07)',
+                          }}
+                          data-testid={`button-verse-${key.replace(/[\s:]+/g, '-')}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{key}</p>
+                              <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{v.text}</p>
+                            </div>
+                            <div className="flex-shrink-0 mt-0.5">
+                              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                                : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.75)' }} /> : null}
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => { setSelectedVerse(sv); setNoteForSelected(''); setShowNoteInSheet(false); }}
+                          className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
+                          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                          data-testid={`button-verse-more-${key.replace(/[\s:]+/g, '-')}`}
+                        >
+                          <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* Step: keyword-results */}
+              {step === 'keyword-results' && (
+                <div className="space-y-2">
+                  {isSearchingKeyword && (
+                    <div className="flex items-center justify-center py-10">
+                      <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                    </div>
+                  )}
+                  {!isSearchingKeyword && keywordError && (
+                    <p className="text-center text-[13px] py-6" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{keywordError}</p>
+                  )}
+                  {keywordResults.map(verse => {
+                    const isSaved = savedKeys.has(verse.reference);
+                    const isSaving = savingKey === verse.reference;
+                    const testKey = verse.reference.replace(/[\s:]+/g, '-');
+                    return (
+                      <div key={verse.reference} className="flex items-stretch gap-2">
+                        <button
+                          onClick={() => handleInstantSave(verse)}
+                          disabled={isSaving}
+                          className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                          style={{
+                            background: isSaved ? 'rgba(212,175,55,0.04)' : 'rgba(255,255,255,0.02)',
+                            border: isSaved ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
+                          }}
+                          data-testid={`search-result-${testKey}`}
+                        >
+                          <div className="flex items-start justify-between gap-2">
+                            <div className="flex-1 min-w-0">
+                              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{verse.reference}</p>
+                              <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{verse.text}</p>
+                            </div>
+                            <div className="flex-shrink-0 mt-0.5">
+                              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                                : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.70)' }} /> : null}
+                            </div>
+                          </div>
+                        </button>
+                        <button
+                          onClick={() => { setSelectedVerse(verse); setNoteForSelected(''); setShowNoteInSheet(false); }}
+                          className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
+                          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                          data-testid={`button-more-${testKey}`}
+                        >
+                          <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
+                        </button>
+                      </div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* Verses from Today section */}
           <div>
             <div className="flex items-center gap-2 mb-4">
-              <p className="text-[10px] font-bold tracking-[0.20em] uppercase" style={{ color: 'rgba(255,255,255,0.25)' }}>
-                {t('gatherings.savedVerses', 'Saved Verses')}
+              <p className="text-[10px] font-bold tracking-[0.20em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+                {t('gatherings.versesFromToday', 'Verses from Today')}
               </p>
               {savedVerses.length > 0 && (
                 <span
@@ -1981,19 +2364,10 @@ function GatheringModeSheet({
                 </span>
               )}
             </div>
-
             {savedVerses.length === 0 ? (
-              <div className="flex flex-col items-center py-8 gap-3">
-                <div
-                  className="w-12 h-12 rounded-full flex items-center justify-center"
-                  style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.12)' }}
-                >
-                  <BookOpen className="w-5 h-5" style={{ color: 'rgba(212,175,55,0.40)' }} />
-                </div>
-                <p className="text-[13px] font-medium" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                  {t('gatherings.noSavedVerses', 'No verses saved yet')}
-                </p>
-              </div>
+              <p className="text-center text-[13px] py-4" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+                {t('gatherings.versesFromTodayEmpty', 'Verses you save during service will appear here')}
+              </p>
             ) : (
               <div className="space-y-2.5">
                 {savedVerses.map(verse => (
@@ -2005,7 +2379,7 @@ function GatheringModeSheet({
                     onToggle={() => setExpandedVerseId(expandedVerseId === verse.id ? null : verse.id)}
                     onInnerRoom={() => setInnerRoomVerse(verse)}
                     onShare={() => setShareVerse(verse)}
-                    onNoteUpdated={(verseId, note) => {
+                    onNoteUpdated={() => {
                       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions', sessionId, 'verses'] });
                       refetchVerses();
                     }}
@@ -2018,87 +2392,107 @@ function GatheringModeSheet({
         </div>
       </div>
 
-      {/* Zone C: Sticky bottom action bar — keyboard-aware */}
-      <div
-        className="flex-shrink-0 px-5 pt-3"
-        style={{
-          paddingBottom: `max(calc(env(safe-area-inset-bottom, 0px) + 16px), ${keyboardOffset > 0 ? keyboardOffset + 12 : 20}px)`,
-          borderTop: '1px solid rgba(255,255,255,0.06)',
-          background: 'rgba(8,12,24,0.97)',
-          transition: 'padding-bottom 0.18s ease',
-        }}
-      >
-        <div className="max-w-xl mx-auto flex gap-3">
-          {/* Primary: Search Scripture */}
-          <button
-            onClick={() => setShowSearch(true)}
-            className="flex-1 flex items-center justify-center gap-2.5 font-semibold text-[15px] transition-all active:scale-[0.97]"
-            style={{
-              paddingTop: 17,
-              paddingBottom: 17,
-              borderRadius: 16,
-              background: 'linear-gradient(135deg, rgba(212,175,55,0.18), rgba(212,175,55,0.10))',
-              color: 'rgba(212,175,55,0.92)',
-              border: '1px solid rgba(212,175,55,0.26)',
-              boxShadow: '0 0 20px 2px rgba(212,175,55,0.07)',
-            }}
-            data-testid="button-search-scripture"
+      {/* Secondary action sheet for search results */}
+      {selectedVerse && (
+        <div className="fixed inset-0" style={{ zIndex: 100 }}>
+          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={() => setSelectedVerse(null)} />
+          <div
+            className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-5 pt-5"
+            style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)', background: '#0e1526', borderTop: '1px solid rgba(255,255,255,0.08)' }}
           >
-            <Search className="w-4 h-4" />
-            {t('gatherings.searchScripture', 'Search Scripture')}
-          </button>
-
-          {/* Secondary: Save & close */}
-          <button
-            onClick={handleSave}
-            className="flex-shrink-0 w-14 flex items-center justify-center transition-all active:scale-[0.95]"
-            style={{
-              borderRadius: 16,
-              background: 'rgba(255,255,255,0.04)',
-              border: '1px solid rgba(255,255,255,0.09)',
-              color: 'rgba(255,255,255,0.45)',
-            }}
-            data-testid="button-save-gathering"
-            aria-label="Save and close"
-          >
-            <Check className="w-5 h-5" />
-          </button>
+            <div className="mb-4">
+              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.65)' }}>{selectedVerse.reference}</p>
+              <p className="text-[13px] leading-relaxed line-clamp-3" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif' }}>{selectedVerse.text}</p>
+            </div>
+            {showNoteInSheet && (
+              <textarea
+                value={noteForSelected}
+                onChange={e => setNoteForSelected(e.target.value)}
+                placeholder={t('gatherings.notePlaceholder', 'Add a personal note about this verse…')}
+                rows={2}
+                autoFocus
+                className="w-full resize-none rounded-xl p-3 text-[13px] leading-relaxed outline-none mb-3"
+                style={{ ...inputStyle, minHeight: 60 }}
+                data-testid="textarea-sheet-note"
+              />
+            )}
+            <button
+              onClick={() => handleAddToGathering(selectedVerse, noteForSelected)}
+              disabled={savingKey === selectedVerse.reference || savedKeys.has(selectedVerse.reference)}
+              className="w-full py-3.5 rounded-2xl font-semibold text-[15px] transition-all active:scale-[0.98] disabled:opacity-60 mb-2"
+              style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+              data-testid="button-sheet-add-to-gathering"
+            >
+              {savingKey === selectedVerse.reference
+                ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
+                : savedKeys.has(selectedVerse.reference)
+                  ? <><Check className="w-4 h-4 inline mr-2" />{t('gatherings.savedToGathering', 'Added to Gathering')}</>
+                  : <><Bookmark className="w-4 h-4 inline mr-2" />{t('gatherings.addToGathering', 'Add to this Gathering')}</>
+              }
+            </button>
+            <div className="flex gap-2">
+              <button
+                onClick={() => setShowNoteInSheet(v => !v)}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={showNoteInSheet
+                  ? { background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.15)' }
+                  : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }
+                }
+                data-testid="button-sheet-add-note"
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                {t('gatherings.addNote', 'Add Note')}
+              </button>
+              <button
+                onClick={() => { setShareSearchVerse(selectedVerse); setSelectedVerse(null); }}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }}
+                data-testid="button-sheet-share"
+              >
+                <Share2 className="w-3.5 h-3.5" />
+                {t('gatherings.share', 'Share')}
+              </button>
+              <button
+                onClick={() => { setInnerRoomSearchVerse(selectedVerse); setSelectedVerse(null); }}
+                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
+                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }}
+                data-testid="button-sheet-inner-room"
+              >
+                <BookOpen className="w-3.5 h-3.5" />
+                {t('gatherings.innerRoom', 'Inner Room')}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
-
-      {/* Scripture Search overlay */}
-      {showSearch && (
-        <ScriptureSearchOverlay
-          sessionId={sessionId}
-          lang={lang}
-          onClose={() => setShowSearch(false)}
-          onAdded={handleVerseAdded}
-        />
       )}
 
       {/* Details panel */}
       {showDetails && (
         <DetailsPanel
           sessionId={sessionId}
+          messageTitle={detailTitle}
           category={category}
           churchName={detailChurchName}
           pastorName={detailPastorName}
           theme={detailTheme}
           location={detailLocation}
           tags={detailTags}
+          notes={detailNotes}
           onCategoryChange={setCategory}
           onDetailsChange={(field, value) => {
-            if (field === 'churchName') setDetailChurchName(value);
+            if (field === 'messageTitle') setDetailTitle(value);
+            else if (field === 'churchName') setDetailChurchName(value);
             else if (field === 'pastorName') setDetailPastorName(value);
             else if (field === 'theme') setDetailTheme(value);
             else if (field === 'location') setDetailLocation(value);
             else if (field === 'tags') setDetailTags(value);
+            else if (field === 'notes') setDetailNotes(value);
           }}
           onClose={() => setShowDetails(false)}
         />
       )}
 
-      {/* SaveVerseSheet for Inner Room */}
+      {/* Inner Room for saved verse row */}
       {innerRoomVerse && (
         <SaveVerseSheet
           open={!!innerRoomVerse}
@@ -2110,7 +2504,19 @@ function GatheringModeSheet({
         />
       )}
 
-      {/* ShareCard for sharing a verse */}
+      {/* Inner Room for search result */}
+      {innerRoomSearchVerse && (
+        <SaveVerseSheet
+          open={!!innerRoomSearchVerse}
+          onClose={() => setInnerRoomSearchVerse(null)}
+          verseText={innerRoomSearchVerse.text}
+          bookName={innerRoomSearchVerse.bookName}
+          chapter={innerRoomSearchVerse.chapter}
+          verseReference={innerRoomSearchVerse.reference}
+        />
+      )}
+
+      {/* Share for saved verse row */}
       <ShareCard
         open={!!shareVerse}
         onOpenChange={(open) => { if (!open) setShareVerse(null); }}
@@ -2118,6 +2524,16 @@ function GatheringModeSheet({
         verseText={shareVerse?.text ?? ''}
         verseReference={shareVerse?.reference ?? ''}
         bookName={shareVerse?.book ?? ''}
+      />
+
+      {/* Share for search result */}
+      <ShareCard
+        open={!!shareSearchVerse}
+        onOpenChange={(open) => { if (!open) setShareSearchVerse(null); }}
+        cardType="verse"
+        verseText={shareSearchVerse?.text ?? ''}
+        verseReference={shareSearchVerse?.reference ?? ''}
+        bookName={shareSearchVerse?.bookName ?? ''}
       />
     </div>
   );
