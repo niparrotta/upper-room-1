@@ -363,11 +363,6 @@ export async function registerRoutes(
     if (result.totalSecondsRemoved > 0) {
       console.log(`[startup] Progress dedup: ${result.usersProcessed} users scanned, removed ${Math.round(result.totalSecondsRemoved / 60)}min of duplicate time`);
     }
-    // TEMP: one-time cleanup of rapid-fire duplicate rows for user 56718826 (Mar 27 2026)
-    return db.execute(sql`DELETE FROM scripture_progress WHERE id IN (21327,21328,21329,21330,21331,21332,21333,21334,21335,21336,21337,21338,21339)`).then(r => {
-      const count = Number((r as any).rowCount ?? 0);
-      if (count > 0) console.log(`[startup] One-time cleanup: removed ${count} duplicate rows for user 56718826`);
-    });
   }).then(() => {
     // Clean up stuck-chapter rows from iOS screen-lock bug (Mar 2026) before backfill
     return storage.cleanupStuckChapterRows();
