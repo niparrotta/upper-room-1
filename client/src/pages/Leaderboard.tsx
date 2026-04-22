@@ -8,10 +8,11 @@ import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from "@/components/ui/drawer";
 import {
   Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame, Heart,
   ChevronRight, Link as LinkIcon, Bell, BookMarked, BookmarkPlus, Sparkles,
-  MessageCircleQuestion, Share2, Check, ChevronLeft, CheckCircle,
+  MessageCircleQuestion, Share2, Check, ChevronLeft, CheckCircle, X,
 } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -608,7 +609,7 @@ export default function Leaderboard() {
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const [range, setRange] = useState<LeaderboardRange>('today');
   const [inviteCopied, setInviteCopied] = useState(false);
-  const [showAllFriends, setShowAllFriends] = useState(false);
+  const [friendsSheetOpen, setFriendsSheetOpen] = useState(false);
   const [communityTab, setCommunityTab] = useState<CommunityTab>('circle');
   const inviteLink = `${window.location.origin}/start`;
 
@@ -1446,7 +1447,7 @@ export default function Leaderboard() {
 
                 {(() => {
                   const allFriends = [...activeToday, ...notActiveToday];
-                  const visibleFriends = showAllFriends ? allFriends : allFriends.slice(0, 6);
+                  const visibleFriends = allFriends.slice(0, 6);
                   return (
                     <>
                       {visibleFriends.map(friend => (
@@ -1454,15 +1455,37 @@ export default function Leaderboard() {
                       ))}
                       {allFriends.length > 6 && (
                         <button
-                          onClick={() => setShowAllFriends(v => !v)}
+                          onClick={() => setFriendsSheetOpen(true)}
                           className="w-full text-[12px] text-muted-foreground/50 hover:text-primary/70 py-1.5 transition-colors"
                           data-testid="button-view-all-friends"
                         >
-                          {showAllFriends
-                            ? t('friends.showLess', 'Show less')
-                            : t('friends.viewAll', `View all ${allFriends.length}`)}
+                          {t('friends.viewAll', `View all ${allFriends.length}`)}
                         </button>
                       )}
+                      <Drawer open={friendsSheetOpen} onOpenChange={setFriendsSheetOpen}>
+                        <DrawerContent
+                          className="max-h-[80vh] flex flex-col"
+                          data-testid="sheet-all-friends"
+                        >
+                          <DrawerHeader className="flex flex-row items-center justify-between px-4 py-3 flex-shrink-0 border-b border-border/40">
+                            <DrawerTitle className="text-sm font-semibold text-left">
+                              {t('friends.allFriends', `Friends (${allFriends.length})`)}
+                            </DrawerTitle>
+                            <DrawerClose
+                              className="rounded-sm opacity-70 hover:opacity-100 transition-opacity"
+                              data-testid="button-close-friends-sheet"
+                            >
+                              <X className="h-4 w-4" />
+                              <span className="sr-only">Close</span>
+                            </DrawerClose>
+                          </DrawerHeader>
+                          <div className="overflow-y-auto flex-1 px-4 py-3 space-y-2">
+                            {allFriends.map(friend => (
+                              <FriendCard key={friend.userId} friend={friend} />
+                            ))}
+                          </div>
+                        </DrawerContent>
+                      </Drawer>
                     </>
                   );
                 })()}
