@@ -1045,6 +1045,7 @@ function DetailsPanel({
           maxHeight: 'calc(88vh - env(safe-area-inset-bottom, 0px))',
           padding: '1.25rem 1.25rem 0 1.25rem',
           paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))',
+          overscrollBehavior: 'contain',
           transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
           transition: 'transform 0.2s ease-out',
         }}
@@ -1513,7 +1514,7 @@ function GatheringModeSheet({
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+      <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
         <div className="max-w-xl mx-auto px-5 pt-8" style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}>
 
           {/* Hero section */}
