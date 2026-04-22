@@ -947,6 +947,41 @@ function DetailsPanel({
   const [localLocation, setLocalLocation] = useState(location);
   const [localTags, setLocalTags] = useState(tags);
   const [localNotes, setLocalNotes] = useState(notes);
+  const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
+      setKeyboardOffset(offset);
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    onViewportChange();
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+    };
+  }, []);
+
+  function scrollFocusedIntoView() {
+    const container = scrollRef.current;
+    if (!container) return;
+    const active = document.activeElement as HTMLElement | null;
+    if (!active || !container.contains(active)) return;
+    const containerRect = container.getBoundingClientRect();
+    const elRect = active.getBoundingClientRect();
+    const relBottom = elRect.bottom - containerRect.top;
+    const visibleHeight = container.clientHeight;
+    if (relBottom > visibleHeight) {
+      container.scrollTop += relBottom - visibleHeight + 16;
+    }
+  }
 
   async function saveField(field: string, value: string | null) {
     try {
@@ -962,9 +997,17 @@ function DetailsPanel({
     <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 95 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
+        ref={scrollRef}
         className="relative w-full max-w-lg rounded-t-3xl p-5 pb-10 overflow-y-auto"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '88vh' }}
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          maxHeight: '88vh',
+          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
+          transition: 'transform 0.2s ease-out',
+        }}
         data-testid="panel-gathering-details"
+        onFocus={scrollFocusedIntoView}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
