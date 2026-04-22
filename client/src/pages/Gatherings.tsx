@@ -138,6 +138,13 @@ function GatheringDetailSheet({
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const scrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (editing && scrollRef.current) {
+      scrollRef.current.scrollTop = 0;
+    }
+  }, [editing]);
 
   // Edit form state (seeded from session)
   const [title, setTitle] = useState(session.messageTitle || '');
@@ -201,6 +208,7 @@ function GatheringDetailSheet({
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
       <div
+        ref={scrollRef}
         className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
         style={{
           background: '#0d1424',
