@@ -1001,9 +1001,9 @@ export default function Leaderboard() {
   ];
 
   return (
-    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
+    <div className="max-w-2xl mx-auto space-y-6 animate-fade-in" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
       {/* Header */}
-      <div className="space-y-3" style={{ paddingBottom: 'calc(110px + env(safe-area-inset-bottom))' }}>
+      <div className="space-y-3">
         <div className="space-y-1">
           <h1 className="text-2xl font-display font-semibold text-foreground" data-testid="text-community-title">
             {t('community.title', 'Community')}
