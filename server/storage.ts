@@ -2174,8 +2174,13 @@ export class DatabaseStorage implements IStorage {
     }
 
     if (allMatches.length === 0) {
+      // Also search users table by name and email (important fallback when profiles have blank display names)
       const [userRow] = await db.select({ id: users.id, email: users.email, firstName: users.firstName, lastName: users.lastName, profileImageUrl: users.profileImageUrl })
-        .from(users).where(sql`LOWER(${users.email}) LIKE LOWER(${'%' + query + '%'})`);
+        .from(users).where(
+          sql`LOWER(COALESCE(${users.email}, '')) LIKE LOWER(${'%' + query + '%'})
+           OR LOWER(COALESCE(${users.firstName}, '')) LIKE LOWER(${'%' + query + '%'})
+           OR LOWER(COALESCE(CONCAT(${users.firstName}, ' ', ${users.lastName}), '')) LIKE LOWER(${'%' + query + '%'})`
+        );
       if (!userRow) return null;
       const settings = await this.getUserSettings(userRow.id);
       if (settings?.allowFindByUsername === false) return null;
