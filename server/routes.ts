@@ -2090,37 +2090,71 @@ export function registerBibleApiRoutes(app: Express) {
   });
 
   // Get audio narration for a Bible chapter (IQ Bible API)
+  // Manual smoke-test matrix (run after any language-routing change):
+  //
+  //   English audio:
+  //     curl "http://localhost:5000/api/bible/audio/Genesis/1?language=en"
+  //     → expect versionId: "kjv", audioUrl: "/api/audio-proxy?url=..."
+  //
+  //   Spanish audio (RV1909):
+  //     curl "http://localhost:5000/api/bible/audio/Genesis/1?language=es"
+  //     → expect versionId: "rv1909", audioUrl: "/api/audio-proxy?url=..."
+  //
+  //   Italian audio (WordProject NR06):
+  //     curl "http://localhost:5000/api/bible/audio/Genesis/1?language=it"
+  //     → expect versionId: "NR06", audioUrl containing "wordproaudio.net/bibles/app/audio/10/1/1.mp3"
+  //
+  //   Combined chapter (preferred over this endpoint):
+  //     curl "http://localhost:5000/api/bible/chapter/Genesis/1?language=en"
+  //     curl "http://localhost:5000/api/bible/chapter/Genesis/1?language=es"
+  //     curl "http://localhost:5000/api/bible/chapter/Genesis/1?language=it"
   app.get('/api/bible/audio/:bookName/:chapter', async (req, res) => {
+    // DEPRECATION: This endpoint is not called by any frontend code — all callers use
+    // /api/bible/chapter/:bookName/:chapter which returns audio + text together.
+    // It is kept for backwards compatibility but logs a warning on every hit.
+    console.warn('[AudioOnly] /api/bible/audio/ called — this endpoint is deprecated; prefer /api/bible/chapter/');
     try {
       const { bookName, chapter } = req.params;
+      const language = (req.query.language as string) || 'en';
       const chapterNum = parseInt(chapter, 10);
       
       if (isNaN(chapterNum)) {
         return res.status(400).json({ error: 'Invalid chapter number' });
       }
 
-      // Convert book name to IQ Bible book ID
+      // Italian uses WordProject audio (same logic as the combined chapter route)
+      if (language?.startsWith('it')) {
+        const bookNumber = bollsBible.getBookNumber(bookName);
+        if (!bookNumber) {
+          return res.status(400).json({ error: `Unknown book: ${bookName}` });
+        }
+        const italianAudioUrl = `https://www.wordproaudio.net/bibles/app/audio/10/${bookNumber}/${chapterNum}.mp3`;
+        const proxiedUrl = `/api/audio-proxy?url=${encodeURIComponent(italianAudioUrl)}`;
+        console.log(`[AudioOnly] Italian audio (WordProject NR06): ${italianAudioUrl}`);
+        return res.json({ audioUrl: proxiedUrl, bookId: String(bookNumber), bookName, chapter: chapterNum, language: 'it', versionId: 'NR06' });
+      }
+
+      // English & Spanish use IQ Bible
       const bookId = iqBible.getBookId(bookName);
       if (!bookId) {
         return res.status(400).json({ error: `Unknown book: ${bookName}` });
       }
 
-      // Check if IQ Bible API is configured
       if (!iqBible.isConfigured()) {
         return res.status(503).json({ error: 'Audio Bible API not configured' });
       }
 
-      // Get audio URL from IQ Bible
-      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum);
+      const versionId = iqBible.getVersionIdForLanguage(language);
+      console.log(`[AudioOnly] Using IQ Bible ${versionId} for language ${language}`);
+
+      const rawAudioUrl = await iqBible.getAudioNarration(bookId, chapterNum, versionId);
       
       if (!rawAudioUrl) {
         return res.status(404).json({ error: 'Audio not available for this chapter' });
       }
 
-      // Use proxied URL for external audio to avoid CORS issues on iOS
       const audioUrl = `/api/audio-proxy?url=${encodeURIComponent(rawAudioUrl)}`;
-      
-      res.json({ audioUrl, bookId, chapter: chapterNum });
+      res.json({ audioUrl, bookId, chapter: chapterNum, language, versionId });
     } catch (error: any) {
       console.error('IQ Bible API error:', error.message);
       res.status(500).json({ error: error.message });
@@ -2196,23 +2230,57 @@ export function registerBibleApiRoutes(app: Express) {
         textContent = verses.map(v => `${v.v}. ${v.t}`).join('\n');
       }
 
-      // IQ Bible text unavailable — fall back to bolls.life (KJV for EN, RV1960 for ES)
+      // IQ Bible text unavailable — fall back to bolls.life
+      // For Spanish: try RV1909 first (matches IQ Bible audio version), fall back to RV1960 with warning
+      // For English: use KJV
       let fallbackVerses: { id: string; b: string; c: string; v: string; t: string }[] | null = null;
       if (!textContent) {
-        const bollsVersion = language?.startsWith('es')
-          ? bollsBible.BOLLS_VERSION_ES
-          : bollsBible.BOLLS_VERSION_EN;
-        console.log(`[AudioBible] IQ Bible text empty — fetching fallback text from bolls.life (${bollsVersion})`);
-        const fallback = await bollsBible.getChapterText(bookName, chapterNum, bollsVersion);
-        if (fallback) {
-          textContent = fallback.text;
-          fallbackVerses = fallback.verses.map(v => ({
-            id: `${bollsVersion}-${chapterNum}-${v.verse}`,
-            b: bookId,
-            c: String(chapterNum),
-            v: String(v.verse),
-            t: v.text
-          }));
+        let bollsVersion: string;
+        let usedFallbackVersion: string | null = null;
+
+        if (language?.startsWith('es')) {
+          bollsVersion = bollsBible.BOLLS_VERSION_ES_RV1909;
+          console.log(`[AudioBible] IQ Bible text empty — fetching Spanish fallback from bolls.life (${bollsVersion})`);
+          const fallbackRV1909 = await bollsBible.getChapterText(bookName, chapterNum, bollsVersion);
+          if (fallbackRV1909) {
+            textContent = fallbackRV1909.text;
+            fallbackVerses = fallbackRV1909.verses.map(v => ({
+              id: `${bollsVersion}-${chapterNum}-${v.verse}`,
+              b: bookId,
+              c: String(chapterNum),
+              v: String(v.verse),
+              t: v.text
+            }));
+          } else {
+            // RV1909 not available on bolls.life — fall back to RV1960 with a clear warning
+            usedFallbackVersion = bollsBible.BOLLS_VERSION_ES;
+            console.warn(`[AudioBible] SPANISH VERSION MISMATCH: bolls.life RV1909 unavailable for ${bookName} ${chapterNum}. Audio is RV1909 but text will be RV1960.`);
+            const fallbackRV1960 = await bollsBible.getChapterText(bookName, chapterNum, usedFallbackVersion);
+            if (fallbackRV1960) {
+              textContent = fallbackRV1960.text;
+              fallbackVerses = fallbackRV1960.verses.map(v => ({
+                id: `${usedFallbackVersion}-${chapterNum}-${v.verse}`,
+                b: bookId,
+                c: String(chapterNum),
+                v: String(v.verse),
+                t: v.text
+              }));
+            }
+          }
+        } else {
+          bollsVersion = bollsBible.BOLLS_VERSION_EN;
+          console.log(`[AudioBible] IQ Bible text empty — fetching English fallback from bolls.life (${bollsVersion})`);
+          const fallback = await bollsBible.getChapterText(bookName, chapterNum, bollsVersion);
+          if (fallback) {
+            textContent = fallback.text;
+            fallbackVerses = fallback.verses.map(v => ({
+              id: `${bollsVersion}-${chapterNum}-${v.verse}`,
+              b: bookId,
+              c: String(chapterNum),
+              v: String(v.verse),
+              t: v.text
+            }));
+          }
         }
       }
 

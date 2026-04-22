@@ -4,6 +4,7 @@ const BOLLS_BASE = 'https://bolls.life';
 
 export const BOLLS_VERSION_EN = 'KJV';
 export const BOLLS_VERSION_ES = 'RV1960'; // Reina Valera 1960 — bolls.life identifier (not "RVR60")
+export const BOLLS_VERSION_ES_RV1909 = 'RV1909'; // Reina Valera 1909 — preferred to match IQ Bible audio
 export const BOLLS_VERSION_IT = 'NR06';
 
 interface BollsVerse {
