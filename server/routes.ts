@@ -2052,21 +2052,60 @@ export function registerBibleApiRoutes(app: Express) {
       const versionId = iqBible.getVersionIdForLanguage(language);
       console.log(`[DigitalBible] Using IQ Bible ${versionId} for language ${language}`);
       
-      const verses = await iqBible.getChapter(bookId, chapterNum, versionId);
-      
-      if (!verses || verses.length === 0) {
-        return res.status(404).json({ error: 'Chapter not found' });
+      let verses: Awaited<ReturnType<typeof iqBible.getChapter>> | null = null;
+      try {
+        verses = await iqBible.getChapter(bookId, chapterNum, versionId);
+      } catch (iqError: any) {
+        console.warn(`[DigitalBible] IQ Bible threw error: ${iqError.message}`);
       }
-      
-      const content = verses.map(v => `${v.v}. ${v.t}`).join('\n');
-      const versionName = versionId === 'rv1909' ? 'Reina-Valera 1909' : 'King James Version';
-      
-      res.json({
-        id: chapterId,
-        content,
-        reference: `${bookName} ${chapterNum}`,
-        copyright: `${versionName} - Public Domain`
-      });
+
+      if (verses && verses.length > 0) {
+        const content = verses.map(v => `${v.v}. ${v.t}`).join('\n');
+        const versionName = versionId === 'rv1909' ? 'Reina-Valera 1909' : 'King James Version';
+        return res.json({
+          id: chapterId,
+          content,
+          reference: `${bookName} ${chapterNum}`,
+          copyright: `${versionName} - Public Domain`
+        });
+      }
+
+      // IQ Bible unavailable (empty or threw) — fall back to Bolls.life
+      // For Spanish: try RV1909 first, then RV1960. For English: use KJV.
+      if (language?.startsWith('es')) {
+        const rv1909 = await bollsBible.getChapterText(bookName, chapterNum, bollsBible.BOLLS_VERSION_ES_RV1909);
+        if (rv1909) {
+          console.log(`[DigitalBible] IQ Bible unavailable — serving Bolls.life fallback (${bollsBible.BOLLS_VERSION_ES_RV1909})`);
+          return res.json({
+            id: chapterId,
+            content: rv1909.text,
+            reference: `${bookName} ${chapterNum}`,
+            copyright: 'Reina-Valera 1909 - Public Domain'
+          });
+        }
+        const rv1960 = await bollsBible.getChapterText(bookName, chapterNum, bollsBible.BOLLS_VERSION_ES);
+        if (rv1960) {
+          console.log(`[DigitalBible] IQ Bible unavailable — serving Bolls.life fallback (${bollsBible.BOLLS_VERSION_ES})`);
+          return res.json({
+            id: chapterId,
+            content: rv1960.text,
+            reference: `${bookName} ${chapterNum}`,
+            copyright: 'Reina-Valera 1960 - Public Domain'
+          });
+        }
+      } else {
+        const kjv = await bollsBible.getChapterText(bookName, chapterNum, bollsBible.BOLLS_VERSION_EN);
+        if (kjv) {
+          console.log(`[DigitalBible] IQ Bible unavailable — serving Bolls.life fallback (${bollsBible.BOLLS_VERSION_EN})`);
+          return res.json({
+            id: chapterId,
+            content: kjv.text,
+            reference: `${bookName} ${chapterNum}`,
+            copyright: 'King James Version - Public Domain'
+          });
+        }
+      }
+      return res.status(404).json({ error: 'Chapter not found' });
     } catch (error: any) {
       console.error('Bible API error:', error.message);
       res.status(500).json({ error: error.message });
