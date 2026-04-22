@@ -334,6 +334,15 @@ function GatheringDetailSheet({
     onError: () => toast({ title: t('gatherings.couldNotDelete', 'Could not delete entry'), variant: 'destructive' }),
   });
 
+  const { data: detailVerses = [], isLoading: versesLoading, isError: versesError } = useQuery<SavedGatheringVerse[]>({
+    queryKey: ['/api/sunday-room/sessions', session.id, 'verses'],
+    queryFn: async () => {
+      const res = await fetch(`/api/sunday-room/sessions/${session.id}/verses`, { credentials: 'include' });
+      if (!res.ok) throw new Error('Failed to load verses');
+      return res.json();
+    },
+  });
+
   const color = getCategoryColor(session.category);
   const [showMoreDetails, setShowMoreDetails] = useState(false);
 
@@ -665,6 +674,59 @@ function GatheringDetailSheet({
                   {t('gatherings.emptyDetail', 'No details recorded for this entry.')}
                 </p>
               )}
+
+              {/* Verses section */}
+              <div data-testid="section-detail-verses">
+                <div className="flex items-center gap-2 mb-3">
+                  <p className="text-[10px] font-bold tracking-[0.20em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+                    {t('gatherings.versesSection', 'Verses')}
+                  </p>
+                  {detailVerses.length > 0 && (
+                    <span
+                      className="text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.14)' }}
+                    >
+                      {detailVerses.length}
+                    </span>
+                  )}
+                </div>
+                {versesLoading ? (
+                  <div className="flex justify-center py-4">
+                    <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.45)' }} />
+                  </div>
+                ) : versesError ? (
+                  <p className="text-[13px] text-center py-3" style={{ color: 'rgba(239,68,68,0.55)', fontStyle: 'italic' }} data-testid="text-detail-verses-error">
+                    {t('gatherings.versesLoadError', 'Could not load verses.')}
+                  </p>
+                ) : detailVerses.length === 0 ? (
+                  <p className="text-[13px] text-center py-3" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }} data-testid="text-detail-verses-empty">
+                    {t('gatherings.noVersesRecorded', 'No verses recorded for this entry.')}
+                  </p>
+                ) : (
+                  <div className="space-y-2.5">
+                    {detailVerses.map(verse => (
+                      <div
+                        key={verse.id}
+                        className="rounded-2xl p-3.5"
+                        style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.12)' }}
+                        data-testid={`card-detail-verse-${verse.id}`}
+                      >
+                        <p className="text-[12px] font-bold tracking-wide mb-1" style={{ color: 'rgba(212,175,55,0.80)' }}>
+                          {verse.reference}
+                        </p>
+                        <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)' }}>
+                          {verse.text.length > 180 ? verse.text.slice(0, 180) + '…' : verse.text}
+                        </p>
+                        {verse.note && (
+                          <p className="text-[12px] mt-2 leading-relaxed" style={{ color: 'rgba(255,255,255,0.38)', fontStyle: 'italic' }}>
+                            {verse.note}
+                          </p>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
 
             </div>
           )}
