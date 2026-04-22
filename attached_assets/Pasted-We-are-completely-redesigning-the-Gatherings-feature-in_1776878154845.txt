@@ -1,0 +1,146 @@
+We are completely redesigning the Gatherings feature into a fast, real-time “live session” experience for church, Bible study, and prayer.
+
+The current system is too slow, too form-heavy, and breaks the user’s focus.
+
+Core principle:
+Open → Search → Capture → Continue listening
+
+1. Start Gathering behavior
+
+When the user taps “Start Gathering”:
+- Immediately create a new gathering session
+- Automatically assign:
+  category = Church (default)
+  date = current timestamp
+  status = draft
+
+- Navigate instantly to the Live Session screen
+- Automatically focus the Scripture Search input
+- Open keyboard immediately
+
+DO NOT show any form or required fields before this
+
+2. Live Session screen layout
+
+Top (minimal, non-blocking):
+- Category pill (editable)
+- Date (auto)
+- Optional title (small input)
+- “Details” button to open optional fields
+
+Main:
+- Large notes editor (auto-save)
+- Section below called “Saved Verses”
+
+Saved Verses:
+- List of verses added during session
+- Each item shows:
+  reference
+  short preview text
+
+- Tap expands full verse
+- Each verse has actions:
+  Share
+  Send to Inner Room
+  Add note
+
+Bottom (sticky):
+- Primary button: Search Scripture
+
+3. Scripture Search
+
+Search must open instantly (modal or inline)
+Keyboard already open
+
+User can type:
+John 3:22
+Romans 8
+Psalm 23
+
+Search results must be fast and responsive
+
+When a verse is tapped:
+Show actions:
+- Add to this Gathering (PRIMARY)
+- Add note
+- Share
+- Send to Inner Room
+
+If user selects “Add to this Gathering”:
+- Append verse to current gathering.verses array
+- Immediately update UI
+- Return to session with no delay
+
+4. Details (secondary, optional)
+
+Details panel should include:
+- Category selector
+- Church name
+- Pastor name
+- Location
+- Tags
+
+Details should:
+- Never block usage
+- Be editable anytime
+- Be hidden by default
+
+5. Data model
+
+Gathering object:
+id
+category
+status (draft or saved)
+title
+notes
+verses (array)
+churchName
+pastorName
+location
+tags
+createdAt
+updatedAt
+
+Verse object:
+reference
+book
+chapter
+verse
+text
+
+6. Draft behavior
+
+Auto-save continuously
+
+If user exits session:
+- Keep as draft
+
+Only show in “Saved” when:
+- Has meaningful notes OR
+- Has at least one saved verse
+
+Do not create empty Untitled entries in the main feed
+
+7. UX rules
+
+Must be extremely fast
+No loading delays
+No forced input before usage
+Search must feel instant
+Do not navigate away from session when searching
+Use modal or overlay instead
+Large tap targets
+Clean dark UI consistent with app
+
+8. Integration
+
+Reuse existing Bible search system
+Reuse verse actions (share, inner room)
+
+Do not duplicate logic
+
+9. Final goal
+
+The Gatherings feature should feel like a real-time companion during a sermon.
+
+Users should be able to hear a verse, find it in seconds, save it instantly, and continue listening without losing focus.
