@@ -1417,6 +1417,15 @@ function GatheringModeSheet({
     },
   });
 
+  async function saveInlineNotes(value: string) {
+    try {
+      await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { notes: value || null });
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+    } catch {
+      toast({ title: t('gatherings.couldNotSave', 'Could not save'), variant: 'destructive' });
+    }
+  }
+
   const color = getCategoryColor(category);
   const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -1848,6 +1857,40 @@ function GatheringModeSheet({
                   </button>
                 </div>
               )}
+            </div>
+          </div>
+
+          {/* Inline Notes card */}
+          <div
+            className="rounded-2xl overflow-hidden mb-8"
+            style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.015)' }}
+          >
+            <div className="px-4 pt-4 pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
+              <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                {t('gatherings.inlineNotesLabel', 'Notes')}
+              </p>
+            </div>
+            <div className="p-4">
+              <textarea
+                value={detailNotes}
+                onChange={e => setDetailNotes(e.target.value)}
+                onBlur={e => saveInlineNotes(e.target.value)}
+                placeholder={t('gatherings.inlineNotesPlaceholder', 'Your notes…')}
+                rows={4}
+                className="w-full resize-none"
+                style={{
+                  background: 'rgba(255,255,255,0.04)',
+                  border: '1px solid rgba(255,255,255,0.10)',
+                  borderRadius: 12,
+                  color: 'rgba(255,255,255,0.78)',
+                  padding: '11px 13px',
+                  fontSize: 14,
+                  outline: 'none',
+                  lineHeight: 1.6,
+                  caretColor: 'rgba(212,175,55,0.80)',
+                }}
+                data-testid="textarea-inline-notes"
+              />
             </div>
           </div>
 
