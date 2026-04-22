@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Bookmark, Share2, MoreHorizontal,
+  Search, Share2,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -1199,13 +1199,8 @@ function GatheringModeSheet({
   const [keywordError, setKeywordError] = useState('');
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
-  const [selectedVerse, setSelectedVerse] = useState<SearchVerse | null>(null);
-  const [noteForSelected, setNoteForSelected] = useState('');
-  const [showNoteInSheet, setShowNoteInSheet] = useState(false);
-  const [innerRoomSearchVerse, setInnerRoomSearchVerse] = useState<SearchVerse | null>(null);
-  const [shareSearchVerse, setShareSearchVerse] = useState<SearchVerse | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
-  const targetVerseRef = useRef<HTMLDivElement | null>(null);
+  const targetVerseRef = useRef<HTMLButtonElement | null>(null);
 
   // Fetch saved verses from API
   const { data: savedVerses = [], refetch: refetchVerses } = useQuery<SavedGatheringVerse[]>({
@@ -1318,27 +1313,6 @@ function GatheringModeSheet({
     }
   }
 
-  async function handleAddToGathering(verse: SearchVerse, note?: string) {
-    const key = verse.reference;
-    if (savedKeys.has(key) || savingKey === key) return;
-    setSavingKey(key);
-    try {
-      const res = await apiRequest('POST', `/api/sunday-room/sessions/${sessionId}/verses`, {
-        reference: verse.reference, book: verse.bookName, chapter: verse.chapter,
-        verseStart: verse.verseStart, verseEnd: null, text: verse.text, note: note?.trim() || null,
-      });
-      const saved: SavedGatheringVerse = await res.json();
-      setSavedKeys(prev => new Set(prev).add(key));
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-      handleVerseAdded(saved);
-      setSelectedVerse(null);
-    } catch {
-      toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
-    } finally {
-      setSavingKey(null);
-    }
-  }
-
   function handleJumpRef(book: BookCurriculum, chapter: number, verse: number | null) {
     setSelectedBook(book); setSelectedChapter(chapter); setTargetVerse(verse); setStep('verse-list');
   }
@@ -1355,6 +1329,19 @@ function GatheringModeSheet({
     if (step === 'verse-list') { setStep('chapter-grid'); setChapterVerses([]); }
     else if (step === 'chapter-grid') { setStep('book-grid'); setSelectedBook(null); }
     else if (step === 'keyword-results') { setStep('book-grid'); setKeywordResults([]); }
+  }
+
+  function handleRestartSearch() {
+    setStep('book-grid');
+    setSelectedBook(null);
+    setSelectedChapter(null);
+    setTargetVerse(null);
+    setChapterVerses([]);
+    setKeywordResults([]);
+    setVerseError('');
+    setKeywordError('');
+    setFilter('');
+    setTimeout(() => searchInputRef.current?.focus(), 50);
   }
 
   function chapterVerseToSearchVerse(v: { verse: number; text: string }): SearchVerse {
@@ -1694,37 +1681,29 @@ function GatheringModeSheet({
                     const isSaving = savingKey === key;
                     const isTarget = v.verse === targetVerse;
                     return (
-                      <div key={key} ref={isTarget ? targetVerseRef : null} className="flex items-stretch gap-2">
-                        <button
-                          onClick={() => handleInstantSave(sv)}
-                          disabled={isSaving}
-                          className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
-                          style={{
-                            background: isSaved ? 'rgba(212,175,55,0.06)' : isTarget ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
-                            border: isSaved ? '1px solid rgba(212,175,55,0.22)' : isTarget ? '1px solid rgba(212,175,55,0.15)' : '1px solid rgba(255,255,255,0.07)',
-                          }}
-                          data-testid={`button-verse-${key.replace(/[\s:]+/g, '-')}`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{key}</p>
-                              <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{v.text}</p>
-                            </div>
-                            <div className="flex-shrink-0 mt-0.5">
-                              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
-                                : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.75)' }} /> : null}
-                            </div>
+                      <button
+                        key={key}
+                        ref={isTarget ? targetVerseRef : null}
+                        onClick={() => handleInstantSave(sv)}
+                        disabled={isSaving}
+                        className="w-full text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                        style={{
+                          background: isSaved ? 'rgba(212,175,55,0.06)' : isTarget ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
+                          border: isSaved ? '1px solid rgba(212,175,55,0.22)' : isTarget ? '1px solid rgba(212,175,55,0.15)' : '1px solid rgba(255,255,255,0.07)',
+                        }}
+                        data-testid={`button-verse-${key.replace(/[\s:]+/g, '-')}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{key}</p>
+                            <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{v.text}</p>
                           </div>
-                        </button>
-                        <button
-                          onClick={() => { setSelectedVerse(sv); setNoteForSelected(''); setShowNoteInSheet(false); }}
-                          className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
-                          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
-                          data-testid={`button-verse-more-${key.replace(/[\s:]+/g, '-')}`}
-                        >
-                          <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
-                        </button>
-                      </div>
+                          <div className="flex-shrink-0 mt-0.5">
+                            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                              : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.75)' }} /> : null}
+                          </div>
+                        </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -1746,39 +1725,48 @@ function GatheringModeSheet({
                     const isSaving = savingKey === verse.reference;
                     const testKey = verse.reference.replace(/[\s:]+/g, '-');
                     return (
-                      <div key={verse.reference} className="flex items-stretch gap-2">
-                        <button
-                          onClick={() => handleInstantSave(verse)}
-                          disabled={isSaving}
-                          className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
-                          style={{
-                            background: isSaved ? 'rgba(212,175,55,0.04)' : 'rgba(255,255,255,0.02)',
-                            border: isSaved ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
-                          }}
-                          data-testid={`search-result-${testKey}`}
-                        >
-                          <div className="flex items-start justify-between gap-2">
-                            <div className="flex-1 min-w-0">
-                              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{verse.reference}</p>
-                              <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{verse.text}</p>
-                            </div>
-                            <div className="flex-shrink-0 mt-0.5">
-                              {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
-                                : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.70)' }} /> : null}
-                            </div>
+                      <button
+                        key={verse.reference}
+                        onClick={() => handleInstantSave(verse)}
+                        disabled={isSaving}
+                        className="w-full text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                        style={{
+                          background: isSaved ? 'rgba(212,175,55,0.04)' : 'rgba(255,255,255,0.02)',
+                          border: isSaved ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
+                        }}
+                        data-testid={`search-result-${testKey}`}
+                      >
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>{verse.reference}</p>
+                            <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>{verse.text}</p>
                           </div>
-                        </button>
-                        <button
-                          onClick={() => { setSelectedVerse(verse); setNoteForSelected(''); setShowNoteInSheet(false); }}
-                          className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
-                          style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
-                          data-testid={`button-more-${testKey}`}
-                        >
-                          <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
-                        </button>
-                      </div>
+                          <div className="flex-shrink-0 mt-0.5">
+                            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                              : isSaved ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.70)' }} /> : null}
+                          </div>
+                        </div>
+                      </button>
                     );
                   })}
+                </div>
+              )}
+
+              {/* Sticky "Back to search" button — visible during verse-list or keyword-results */}
+              {(step === 'verse-list' || step === 'keyword-results') && (
+                <div
+                  className="sticky bottom-0 pt-3 pb-0.5"
+                  style={{ background: 'linear-gradient(to bottom, transparent, rgba(8,12,24,0.96) 35%)' }}
+                >
+                  <button
+                    onClick={handleRestartSearch}
+                    className="w-full flex items-center justify-center gap-2 py-2.5 rounded-xl text-[13px] font-semibold transition-all active:scale-[0.98]"
+                    style={{ background: 'rgba(255,255,255,0.06)', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.10)' }}
+                    data-testid="button-sticky-back-to-search"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    {t('gatherings.backToSearch', 'Back to search')}
+                  </button>
                 </div>
               )}
             </div>
@@ -1827,80 +1815,6 @@ function GatheringModeSheet({
         </div>
       </div>
 
-      {/* Secondary action sheet for search results */}
-      {selectedVerse && (
-        <div className="fixed inset-0" style={{ zIndex: 100 }}>
-          <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={() => setSelectedVerse(null)} />
-          <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-5 pt-5"
-            style={{ paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)', background: '#0e1526', borderTop: '1px solid rgba(255,255,255,0.08)' }}
-          >
-            <div className="mb-4">
-              <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.65)' }}>{selectedVerse.reference}</p>
-              <p className="text-[13px] leading-relaxed line-clamp-3" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif' }}>{selectedVerse.text}</p>
-            </div>
-            {showNoteInSheet && (
-              <textarea
-                value={noteForSelected}
-                onChange={e => setNoteForSelected(e.target.value)}
-                placeholder={t('gatherings.notePlaceholder', 'Add a personal note about this verse…')}
-                rows={2}
-                autoFocus
-                className="w-full resize-none rounded-xl p-3 text-[13px] leading-relaxed outline-none mb-3"
-                style={{ ...inputStyle, minHeight: 60 }}
-                data-testid="textarea-sheet-note"
-              />
-            )}
-            <button
-              onClick={() => handleAddToGathering(selectedVerse, noteForSelected)}
-              disabled={savingKey === selectedVerse.reference || savedKeys.has(selectedVerse.reference)}
-              className="w-full py-3.5 rounded-2xl font-semibold text-[15px] transition-all active:scale-[0.98] disabled:opacity-60 mb-2"
-              style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-              data-testid="button-sheet-add-to-gathering"
-            >
-              {savingKey === selectedVerse.reference
-                ? <Loader2 className="w-4 h-4 animate-spin inline mr-2" />
-                : savedKeys.has(selectedVerse.reference)
-                  ? <><Check className="w-4 h-4 inline mr-2" />{t('gatherings.savedToGathering', 'Added to Gathering')}</>
-                  : <><Bookmark className="w-4 h-4 inline mr-2" />{t('gatherings.addToGathering', 'Add to this Gathering')}</>
-              }
-            </button>
-            <div className="flex gap-2">
-              <button
-                onClick={() => setShowNoteInSheet(v => !v)}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
-                style={showNoteInSheet
-                  ? { background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.15)' }
-                  : { background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }
-                }
-                data-testid="button-sheet-add-note"
-              >
-                <Pencil className="w-3.5 h-3.5" />
-                {t('gatherings.addNote', 'Add Note')}
-              </button>
-              <button
-                onClick={() => { setShareSearchVerse(selectedVerse); setSelectedVerse(null); }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
-                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }}
-                data-testid="button-sheet-share"
-              >
-                <Share2 className="w-3.5 h-3.5" />
-                {t('gatherings.share', 'Share')}
-              </button>
-              <button
-                onClick={() => { setInnerRoomSearchVerse(selectedVerse); setSelectedVerse(null); }}
-                className="flex-1 flex items-center justify-center gap-1.5 py-2.5 rounded-xl text-[13px] font-semibold transition-all"
-                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)', border: '1px solid rgba(255,255,255,0.08)' }}
-                data-testid="button-sheet-inner-room"
-              >
-                <BookOpen className="w-3.5 h-3.5" />
-                {t('gatherings.innerRoom', 'Inner Room')}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Details panel */}
       {showDetails && (
         <DetailsPanel
@@ -1939,18 +1853,6 @@ function GatheringModeSheet({
         />
       )}
 
-      {/* Inner Room for search result */}
-      {innerRoomSearchVerse && (
-        <SaveVerseSheet
-          open={!!innerRoomSearchVerse}
-          onClose={() => setInnerRoomSearchVerse(null)}
-          verseText={innerRoomSearchVerse.text}
-          bookName={innerRoomSearchVerse.bookName}
-          chapter={innerRoomSearchVerse.chapter}
-          verseReference={innerRoomSearchVerse.reference}
-        />
-      )}
-
       {/* Share for saved verse row */}
       <ShareCard
         open={!!shareVerse}
@@ -1961,15 +1863,6 @@ function GatheringModeSheet({
         bookName={shareVerse?.book ?? ''}
       />
 
-      {/* Share for search result */}
-      <ShareCard
-        open={!!shareSearchVerse}
-        onOpenChange={(open) => { if (!open) setShareSearchVerse(null); }}
-        cardType="verse"
-        verseText={shareSearchVerse?.text ?? ''}
-        verseReference={shareSearchVerse?.reference ?? ''}
-        bookName={shareSearchVerse?.bookName ?? ''}
-      />
     </div>
   );
 }
