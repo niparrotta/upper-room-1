@@ -645,6 +645,7 @@ function LeaderRow({
 export default function Leaderboard() {
   const { t: rawT } = useTranslation();
   const t = (key: string, fallback?: string): string => rawT(key, { defaultValue: fallback ?? '' }) as string;
+  const tOpts = (key: string, opts?: Record<string, unknown>): string => rawT(key, opts ?? {}) as string;
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
@@ -744,6 +745,24 @@ export default function Leaderboard() {
     staleTime: 30_000,
   });
 
+  const deleteVerseMsgMutation = useMutation({
+    mutationFn: (id: number) => apiRequest('DELETE', `/api/verse-messages/${id}`),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/thread', threadFriendId] });
+    },
+  });
+
+  const markVerseReadMutation = useMutation({
+    mutationFn: (id: number) => apiRequest('PATCH', `/api/verse-messages/${id}/read`),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
+  });
+
+  const markAllVerseReadMutation = useMutation({
+    mutationFn: () => apiRequest('POST', '/api/verse-messages/read', {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] }),
+  });
+
   const reactVerseMutation = useMutation({
     mutationFn: ({ id, reaction }: { id: number; reaction: string }) =>
       apiRequest('POST', `/api/verse-messages/${id}/react`, { reaction }),
@@ -787,7 +806,7 @@ export default function Leaderboard() {
     chapter: number;
   } | null>(null);
 
-  const currentUserId = (user as any)?.id as string | undefined;
+  const currentUserId = user?.id;
 
   const conversations = useMemo(() => {
     type Conv = {
@@ -837,6 +856,12 @@ export default function Leaderboard() {
     }
     return Array.from(map.values()).sort((a, b) => new Date(b.lastSentAt).getTime() - new Date(a.lastSentAt).getTime());
   }, [verseMessages, sentMessages, friends]);
+
+  useEffect(() => {
+    if (communityTab === 'messages' && unreadVerseCount > 0 && !threadFriendId) {
+      markAllVerseReadMutation.mutate();
+    }
+  }, [communityTab]);
 
   useLiveStats();
 
@@ -1211,6 +1236,15 @@ export default function Leaderboard() {
                                 >
                                   <Share2 className="w-3 h-3" />
                                 </button>
+                                <button
+                                  onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
+                                  disabled={deleteVerseMsgMutation.isPending}
+                                  className="p-1 rounded-md text-muted-foreground/20 hover:text-red-400/60 hover:bg-red-400/8 transition-colors"
+                                  title={t('friends.deleteMessage', 'Delete message')}
+                                  data-testid={`button-delete-thread-${msg.id}`}
+                                >
+                                  <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                </button>
                               </div>
                             )}
                           </div>
@@ -1348,7 +1382,7 @@ export default function Leaderboard() {
                           </span>
                         )}
                         <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                          {conv.lastSentAt ? relativeTime(conv.lastSentAt, t as any) : ''}
+                          {conv.lastSentAt ? relativeTime(conv.lastSentAt, tOpts) : ''}
                         </span>
                         <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
                       </div>
