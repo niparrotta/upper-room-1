@@ -189,7 +189,7 @@ export function MobileBottomNav() {
         </Link>
 
         <Link href="/gatherings" className={cn(tabBase, location === "/gatherings" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-gatherings">
-          <Church className={cn("w-5 h-5", location === "/gatherings" && "fill-current")} />
+          <Church className="w-5 h-5" />
           <span className="text-[8px] font-medium leading-none">{t('nav.gatheringsShort', 'Gatherings')}</span>
         </Link>
 
