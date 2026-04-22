@@ -923,6 +923,8 @@ function DetailsPanel({
   onCategoryChange,
   onDetailsChange,
   onClose,
+  savedScrollTop,
+  onScrollPositionChange,
 }: {
   sessionId: number;
   messageTitle: string;
@@ -936,6 +938,8 @@ function DetailsPanel({
   onCategoryChange: (cat: string) => void;
   onDetailsChange?: (field: string, value: string) => void;
   onClose: () => void;
+  savedScrollTop?: number | null;
+  onScrollPositionChange?: (pos: number) => void;
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();
@@ -949,10 +953,11 @@ function DetailsPanel({
   const [localNotes, setLocalNotes] = useState(notes);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const currentScrollPos = useRef<number>(savedScrollTop ?? 0);
 
   useEffect(() => {
     if (scrollRef.current) {
-      scrollRef.current.scrollTop = 0;
+      scrollRef.current.scrollTop = savedScrollTop ?? 0;
     }
     const vv = window.visualViewport;
     if (!vv) return;
@@ -966,6 +971,9 @@ function DetailsPanel({
     return () => {
       vv.removeEventListener('resize', onViewportChange);
       vv.removeEventListener('scroll', onViewportChange);
+      if (onScrollPositionChange) {
+        onScrollPositionChange(currentScrollPos.current);
+      }
     };
   }, []);
 
@@ -1008,6 +1016,7 @@ function DetailsPanel({
         }}
         data-testid="panel-gathering-details"
         onFocus={scrollFocusedIntoView}
+        onScroll={e => { currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop; }}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
@@ -1178,6 +1187,7 @@ function GatheringModeSheet({
   const [detailTags, setDetailTags] = useState(initialTags);
   const [detailNotes, setDetailNotes] = useState(initialNotes);
   const [showDetails, setShowDetails] = useState(false);
+  const detailsScrollPos = useRef<number | null>(null);
 
   // Saved verses state
   const [expandedVerseId, setExpandedVerseId] = useState<number | null>(null);
@@ -1873,6 +1883,8 @@ function GatheringModeSheet({
             else if (field === 'notes') setDetailNotes(value);
           }}
           onClose={() => setShowDetails(false)}
+          savedScrollTop={detailsScrollPos.current}
+          onScrollPositionChange={(pos) => { detailsScrollPos.current = pos; }}
         />
       )}
 
