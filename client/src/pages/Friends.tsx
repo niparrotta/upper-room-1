@@ -564,7 +564,7 @@ export default function Friends() {
     if (!threadLoading && messagesEndRef.current) {
       messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
     }
-  }, [threadFriendId, threadLoading]);
+  }, [threadFriendId, threadLoading, threadMessages]);
 
   const deleteVerseMsgMutation = useMutation({
     mutationFn: (id: number) => apiRequest('DELETE', `/api/verse-messages/${id}`),
@@ -1605,11 +1605,6 @@ export default function Friends() {
               </div>
             )}
 
-            <div className="flex flex-col items-center gap-2 pt-2 pb-1">
-              <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
-                {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
-              </p>
-            </div>
           </div>
         ) : (
           <div className="space-y-2" data-testid="section-conversation-inbox">
