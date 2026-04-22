@@ -15,6 +15,24 @@ async function ensureSundayRoomTables() {
       ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS timezone text
     `);
     console.log('[db] user_settings.timezone column ensured');
+
+    // Ensure columns added by Task #219 (phone contact sync) exist in DB
+    await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone text`);
+    await pool.query(`ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS allow_find_by_phone boolean DEFAULT true`);
+
+    // Safety net: ensure every user has a profile row so the app never breaks
+    // when profiles table data is lost (e.g. after a bad migration).
+    const { rowCount } = await pool.query(`
+      INSERT INTO profiles (user_id, subscription_status, has_voice_cloning)
+      SELECT u.id, 'free', true
+      FROM users u
+      WHERE NOT EXISTS (SELECT 1 FROM profiles p WHERE p.user_id = u.id)
+    `);
+    if (rowCount && rowCount > 0) {
+      console.log(`[db] Profile backfill: created ${rowCount} missing profile rows`);
+    } else {
+      console.log('[db] Profile rows verified (no gaps found)');
+    }
     await pool.query(`
       CREATE TABLE IF NOT EXISTS sunday_sessions (
         id SERIAL PRIMARY KEY,
