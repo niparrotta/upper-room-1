@@ -246,7 +246,7 @@ export default function InnerRoom() {
           from { opacity: 0; transform: translateY(20px); }
           to   { opacity: 1; transform: translateY(0); }
         }
-        .reveal-in { animation: revealFade 0.35s ease both; }
+        .reveal-in { animation: revealFade 0.45s cubic-bezier(0.4, 0, 0.2, 1) both; }
         .page-fade-in { animation: pageFadeIn 0.40s ease both; }
         .sheet-in { animation: sheetIn 0.28s cubic-bezier(0.34,1.56,0.64,1) both; }
       `}</style>
@@ -1006,43 +1006,66 @@ function QuestionCard({
               {/* Revelation section: "HIS ANSWER" block or "Has anything been revealed?" */}
               {q.status === 'received' ? (
                 <div
-                  className="rounded-2xl p-4"
+                  className="rounded-2xl mt-6"
                   style={{
                     background: 'rgba(212,175,55,0.04)',
                     border: '1px solid rgba(212,175,55,0.18)',
                     boxShadow: '0 0 28px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.08)',
+                    padding: '20px',
                   }}
                 >
-                  <div className="flex items-center gap-2 mb-3">
+                  <div className="flex items-center gap-2 mb-4">
                     <Sparkles className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.55)' }} />
                     <p className="text-[9px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
                       {t('innerRoom.hisAnswer')}
                     </p>
                   </div>
-                  {q.answerVerseReference && (
-                    <p className="text-[11px] font-semibold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.70)' }}>
-                      {q.answerVerseReference}
-                    </p>
+                  {q.answerText && (
+                    <div className="mb-5">
+                      <p className="text-[9px] font-bold tracking-[0.18em] uppercase mb-2" style={{ color: 'rgba(212,175,55,0.38)' }}>
+                        What this showed me:
+                      </p>
+                      <p
+                        className="text-[13px] leading-relaxed"
+                        style={{
+                          color: 'rgba(255,255,255,0.58)',
+                          fontFamily: 'var(--font-serif)',
+                          fontStyle: 'italic',
+                          lineHeight: 1.78,
+                        }}
+                      >
+                        {q.answerText}
+                      </p>
+                    </div>
                   )}
-                  {q.answerVerseText && (
-                    <p
-                      className="text-[13.5px] leading-relaxed mb-2"
+                  {(q.answerVerseReference || q.answerVerseText) && (
+                    <div
                       style={{
-                        color: 'rgba(255,255,255,0.72)',
-                        fontStyle: 'italic',
-                        lineHeight: 1.80,
-                        fontFamily: 'var(--font-serif)',
+                        borderTop: q.answerText ? '1px solid rgba(212,175,55,0.10)' : 'none',
+                        paddingTop: q.answerText ? '16px' : '0',
                       }}
                     >
-                      {q.answerVerseText}
-                    </p>
+                      {q.answerVerseReference && (
+                        <p className="text-[12px] font-semibold tracking-wider mb-3" style={{ color: 'rgba(212,175,55,0.80)' }}>
+                          {q.answerVerseReference}
+                        </p>
+                      )}
+                      {q.answerVerseText && (
+                        <p
+                          className="text-[13.5px]"
+                          style={{
+                            color: 'rgba(255,255,255,0.72)',
+                            fontStyle: 'italic',
+                            lineHeight: 1.88,
+                            fontFamily: 'var(--font-serif)',
+                          }}
+                        >
+                          {q.answerVerseText}
+                        </p>
+                      )}
+                    </div>
                   )}
-                  {q.answerText && (
-                    <p className="text-[12px] leading-relaxed pt-2" style={{ color: 'rgba(255,255,255,0.42)', borderTop: '1px solid rgba(212,175,55,0.08)' }}>
-                      {q.answerText}
-                    </p>
-                  )}
-                  <p className="text-[9px] mt-2" style={{ color: 'rgba(212,175,55,0.30)' }}>
+                  <p className="text-[9px] mt-5" style={{ color: 'rgba(212,175,55,0.28)', letterSpacing: '0.06em' }}>
                     {t('innerRoom.receivedOn', { date: q.receivedAt ? formatShortDate(q.receivedAt, locale) : '' })}
                   </p>
                 </div>
