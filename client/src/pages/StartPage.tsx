@@ -6,7 +6,7 @@ import { APP_LOGO } from "@/lib/logo";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle, ChevronLeft, X, BookOpen, Headphones, Flame } from "lucide-react";
+import { Loader2, AlertCircle, ChevronLeft, X, BookOpen, Headphones, Church, Sparkles, Target, Sun, Compass } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 const APP_STORE_URL = "https://apps.apple.com/app/upper-room-learning/id6761140386";
@@ -326,53 +326,6 @@ function AppleLogo({ size = "md" }: { size?: "md" | "lg" }) {
   );
 }
 
-function PhoneMockup({ offset = 0, rotate = 0 }: { offset?: number; rotate?: number }) {
-  return (
-    <div
-      style={{
-        transform: `translateX(${offset}px) rotate(${rotate}deg)`,
-        width: 160,
-        height: 290,
-        borderRadius: 28,
-        border: '2px solid hsl(44 65% 55% / 0.25)',
-        background: 'hsl(220 35% 8% / 0.95)',
-        boxShadow: '0 24px 60px hsl(220 35% 4% / 0.7), 0 0 0 1px hsl(220 35% 20% / 0.3)',
-        position: 'relative',
-        overflow: 'hidden',
-        flexShrink: 0,
-      }}
-    >
-      <div style={{ position: 'absolute', top: 12, left: '50%', transform: 'translateX(-50%)', width: 44, height: 5, borderRadius: 3, background: 'hsl(220 35% 18%)' }} />
-      <div style={{ paddingTop: 28, paddingLeft: 12, paddingRight: 12, display: 'flex', flexDirection: 'column', gap: 8 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
-          <div style={{ width: 28, height: 28, borderRadius: 8, background: 'hsl(44 65% 55% / 0.2)', border: '1px solid hsl(44 65% 55% / 0.3)', flexShrink: 0 }} />
-          <div style={{ flex: 1 }}>
-            <div style={{ height: 7, borderRadius: 4, background: 'hsl(44 65% 55% / 0.5)', marginBottom: 4, width: '70%' }} />
-            <div style={{ height: 5, borderRadius: 4, background: 'hsl(220 35% 30%)', width: '50%' }} />
-          </div>
-        </div>
-        <div style={{ height: 56, borderRadius: 12, background: 'hsl(220 35% 13%)', border: '1px solid hsl(44 65% 55% / 0.12)', padding: '8px 10px' }}>
-          <div style={{ height: 6, borderRadius: 3, background: 'hsl(44 65% 55% / 0.6)', marginBottom: 6, width: '80%' }} />
-          <div style={{ height: 5, borderRadius: 3, background: 'hsl(220 35% 28%)', marginBottom: 4, width: '100%' }} />
-          <div style={{ height: 5, borderRadius: 3, background: 'hsl(220 35% 28%)', width: '65%' }} />
-        </div>
-        <div style={{ height: 40, borderRadius: 10, background: 'hsl(44 65% 55% / 0.15)', border: '1px solid hsl(44 65% 55% / 0.2)', display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}>
-          <div style={{ width: 16, height: 16, borderRadius: '50%', border: '2px solid hsl(44 65% 55% / 0.7)', borderTopColor: 'transparent' }} />
-          <div style={{ height: 6, borderRadius: 3, background: 'hsl(44 65% 55% / 0.5)', width: 60 }} />
-        </div>
-        {[90, 75, 60].map((w, i) => (
-          <div key={i} style={{ height: 5, borderRadius: 3, background: 'hsl(220 35% 25%)', width: `${w}%` }} />
-        ))}
-        <div style={{ height: 48, borderRadius: 10, background: 'hsl(220 35% 13%)', border: '1px solid hsl(220 35% 20%)', marginTop: 4, padding: '8px 10px' }}>
-          <div style={{ height: 5, borderRadius: 3, background: 'hsl(44 65% 55% / 0.35)', marginBottom: 5, width: '55%' }} />
-          <div style={{ height: 5, borderRadius: 3, background: 'hsl(220 35% 28%)', marginBottom: 4, width: '100%' }} />
-          <div style={{ height: 5, borderRadius: 3, background: 'hsl(220 35% 28%)', width: '80%' }} />
-        </div>
-      </div>
-    </div>
-  );
-}
-
 
 export default function StartPage() {
   const { t } = useTranslation();
@@ -382,17 +335,22 @@ export default function StartPage() {
     {
       icon: BookOpen,
       title: t('start.feature1Title', 'Daily Reading Plan'),
-      desc: t('start.feature1Desc', '234 days from Genesis to Revelation'),
+      desc: t('start.feature1Desc', 'A guided path from Genesis to Revelation'),
     },
     {
       icon: Headphones,
       title: t('start.feature2Title', 'Listen and Read Along'),
-      desc: t('start.feature2Desc', 'Audio Scripture at your own pace'),
+      desc: t('start.feature2Desc', 'Audio Scripture with text that keeps you present'),
     },
     {
-      icon: Flame,
-      title: t('start.feature3Title', 'Build Consistency'),
-      desc: t('start.feature3Desc', 'Streaks, progress, and community'),
+      icon: Church,
+      title: t('start.feature3Title', 'Sunday Mode'),
+      desc: t('start.feature3Desc', 'Save verses live during church and revisit them later'),
+    },
+    {
+      icon: Sparkles,
+      title: t('start.feature4Title', 'Inner Room'),
+      desc: t('start.feature4Desc', 'Ask, seek, and recognize what He shows you through scripture'),
     },
   ];
   const [native, setNative] = useState(false);
@@ -549,12 +507,12 @@ export default function StartPage() {
       </div>
 
       {/* Hero section */}
-      <section className="relative flex flex-col items-center text-center px-6 pt-10 pb-16 min-h-[92svh] justify-center">
-        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.10) 0%, transparent 70%)' }} />
+      <section className="relative flex flex-col items-center text-center px-6 pt-10 pb-20 min-h-[92svh] justify-center">
+        <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.12) 0%, transparent 70%)' }} />
 
-        <div className="relative inline-block mb-7">
-          <div className="absolute -inset-6 bg-primary/8 rounded-[2.5rem] blur-3xl" />
-          <div className="absolute -inset-1.5 rounded-3xl bg-card/15 backdrop-blur-sm border border-primary/12" />
+        <div className="relative inline-block mb-9">
+          <div className="absolute -inset-7 bg-primary/10 rounded-[2.5rem] blur-3xl" />
+          <div className="absolute -inset-2 rounded-3xl bg-card/15 backdrop-blur-sm border border-primary/10" />
           <img
             src={APP_LOGO}
             alt="The Upper Room"
@@ -564,151 +522,164 @@ export default function StartPage() {
         </div>
 
         <h1
-          className="font-display font-bold tracking-tight max-w-[300px] mb-6"
+          className="font-display font-bold max-w-[320px] mb-8"
           data-testid="text-start-headline"
+          style={{ lineHeight: 1.08 }}
         >
-          <span className="block text-2xl leading-tight text-white/90 uppercase">
+          <span
+            className="block uppercase tracking-widest"
+            style={{ fontSize: '0.95rem', color: 'hsl(44 65% 55% / 0.55)', letterSpacing: '0.25em', marginBottom: '0.6rem' }}
+          >
             {t('start.headlinePre', 'STOP FALLING OFF.')}
           </span>
-          <span className="block text-2xl leading-tight uppercase mt-2">
-            <span style={{ color: 'hsl(44 65% 60%)', fontWeight: 900, fontSize: '1.35em', letterSpacing: '0.01em' }}>
-              {t('start.headlineAccent', '33 MINUTES')}
-            </span>
-            <span className="text-white/80"> {t('start.headlinePost', 'WITH GOD. EVERY DAY.')}</span>
+          <span
+            className="block uppercase"
+            style={{
+              color: 'hsl(44 65% 60%)',
+              fontWeight: 900,
+              fontSize: 'clamp(3.2rem, 14vw, 4.2rem)',
+              letterSpacing: '-0.01em',
+              lineHeight: 0.95,
+              textShadow: '0 0 60px hsl(44 65% 55% / 0.35), 0 0 120px hsl(44 65% 55% / 0.15)',
+              marginBottom: '0.5rem',
+            }}
+          >
+            {t('start.headlineAccent', '33 MINUTES')}
+          </span>
+          <span
+            className="block uppercase tracking-wider"
+            style={{ fontSize: '1.05rem', color: 'hsl(220 10% 90% / 0.70)', letterSpacing: '0.12em' }}
+          >
+            {t('start.headlinePost', 'WITH GOD. EVERY DAY.')}
           </span>
         </h1>
 
         <p
-          className="text-base leading-snug text-foreground/80 font-medium mb-2 max-w-[260px]"
+          className="text-[1.05rem] leading-relaxed text-foreground/85 font-medium mb-2 max-w-[260px]"
+          style={{ letterSpacing: '0.01em' }}
           data-testid="text-start-subheadline"
         >
-          {t('start.subheadline', "You don't need more motivation. You need a rhythm.")}
+          {t('start.subheadline', 'Build a daily habit that actually sticks.')}
         </p>
 
-        <p className="text-sm leading-snug text-foreground/50 mb-10 max-w-[240px]" data-testid="text-start-supporting-line">
-          {t('start.supportingLine', 'Just press play. We guide the rest.')}
+        <p className="text-sm leading-snug text-foreground/45 mb-11 max-w-[240px]" data-testid="text-start-supporting-line">
+          {t('start.supportingLine', 'Press play. We handle the rest.')}
         </p>
 
-        <div className="flex flex-col items-center gap-3 w-full max-w-[320px]">
+        <div className="flex flex-col items-center gap-3.5 w-full max-w-[320px]">
           <a
             ref={heroCTARef}
             href={APP_STORE_URL}
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackEvent('start_appstore_click')}
-            className="flex items-center justify-center gap-3 w-full rounded-2xl py-5 text-lg font-bold tracking-wide transition-transform active:scale-[0.98]"
+            className="flex items-center justify-center gap-3 w-full rounded-2xl py-[18px] text-[1.05rem] font-bold tracking-wide transition-all active:scale-[0.98]"
             style={{
-              background: 'hsl(44 65% 55%)',
+              background: 'linear-gradient(145deg, hsl(44 72% 60%), hsl(44 65% 50%))',
               color: 'hsl(220 35% 8%)',
-              boxShadow: '0 8px 40px hsl(44 65% 55% / 0.60), 0 2px 8px hsl(44 65% 55% / 0.40)',
+              boxShadow: '0 6px 32px hsl(44 65% 55% / 0.55), 0 1px 6px hsl(44 65% 55% / 0.30), inset 0 1px 0 hsl(44 80% 75% / 0.25)',
             }}
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start Today')}
+            {t('start.ctaHabit', 'Start My 33 Minutes')}
           </a>
 
           <button
             onClick={handleContinue}
-            className="text-[11px] text-foreground/45 hover:text-foreground/65 transition-colors py-1"
+            className="text-[11px] text-foreground/35 hover:text-foreground/55 transition-colors py-1.5 tracking-wide"
             data-testid="button-start-continue"
           >
             {t('start.continueWebApp', 'Continue to Web App')}
           </button>
         </div>
 
-        <p className="mt-3 text-[11px] tracking-wide text-foreground/45 font-medium" data-testid="text-start-pill">
-          {t('start.pillText', 'Free. No setup. Start in seconds.')}
+        <p className="mt-4 text-[11px] tracking-widest text-foreground/40 font-medium uppercase" data-testid="text-start-pill">
+          {t('start.pillText', 'Free · No setup · Start in seconds')}
         </p>
 
-        <p className="mt-4 text-[11px] leading-relaxed text-foreground/40 max-w-[220px]" data-testid="text-start-trust-line">
-          {t('start.trustLine', 'Join others building a daily rhythm with God.')}
-        </p>
-
-        <div className="mt-6 flex flex-col items-start gap-2 max-w-[260px] w-full" data-testid="list-benefit-bullets">
+        <div className="mt-7 flex flex-col items-center gap-3 w-full max-w-[260px]" data-testid="list-benefit-bullets">
           {[
-            t('start.bullet1Body', 'No thinking. Just press play'),
-            t('start.bullet2Body', 'Listen and read together'),
+            t('start.bullet1Body', 'Just press play'),
+            t('start.bullet2Body', 'Listen and read along'),
             t('start.bullet3Body', 'Stay consistent every day'),
           ].map((b) => (
-            <p key={b} className="text-[12px] leading-snug text-foreground/65">
-              <span style={{ color: 'hsl(44 65% 55% / 0.85)' }}>✓ </span>{b}
-            </p>
+            <div
+              key={b}
+              className="flex items-center gap-3 w-full"
+            >
+              <div
+                className="flex-shrink-0 w-5 h-5 rounded-full flex items-center justify-center"
+                style={{ background: 'hsl(44 65% 55% / 0.12)', border: '1px solid hsl(44 65% 55% / 0.30)' }}
+              >
+                <span style={{ color: 'hsl(44 65% 62%)', fontSize: '0.6rem', fontWeight: 900 }}>✓</span>
+              </div>
+              <p className="text-[13px] leading-snug text-foreground/60 text-left">{b}</p>
+            </div>
           ))}
         </div>
       </section>
 
-      {/* Feature cards */}
-      <section className="px-5 pb-12">
-        <div className="flex gap-3 overflow-x-auto pb-2 md:justify-center snap-x snap-mandatory scrollbar-none" style={{ scrollbarWidth: 'none' }}>
+      {/* Feature cards — DESIGNED FOR DAILY DEVOTION */}
+      <section className="px-5 pb-14">
+        <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-center mb-7"
+          style={{ color: 'hsl(44 65% 55% / 0.45)' }}>
+          {t('start.phoneLabel', 'Designed for daily devotion')}
+        </p>
+        <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
           {FEATURES.map(({ icon: Icon, title, desc }) => (
             <div
               key={title}
-              className="snap-start flex-shrink-0 w-[160px] md:w-52 rounded-2xl p-4 flex flex-col gap-3"
+              className="rounded-2xl p-4 flex flex-col gap-3"
               style={{
-                background: 'hsl(220 35% 11% / 0.8)',
-                border: '1px solid hsl(44 65% 55% / 0.12)',
-                backdropFilter: 'blur(12px)',
+                background: 'linear-gradient(145deg, hsl(220 35% 13% / 0.90), hsl(220 35% 10% / 0.80))',
+                border: '1px solid hsl(44 65% 55% / 0.13)',
+                backdropFilter: 'blur(16px)',
+                boxShadow: '0 8px 32px hsl(220 35% 4% / 0.40), inset 0 1px 0 hsl(44 65% 70% / 0.05)',
               }}
             >
               <div
-                className="w-9 h-9 rounded-xl flex items-center justify-center"
-                style={{ background: 'hsl(44 65% 55% / 0.12)', border: '1px solid hsl(44 65% 55% / 0.2)' }}
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: 'hsl(44 65% 55% / 0.10)',
+                  border: '1px solid hsl(44 65% 55% / 0.22)',
+                  boxShadow: '0 2px 10px hsl(44 65% 55% / 0.08)',
+                }}
               >
-                <Icon className="w-4 h-4" style={{ color: 'hsl(44 65% 62%)' }} />
+                <Icon className="w-4 h-4" style={{ color: 'hsl(44 65% 64%)' }} />
               </div>
               <div>
-                <p className="text-sm font-semibold text-foreground/90 leading-tight mb-1">{title}</p>
-                <p className="text-xs text-foreground/45 leading-snug">{desc}</p>
+                <p className="text-[13px] font-semibold text-foreground/92 leading-tight mb-1.5">{title}</p>
+                <p className="text-[11px] text-foreground/42 leading-snug">{desc}</p>
               </div>
             </div>
           ))}
         </div>
       </section>
 
-      {/* Phone preview section */}
-      <section className="pb-16 px-6 flex flex-col items-center">
-        <p className="text-[11px] font-medium tracking-widest uppercase text-foreground/25 mb-10">
-          {t('start.phoneLabel', 'Designed for daily devotion')}
-        </p>
-
+      {/* Stop starting over — conviction block */}
+      <section className="px-6 pb-16 flex flex-col items-center text-center">
         <div
-          className="relative flex items-end justify-center"
-          style={{ height: 320, width: '100%', maxWidth: 380 }}
+          className="w-full max-w-[320px] rounded-2xl px-7 py-8 relative overflow-hidden"
+          style={{
+            background: 'linear-gradient(145deg, hsl(220 35% 12% / 0.85), hsl(220 35% 9% / 0.75))',
+            border: '1px solid hsl(44 65% 55% / 0.13)',
+            backdropFilter: 'blur(16px)',
+            boxShadow: '0 16px 48px hsl(220 35% 4% / 0.50), inset 0 1px 0 hsl(44 65% 70% / 0.06)',
+          }}
         >
           <div
             className="absolute inset-0 pointer-events-none"
-            style={{
-              background: 'radial-gradient(ellipse 70% 50% at 50% 80%, hsl(44 65% 55% / 0.08) 0%, transparent 70%)',
-            }}
+            style={{ background: 'radial-gradient(ellipse 80% 50% at 50% 0%, hsl(44 65% 55% / 0.06) 0%, transparent 70%)' }}
           />
-          <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(calc(-50% - 72px))' }}>
-            <PhoneMockup offset={0} rotate={-5} />
-          </div>
-          <div style={{ position: 'absolute', bottom: 0, left: '50%', transform: 'translateX(calc(-50% + 40px))', zIndex: 2 }}>
-            <PhoneMockup offset={0} rotate={3} />
-          </div>
-        </div>
-      </section>
-
-      {/* Stop starting over — below-fold conviction block */}
-      <section className="px-8 pb-14 flex flex-col items-center text-center">
-        <div
-          className="max-w-[300px] rounded-2xl px-6 py-7"
-          style={{
-            background: 'hsl(220 35% 11% / 0.7)',
-            border: '1px solid hsl(44 65% 55% / 0.10)',
-            backdropFilter: 'blur(12px)',
-          }}
-        >
           <p
-            className="text-base font-display font-bold text-white/90 mb-3 tracking-tight"
+            className="text-xl font-display font-bold text-white/95 mb-4 tracking-tight relative"
             data-testid="text-stop-starting-over-title"
           >
             {t('start.stopStartingOverTitle', 'Stop starting over.')}
           </p>
           <p
-            className="text-sm leading-relaxed text-foreground/55"
+            className="text-[13.5px] leading-[1.7] text-foreground/55 relative"
             data-testid="text-stop-starting-over-body"
           >
             {t('start.stopStartingOverBody', "Most people don't struggle with faith. They struggle with consistency. This gives you a simple daily rhythm you can actually keep.")}
@@ -716,9 +687,63 @@ export default function StartPage() {
         </div>
       </section>
 
+      {/* More than just listening — 3 pillars */}
+      <section className="px-6 pb-16 flex flex-col items-center">
+        <p className="text-[10px] font-medium tracking-[0.22em] uppercase text-center mb-2"
+          style={{ color: 'hsl(44 65% 55% / 0.45)' }}>
+          {t('start.pillarsLabel', 'Inside the app')}
+        </p>
+        <h2 className="font-display font-bold text-white/90 text-center mb-8 text-[1.2rem] tracking-tight">
+          {t('start.pillarsTitle', 'More than just listening')}
+        </h2>
+        <div className="flex flex-col gap-4 w-full max-w-[320px]">
+          {[
+            {
+              icon: Target,
+              label: t('start.pillar1Title', 'Stay consistent daily'),
+              body: t('start.pillar1Body', 'A guided 33‑minute rhythm in the Word'),
+            },
+            {
+              icon: Sun,
+              label: t('start.pillar2Title', 'Stay present in church'),
+              body: t('start.pillar2Body', 'Save verses live during service'),
+            },
+            {
+              icon: Compass,
+              label: t('start.pillar3Title', 'Go deeper personally'),
+              body: t('start.pillar3Body', 'Ask, seek, and recognize what He shows you through scripture'),
+            },
+          ].map(({ icon: Icon, label, body }) => (
+            <div
+              key={label}
+              className="flex items-start gap-4 rounded-2xl px-5 py-4"
+              style={{
+                background: 'hsl(220 35% 11% / 0.65)',
+                border: '1px solid hsl(44 65% 55% / 0.10)',
+                backdropFilter: 'blur(12px)',
+              }}
+            >
+              <div
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 mt-0.5"
+                style={{
+                  background: 'hsl(44 65% 55% / 0.10)',
+                  border: '1px solid hsl(44 65% 55% / 0.20)',
+                }}
+              >
+                <Icon className="w-4 h-4" style={{ color: 'hsl(44 65% 64%)' }} />
+              </div>
+              <div>
+                <p className="text-[13px] font-semibold text-foreground/90 leading-tight mb-1">{label}</p>
+                <p className="text-[11.5px] text-foreground/45 leading-snug">{body}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </section>
+
       {/* Bottom CTA section */}
-      <section className="px-6 pb-10 flex flex-col items-center text-center">
-        <p className="text-xs text-foreground/30 mb-8 max-w-[240px] leading-relaxed">
+      <section className="px-6 pb-12 flex flex-col items-center text-center">
+        <p className="text-[10px] tracking-widest uppercase text-foreground/25 mb-7">
           {t('start.communityLine', 'Used in 8+ countries')}
         </p>
         <a
@@ -726,18 +751,25 @@ export default function StartPage() {
           target="_blank"
           rel="noopener noreferrer"
           onClick={() => trackEvent('start_appstore_bottom')}
-          className="hidden md:flex items-center justify-center gap-2.5 rounded-2xl px-8 py-4 text-sm font-bold"
+          className="flex items-center justify-center gap-3 rounded-2xl px-8 py-4 text-sm font-bold transition-all active:scale-[0.98]"
           style={{
-            background: 'hsl(44 65% 55%)',
+            background: 'linear-gradient(145deg, hsl(44 72% 60%), hsl(44 65% 50%))',
             color: 'hsl(220 35% 8%)',
-            boxShadow: '0 4px 20px hsl(44 65% 55% / 0.3)',
+            boxShadow: '0 4px 24px hsl(44 65% 55% / 0.40), inset 0 1px 0 hsl(44 80% 75% / 0.20)',
           }}
           data-testid="button-appstore-bottom"
         >
           <AppleLogo />
-          {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
+          {t('start.ctaHabit', 'Start My 33 Minutes')}
         </a>
-        <p className="mt-6 text-[10px] text-foreground/20">
+        <button
+          onClick={handleContinue}
+          className="mt-4 text-[11px] text-foreground/30 hover:text-foreground/50 transition-colors py-1 tracking-wide"
+          data-testid="button-bottom-continue"
+        >
+          {t('start.continueWebApp', 'Continue to Web App')}
+        </button>
+        <p className="mt-8 text-[10px] text-foreground/18">
           &copy; {new Date().getFullYear()} The Upper Room
         </p>
       </section>
@@ -746,9 +778,9 @@ export default function StartPage() {
       <div
         className={`md:hidden fixed bottom-0 left-0 right-0 z-50 transition-transform duration-300 ${stickyVisible ? 'translate-y-0' : 'translate-y-full'}`}
         style={{
-          background: 'hsl(220 35% 9% / 0.95)',
-          backdropFilter: 'blur(20px)',
-          borderTop: '1px solid hsl(44 65% 55% / 0.12)',
+          background: 'hsl(220 35% 8% / 0.96)',
+          backdropFilter: 'blur(24px)',
+          borderTop: '1px solid hsl(44 65% 55% / 0.10)',
           paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 8px)',
         }}
       >
@@ -758,20 +790,20 @@ export default function StartPage() {
             target="_blank"
             rel="noopener noreferrer"
             onClick={() => trackEvent('start_appstore_sticky')}
-            className="flex items-center justify-center gap-3 w-full rounded-2xl py-4 text-base font-bold"
+            className="flex items-center justify-center gap-3 w-full rounded-2xl py-4 text-base font-bold transition-all active:scale-[0.98]"
             style={{
-              background: 'hsl(44 65% 55%)',
+              background: 'linear-gradient(145deg, hsl(44 72% 60%), hsl(44 65% 50%))',
               color: 'hsl(220 35% 8%)',
-              boxShadow: '0 4px 20px hsl(44 65% 55% / 0.45)',
+              boxShadow: '0 4px 20px hsl(44 65% 55% / 0.45), inset 0 1px 0 hsl(44 80% 75% / 0.20)',
             }}
             data-testid="button-appstore-sticky"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start Your ')}<span style={{ color: 'hsl(44 60% 88%)', fontWeight: 900 }}>33-Minute</span>{t('start.ctaHabitPost', ' Habit')}
+            {t('start.ctaHabit', 'Start My 33 Minutes')}
           </a>
           <button
             onClick={handleContinue}
-            className="w-full text-center text-[10px] text-foreground/15 py-1.5"
+            className="w-full text-center text-[10px] text-foreground/18 py-1.5"
           >
             {t('start.continueWebApp', 'Continue to Web App')}
           </button>
