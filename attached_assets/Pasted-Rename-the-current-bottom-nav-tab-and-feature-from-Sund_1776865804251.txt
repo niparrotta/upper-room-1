@@ -1,0 +1,138 @@
+Rename the current bottom nav tab and feature from Sunday to Gatherings.
+
+Main goal:
+Turn this feature into a clean spiritual archive where users can save and organize entries from church, Bible studies, small groups, personal reflections, and other faith moments.
+
+Important:
+Keep the existing Upper Room visual language.
+Do not create a harsh productivity app feel.
+This should feel spiritual, elegant, calm, and organized.
+Preserve the dark starry aesthetic, premium card styling, gold accents, and refined spacing already used in the app.
+
+Rename everywhere:
+1. Change the bottom navigation label from Sunday to Gatherings
+2. Change page titles, route names, references, and any internal UI labels that still say Sunday
+3. Make sure the rename is consistent across mobile and web
+4. Do not break navigation, icons, or active tab highlighting
+
+Feature concept:
+Gatherings should be a place where users can save and review spiritual moments by category and date.
+
+The page should support:
+1. Different categories
+2. Sorting and filtering by date
+3. A clear list of saved entries
+4. Easy creation of new entries
+5. A structure that can grow later with AI summaries, saved verses, and church details
+
+Page structure:
+Build the Gatherings page with this layout from top to bottom
+
+Header section:
+Title: Gatherings
+Subtitle: “Remember what God has shown you”
+
+Top controls area:
+Add a clean control row near the top with:
+1. Category filter
+2. Date filter or sort
+3. Search if it can be added cleanly
+4. New entry button
+
+Category system:
+Users should be able to organize entries by category.
+At minimum include these starter categories:
+Church
+Bible Study
+Small Group
+Prayer
+Personal Reflection
+Other
+
+Use a clean pill or segmented style for category filters.
+Let users filter by one category or view all.
+
+Date behavior:
+Each entry should automatically save the date.
+Allow users to sort by:
+Newest
+Oldest
+
+If possible, group entries visually by month or date sections so the archive feels easier to scan.
+
+Entry cards:
+Each saved gathering entry should appear as a beautiful card in a scrollable list.
+Each card should show:
+Title
+Category
+Date
+Optional church or group name
+Short preview of notes or summary
+Optional saved verse count if available
+
+Keep the cards elegant and readable.
+Do not overcrowd them.
+Make sure the hierarchy is clear.
+
+Entry creation:
+Add a clear way to create a new entry.
+Button text can be:
+New Entry
+or
+Record Gathering
+
+When creating a new entry, include these fields:
+Title
+Category
+Date with auto default to today
+Church or group name optional
+Pastor or speaker optional
+Notes
+Saved verses optional if already supported
+
+Keep the form simple and peaceful, not overwhelming.
+
+Filtering and organization:
+Users should be able to:
+1. View all entries
+2. Filter by category
+3. Sort by newest or oldest
+4. Quickly scan entries by date
+
+If possible, persist the selected filter state while the user is on the page.
+
+Empty state:
+If there are no entries yet, do not let the page feel dead.
+Show a warm empty state with:
+Title: “Your gatherings will appear here”
+Helper text: “Save church messages, Bible studies, and moments from your walk.”
+Primary button: “Create your first entry”
+
+Design direction:
+This should feel like a meaningful archive, not a plain notes app.
+Avoid sharp dividers and overly technical UI.
+Use subtle section labels, strong spacing, soft borders, and premium card treatment.
+Improve readability where text is too dim.
+Make the page feel worth returning to.
+
+Future readiness:
+Structure the data model and UI so this feature can later support:
+Saved verses attached to an entry
+AI sermon or study summaries
+Tags
+Church locations
+Speaker history
+Search across entries
+
+Do not overbuild those future features yet.
+Just make the architecture ready.
+
+Navigation and cleanup:
+Remove or update any remaining Sunday wording in the interface.
+Make sure the renamed Gatherings tab feels intentional and polished.
+Do not disturb the other bottom nav tabs.
+Do not break existing routes or stored data if the old Sunday feature already has content.
+
+Final expectation:
+Deliver a polished Gatherings tab that feels like a spiritual record system.
+It should allow users to save entries, organize them by category, and review them by date in a clean and beautiful way.
