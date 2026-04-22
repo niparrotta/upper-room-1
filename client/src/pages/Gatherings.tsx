@@ -1231,6 +1231,7 @@ function GatheringModeSheet({
   const versesEndRef = useRef<HTMLDivElement | null>(null);
 
   // ── Inline scripture search state ──────────────────────────────────────────
+  const [searchOpen, setSearchOpen] = useState(true);
   const [step, setStep] = useState<GatheringSearchStep>('book-grid');
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
@@ -1401,7 +1402,6 @@ function GatheringModeSheet({
   function handleVerseAdded(verse: SavedGatheringVerse) {
     refetchVerses();
     setExpandedVerseId(verse.id);
-    setTimeout(() => versesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 150);
   }
 
   const endGatheringMutation = useMutation({
@@ -1556,13 +1556,28 @@ function GatheringModeSheet({
             style={{ border: '1px solid rgba(255,255,255,0.08)', background: 'rgba(255,255,255,0.015)' }}
           >
             {/* Card header */}
-            <div className="px-4 pt-4 pb-3" style={{ borderBottom: '1px solid rgba(255,255,255,0.05)' }}>
-              <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                {t('gatherings.followAlong', 'Follow Along')}
-              </p>
-            </div>
+            <button
+              onClick={() => setSearchOpen(o => !o)}
+              className="w-full flex items-center justify-between px-4 pt-4 pb-3 transition-all"
+              style={{ borderBottom: searchOpen ? '1px solid rgba(255,255,255,0.05)' : 'none' }}
+              data-testid="button-follow-along-toggle"
+            >
+              <div className="flex items-center gap-2">
+                <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                  {t('gatherings.followAlong', 'Follow Along')}
+                </p>
+                {!searchOpen && (selectedBook ? (
+                  <span className="text-[11px]" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                    {t(`bibleBooks.${selectedBook.name}`, selectedBook.name)}{selectedChapter ? ` ${selectedChapter}` : ''}
+                  </span>
+                ) : null)}
+              </div>
+              {searchOpen
+                ? <ChevronUp className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(255,255,255,0.28)' }} />}
+            </button>
 
-            <div className="p-4">
+            {searchOpen && <div className="p-4">
               {/* Search input row with optional inline back */}
               <div className="flex items-center gap-2 mb-3">
                 {isInSubStep && (
@@ -1858,7 +1873,7 @@ function GatheringModeSheet({
                   </button>
                 </div>
               )}
-            </div>
+            </div>}
           </div>
 
           {/* Inline Notes card */}
