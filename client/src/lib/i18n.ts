@@ -1256,6 +1256,9 @@ const resources = {
         confirmDelete: "Yes, Delete",
         emptyDetail: "No details recorded for this entry.",
         openDetails: "Open details",
+        followAlong: "Follow Along",
+        versesFromToday: "Verses from Today",
+        versesFromTodayEmpty: "Verses you save during service will appear here",
       },
       innerRoom: {
         pageTitle: "INNER ROOM",
@@ -2654,6 +2657,9 @@ const resources = {
         couldNotEnd: "No se pudo finalizar la reunión",
         noSearchResults: "No se encontraron resultados",
         searchError: "Error en la búsqueda — inténtalo de nuevo",
+        followAlong: "Seguir Junto",
+        versesFromToday: "Versículos de Hoy",
+        versesFromTodayEmpty: "Los versículos que guardes durante el servicio aparecerán aquí",
       },
       innerRoom: {
         pageTitle: "SALA INTERIOR",
@@ -4049,6 +4055,9 @@ const resources = {
         couldNotEnd: "Impossibile terminare l'incontro",
         noSearchResults: "Nessun risultato trovato",
         searchError: "Ricerca fallita — riprova",
+        followAlong: "Segui Insieme",
+        versesFromToday: "Versetti di Oggi",
+        versesFromTodayEmpty: "I versetti che salvi durante il servizio appariranno qui",
       },
       innerRoom: {
         pageTitle: "STANZA INTERIORE",
