@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect } from "react";
+import { useState, useRef, useEffect, useMemo } from "react";
 import type { CSSProperties } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -7,11 +7,15 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Bookmark, Share2,
+  Search, Bookmark, Share2, MoreHorizontal,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { ShareCard } from "@/components/ShareCard";
+import { suggestBooks, parseReference } from "@/lib/bibleReference";
+import { toCanonicalBook } from "@/lib/bookUtils";
+import { BIBLE_CURRICULUM } from "@/lib/bibleCurriculum";
+import type { BookCurriculum } from "@/lib/bibleCurriculum";
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
 
@@ -843,7 +847,29 @@ function SavedVerseRow({
   );
 }
 
-// Full-screen scripture search overlay
+// ── Gathering scripture search — smart book → chapter → verse picker ───────
+
+const ALL_GATHERING_BOOKS: { testament: string; books: BookCurriculum[] }[] = [
+  { testament: 'Old Testament', books: BIBLE_CURRICULUM['Old Testament'] },
+  { testament: 'New Testament', books: BIBLE_CURRICULUM['New Testament'] },
+];
+
+type GatheringSearchStep = 'book-grid' | 'chapter-grid' | 'verse-list' | 'keyword-results';
+
+function parseKeywordResults(data: unknown): SearchVerse[] {
+  const passages: BibleSearchPassage[] =
+    Array.isArray((data as { data?: unknown })?.data)
+      ? (data as { data: BibleSearchPassage[] }).data
+      : Array.isArray(data) ? (data as BibleSearchPassage[]) : [];
+  return passages.slice(0, 25).map((p) => ({
+    reference: p.reference ?? `${p.bookName ?? ''} ${p.chapterNum ?? ''}:${p.verseNum ?? ''}`,
+    text: p.text ?? p.content ?? '',
+    bookName: p.bookName ?? '',
+    chapter: parseInt(p.chapterNum ?? p.chapter ?? '1') || 1,
+    verseStart: parseInt(p.verseNum ?? p.verse ?? '1') || 1,
+  })).filter((v) => v.text);
+}
+
 function ScriptureSearchOverlay({
   sessionId,
   lang,
@@ -857,90 +883,164 @@ function ScriptureSearchOverlay({
 }) {
   const { t } = useTranslation();
   const { toast } = useToast();
-  const [query, setQuery] = useState('');
-  const [debouncedQuery, setDebouncedQuery] = useState('');
-  const [searchResults, setSearchResults] = useState<SearchVerse[]>([]);
-  const [isSearching, setIsSearching] = useState(false);
-  const [searchError, setSearchError] = useState('');
+
+  // Step navigation
+  const [step, setStep] = useState<GatheringSearchStep>('book-grid');
+  const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
+  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [targetVerse, setTargetVerse] = useState<number | null>(null);
+
+  // Book grid state
+  const [filter, setFilter] = useState('');
+  const [testament, setTestament] = useState<'Old Testament' | 'New Testament'>('New Testament');
+
+  // Chapter verse list state
+  const [chapterVerses, setChapterVerses] = useState<{ verse: number; text: string }[]>([]);
+  const [isLoadingVerses, setIsLoadingVerses] = useState(false);
+  const [verseError, setVerseError] = useState('');
+
+  // Keyword search state
+  const [keywordResults, setKeywordResults] = useState<SearchVerse[]>([]);
+  const [isSearchingKeyword, setIsSearchingKeyword] = useState(false);
+  const [keywordError, setKeywordError] = useState('');
+
+  // Save state
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
-  // Action sheet state
+
+  // Secondary action sheet
   const [selectedVerse, setSelectedVerse] = useState<SearchVerse | null>(null);
   const [noteForSelected, setNoteForSelected] = useState('');
   const [showNoteInSheet, setShowNoteInSheet] = useState(false);
   const [innerRoomVerse, setInnerRoomVerse] = useState<SearchVerse | null>(null);
   const [shareVerse, setShareVerse] = useState<SearchVerse | null>(null);
+
   const inputRef = useRef<HTMLInputElement>(null);
+  const targetVerseRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     setTimeout(() => inputRef.current?.focus(), 80);
   }, []);
 
-  useEffect(() => {
-    const id = setTimeout(() => setDebouncedQuery(query), 450);
-    return () => clearTimeout(id);
-  }, [query]);
+  // Alias-aware book filtering
+  const books = useMemo(() => {
+    if (!filter.trim()) {
+      return ALL_GATHERING_BOOKS.find(g => g.testament === testament)?.books ?? [];
+    }
+    const allBooks = ALL_GATHERING_BOOKS.flatMap(g => g.books);
+    const englishMatches = suggestBooks(filter, allBooks, allBooks.length);
+    const seen = new Set(englishMatches.map(b => b.name));
+    const q = filter.trim().toLowerCase();
+    const localizedPrefix: BookCurriculum[] = [];
+    const localizedSubstring: BookCurriculum[] = [];
+    for (const book of allBooks) {
+      if (seen.has(book.name)) continue;
+      const localized = t(`bibleBooks.${book.name}`, book.name).toLowerCase();
+      if (localized.startsWith(q)) {
+        localizedPrefix.push(book);
+        seen.add(book.name);
+      } else if (localized.includes(q)) {
+        localizedSubstring.push(book);
+        seen.add(book.name);
+      }
+    }
+    return [...englishMatches, ...localizedPrefix, ...localizedSubstring];
+  }, [filter, testament, t]);
 
-  function parseKeywordResults(data: unknown): SearchVerse[] {
-    const passages: BibleSearchPassage[] =
-      Array.isArray((data as { data?: unknown })?.data)
-        ? (data as { data: BibleSearchPassage[] }).data
-        : Array.isArray(data) ? (data as BibleSearchPassage[]) : [];
-    return passages.slice(0, 25).map((p) => ({
-      reference: p.reference ?? `${p.bookName ?? ''} ${p.chapterNum ?? ''}:${p.verseNum ?? ''}`,
-      text: p.text ?? p.content ?? '',
-      bookName: p.bookName ?? '',
-      chapter: parseInt(p.chapterNum ?? p.chapter ?? '1') || 1,
-      verseStart: parseInt(p.verseNum ?? p.verse ?? '1') || 1,
-    })).filter((v) => v.text);
+  // Detect full reference for direct-jump pill
+  const parsedJump = useMemo(() => {
+    if (!filter.trim()) return null;
+    const p = parseReference(filter);
+    if (p && p.chapter > 0) return p;
+    const m = filter.trim().match(/^((?:[123]\s+)?[^\d]+?)\s+(\d+(?::\d+)?)$/i);
+    if (m) {
+      const rawBook = m[1].trim();
+      const titleCased = rawBook.replace(/\b\w/g, c => c.toUpperCase());
+      const canonical = toCanonicalBook(titleCased) !== titleCased
+        ? toCanonicalBook(titleCased)
+        : toCanonicalBook(rawBook);
+      if (canonical !== rawBook && canonical !== titleCased) {
+        const p2 = parseReference(`${canonical} ${m[2]}`);
+        if (p2 && p2.chapter > 0) return p2;
+      }
+    }
+    return null;
+  }, [filter]);
+
+  // Load chapter verses when entering verse-list step
+  useEffect(() => {
+    if (step !== 'verse-list' || !selectedBook || !selectedChapter) return;
+    let cancelled = false;
+    setIsLoadingVerses(true);
+    setVerseError('');
+    setChapterVerses([]);
+    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(`${selectedBook.name} ${selectedChapter}`)}`)
+      .then(r => r.json())
+      .then((data: { book?: string; chapter?: number; verses?: { verse: number; text: string }[]; error?: string }) => {
+        if (cancelled) return;
+        if (data.error || !data.verses) {
+          setVerseError(t('gatherings.couldNotLoadChapter', 'Could not load chapter'));
+        } else {
+          setChapterVerses(data.verses);
+        }
+      })
+      .catch(() => { if (!cancelled) setVerseError(t('gatherings.couldNotLoadChapter', 'Could not load chapter')); })
+      .finally(() => { if (!cancelled) setIsLoadingVerses(false); });
+    return () => { cancelled = true; };
+  }, [step, selectedBook, selectedChapter, t]);
+
+  // Scroll target verse into view once verses are loaded
+  useEffect(() => {
+    if (!targetVerse || chapterVerses.length === 0) return;
+    const timer = setTimeout(() => {
+      targetVerseRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }, 180);
+    return () => clearTimeout(timer);
+  }, [targetVerse, chapterVerses]);
+
+  function doKeywordSearch(query: string) {
+    setStep('keyword-results');
+    setIsSearchingKeyword(true);
+    setKeywordError('');
+    setKeywordResults([]);
+    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&language=${lang}`)
+      .then(r => r.json())
+      .then(parseKeywordResults)
+      .then(verses => {
+        setKeywordResults(verses);
+        if (verses.length === 0) setKeywordError(t('gatherings.noSearchResults', 'No results found'));
+      })
+      .catch(() => setKeywordError(t('gatherings.searchError', 'Search failed — try again')))
+      .finally(() => setIsSearchingKeyword(false));
   }
 
-  useEffect(() => {
-    if (!debouncedQuery.trim()) {
-      setSearchResults([]);
-      setSearchError('');
-      return;
+  // Instant-save on verse tap (primary action, no sheet)
+  async function handleInstantSave(verse: SearchVerse) {
+    const key = verse.reference;
+    if (savedKeys.has(key) || savingKey === key) return;
+    setSavingKey(key);
+    try {
+      const res = await apiRequest('POST', `/api/sunday-room/sessions/${sessionId}/verses`, {
+        reference: verse.reference,
+        book: verse.bookName,
+        chapter: verse.chapter,
+        verseStart: verse.verseStart,
+        verseEnd: null,
+        text: verse.text,
+        note: null,
+      });
+      const saved: SavedGatheringVerse = await res.json();
+      setSavedKeys(prev => new Set(prev).add(key));
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onAdded(saved);
+    } catch {
+      toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
+    } finally {
+      setSavingKey(null);
     }
-    let cancelled = false;
-    setIsSearching(true);
-    setSearchError('');
-    const q = debouncedQuery.trim();
-    // Detect reference-like queries (e.g. "John 3:16", "Romans 8", "1 Cor 13")
-    const looksLikeRef = /^[1-3]?\s*[a-zA-Z]+\s+\d+/i.test(q);
+  }
 
-    const doSearch: Promise<SearchVerse[]> = looksLikeRef
-      ? fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(q)}`)
-          .then(r => r.json())
-          .then((data: { book?: string; chapter?: number; verses?: { verse: number; text: string }[]; error?: string }) => {
-            if (data.error || !data.verses || data.verses.length === 0) {
-              // Fall back to keyword search
-              return fetch(`/api/bible/search?q=${encodeURIComponent(q)}&language=${lang}`)
-                .then(r => r.json())
-                .then(parseKeywordResults);
-            }
-            return data.verses.map(v => ({
-              reference: `${data.book} ${data.chapter}:${v.verse}`,
-              text: v.text,
-              bookName: data.book ?? '',
-              chapter: data.chapter ?? 1,
-              verseStart: v.verse,
-            }));
-          })
-      : fetch(`/api/bible/search?q=${encodeURIComponent(q)}&language=${lang}`)
-          .then(r => r.json())
-          .then(parseKeywordResults);
-
-    doSearch
-      .then(verses => {
-        if (cancelled) return;
-        setSearchResults(verses);
-        if (verses.length === 0) setSearchError(t('gatherings.noSearchResults', 'No results found'));
-      })
-      .catch(() => { if (!cancelled) setSearchError(t('gatherings.searchError', 'Search failed — try again')); })
-      .finally(() => { if (!cancelled) setIsSearching(false); });
-    return () => { cancelled = true; };
-  }, [debouncedQuery, lang, t]);
-
+  // Save with note (from action sheet)
   async function handleAddToGathering(verse: SearchVerse, note?: string) {
     const key = verse.reference;
     if (savedKeys.has(key) || savingKey === key) return;
@@ -960,12 +1060,36 @@ function ScriptureSearchOverlay({
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       onAdded(saved);
       setSelectedVerse(null);
-      onClose();
     } catch {
       toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
     } finally {
       setSavingKey(null);
     }
+  }
+
+  function handleJumpRef(book: BookCurriculum, chapter: number, verse: number | null) {
+    setSelectedBook(book);
+    setSelectedChapter(chapter);
+    setTargetVerse(verse);
+    setStep('verse-list');
+  }
+
+  function handleSelectBook(book: BookCurriculum) {
+    setSelectedBook(book);
+    setStep('chapter-grid');
+  }
+
+  function handleSelectChapter(chapter: number, verse?: number) {
+    setSelectedChapter(chapter);
+    setTargetVerse(verse ?? null);
+    setStep('verse-list');
+  }
+
+  function handleBack() {
+    if (step === 'verse-list') { setStep('chapter-grid'); setChapterVerses([]); }
+    else if (step === 'chapter-grid') { setStep('book-grid'); setSelectedBook(null); }
+    else if (step === 'keyword-results') { setStep('book-grid'); setKeywordResults([]); }
+    else onClose();
   }
 
   function openActionSheet(verse: SearchVerse) {
@@ -974,105 +1098,359 @@ function ScriptureSearchOverlay({
     setShowNoteInSheet(false);
   }
 
+  function chapterVerseToSearchVerse(v: { verse: number; text: string }): SearchVerse {
+    return {
+      reference: `${selectedBook!.name} ${selectedChapter}:${v.verse}`,
+      text: v.text,
+      bookName: selectedBook!.name,
+      chapter: selectedChapter!,
+      verseStart: v.verse,
+    };
+  }
+
+  // Render step title
+  const stepTitle = step === 'chapter-grid' && selectedBook
+    ? t(`bibleBooks.${selectedBook.name}`, selectedBook.name)
+    : step === 'verse-list' && selectedBook && selectedChapter
+      ? `${t(`bibleBooks.${selectedBook.name}`, selectedBook.name)} ${selectedChapter}`
+      : step === 'keyword-results'
+        ? t('gatherings.keywordResults', 'Search Results')
+        : null;
+
+  const srInputStyle: CSSProperties = {
+    background: 'rgba(255,255,255,0.04)',
+    border: parsedJump ? '1px solid rgba(212,175,55,0.40)' : '1px solid rgba(255,255,255,0.10)',
+    borderRadius: 14,
+    color: 'rgba(255,255,255,0.82)',
+    padding: '10px 36px 10px 36px',
+    fontSize: 15,
+    outline: 'none',
+    width: '100%',
+    caretColor: 'rgba(212,175,55,0.80)',
+  };
+
   return (
     <div className="fixed inset-0 flex flex-col" style={{ zIndex: 90, background: '#080c18' }}>
-      {/* Search header */}
+      {/* Header */}
       <div
-        className="flex-shrink-0 px-4 pt-safe pt-4 pb-3 flex items-center gap-3"
-        style={{ borderBottom: '1px solid rgba(255,255,255,0.07)' }}
+        className="flex-shrink-0 flex items-center gap-3 px-4 pb-3"
+        style={{ paddingTop: 'max(env(safe-area-inset-top, 0px), 16px)', borderBottom: '1px solid rgba(255,255,255,0.07)' }}
       >
         <button
-          onClick={onClose}
+          onClick={handleBack}
           className="w-9 h-9 flex items-center justify-center rounded-full flex-shrink-0 transition-all active:scale-90"
           style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.55)' }}
           data-testid="button-close-search-overlay"
         >
           <ArrowLeft className="w-4 h-4" />
         </button>
-        <div className="relative flex-1">
-          <Search
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
-            style={{ color: 'rgba(255,255,255,0.25)' }}
-          />
-          <input
-            ref={inputRef}
-            value={query}
-            onChange={e => setQuery(e.target.value)}
-            placeholder={t('gatherings.searchVersesPlaceholder', 'Keyword, topic, or reference…')}
-            style={{ ...inputStyle, padding: '11px 36px 11px 36px', borderRadius: 14, fontSize: 15 }}
-            autoComplete="off"
-            data-testid="input-scripture-search"
-          />
-          {query && !isSearching && (
-            <button
-              onMouseDown={e => { e.preventDefault(); setQuery(''); }}
-              className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100"
-              data-testid="button-clear-search"
-            >
-              <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
-            </button>
-          )}
-          {isSearching && (
-            <Loader2
-              className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin"
-              style={{ color: 'rgba(212,175,55,0.50)' }}
+
+        {/* Book-grid: inline search input in header */}
+        {step === 'book-grid' && (
+          <div className="relative flex-1">
+            <Search
+              className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+              style={{ color: parsedJump ? 'rgba(212,175,55,0.60)' : 'rgba(255,255,255,0.22)' }}
             />
-          )}
-        </div>
+            <input
+              ref={inputRef}
+              value={filter}
+              onChange={e => setFilter(e.target.value)}
+              onKeyDown={e => {
+                if (e.key !== 'Enter') return;
+                if (parsedJump) {
+                  handleJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null);
+                } else if (books.length === 0 && filter.trim()) {
+                  doKeywordSearch(filter.trim());
+                } else if (books.length === 1) {
+                  handleSelectBook(books[0]);
+                }
+              }}
+              placeholder={t('gatherings.searchBookOrVerse', 'Book, reference, or topic…')}
+              style={srInputStyle}
+              autoComplete="off"
+              spellCheck={false}
+              data-testid="input-scripture-search"
+            />
+            {filter && (
+              <button
+                onMouseDown={e => { e.preventDefault(); setFilter(''); }}
+                className="absolute right-3 top-1/2 -translate-y-1/2 opacity-50 hover:opacity-100"
+                data-testid="button-clear-search"
+              >
+                <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* Other steps: show title */}
+        {step !== 'book-grid' && stepTitle && (
+          <p className="flex-1 font-bold text-[16px]" style={{ color: 'rgba(255,255,255,0.88)' }}>
+            {stepTitle}
+          </p>
+        )}
       </div>
 
-      {/* Results */}
+      {/* Content */}
       <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="max-w-xl mx-auto px-4 py-4 space-y-2 pb-10">
-          {!debouncedQuery.trim() && (
-            <div className="text-center py-16">
-              <Search className="w-10 h-10 mx-auto mb-4" style={{ color: 'rgba(255,255,255,0.08)' }} />
-              <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                {t('gatherings.searchHint', 'Type a reference (John 3:16) or keyword (hope, peace…)')}
-              </p>
+        <div className="max-w-xl mx-auto px-4 py-4">
+
+          {/* ── BOOK GRID ── */}
+          {step === 'book-grid' && (
+            <div>
+              {/* Direct-jump pill */}
+              {parsedJump && (
+                <button
+                  onClick={() => handleJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null)}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+                  style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.25)' }}
+                  data-testid="button-jump-ref"
+                >
+                  <span className="text-[13px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)' }}>
+                    {t(`bibleBooks.${parsedJump.book.name}`, parsedJump.book.name)} {parsedJump.chapter}{parsedJump.verse ? `:${parsedJump.verse}` : ''}
+                  </span>
+                  <span className="text-[11px]" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                    {t('sundayRoom.jumpTo', 'Jump to')} ↵
+                  </span>
+                </button>
+              )}
+
+              {/* Keyword search fallback when no books match */}
+              {!parsedJump && filter.trim() && books.length === 0 && (
+                <button
+                  onClick={() => doKeywordSearch(filter.trim())}
+                  className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
+                  style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.10)' }}
+                  data-testid="button-keyword-search"
+                >
+                  <span className="text-[13px]" style={{ color: 'rgba(255,255,255,0.55)' }}>
+                    {t('sundayRoom.searchFor', 'Search for')} "<span style={{ color: 'rgba(255,255,255,0.80)' }}>{filter.trim()}</span>"
+                  </span>
+                  <Search className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.28)' }} />
+                </button>
+              )}
+
+              {/* OT / NT toggle (only when not filtering) */}
+              {!filter.trim() && (
+                <div className="flex gap-2 mb-3">
+                  {(['Old Testament', 'New Testament'] as const).map(tab => (
+                    <button
+                      key={tab}
+                      onClick={() => setTestament(tab)}
+                      className="flex-1 py-1.5 rounded-xl text-[11px] font-bold tracking-widest uppercase transition-all"
+                      style={{
+                        background: testament === tab ? 'rgba(212,175,55,0.14)' : 'rgba(255,255,255,0.03)',
+                        color: testament === tab ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.35)',
+                        border: testament === tab ? '1px solid rgba(212,175,55,0.25)' : '1px solid rgba(255,255,255,0.07)',
+                      }}
+                      data-testid={`button-testament-${tab === 'Old Testament' ? 'ot' : 'nt'}`}
+                    >
+                      {tab === 'Old Testament' ? t('bible.oldTestament', 'Old') : t('bible.newTestament', 'New')}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Book grid */}
+              {!parsedJump && (
+                <div className="grid grid-cols-2 gap-1.5">
+                  {books.map(book => (
+                    <button
+                      key={book.name}
+                      onClick={() => handleSelectBook(book)}
+                      className="text-left px-3 py-2.5 rounded-xl transition-all active:scale-[0.97]"
+                      style={{
+                        background: 'rgba(255,255,255,0.03)',
+                        border: '1px solid rgba(255,255,255,0.07)',
+                        color: 'rgba(255,255,255,0.75)',
+                        fontSize: 13,
+                      }}
+                      data-testid={`button-book-${book.name.replace(/\s+/g, '-')}`}
+                    >
+                      <span className="font-medium leading-snug block">{t(`bibleBooks.${book.name}`, book.name)}</span>
+                      <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} ch</span>
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Empty state when no filter */}
+              {!filter.trim() && books.length === 0 && (
+                <div className="text-center py-16">
+                  <Search className="w-10 h-10 mx-auto mb-4" style={{ color: 'rgba(255,255,255,0.08)' }} />
+                  <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                    {t('gatherings.searchBookOrVerseHint', 'Type a book name, reference (John 3:16), or keyword')}
+                  </p>
+                </div>
+              )}
             </div>
           )}
 
-          {!isSearching && searchError && debouncedQuery.trim() && (
-            <p className="text-center text-[13px] py-8" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>
-              {searchError}
-            </p>
+          {/* ── CHAPTER GRID ── */}
+          {step === 'chapter-grid' && selectedBook && (
+            <div>
+              <div className="flex items-end justify-between mb-3">
+                <p className="text-[11px]" style={{ color: 'rgba(255,255,255,0.30)' }}>
+                  {selectedBook.totalChapters} {t('bible.chapters', 'chapters')}
+                </p>
+              </div>
+              <div className="grid grid-cols-5 gap-1.5">
+                {Array.from({ length: selectedBook.totalChapters }, (_, i) => i + 1).map(ch => (
+                  <button
+                    key={ch}
+                    onClick={() => handleSelectChapter(ch)}
+                    className="py-3.5 rounded-xl text-[13px] font-semibold transition-all active:scale-95"
+                    style={{
+                      background: 'rgba(255,255,255,0.04)',
+                      border: '1px solid rgba(255,255,255,0.07)',
+                      color: 'rgba(255,255,255,0.75)',
+                    }}
+                    data-testid={`button-chapter-${ch}`}
+                  >
+                    {ch}
+                  </button>
+                ))}
+              </div>
+            </div>
           )}
 
-          {searchResults.map(verse => {
-            const isSaved = savedKeys.has(verse.reference);
-            const testKey = verse.reference.replace(/[\s:]+/g, '-');
-            return (
-              <button
-                key={verse.reference}
-                onClick={() => openActionSheet(verse)}
-                className="w-full text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
-                style={{
-                  background: isSaved ? 'rgba(212,175,55,0.04)' : 'rgba(255,255,255,0.02)',
-                  border: isSaved ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
-                }}
-                data-testid={`search-result-${testKey}`}
-              >
-                <div className="flex items-start justify-between gap-2">
-                  <div className="flex-1 min-w-0">
-                    <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>
-                      {verse.reference}
-                    </p>
-                    <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>
-                      {verse.text}
-                    </p>
-                  </div>
-                  {isSaved && (
-                    <Check className="w-4 h-4 flex-shrink-0 mt-1" style={{ color: 'rgba(212,175,55,0.70)' }} />
-                  )}
+          {/* ── VERSE LIST ── */}
+          {step === 'verse-list' && (
+            <div className="space-y-2 pb-10">
+              {isLoadingVerses && (
+                <div className="flex items-center justify-center py-16">
+                  <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
                 </div>
-              </button>
-            );
-          })}
+              )}
+              {!isLoadingVerses && verseError && (
+                <p className="text-center text-[13px] py-8" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>
+                  {verseError}
+                </p>
+              )}
+              {chapterVerses.map(v => {
+                const sv = chapterVerseToSearchVerse(v);
+                const key = sv.reference;
+                const isSaved = savedKeys.has(key);
+                const isSaving = savingKey === key;
+                const isTarget = v.verse === targetVerse;
+                return (
+                  <div
+                    key={key}
+                    ref={isTarget ? targetVerseRef : null}
+                    className="flex items-stretch gap-2"
+                  >
+                    {/* Primary tap: instant save */}
+                    <button
+                      onClick={() => handleInstantSave(sv)}
+                      disabled={isSaving}
+                      className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                      style={{
+                        background: isSaved ? 'rgba(212,175,55,0.06)' : isTarget ? 'rgba(255,255,255,0.04)' : 'rgba(255,255,255,0.02)',
+                        border: isSaved ? '1px solid rgba(212,175,55,0.22)' : isTarget ? '1px solid rgba(212,175,55,0.15)' : '1px solid rgba(255,255,255,0.07)',
+                      }}
+                      data-testid={`button-verse-${key.replace(/[\s:]+/g, '-')}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>
+                            {key}
+                          </p>
+                          <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>
+                            {v.text}
+                          </p>
+                        </div>
+                        <div className="flex-shrink-0 mt-0.5">
+                          {isSaving
+                            ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                            : isSaved
+                              ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.75)' }} />
+                              : null
+                          }
+                        </div>
+                      </div>
+                    </button>
+                    {/* Secondary: open action sheet for note/share/inner room */}
+                    <button
+                      onClick={() => openActionSheet(sv)}
+                      className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                      data-testid={`button-verse-more-${key.replace(/[\s:]+/g, '-')}`}
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
+          {/* ── KEYWORD RESULTS ── */}
+          {step === 'keyword-results' && (
+            <div className="space-y-2 pb-10">
+              {isSearchingKeyword && (
+                <div className="flex items-center justify-center py-16">
+                  <Loader2 className="w-6 h-6 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                </div>
+              )}
+              {!isSearchingKeyword && keywordError && (
+                <p className="text-center text-[13px] py-8" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>
+                  {keywordError}
+                </p>
+              )}
+              {keywordResults.map(verse => {
+                const isSaved = savedKeys.has(verse.reference);
+                const isSaving = savingKey === verse.reference;
+                const testKey = verse.reference.replace(/[\s:]+/g, '-');
+                return (
+                  <div key={verse.reference} className="flex items-stretch gap-2">
+                    <button
+                      onClick={() => handleInstantSave(verse)}
+                      disabled={isSaving}
+                      className="flex-1 text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
+                      style={{
+                        background: isSaved ? 'rgba(212,175,55,0.04)' : 'rgba(255,255,255,0.02)',
+                        border: isSaved ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
+                      }}
+                      data-testid={`search-result-${testKey}`}
+                    >
+                      <div className="flex items-start justify-between gap-2">
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.65)' }}>
+                            {verse.reference}
+                          </p>
+                          <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>
+                            {verse.text}
+                          </p>
+                        </div>
+                        <div className="flex-shrink-0 mt-0.5">
+                          {isSaving
+                            ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.50)' }} />
+                            : isSaved
+                              ? <Check className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.70)' }} />
+                              : null
+                          }
+                        </div>
+                      </div>
+                    </button>
+                    <button
+                      onClick={() => openActionSheet(verse)}
+                      className="w-8 flex-shrink-0 flex items-center justify-center rounded-xl transition-all active:scale-90"
+                      style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.07)' }}
+                      data-testid={`button-more-${testKey}`}
+                    >
+                      <MoreHorizontal className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.30)' }} />
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+          )}
+
         </div>
       </div>
 
-      {/* Action sheet for selected verse */}
+      {/* Secondary action sheet */}
       {selectedVerse && (
         <div className="fixed inset-0" style={{ zIndex: 100 }}>
           <div
@@ -1081,10 +1459,13 @@ function ScriptureSearchOverlay({
             onClick={() => setSelectedVerse(null)}
           />
           <div
-            className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-5 pt-5 pb-safe pb-6"
-            style={{ background: '#0e1526', borderTop: '1px solid rgba(255,255,255,0.08)' }}
+            className="absolute bottom-0 left-0 right-0 rounded-t-3xl px-5 pt-5"
+            style={{
+              paddingBottom: 'max(env(safe-area-inset-bottom, 0px), 24px)',
+              background: '#0e1526',
+              borderTop: '1px solid rgba(255,255,255,0.08)',
+            }}
           >
-            {/* Verse preview */}
             <div className="mb-4">
               <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.65)' }}>
                 {selectedVerse.reference}
@@ -1094,7 +1475,6 @@ function ScriptureSearchOverlay({
               </p>
             </div>
 
-            {/* Optional note input */}
             {showNoteInSheet && (
               <textarea
                 value={noteForSelected}
@@ -1108,7 +1488,6 @@ function ScriptureSearchOverlay({
               />
             )}
 
-            {/* Primary action */}
             <button
               onClick={() => handleAddToGathering(selectedVerse, noteForSelected)}
               disabled={savingKey === selectedVerse.reference || savedKeys.has(selectedVerse.reference)}
@@ -1124,7 +1503,6 @@ function ScriptureSearchOverlay({
               }
             </button>
 
-            {/* Secondary actions */}
             <div className="flex gap-2">
               <button
                 onClick={() => setShowNoteInSheet(v => !v)}
