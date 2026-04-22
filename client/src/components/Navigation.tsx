@@ -1,5 +1,5 @@
 import { Link, useLocation } from "wouter";
-import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Users, Church } from "lucide-react";
+import { User, LogOut, Settings, Play, Library, Shield, LogIn, Globe, Church } from "lucide-react";
 import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
@@ -20,13 +20,6 @@ export function Navigation() {
   const { t } = useTranslation();
   const { readAlongActive } = useGlobalAudio();
 
-  const { data: notifData } = useQuery<{ unreadCount: number }>({
-    queryKey: ['/api/social/notifications'],
-    enabled: isAuthenticated,
-    refetchInterval: 60000,
-  });
-  const unreadCount = notifData?.unreadCount || 0;
-
   const { data: profile } = useQuery<Profile>({
     queryKey: ['/api/profiles/me'],
     enabled: isAuthenticated,
@@ -40,7 +33,6 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
-    { href: "/friends", label: t('nav.friends', 'Friends'), icon: Users, badge: unreadCount > 0 && isAuthenticated ? unreadCount : null },
     { href: "/sunday-room", label: t('nav.sundayRoom', 'Sunday Room'), icon: Church, badge: null },
   ];
 
@@ -155,13 +147,6 @@ export function MobileBottomNav() {
   const { t } = useTranslation();
   const { readAlongActive } = useGlobalAudio();
 
-  const { data: notifData } = useQuery<{ unreadCount: number }>({
-    queryKey: ['/api/social/notifications'],
-    enabled: isAuthenticated,
-    refetchInterval: 60000,
-  });
-  const unreadCount = notifData?.unreadCount || 0;
-
   const { data: profile } = useQuery<Profile>({
     queryKey: ['/api/profiles/me'],
     enabled: isAuthenticated,
@@ -201,18 +186,6 @@ export function MobileBottomNav() {
         <Link href="/leaderboard" className={cn(tabBase, location === "/leaderboard" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-community">
           <Globe className="w-5 h-5" />
           <span className="text-[8px] font-medium leading-none">{t('nav.community', 'Community')}</span>
-        </Link>
-
-        <Link href="/friends" className={cn(tabBase, "relative", location === "/friends" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-friends">
-          <div className="relative">
-            <Users className={cn("w-5 h-5", location === "/friends" && "fill-current")} />
-            {unreadCount > 0 && isAuthenticated && (
-              <span className="absolute -top-1 -right-1 w-3.5 h-3.5 bg-destructive text-destructive-foreground text-[8px] font-bold rounded-full flex items-center justify-center">
-                {unreadCount > 9 ? '9+' : unreadCount}
-              </span>
-            )}
-          </div>
-          <span className="text-[8px] font-medium leading-none">{t('nav.friends', 'Friends')}</span>
         </Link>
 
         <Link href="/sunday-room" className={cn(tabBase, location === "/sunday-room" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-sunday-room">
