@@ -1,0 +1,135 @@
+Update the app social experience by merging the current Friends page into the Community page.
+
+Main goal:
+Make Community the single social hub. It should feel personal first, then expansive. Right now Friends and Community feel split. I want one unified experience.
+
+Important:
+Do not create a brand new design language.
+Keep the current dark, elegant, gold accented Upper Room style.
+Preserve the same visual quality, spacing rhythm, card style, and typography family already used in the app.
+
+New structure for the Community page from top to bottom:
+
+1. Header section
+Keep the COMMUNITY title at the top.
+Under it, add a short supporting line:
+“Walk in the Word with others”
+
+2. Segment control
+Keep the existing time filter tabs:
+Today
+This Week
+This Month
+This Year
+
+These should continue to affect the leaderboard and social stats where appropriate.
+
+3. My Circle section at the top of the feed
+Directly under the segment control, add a new section called:
+“My Circle”
+
+This section should replace the need for a separate Friends tab.
+
+Inside My Circle:
+Show a summary line like:
+“9 walking with you today”
+If the number is dynamic, use real data.
+
+Below that, show friend activity cards using the best parts of the current Friends page:
+Profile image
+Name
+Short status or most relevant activity
+Stage
+Flame count if available
+Encourage button
+Chevron to open profile
+
+Use the current elegant friend card style, but refine it so it feels slightly more premium and aligned with Community.
+
+If there are no friends yet:
+Do not make the page feel dead.
+Show a warm empty state with:
+A short line like “Your circle will appear here”
+A clear button for “Invite friends”
+A clear button for “Sync contacts”
+Optional helper text:
+“Walk with people you know and encourage each other daily”
+
+4. Invite and sync actions
+Bring Invite someone to join and Sync contacts into the Community page, inside or directly below My Circle.
+These actions should feel natural and visible, but not overpower the main feed.
+
+5. Live community stats block
+Keep and improve the existing overview card that shows community energy.
+For example:
+79 in the Word
+11 walking today
+1 now
+
+Make this card feel slightly more alive and easier to understand.
+Keep it elegant and not overly bright.
+Improve hierarchy and spacing.
+This card should sit below My Circle.
+
+6. Global leaderboard section
+Keep the leaderboard, but move it below My Circle and the live community stats.
+This should feel like the wider community after the personal circle section.
+
+Refine the leaderboard cards:
+Keep rank, image, name, stage, time, and flame icon
+Improve spacing, alignment, and readability
+Make the first few ranks feel special without being visually noisy
+
+7. Community stats section lower on the page
+Keep the lower stats section with:
+Total time in the Word
+Listening now
+Walking today
+Countries
+
+Refine visual hierarchy and spacing so it feels cleaner and more premium.
+
+8. Remove the bottom Friends tab
+Since Friends is now merged into Community, remove the separate Friends tab from bottom navigation.
+
+Replace it only if needed with another feature tab later, but for now do not leave a broken gap.
+If removing the tab affects layout, rebalance the bottom nav carefully so it still looks intentional and polished.
+
+9. Preserve Sunday tab
+Do not remove or disturb the Sunday tab.
+
+10. UX goals
+The page should feel like this emotional flow:
+First: these are your people
+Second: you are part of something active right now
+Third: there is a wider movement happening
+
+Avoid making the page feel crowded.
+Avoid duplicate information.
+Avoid empty dead space.
+Avoid harsh visual dividers.
+Keep it smooth, premium, and spiritually grounded.
+
+11. Data behavior
+Use existing Friends data for My Circle
+Use existing Community data for leaderboard and global stats
+Do not break current navigation to user profiles
+Do not break encourage functionality
+Do not break filters if they already work
+
+12. Empty state rules
+If a user has no friends, Community should still feel full because the global leaderboard and community stats remain visible.
+The page should never feel like an empty social network.
+
+13. Visual polish
+Use subtle section headers
+Use breathing room between sections
+Keep all cards consistent in corner radius, border treatment, and glow behavior
+Maintain the dark starry Upper Room aesthetic
+Gold should remain the accent, not dominate everything
+Improve contrast where text is too dim
+
+14. Final expectation
+Deliver a polished merged Community page that replaces the need for a separate Friends page.
+Then remove any obsolete Friends page references, routing, and tab navigation if no longer needed.
+Make sure the result feels intentional, not like two pages stitched together.
