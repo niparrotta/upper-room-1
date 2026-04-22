@@ -1,0 +1,121 @@
+We are refining the Inner Room → ASK screen.
+
+IMPORTANT:
+DO NOT change any backend logic, data flow, API behavior, database structure, saving behavior, or existing functionality.
+DO NOT break how questions and answers currently work.
+DO NOT change how verses are selected, linked, or stored.
+ONLY improve the UI presentation and emotional clarity of the existing ASK answer cards.
+
+Goal:
+The ASK screen should feel more personal and meaningful.
+Right now it shows:
+Question → HIS ANSWER → Verse
+
+That is good, but it still feels slightly too mechanical.
+We want it to feel more like a real spiritual moment without changing functionality.
+
+1. Keep the current structure and logic exactly the same
+
+Preserve:
+- Ask and Received tabs
+- Current question card behavior
+- Current answer card behavior
+- Existing timestamps
+- Existing expand/collapse behavior
+- Existing menu/actions
+- Existing verse linking and storage
+
+Only refine the visual hierarchy and presentation.
+
+2. Improve the answer section layout
+
+Current structure should remain, but improve presentation so the emotional flow feels stronger:
+
+Question
+Then answer area
+Then verse
+
+Inside the answer card:
+Keep the “HIS ANSWER” label
+Keep the scripture reference
+Keep the verse text
+Keep the received timestamp
+
+But improve spacing, hierarchy, and readability.
+
+3. Add an optional personal reflection display layer if data already exists
+
+If there is already an existing field in the current data for:
+- note
+- reflection
+- summary
+- takeaway
+- interpretation
+or any similar user-generated text tied to the answer
+
+Then display it above the scripture reference inside the answer card with a label like:
+“What this showed me:”
+
+Styling:
+- slightly more prominent than metadata
+- smaller than the main question
+- clear and readable
+- emotionally warm, not loud
+
+IMPORTANT:
+Only use an already existing field if one exists.
+Do NOT create a new field.
+Do NOT change saving logic.
+Do NOT add any new required input.
+If no such field already exists, do not invent one. Just keep current structure and improve spacing only.
+
+4. Improve visual hierarchy
+
+Make the screen feel more like:
+Question
+Pause
+Answer
+Scripture
+
+Specific adjustments:
+- Increase vertical spacing between the question and the answer card
+- Increase padding inside the answer card
+- Make the scripture reference slightly clearer
+- Keep the verse text elegant and reverent
+- Keep timestamps smaller and quieter
+- Make the answer card feel more sacred and spacious, not cramped
+
+5. Keep wording but improve readability
+
+Keep:
+“HIS ANSWER”
+
+Optionally improve timestamp display styling only.
+Do not change underlying timestamp data.
+
+6. Motion and interaction
+
+Do not change behavior.
+If safe, slightly smooth expansion/collapse animation and any answer reveal transitions.
+Keep it subtle, calm, and premium.
+No flashy animation.
+
+7. Visual style
+
+Preserve:
+- current dark theme
+- gold accents
+- premium spiritual tone
+- existing typography direction
+
+Do not redesign the screen from scratch.
+This is a refinement, not a rebuild.
+
+8. Final rule
+
+If any change risks breaking existing functionality, skip that change.
+
+This task is UI polish only.
+No logic changes.
+No schema changes.
+No behavior changes.
