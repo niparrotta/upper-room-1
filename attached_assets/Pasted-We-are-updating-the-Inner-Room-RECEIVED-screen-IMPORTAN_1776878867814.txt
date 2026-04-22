@@ -1,0 +1,115 @@
+We are updating the Inner Room → RECEIVED screen.
+
+IMPORTANT:
+DO NOT change any existing functionality, data flow, APIs, or business logic.
+DO NOT modify how items are saved, retrieved, or stored.
+DO NOT touch backend or state structure.
+ONLY update UI layout, visual hierarchy, and presentation.
+
+The goal is to improve emotional clarity and readability WITHOUT breaking anything.
+
+---
+
+1. Keep everything working exactly the same
+
+- Keep current data structure
+- Keep existing fields
+- Keep all actions and interactions
+- Keep expand/collapse behavior
+- Keep navigation exactly the same
+
+Only change how content is DISPLAYED.
+
+---
+
+2. Update card visual hierarchy ONLY
+
+Currently each card shows:
+- Scripture reference as title
+- Small subtitle
+- Verse text
+
+We want to change the VISUAL ORDER, not the data.
+
+New display order inside each card:
+
+Top (small label):
+"HE showed me:"
+
+Primary text (MOST IMPORTANT):
+- Use the existing subtitle or personal note (if available)
+- If not available, fallback to current title
+
+This should be styled larger and more prominent
+
+Secondary:
+- Scripture reference (Matthew 6, Romans 10, etc.)
+
+Then:
+- Verse text (keep same content, just slightly softer styling)
+
+Then:
+- Date (same as now, just positioned cleanly)
+
+---
+
+3. DO NOT change data logic
+
+- Do NOT rename fields in the database
+- Do NOT change how takeaway/subtitle is stored
+- Do NOT introduce new required fields
+- Do NOT change how entries are created
+
+If a “personal message” does not exist:
+Just fallback to existing fields safely
+
+---
+
+4. Keep interactions identical
+
+- Tapping a card should behave EXACTLY the same
+- Expanding a card should behave EXACTLY the same
+- No new actions
+- No removed actions
+
+You may only improve spacing and animation smoothness
+
+---
+
+5. Improve readability ONLY
+
+- Increase spacing between sections
+- Improve text hierarchy (size and brightness)
+- Make the personal message easier to read
+- Keep verse readable but secondary
+
+---
+
+6. Optional small copy update
+
+Replace subtitle under RECEIVED tab with:
+
+"Moments where HE spoke to you"
+
+Only update text, do not change logic
+
+---
+
+7. Visual tone
+
+- Keep current dark theme
+- Keep gold accents
+- Keep typography style
+- Do not redesign entire screen
+- Do not introduce new components that affect logic
+
+---
+
+FINAL RULE:
+
+If any change risks breaking functionality, DO NOT implement it.
+
+This is a UI refinement only.
+No logic changes.
+No system changes.
+No data changes.
