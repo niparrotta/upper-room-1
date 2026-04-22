@@ -26,7 +26,8 @@ import { Capacitor } from "@capacitor/core";
 import { translateVerseReference } from "@/lib/bookUtils";
 
 type LeaderboardRange = 'today' | 'week' | 'month' | 'year';
-type CommunityTab = 'circle' | 'notifications' | 'messages';
+type CommunityTab = 'circle' | 'global';
+type CircleSubView = 'friends' | 'notifications' | 'messages';
 
 const RANGE_LABELS: Record<LeaderboardRange, string> = {
   today: 'Today',
@@ -618,7 +619,19 @@ export default function Leaderboard() {
   const [range, setRange] = useState<LeaderboardRange>('today');
   const [inviteCopied, setInviteCopied] = useState(false);
   const [friendsSheetOpen, setFriendsSheetOpen] = useState(false);
-  const [communityTab, setCommunityTab] = useState<CommunityTab>('circle');
+  const [communityTab, setCommunityTab] = useState<CommunityTab>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get('view') ?? params.get('tab');
+    if (view === 'global') return 'global';
+    return 'circle';
+  });
+  const [circleSubView, setCircleSubView] = useState<CircleSubView>(() => {
+    const params = new URLSearchParams(window.location.search);
+    const view = params.get('view') ?? params.get('tab');
+    if (view === 'messages') return 'messages';
+    if (view === 'notifications') return 'notifications';
+    return 'friends';
+  });
   const inviteLink = `${window.location.origin}/start`;
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
@@ -823,10 +836,10 @@ export default function Leaderboard() {
   }, [verseMessages, sentMessages, friends]);
 
   useEffect(() => {
-    if (communityTab === 'messages' && unreadVerseCount > 0 && !threadFriendId) {
+    if (circleSubView === 'messages' && unreadVerseCount > 0 && !threadFriendId) {
       markAllVerseReadMutation.mutate();
     }
-  }, [communityTab]);
+  }, [circleSubView]);
 
   useLiveStats();
 
@@ -1005,8 +1018,7 @@ export default function Leaderboard() {
 
   const tabs: Array<{ key: CommunityTab; label: string; badge: number }> = [
     { key: 'circle', label: t('community.tabCircle', 'My Circle'), badge: 0 },
-    { key: 'notifications', label: t('community.tabNotifications', 'Notifications'), badge: notifUnreadCount },
-    { key: 'messages', label: t('community.tabMessages', 'Verse Messages'), badge: unreadVerseCount },
+    { key: 'global', label: t('community.tabGlobal', 'Global'), badge: 0 },
   ];
 
   return (
@@ -1022,333 +1034,50 @@ export default function Leaderboard() {
           </p>
         </div>
 
-        {/* Top-level tab switcher */}
-        {isAuthenticated && (
-          <div className="flex gap-1 border-b border-border/30 pb-0" data-testid="community-tabs">
-            {tabs.map(({ key, label, badge }) => (
-              <button
-                key={key}
-                onClick={() => setCommunityTab(key)}
-                className={`relative px-3 py-2 text-[13px] font-medium transition-colors border-b-2 -mb-px ${
-                  communityTab === key
-                    ? 'text-primary border-primary'
-                    : 'text-muted-foreground/60 border-transparent hover:text-foreground/70'
-                }`}
-                data-testid={`tab-community-${key}`}
-              >
-                {label}
-                {badge > 0 && (
-                  <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
-                    {badge}
-                  </span>
-                )}
-              </button>
-            ))}
-          </div>
-        )}
+        {/* Top-level tab switcher — My Circle / Global */}
+        <div className="flex gap-1 border-b border-border/30 pb-0" data-testid="community-tabs">
+          {tabs.map(({ key, label, badge }) => (
+            <button
+              key={key}
+              onClick={() => setCommunityTab(key)}
+              className={`relative px-3 py-2 text-[13px] font-medium transition-colors border-b-2 -mb-px ${
+                communityTab === key
+                  ? 'text-primary border-primary'
+                  : 'text-muted-foreground/60 border-transparent hover:text-foreground/70'
+              }`}
+              data-testid={`tab-community-${key}`}
+            >
+              {label}
+              {badge > 0 && (
+                <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                  {badge}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
 
       </div>
 
-      {/* Notifications Tab */}
-      {communityTab === 'notifications' && (
-        <NotificationsSection />
-      )}
-
-      {/* Verse Messages Tab */}
-      {communityTab === 'messages' && (
-        threadFriendId ? (
-          <div className="space-y-3" data-testid="section-thread-view">
-            <div className="flex items-center gap-2 pb-2 border-b border-border/20">
-              <button
-                onClick={() => {
-                  setThreadFriendId(null);
-                  setSavingMsgId(null);
-                  setSaveMsgTarget(null);
-                  queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
-                }}
-                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
-                data-testid="button-thread-back"
-              >
-                <ChevronLeft className="w-5 h-5" />
-              </button>
-              {(() => {
-                const conv = conversations.find(c => c.partnerId === threadFriendId);
-                return (
-                  <div className="flex items-center gap-2 flex-1 min-w-0">
-                    {conv?.partnerImage ? (
-                      <img src={conv.partnerImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
-                    ) : (
-                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
-                        {(conv?.partnerName || '?').charAt(0).toUpperCase()}
-                      </div>
-                    )}
-                    <span className="text-sm font-semibold text-foreground truncate">
-                      {conv?.partnerName || t('friends.aFriend', 'A friend')}
-                    </span>
-                  </div>
-                );
-              })()}
-            </div>
-
-            {threadLoading ? (
-              <div className="flex justify-center py-8">
-                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground/40" />
-              </div>
-            ) : threadMessages.length === 0 ? (
-              <div className="text-center py-10">
-                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground font-medium">{t('friends.noThreadMessages', 'No verse exchanges yet')}</p>
-                <p className="text-xs text-muted-foreground mt-1">{t('friends.noThreadHint', 'Hold any verse while reading to share it')}</p>
-              </div>
-            ) : (
-              <div className="space-y-3">
-                {threadMessages.map(msg => {
-                  const isMe = msg.fromUserId === currentUserId;
-                  const isSaving = savingMsgId === msg.id;
-                  const qDraft = questionDraftMap[msg.id] ?? '';
-                  return (
-                    <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
-                      <div
-                        className={`max-w-[85%] rounded-xl overflow-hidden ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
-                        style={{
-                          background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(100,130,255,0.06)',
-                          border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(100,130,255,0.18)',
-                        }}
-                      >
-                        <div className="px-3 pt-2.5 pb-2 space-y-1.5">
-                          <p
-                            className={`text-[10.5px] font-semibold ${isMe ? 'text-right' : 'text-left'}`}
-                            style={{ color: isMe ? 'rgba(212,175,55,0.65)' : 'rgba(255,255,255,0.35)' }}
-                          >
-                            {translateVerseReference(msg.verseReference, t)}
-                          </p>
-                          <blockquote
-                            className="text-sm text-foreground/85 leading-relaxed italic pl-2 border-l-2"
-                            style={{ borderColor: isMe ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.15)' }}
-                          >
-                            {msg.verseText}
-                          </blockquote>
-                          {msg.reaction && (
-                            <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mt-1`}>
-                              <span
-                                className="text-base px-1.5 py-0.5 rounded-full"
-                                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
-                                data-testid={`reaction-badge-${msg.id}`}
-                              >
-                                {msg.reaction}
-                              </span>
-                            </div>
-                          )}
-                          <div className={`flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-between'}`}>
-                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                              {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
-                            </span>
-                            {!isMe && (
-                              <div className="flex items-center gap-0.5">
-                                {(['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
-                                  <button
-                                    key={emoji}
-                                    onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
-                                    disabled={reactVerseMutation.isPending}
-                                    className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
-                                    title={t('friends.reactToVerse', 'React to this verse')}
-                                    data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
-                                  >
-                                    {emoji}
-                                  </button>
-                                ))}
-                                <button
-                                  onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
-                                  className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
-                                  title={t('friends.saveVerse', 'Save this verse')}
-                                  data-testid={`button-save-verse-thread-${msg.id}`}
-                                >
-                                  <BookmarkPlus className="w-3 h-3" />
-                                </button>
-                                <button
-                                  onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
-                                  className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
-                                  title={t('friends.forwardVerse', 'Forward to friends')}
-                                  data-testid={`button-forward-thread-${msg.id}`}
-                                >
-                                  <Share2 className="w-3 h-3" />
-                                </button>
-                                <button
-                                  onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
-                                  disabled={deleteVerseMsgMutation.isPending}
-                                  className="p-1 rounded-md text-muted-foreground/20 hover:text-red-400/60 hover:bg-red-400/8 transition-colors"
-                                  title={t('friends.deleteMessage', 'Delete message')}
-                                  data-testid={`button-delete-thread-${msg.id}`}
-                                >
-                                  <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        </div>
-
-                        {isSaving && !isMe && (
-                          <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-1.5">
-                            {saveMsgTarget === null && (
-                              <div className="flex flex-col gap-1.5 pt-2">
-                                <button
-                                  onClick={() => saveInsightMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
-                                  disabled={saveInsightMutation.isPending}
-                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
-                                  style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)' }}
-                                  data-testid={`button-thread-save-insight-${msg.id}`}
-                                >
-                                  {saveInsightMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" /> : <Sparkles className="w-3 h-3 flex-shrink-0" />}
-                                  {t('friends.fathersWords', "FATHER's Words")}
-                                </button>
-                                <button
-                                  onClick={() => setSaveMsgTarget('question')}
-                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
-                                  style={{ background: 'rgba(120,160,255,0.08)', border: '1px solid rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
-                                  data-testid={`button-thread-save-question-${msg.id}`}
-                                >
-                                  <MessageCircleQuestion className="w-3 h-3 flex-shrink-0" />
-                                  {t('friends.holySpirit', 'Holy Spirit Question')}
-                                </button>
-                              </div>
-                            )}
-                            {saveMsgTarget === 'question' && (
-                              <div className="space-y-2 pt-2">
-                                <textarea
-                                  value={qDraft}
-                                  onChange={e => setQuestionDraftMap(m => ({ ...m, [msg.id]: e.target.value }))}
-                                  placeholder={t('friends.questionPlaceholder', 'What do you want to ask the Holy Spirit...')}
-                                  rows={2}
-                                  className="w-full rounded-lg px-2.5 py-2 text-xs text-foreground resize-none outline-none"
-                                  style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)' }}
-                                  autoFocus
-                                  data-testid={`textarea-thread-question-${msg.id}`}
-                                />
-                                <div className="flex gap-1.5">
-                                  <button
-                                    onClick={() => { if (qDraft.trim()) saveQuestionFromMsgMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0, questionText: qDraft.trim() }); }}
-                                    disabled={!qDraft.trim() || saveQuestionFromMsgMutation.isPending}
-                                    className="flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1.5 rounded-md disabled:opacity-40"
-                                    style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
-                                    data-testid={`button-thread-submit-question-${msg.id}`}
-                                  >
-                                    {saveQuestionFromMsgMutation.isPending ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Check className="w-2.5 h-2.5" />}
-                                    {t('friends.saveQuestion', 'Save')}
-                                  </button>
-                                  <button
-                                    onClick={() => setSaveMsgTarget(null)}
-                                    className="text-[10.5px] px-2 py-1.5 rounded-md"
-                                    style={{ color: 'rgba(255,255,255,0.35)' }}
-                                    data-testid={`button-thread-back-save-${msg.id}`}
-                                  >
-                                    {t('common.back', 'Back')}
-                                  </button>
-                                </div>
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-
-            <div className="flex flex-col items-center gap-2 pt-2 pb-1">
-              <button
-                onClick={() => {
-                  const conv = conversations.find(c => c.partnerId === threadFriendId);
-                  if (threadFriendId) {
-                    sessionStorage.setItem('pendingShareFriend', JSON.stringify({ friendId: threadFriendId, friendName: conv?.partnerName || null }));
-                  }
-                  toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conversations.find(c => c.partnerId === threadFriendId)?.partnerName || 'your friend'}`) });
-                  navigateTo('/library');
-                }}
-                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
-                style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
-                data-testid="button-thread-share-verse"
-              >
-                <Share2 className="w-4 h-4" />
-                {t('friends.shareAVerse', 'Share a verse')}
-              </button>
-              <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
-                {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
-              </p>
-            </div>
-          </div>
-        ) : (
-          <div className="space-y-2" data-testid="section-conversation-inbox">
-            {conversations.length === 0 ? (
-              <div className="text-center py-10">
-                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
-                <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
-              </div>
-            ) : (
-              conversations.map(conv => (
-                <button
-                  key={conv.partnerId}
-                  onClick={() => setThreadFriendId(conv.partnerId)}
-                  className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors text-left hover:bg-white/3"
-                  style={{
-                    background: 'rgba(255,255,255,0.025)',
-                    border: conv.unreadCount > 0 ? '1px solid rgba(212,175,55,0.20)' : '1px solid rgba(255,255,255,0.06)',
-                  }}
-                  data-testid={`button-conversation-${conv.partnerId}`}
-                >
-                  {conv.partnerImage ? (
-                    <img src={conv.partnerImage} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
-                  ) : (
-                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
-                      {(conv.partnerName || '?').charAt(0).toUpperCase()}
-                    </div>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center justify-between gap-2 mb-0.5">
-                      <span className="text-sm font-semibold text-foreground/90 truncate">
-                        {conv.partnerName || t('friends.aFriend', 'A friend')}
-                      </span>
-                      <div className="flex items-center gap-1.5 flex-shrink-0">
-                        {conv.unreadCount > 0 && (
-                          <span
-                            className="px-1.5 py-0.5 text-[10px] font-bold bg-primary/20 text-primary rounded-full min-w-[18px] text-center"
-                            data-testid={`badge-unread-${conv.partnerId}`}
-                          >
-                            {conv.unreadCount}
-                          </span>
-                        )}
-                        <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                          {conv.lastSentAt ? relativeTime(conv.lastSentAt, tOpts) : ''}
-                        </span>
-                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
-                      </div>
-                    </div>
-                    <p className="text-[11px] text-muted-foreground/55 truncate">
-                      {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{translateVerseReference(conv.lastVerseRef, t)}
-                    </p>
-                    {conv.lastVerseText && (
-                      <p className="text-[10.5px] italic truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                        {conv.lastVerseText.length > 70 ? conv.lastVerseText.slice(0, 70) + '...' : conv.lastVerseText}
-                      </p>
-                    )}
-                  </div>
-                </button>
-              ))
-            )}
-          </div>
-        )
-      )}
-
-      {/* My Circle Tab (default) */}
+      {/* My Circle Tab */}
       {communityTab === 'circle' && (
         <>
-          {/* My Circle section */}
+          {/* Friends section */}
           <div data-testid="section-my-circle">
-            <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
-              {t('community.myCircle', 'My Circle')}
-            </p>
-
+            {isAuthenticated && !friendsLoading && (
+              <p className="text-xs text-muted-foreground/55 px-0.5 pb-1" data-testid="text-circle-summary">
+                {activeToday.length > 0 ? (
+                  <>
+                    <span className="text-primary/70 font-semibold">{activeToday.length}</span>{' '}
+                    {t('community.walkingWithYou', 'walking with you today')}
+                  </>
+                ) : friendList.length === 0 ? (
+                  t('community.circleEmptyCount', 'No friends added yet — invite someone to walk with you')
+                ) : (
+                  t('community.noneActiveToday', 'None of your friends are active today — be the first!')
+                )}
+              </p>
+            )}
             {!isAuthenticated ? (
               <div
                 className="rounded-xl border px-4 py-5 space-y-3"
@@ -1442,17 +1171,6 @@ export default function Leaderboard() {
               </div>
             ) : (
               <div className="space-y-2">
-                <p className="text-xs text-muted-foreground/55 px-0.5 pb-1" data-testid="text-circle-summary">
-                  {activeToday.length > 0 ? (
-                    <>
-                      <span className="text-primary/70 font-semibold">{activeToday.length}</span>{' '}
-                      {t('community.walkingWithYou', 'walking with you today')}
-                    </>
-                  ) : (
-                    t('community.noneActiveToday', 'None of your friends are active today — be the first!')
-                  )}
-                </p>
-
                 {(() => {
                   const allFriends = [...activeToday, ...notActiveToday];
                   const visibleFriends = allFriends.slice(0, 6);
@@ -1531,35 +1249,373 @@ export default function Leaderboard() {
             )}
           </div>
 
-          {/* Divider + stats strip */}
-          <hr className="border-border/20" />
-          {globalStats && (
-            <p className="text-xs px-0.5" style={{ color: 'hsl(45 55% 62% / 0.75)' }} data-testid="banner-community-scale">
-              {(globalStats.totalMembers || 0) > 0 && (
-                <>
-                  <span className="font-semibold tabular-nums" data-testid="text-total-members">{globalStats.totalMembers}</span>
-                  {' '}{t('community.inWord', 'in the Word')}
-                  {' • '}
-                </>
-              )}
-              <span className="font-semibold tabular-nums" data-testid="text-walking-today-header">{globalStats.listenersToday || 0}</span>
-              {' '}{t('community.walkingToday', 'walking today')}
-              {(globalStats.listeningNow || 0) > 0 && (
-                <>
-                  {' • '}
-                  <span className="inline-flex items-center gap-1">
-                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
-                    <span className="tabular-nums">{globalStats.listeningNow}</span>
-                    {' '}{t('community.now', 'now')}
+          {/* Secondary nav — subordinate row for Activity / Messages */}
+          {isAuthenticated && (
+            <div className="flex gap-2 pt-2" data-testid="circle-sub-nav">
+              <button
+                onClick={() => setCircleSubView(v => v === 'notifications' ? 'friends' : 'notifications')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors border ${
+                  circleSubView === 'notifications'
+                    ? 'border-primary/40 text-primary/80 bg-primary/8'
+                    : 'border-border/30 text-muted-foreground/50 hover:text-foreground/70'
+                }`}
+                data-testid="button-circle-sub-activity"
+              >
+                <Bell className="w-3 h-3" />
+                {t('community.activity', 'Activity')}
+                {notifUnreadCount > 0 && (
+                  <span className="ml-0.5 inline-flex items-center justify-center min-w-[14px] h-3.5 px-0.5 text-[9px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                    {notifUnreadCount}
                   </span>
-                </>
-              )}
-            </p>
+                )}
+              </button>
+              <button
+                onClick={() => setCircleSubView(v => v === 'messages' ? 'friends' : 'messages')}
+                className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[11px] font-medium transition-colors border ${
+                  circleSubView === 'messages'
+                    ? 'border-primary/40 text-primary/80 bg-primary/8'
+                    : 'border-border/30 text-muted-foreground/50 hover:text-foreground/70'
+                }`}
+                data-testid="button-circle-sub-messages"
+              >
+                <BookMarked className="w-3 h-3" />
+                {t('community.verseMessages', 'Messages')}
+                {unreadVerseCount > 0 && (
+                  <span className="ml-0.5 inline-flex items-center justify-center min-w-[14px] h-3.5 px-0.5 text-[9px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                    {unreadVerseCount}
+                  </span>
+                )}
+              </button>
+            </div>
           )}
 
-          {/* Leaderboard */}
+          {/* Sub-view: Activity (Notifications) */}
+          {circleSubView === 'notifications' && isAuthenticated && (
+            <div data-testid="circle-sub-notifications">
+              <NotificationsSection />
+            </div>
+          )}
+
+          {/* Sub-view: Verse Messages */}
+          {circleSubView === 'messages' && isAuthenticated && (
+            threadFriendId ? (
+              <div className="space-y-3" data-testid="section-thread-view">
+                <div className="flex items-center gap-2 pb-2 border-b border-border/20">
+                  <button
+                    onClick={() => {
+                      setThreadFriendId(null);
+                      setSavingMsgId(null);
+                      setSaveMsgTarget(null);
+                      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+                    }}
+                    className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+                    data-testid="button-thread-back"
+                  >
+                    <ChevronLeft className="w-5 h-5" />
+                  </button>
+                  {(() => {
+                    const conv = conversations.find(c => c.partnerId === threadFriendId);
+                    return (
+                      <div className="flex items-center gap-2 flex-1 min-w-0">
+                        {conv?.partnerImage ? (
+                          <img src={conv.partnerImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
+                        ) : (
+                          <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                            {(conv?.partnerName || '?').charAt(0).toUpperCase()}
+                          </div>
+                        )}
+                        <span className="text-sm font-semibold text-foreground truncate">
+                          {conv?.partnerName || t('friends.aFriend', 'A friend')}
+                        </span>
+                      </div>
+                    );
+                  })()}
+                </div>
+
+                {threadLoading ? (
+                  <div className="flex justify-center py-8">
+                    <Loader2 className="w-5 h-5 animate-spin text-muted-foreground/40" />
+                  </div>
+                ) : threadMessages.length === 0 ? (
+                  <div className="text-center py-10">
+                    <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground font-medium">{t('friends.noThreadMessages', 'No verse exchanges yet')}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t('friends.noThreadHint', 'Hold any verse while reading to share it')}</p>
+                  </div>
+                ) : (
+                  <div className="space-y-3">
+                    {threadMessages.map(msg => {
+                      const isMe = msg.fromUserId === currentUserId;
+                      const isSaving = savingMsgId === msg.id;
+                      const qDraft = questionDraftMap[msg.id] ?? '';
+                      return (
+                        <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                          <div
+                            className={`max-w-[85%] rounded-xl overflow-hidden ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
+                            style={{
+                              background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(100,130,255,0.06)',
+                              border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(100,130,255,0.18)',
+                            }}
+                          >
+                            <div className="px-3 pt-2.5 pb-2 space-y-1.5">
+                              <p
+                                className={`text-[10.5px] font-semibold ${isMe ? 'text-right' : 'text-left'}`}
+                                style={{ color: isMe ? 'rgba(212,175,55,0.65)' : 'rgba(255,255,255,0.35)' }}
+                              >
+                                {translateVerseReference(msg.verseReference, t)}
+                              </p>
+                              <blockquote
+                                className="text-sm text-foreground/85 leading-relaxed italic pl-2 border-l-2"
+                                style={{ borderColor: isMe ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.15)' }}
+                              >
+                                {msg.verseText}
+                              </blockquote>
+                              {msg.reaction && (
+                                <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mt-1`}>
+                                  <span
+                                    className="text-base px-1.5 py-0.5 rounded-full"
+                                    style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
+                                    data-testid={`reaction-badge-${msg.id}`}
+                                  >
+                                    {msg.reaction}
+                                  </span>
+                                </div>
+                              )}
+                              <div className={`flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-between'}`}>
+                                <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                                  {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                                </span>
+                                {!isMe && (
+                                  <div className="flex items-center gap-0.5">
+                                    {(['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
+                                      <button
+                                        key={emoji}
+                                        onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
+                                        disabled={reactVerseMutation.isPending}
+                                        className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
+                                        title={t('friends.reactToVerse', 'React to this verse')}
+                                        data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
+                                      >
+                                        {emoji}
+                                      </button>
+                                    ))}
+                                    <button
+                                      onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
+                                      className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
+                                      title={t('friends.saveVerse', 'Save this verse')}
+                                      data-testid={`button-save-verse-thread-${msg.id}`}
+                                    >
+                                      <BookmarkPlus className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                      className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
+                                      title={t('friends.forwardVerse', 'Forward to friends')}
+                                      data-testid={`button-forward-thread-${msg.id}`}
+                                    >
+                                      <Share2 className="w-3 h-3" />
+                                    </button>
+                                    <button
+                                      onClick={() => deleteVerseMsgMutation.mutate(msg.id)}
+                                      disabled={deleteVerseMsgMutation.isPending}
+                                      className="p-1 rounded-md text-muted-foreground/20 hover:text-red-400/60 hover:bg-red-400/8 transition-colors"
+                                      title={t('friends.deleteMessage', 'Delete message')}
+                                      data-testid={`button-delete-thread-${msg.id}`}
+                                    >
+                                      <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14H6L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4h6v2"/></svg>
+                                    </button>
+                                  </div>
+                                )}
+                              </div>
+                            </div>
+
+                            {isSaving && !isMe && (
+                              <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-1.5">
+                                {saveMsgTarget === null && (
+                                  <div className="flex flex-col gap-1.5 pt-2">
+                                    <button
+                                      onClick={() => saveInsightMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                      disabled={saveInsightMutation.isPending}
+                                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                      style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)' }}
+                                      data-testid={`button-thread-save-insight-${msg.id}`}
+                                    >
+                                      {saveInsightMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" /> : <Sparkles className="w-3 h-3 flex-shrink-0" />}
+                                      {t('friends.fathersWords', "FATHER's Words")}
+                                    </button>
+                                    <button
+                                      onClick={() => setSaveMsgTarget('question')}
+                                      className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                      style={{ background: 'rgba(120,160,255,0.08)', border: '1px solid rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                      data-testid={`button-thread-save-question-${msg.id}`}
+                                    >
+                                      <MessageCircleQuestion className="w-3 h-3 flex-shrink-0" />
+                                      {t('friends.holySpirit', 'Holy Spirit Question')}
+                                    </button>
+                                  </div>
+                                )}
+                                {saveMsgTarget === 'question' && (
+                                  <div className="space-y-2 pt-2">
+                                    <textarea
+                                      value={qDraft}
+                                      onChange={e => setQuestionDraftMap(m => ({ ...m, [msg.id]: e.target.value }))}
+                                      placeholder={t('friends.questionPlaceholder', 'What do you want to ask the Holy Spirit...')}
+                                      rows={2}
+                                      className="w-full rounded-lg px-2.5 py-2 text-xs text-foreground resize-none outline-none"
+                                      style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)' }}
+                                      autoFocus
+                                      data-testid={`textarea-thread-question-${msg.id}`}
+                                    />
+                                    <div className="flex gap-1.5">
+                                      <button
+                                        onClick={() => { if (qDraft.trim()) saveQuestionFromMsgMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0, questionText: qDraft.trim() }); }}
+                                        disabled={!qDraft.trim() || saveQuestionFromMsgMutation.isPending}
+                                        className="flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1.5 rounded-md disabled:opacity-40"
+                                        style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                        data-testid={`button-thread-submit-question-${msg.id}`}
+                                      >
+                                        {saveQuestionFromMsgMutation.isPending ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Check className="w-2.5 h-2.5" />}
+                                        {t('friends.saveQuestion', 'Save')}
+                                      </button>
+                                      <button
+                                        onClick={() => setSaveMsgTarget(null)}
+                                        className="text-[10.5px] px-2 py-1.5 rounded-md"
+                                        style={{ color: 'rgba(255,255,255,0.35)' }}
+                                        data-testid={`button-thread-back-save-${msg.id}`}
+                                      >
+                                        {t('common.back', 'Back')}
+                                      </button>
+                                    </div>
+                                  </div>
+                                )}
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                <div className="flex flex-col items-center gap-2 pt-2 pb-1">
+                  <button
+                    onClick={() => {
+                      const conv = conversations.find(c => c.partnerId === threadFriendId);
+                      if (threadFriendId) {
+                        sessionStorage.setItem('pendingShareFriend', JSON.stringify({ friendId: threadFriendId, friendName: conv?.partnerName || null }));
+                      }
+                      toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conversations.find(c => c.partnerId === threadFriendId)?.partnerName || 'your friend'}`) });
+                      navigateTo('/library');
+                    }}
+                    className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
+                    style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
+                    data-testid="button-thread-share-verse"
+                  >
+                    <Share2 className="w-4 h-4" />
+                    {t('friends.shareAVerse', 'Share a verse')}
+                  </button>
+                  <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+                    {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
+                  </p>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2" data-testid="section-conversation-inbox">
+                {conversations.length === 0 ? (
+                  <div className="text-center py-10">
+                    <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                    <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
+                    <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
+                  </div>
+                ) : (
+                  conversations.map(conv => (
+                    <button
+                      key={conv.partnerId}
+                      onClick={() => setThreadFriendId(conv.partnerId)}
+                      className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors text-left hover:bg-white/3"
+                      style={{
+                        background: 'rgba(255,255,255,0.025)',
+                        border: conv.unreadCount > 0 ? '1px solid rgba(212,175,55,0.20)' : '1px solid rgba(255,255,255,0.06)',
+                      }}
+                      data-testid={`button-conversation-${conv.partnerId}`}
+                    >
+                      {conv.partnerImage ? (
+                        <img src={conv.partnerImage} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
+                      ) : (
+                        <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                          {(conv.partnerName || '?').charAt(0).toUpperCase()}
+                        </div>
+                      )}
+                      <div className="flex-1 min-w-0">
+                        <div className="flex items-center justify-between gap-2 mb-0.5">
+                          <span className="text-sm font-semibold text-foreground/90 truncate">
+                            {conv.partnerName || t('friends.aFriend', 'A friend')}
+                          </span>
+                          <div className="flex items-center gap-1.5 flex-shrink-0">
+                            {conv.unreadCount > 0 && (
+                              <span
+                                className="px-1.5 py-0.5 text-[10px] font-bold bg-primary/20 text-primary rounded-full min-w-[18px] text-center"
+                                data-testid={`badge-unread-${conv.partnerId}`}
+                              >
+                                {conv.unreadCount}
+                              </span>
+                            )}
+                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                              {conv.lastSentAt ? relativeTime(conv.lastSentAt, tOpts) : ''}
+                            </span>
+                            <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
+                          </div>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground/55 truncate">
+                          {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{translateVerseReference(conv.lastVerseRef, t)}
+                        </p>
+                        {conv.lastVerseText && (
+                          <p className="text-[10.5px] italic truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                            {conv.lastVerseText.length > 70 ? conv.lastVerseText.slice(0, 70) + '...' : conv.lastVerseText}
+                          </p>
+                        )}
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            )
+          )}
+        </>
+      )}
+
+      {/* Global Tab */}
+      {communityTab === 'global' && (
+        <>
+          {/* Stats strip */}
+          {globalStats && (
+            <div className="rounded-xl px-4 py-3" style={{ background: 'hsl(var(--card) / 0.55)', border: '1px solid hsl(var(--border) / 0.25)' }} data-testid="banner-community-scale">
+              <p className="text-xs" style={{ color: 'hsl(45 55% 62% / 0.85)' }}>
+                {(globalStats.totalMembers || 0) > 0 && (
+                  <>
+                    <span className="font-semibold tabular-nums" data-testid="text-total-members">{globalStats.totalMembers}</span>
+                    {' '}{t('community.inWord', 'in the Word')}
+                    {' · '}
+                  </>
+                )}
+                <span className="font-semibold tabular-nums" data-testid="text-walking-today-header">{globalStats.listenersToday || 0}</span>
+                {' '}{t('community.walkingToday', 'walking today')}
+                {(globalStats.listeningNow || 0) > 0 && (
+                  <>
+                    {' · '}
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
+                      <span className="tabular-nums">{globalStats.listeningNow}</span>
+                      {' '}{t('community.now', 'now')}
+                    </span>
+                  </>
+                )}
+              </p>
+            </div>
+          )}
+
+          {/* Range filter + Leaderboard */}
           <div>
-            {/* Range control — directly above the leaderboard heading */}
             <div
               className="flex rounded-xl p-0.5 gap-0.5 mb-3"
               style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
