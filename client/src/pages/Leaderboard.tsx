@@ -1,4 +1,4 @@
-import { useRef, useEffect, useState } from "react";
+import { useRef, useEffect, useState, useMemo } from "react";
 import { useTranslation } from "react-i18next";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { useLocation } from "wouter";
@@ -8,17 +8,24 @@ import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
-import { Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame, Heart, ChevronRight, Link as LinkIcon } from "lucide-react";
+import {
+  Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame, Heart,
+  ChevronRight, Link as LinkIcon, Bell, BookMarked, BookmarkPlus, Sparkles,
+  MessageCircleQuestion, Share2, Check, ChevronLeft, CheckCircle,
+} from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
 import { StageAvatar } from "@/components/StageAvatar";
 import { EncourageSheet } from "@/components/EncourageSheet";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { parseApiError } from "@/lib/feedback";
 import { Capacitor } from "@capacitor/core";
+import { translateVerseReference } from "@/lib/bookUtils";
 
 type LeaderboardRange = 'today' | 'week' | 'month' | 'year';
+type CommunityTab = 'circle' | 'notifications' | 'messages';
 
 const RANGE_LABELS: Record<LeaderboardRange, string> = {
   today: 'Today',
@@ -59,6 +66,27 @@ interface FriendProgress {
   badges: { id: string; unlockedAt: string }[];
 }
 
+interface PendingRequest {
+  id: number;
+  userId: string;
+  friendId: string;
+  status: string;
+  createdAt: string;
+  senderName: string;
+}
+
+interface AppNotification {
+  id: number;
+  type: string;
+  fromUserId: string | null;
+  message: string;
+  isRead: boolean;
+  createdAt: string;
+  senderName: string | null;
+  senderImage: string | null;
+  pendingFriendId: number | null;
+}
+
 type ContactMatch = { userId: string; displayName: string; profileImage: string | null };
 interface ContactSyncCache { syncedAt: number; matches: ContactMatch[] }
 
@@ -93,6 +121,220 @@ function formatTime(seconds: number, _range?: LeaderboardRange): string {
   const hours = Math.floor(seconds / 3600);
   const minutes = Math.floor((seconds % 3600) / 60);
   return hours > 0 ? `${hours}h ${minutes}m` : `${Math.max(1, minutes)}m`;
+}
+
+function relativeTime(dateStr: string, t: (key: string, opts?: Record<string, unknown>) => string): string {
+  const ms = Date.now() - new Date(dateStr).getTime();
+  const mins = Math.floor(ms / 60_000);
+  const hours = Math.floor(ms / 3_600_000);
+  const days = Math.floor(ms / 86_400_000);
+  if (mins < 1) return t('friends.justNow');
+  if (mins < 60) return t('friends.minutesAgo', { count: mins });
+  if (hours < 24) return t('friends.hoursAgo', { count: hours });
+  if (days === 1) return t('friends.yesterdayRelative');
+  return t('friends.daysAgo', { count: days });
+}
+
+function dayGroup(dateStr: string): 'todayGroup' | 'yesterdayGroup' | 'earlierGroup' {
+  const now = new Date();
+  const d = new Date(dateStr);
+  const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const yestStart = new Date(todayStart.getTime() - 86_400_000);
+  if (d >= todayStart) return 'todayGroup';
+  if (d >= yestStart) return 'yesterdayGroup';
+  return 'earlierGroup';
+}
+
+function NotifAvatar({ name, src }: { name: string | null; src: string | null }) {
+  if (src) {
+    return <img src={src} alt={name || ''} className="w-9 h-9 rounded-full object-cover border border-primary/20 flex-shrink-0" />;
+  }
+  const initials = name ? name.split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase() : '?';
+  return (
+    <div className="w-9 h-9 rounded-full bg-primary/15 border border-primary/20 flex items-center justify-center flex-shrink-0">
+      <span className="text-xs font-bold text-primary">{initials}</span>
+    </div>
+  );
+}
+
+function NotificationItem({ n, onRespond }: { n: AppNotification; onRespond: (pendingId: number, status: 'accepted' | 'declined') => void }) {
+  const [, navigate] = useLocation();
+  const { t: rawT } = useTranslation();
+  const t = (key: string, opts?: Record<string, unknown> | string): string => {
+    if (typeof opts === 'string') return rawT(key, { defaultValue: opts }) as string;
+    return rawT(key, (opts ?? {}) as Record<string, unknown>) as string;
+  };
+  const isEncourage = n.type === 'encouragement';
+  const isRequest = n.type === 'friend_request';
+  const isAccepted = n.type === 'friend_accepted';
+  const isVerseReaction = n.type === 'verse_reaction';
+
+  const name = n.senderName || t('friends.sentRequest');
+
+  let borderClass = 'border-primary/10';
+  if (isEncourage) borderClass = 'border-primary/30';
+  if (isAccepted) borderClass = 'border-green-500/20';
+  if (isVerseReaction) borderClass = 'border-primary/20';
+
+  const isTappable = (isEncourage || isAccepted || isVerseReaction) && !!n.fromUserId;
+
+  const handleTap = () => {
+    if (isTappable) navigate(`/user/${n.fromUserId}?from=/leaderboard`);
+  };
+
+  return (
+    <div
+      className={`flex gap-3 p-3.5 rounded-2xl border bg-card/60 backdrop-blur-sm transition-colors active:scale-[0.99] ${borderClass} ${isTappable ? 'cursor-pointer hover:bg-primary/5' : ''} ${!n.isRead ? 'ring-1 ring-primary/15' : ''}`}
+      onClick={handleTap}
+      data-testid={`notification-${n.id}`}
+    >
+      <div className="relative flex-shrink-0">
+        <NotifAvatar name={n.senderName} src={n.senderImage} />
+        {isEncourage && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-primary rounded-full flex items-center justify-center">
+            <Heart className="w-2.5 h-2.5 text-primary-foreground fill-primary-foreground" />
+          </span>
+        )}
+        {isRequest && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-muted rounded-full flex items-center justify-center border border-border">
+            <UserPlus className="w-2.5 h-2.5 text-muted-foreground" />
+          </span>
+        )}
+        {isAccepted && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-green-500/80 rounded-full flex items-center justify-center">
+            <CheckCircle className="w-2.5 h-2.5 text-white" />
+          </span>
+        )}
+        {isVerseReaction && (
+          <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 bg-card rounded-full flex items-center justify-center border border-border text-[10px] leading-none">
+            {n.message || '❤️'}
+          </span>
+        )}
+      </div>
+
+      <div className="flex-1 min-w-0">
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            {isEncourage ? (
+              <>
+                <p className="text-sm text-foreground leading-snug">
+                  {t('notifications.encouraged', { name })}
+                </p>
+                {n.message && (
+                  <p className="text-xs text-muted-foreground/65 mt-1 leading-snug pl-0.5 italic">
+                    &ldquo;{MSG_I18N_KEYS[n.message] ? t(MSG_I18N_KEYS[n.message], n.message) : n.message}&rdquo;
+                  </p>
+                )}
+              </>
+            ) : isRequest ? (
+              <p className="text-sm text-foreground leading-snug">
+                {t('notifications.friendRequest', { name })}
+              </p>
+            ) : isAccepted ? (
+              <p className="text-sm text-foreground leading-snug">
+                {t('notifications.friendAccepted', { name })}
+              </p>
+            ) : isVerseReaction ? (
+              <p className="text-sm text-foreground leading-snug">
+                {t('notifications.verseReaction', { name, reaction: n.message || '❤️', defaultValue: `${name} reacted ${n.message || '❤️'} to your verse` })}
+              </p>
+            ) : (
+              <p className="text-sm text-foreground leading-snug">{n.message}</p>
+            )}
+          </div>
+          <span className="text-[10px] text-muted-foreground/35 whitespace-nowrap flex-shrink-0 mt-0.5">
+            {relativeTime(n.createdAt, t)}
+          </span>
+        </div>
+
+        {isRequest && n.pendingFriendId && (
+          <div className="flex gap-2 mt-2.5">
+            <button
+              onClick={(e) => { e.stopPropagation(); onRespond(n.pendingFriendId!, 'accepted'); }}
+              className="flex-1 py-1.5 rounded-xl bg-primary text-primary-foreground text-xs font-semibold hover:opacity-90 transition-opacity"
+              data-testid={`button-accept-notif-${n.id}`}
+            >
+              {t('friends.accept')}
+            </button>
+            <button
+              onClick={(e) => { e.stopPropagation(); onRespond(n.pendingFriendId!, 'declined'); }}
+              className="flex-1 py-1.5 rounded-xl bg-muted text-muted-foreground text-xs font-medium hover:text-foreground transition-colors"
+              data-testid={`button-ignore-notif-${n.id}`}
+            >
+              {t('friends.ignore')}
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+function NotificationsSection() {
+  const { data, isLoading } = useQuery<{ notifications: AppNotification[]; unreadCount: number }>({
+    queryKey: ['/api/social/notifications'],
+  });
+  const { toast } = useToast();
+  const { t } = useTranslation();
+
+  const markReadMutation = useMutation({
+    mutationFn: () => apiRequest("POST", "/api/social/notifications/read", {}),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] }),
+  });
+
+  const respondMutation = useMutation({
+    mutationFn: ({ friendId, status }: { friendId: number; status: string }) =>
+      apiRequest("POST", "/api/social/friends/respond", { friendId, status }),
+    onSuccess: (_, vars) => {
+      toast({ description: vars.status === 'accepted' ? t('friends.friendRequestAccepted') : t('friends.friendRequestIgnored') });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
+    },
+    onError: () => toast({ description: t('friends.somethingWentWrong') }),
+  });
+
+  useEffect(() => {
+    if (data && data.unreadCount > 0) markReadMutation.mutate();
+  }, [data?.unreadCount]);
+
+  if (isLoading) return <div className="flex justify-center py-6"><Loader2 className="w-5 h-5 animate-spin text-muted-foreground" /></div>;
+
+  if (!data?.notifications?.length) {
+    return (
+      <div className="text-center py-10 text-muted-foreground">
+        <Bell className="w-8 h-8 mx-auto mb-2 opacity-30" />
+        <p className="text-sm">{t('friends.noNotificationsYet')}</p>
+      </div>
+    );
+  }
+
+  const notifs = data.notifications;
+  const groupKeys = ['todayGroup', 'yesterdayGroup', 'earlierGroup'] as const;
+  const groups: Array<{ key: typeof groupKeys[number]; items: AppNotification[] }> = [];
+  for (const key of groupKeys) {
+    const items = notifs.filter(n => dayGroup(n.createdAt) === key);
+    if (items.length) groups.push({ key, items });
+  }
+
+  return (
+    <div className="space-y-5">
+      {groups.map(({ key, items }) => (
+        <div key={key}>
+          <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider mb-2 px-1">{t(`friends.${key}`)}</p>
+          <div className="space-y-2">
+            {items.map(n => (
+              <NotificationItem
+                key={n.id}
+                n={n}
+                onRespond={(pendingId, status) => respondMutation.mutate({ friendId: pendingId, status })}
+              />
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function RankBadge({ index }: { index: number }) {
@@ -406,9 +648,11 @@ export default function Leaderboard() {
   const { isAuthenticated, user } = useAuth();
   const { toast } = useToast();
   const [, navigate] = useLocation();
+  const navigateTo = navigate;
   const [showSignupPrompt, setShowSignupPrompt] = useState(false);
   const [range, setRange] = useState<LeaderboardRange>('today');
   const [inviteCopied, setInviteCopied] = useState(false);
+  const [communityTab, setCommunityTab] = useState<CommunityTab>('circle');
   const inviteLink = `${window.location.origin}/start`;
 
   const { data: leaderboard, isLoading } = useQuery<TimedLeaderboardResponse>({
@@ -429,6 +673,170 @@ export default function Leaderboard() {
     staleTime: 2 * 60 * 1000,
     refetchOnWindowFocus: true,
   });
+
+  const { data: notifData } = useQuery<{ notifications: AppNotification[]; unreadCount: number }>({
+    queryKey: ['/api/social/notifications'],
+    enabled: isAuthenticated,
+    refetchInterval: 60_000,
+  });
+
+  const { data: verseMessages = [] } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    senderName: string | null;
+    senderImage: string | null;
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+    sentAt: string;
+    isRead: boolean;
+    reaction: string | null;
+  }>>({
+    queryKey: ['/api/verse-messages/received'],
+    enabled: isAuthenticated,
+  });
+
+  const unreadVerseCount = verseMessages.filter(m => !m.isRead).length;
+
+  const { data: sentMessages = [] } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    toUserId: string;
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+    sentAt: string;
+    isRead: boolean;
+    reaction: string | null;
+  }>>({
+    queryKey: ['/api/verse-messages/sent'],
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+  });
+
+  const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
+
+  const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
+    id: number;
+    fromUserId: string;
+    toUserId: string;
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+    sentAt: string;
+    isRead: boolean;
+    reaction: string | null;
+    senderName: string | null;
+    senderImage: string | null;
+  }>>({
+    queryKey: ['/api/verse-messages/thread', threadFriendId],
+    enabled: !!threadFriendId && isAuthenticated,
+    queryFn: async () => {
+      const res = await fetch(`/api/verse-messages/thread/${threadFriendId}`);
+      if (!res.ok) return [];
+      const data = await res.json();
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+      return data;
+    },
+    staleTime: 30_000,
+  });
+
+  const reactVerseMutation = useMutation({
+    mutationFn: ({ id, reaction }: { id: number; reaction: string }) =>
+      apiRequest('POST', `/api/verse-messages/${id}/react`, { reaction }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/thread', threadFriendId] });
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+    },
+  });
+
+  const [savingMsgId, setSavingMsgId] = useState<number | null>(null);
+  const [saveMsgTarget, setSaveMsgTarget] = useState<'insight' | 'question' | null>(null);
+  const [questionDraftMap, setQuestionDraftMap] = useState<Record<number, string>>({});
+
+  const saveInsightMutation = useMutation({
+    mutationFn: ({ verseText, verseReference, bookName, chapter }: { verseText: string; verseReference: string; bookName: string; chapter: number }) =>
+      apiRequest('POST', '/api/saved-verses/insight', { verseText, verseReference, bookName, chapter, note: '' }),
+    onSuccess: () => {
+      toast({ description: t('friends.savedToFathersWords', "Saved to FATHER's Words") });
+      setSavingMsgId(null);
+      setSaveMsgTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
+    },
+  });
+
+  const saveQuestionFromMsgMutation = useMutation({
+    mutationFn: ({ verseText, verseReference, bookName, chapter, questionText }: { verseText: string; verseReference: string; bookName: string; chapter: number; questionText: string }) =>
+      apiRequest('POST', '/api/scripture-questions', { scriptureReference: verseReference, bookName, chapter, questionText }),
+    onSuccess: () => {
+      toast({ description: t('friends.savedToHolySpirit', 'Saved to Questions for the Holy Spirit') });
+      setQuestionDraftMap(m => { const n = { ...m }; delete n[savingMsgId!]; return n; });
+      setSavingMsgId(null);
+      setSaveMsgTarget(null);
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+    },
+  });
+
+  const [forwardVerse, setForwardVerse] = useState<{
+    verseText: string;
+    verseReference: string;
+    bookName: string;
+    chapter: number;
+  } | null>(null);
+
+  const currentUserId = (user as any)?.id as string | undefined;
+
+  const conversations = useMemo(() => {
+    type Conv = {
+      partnerId: string;
+      partnerName: string | null;
+      partnerImage: string | null;
+      lastVerseRef: string;
+      lastVerseText: string;
+      lastSentAt: string;
+      unreadCount: number;
+      isSentByMe: boolean;
+    };
+    const map = new Map<string, Conv>();
+    for (const msg of verseMessages) {
+      const unread = verseMessages.filter(m => m.fromUserId === msg.fromUserId && !m.isRead).length;
+      const existing = map.get(msg.fromUserId);
+      if (!existing || new Date(msg.sentAt) > new Date(existing.lastSentAt)) {
+        map.set(msg.fromUserId, {
+          partnerId: msg.fromUserId,
+          partnerName: msg.senderName,
+          partnerImage: msg.senderImage,
+          lastVerseRef: msg.verseReference,
+          lastVerseText: msg.verseText,
+          lastSentAt: msg.sentAt,
+          unreadCount: unread,
+          isSentByMe: false,
+        });
+      } else {
+        existing.unreadCount = unread;
+      }
+    }
+    for (const msg of sentMessages) {
+      const existing = map.get(msg.toUserId);
+      if (!existing || new Date(msg.sentAt || '') > new Date(existing.lastSentAt)) {
+        const friend = (friends || []).find(f => f.userId === msg.toUserId);
+        map.set(msg.toUserId, {
+          partnerId: msg.toUserId,
+          partnerName: friend?.displayName ?? null,
+          partnerImage: friend?.profileImage ?? null,
+          lastVerseRef: msg.verseReference,
+          lastVerseText: msg.verseText,
+          lastSentAt: msg.sentAt || '',
+          unreadCount: existing?.unreadCount ?? 0,
+          isSentByMe: true,
+        });
+      }
+    }
+    return Array.from(map.values()).sort((a, b) => new Date(b.lastSentAt).getTime() - new Date(a.lastSentAt).getTime());
+  }, [verseMessages, sentMessages, friends]);
 
   useLiveStats();
 
@@ -603,6 +1011,14 @@ export default function Leaderboard() {
     }
   };
 
+  const notifUnreadCount = notifData?.unreadCount ?? 0;
+
+  const tabs: Array<{ key: CommunityTab; label: string; badge: number }> = [
+    { key: 'circle', label: t('community.tabCircle', 'My Circle'), badge: 0 },
+    { key: 'notifications', label: t('community.tabNotifications', 'Notifications'), badge: notifUnreadCount },
+    { key: 'messages', label: t('community.tabMessages', 'Verses'), badge: unreadVerseCount },
+  ];
+
   return (
     <div className="max-w-2xl mx-auto space-y-6 animate-fade-in">
       {/* Header */}
@@ -615,369 +1031,722 @@ export default function Leaderboard() {
             {t('community.subtitle', 'Walk in the Word with others')}
           </p>
         </div>
-        {/* Range segmented control */}
-        <div
-          className="flex rounded-xl p-0.5 gap-0.5"
-          style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
-          data-testid="segmented-range"
-        >
-          {(Object.keys(RANGE_LABELS) as LeaderboardRange[]).map(r => (
-            <button
-              key={r}
-              data-testid={`btn-range-${r}`}
-              onClick={() => setRange(r)}
-              className="flex-1 text-[11px] font-semibold py-1.5 rounded-lg transition-all duration-150"
-              style={range === r ? {
-                background: 'hsl(var(--primary) / 0.18)',
-                color: 'hsl(var(--primary))',
-                boxShadow: '0 0 8px hsl(var(--primary) / 0.18)',
-                border: '1px solid hsl(var(--primary) / 0.28)',
-              } : {
-                color: 'hsl(var(--muted-foreground) / 0.6)',
-                border: '1px solid transparent',
-              }}
-            >
-              {t(`community.range${r.charAt(0).toUpperCase() + r.slice(1)}`, RANGE_LABELS[r])}
-            </button>
-          ))}
-        </div>
+
+        {/* Top-level tab switcher */}
+        {isAuthenticated && (
+          <div className="flex gap-1 border-b border-border/30 pb-0" data-testid="community-tabs">
+            {tabs.map(({ key, label, badge }) => (
+              <button
+                key={key}
+                onClick={() => setCommunityTab(key)}
+                className={`relative px-3 py-2 text-[13px] font-medium transition-colors border-b-2 -mb-px ${
+                  communityTab === key
+                    ? 'text-primary border-primary'
+                    : 'text-muted-foreground/60 border-transparent hover:text-foreground/70'
+                }`}
+                data-testid={`tab-community-${key}`}
+              >
+                {label}
+                {badge > 0 && (
+                  <span className="ml-1.5 inline-flex items-center justify-center min-w-[16px] h-4 px-1 text-[10px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                    {badge}
+                  </span>
+                )}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Range control — only on My Circle tab */}
+        {communityTab === 'circle' && (
+          <div
+            className="flex rounded-xl p-0.5 gap-0.5"
+            style={{ background: 'hsl(220 25% 12% / 0.7)', border: '1px solid hsl(220 20% 22% / 0.5)' }}
+            data-testid="segmented-range"
+          >
+            {(Object.keys(RANGE_LABELS) as LeaderboardRange[]).map(r => (
+              <button
+                key={r}
+                data-testid={`btn-range-${r}`}
+                onClick={() => setRange(r)}
+                className="flex-1 text-[11px] font-semibold py-1.5 rounded-lg transition-all duration-150"
+                style={range === r ? {
+                  background: 'hsl(var(--primary) / 0.18)',
+                  color: 'hsl(var(--primary))',
+                  boxShadow: '0 0 8px hsl(var(--primary) / 0.18)',
+                  border: '1px solid hsl(var(--primary) / 0.28)',
+                } : {
+                  color: 'hsl(var(--muted-foreground) / 0.6)',
+                  border: '1px solid transparent',
+                }}
+              >
+                {t(`community.range${r.charAt(0).toUpperCase() + r.slice(1)}`, RANGE_LABELS[r])}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
-      {/* My Circle section */}
-      <div data-testid="section-my-circle">
-        <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
-          {t('community.myCircle', 'My Circle')}
-        </p>
+      {/* Notifications Tab */}
+      {communityTab === 'notifications' && (
+        <NotificationsSection />
+      )}
 
-        {!isAuthenticated ? (
-          /* Guest empty state */
-          <div
-            className="rounded-xl border px-4 py-5 space-y-3"
-            style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.4)' }}
-            data-testid="my-circle-guest"
-          >
-            <div className="text-center space-y-1">
-              <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
-              <p className="text-sm font-medium text-foreground/80">
-                {t('community.circleGuestTitle', 'Your circle will appear here')}
-              </p>
-              <p className="text-xs text-muted-foreground/55 leading-relaxed">
-                {t('community.circleGuestDesc', 'Sign in to walk with friends and encourage each other.')}
-              </p>
-            </div>
-            <div className="flex gap-2">
-              <a href={getLoginUrl()} className="flex-1">
-                <Button size="sm" className="w-full gap-1.5 text-xs" data-testid="button-signin-circle">
-                  <UserPlus className="w-3.5 h-3.5" />
-                  {t('friends.inviteFriends', 'Invite friends')}
-                </Button>
-              </a>
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1 gap-1.5 border-border/40 text-muted-foreground hover:border-primary/30 text-xs"
-                onClick={handleCopyInvite}
-                data-testid="button-copy-invite-guest"
+      {/* Verse Messages Tab */}
+      {communityTab === 'messages' && (
+        threadFriendId ? (
+          <div className="space-y-3" data-testid="section-thread-view">
+            <div className="flex items-center gap-2 pb-2 border-b border-border/20">
+              <button
+                onClick={() => {
+                  setThreadFriendId(null);
+                  setSavingMsgId(null);
+                  setSaveMsgTarget(null);
+                  queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+                }}
+                className="p-1.5 rounded-lg text-muted-foreground hover:text-foreground hover:bg-white/5 transition-colors"
+                data-testid="button-thread-back"
               >
-                <LinkIcon className="w-3 h-3" />
-                {inviteCopied ? t('common.copied', 'Copied!') : t('community.shareLink', 'Share link')}
-              </Button>
+                <ChevronLeft className="w-5 h-5" />
+              </button>
+              {(() => {
+                const conv = conversations.find(c => c.partnerId === threadFriendId);
+                return (
+                  <div className="flex items-center gap-2 flex-1 min-w-0">
+                    {conv?.partnerImage ? (
+                      <img src={conv.partnerImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                        {(conv?.partnerName || '?').charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm font-semibold text-foreground truncate">
+                      {conv?.partnerName || t('friends.aFriend', 'A friend')}
+                    </span>
+                  </div>
+                );
+              })()}
             </div>
-            <p className="text-center text-[10px] text-muted-foreground/40">
-              <a href={getLoginUrl()} className="underline underline-offset-2 hover:text-primary/60">
-                {t('nav.signIn', 'Sign in')}
-              </a>{' '}
-              {t('community.circleGuestSignInSuffix', 'to see your friends here')}
-            </p>
-          </div>
-        ) : friendsLoading ? (
-          <div className="flex justify-center py-8">
-            <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
-          </div>
-        ) : friendList.length === 0 ? (
-          /* Authenticated empty state */
-          <div
-            className="rounded-xl border px-4 py-5 space-y-3"
-            style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.35)' }}
-            data-testid="my-circle-empty"
-          >
-            <div className="text-center space-y-1">
-              <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
-              <p className="text-sm font-medium text-foreground/80">
-                {t('community.circleEmptyTitle', 'Your circle will appear here')}
-              </p>
-              <p className="text-xs text-muted-foreground/55 leading-relaxed">
-                {t('community.circleEmptyDesc', 'Invite friends and walk through the Word together.')}
-              </p>
-            </div>
-            <div className="flex gap-2 pt-1">
-              <Button
-                variant="outline"
-                size="sm"
-                className="flex-1 gap-1.5 border-primary/30 text-primary/80 hover:border-primary/50 hover:bg-primary/8 text-xs"
-                onClick={handleCopyInvite}
-                data-testid="button-invite-friends-empty"
+
+            {threadLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-muted-foreground/40" />
+              </div>
+            ) : threadMessages.length === 0 ? (
+              <div className="text-center py-10">
+                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground font-medium">{t('friends.noThreadMessages', 'No verse exchanges yet')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('friends.noThreadHint', 'Hold any verse while reading to share it')}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {threadMessages.map(msg => {
+                  const isMe = msg.fromUserId === currentUserId;
+                  const isSaving = savingMsgId === msg.id;
+                  const qDraft = questionDraftMap[msg.id] ?? '';
+                  return (
+                    <div key={msg.id} className={`flex ${isMe ? 'justify-end' : 'justify-start'}`}>
+                      <div
+                        className={`max-w-[85%] rounded-xl overflow-hidden ${isMe ? 'rounded-tr-sm' : 'rounded-tl-sm'}`}
+                        style={{
+                          background: isMe ? 'rgba(212,175,55,0.07)' : 'rgba(100,130,255,0.06)',
+                          border: isMe ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(100,130,255,0.18)',
+                        }}
+                      >
+                        <div className="px-3 pt-2.5 pb-2 space-y-1.5">
+                          <p
+                            className={`text-[10.5px] font-semibold ${isMe ? 'text-right' : 'text-left'}`}
+                            style={{ color: isMe ? 'rgba(212,175,55,0.65)' : 'rgba(255,255,255,0.35)' }}
+                          >
+                            {translateVerseReference(msg.verseReference, t)}
+                          </p>
+                          <blockquote
+                            className="text-sm text-foreground/85 leading-relaxed italic pl-2 border-l-2"
+                            style={{ borderColor: isMe ? 'rgba(212,175,55,0.35)' : 'rgba(255,255,255,0.15)' }}
+                          >
+                            {msg.verseText}
+                          </blockquote>
+                          {msg.reaction && (
+                            <div className={`flex ${isMe ? 'justify-end' : 'justify-start'} mt-1`}>
+                              <span
+                                className="text-base px-1.5 py-0.5 rounded-full"
+                                style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
+                                data-testid={`reaction-badge-${msg.id}`}
+                              >
+                                {msg.reaction}
+                              </span>
+                            </div>
+                          )}
+                          <div className={`flex items-center gap-2 ${isMe ? 'justify-end' : 'justify-between'}`}>
+                            <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                              {msg.sentAt ? new Date(msg.sentAt).toLocaleDateString(undefined, { month: 'short', day: 'numeric' }) : ''}
+                            </span>
+                            {!isMe && (
+                              <div className="flex items-center gap-0.5">
+                                {(['❤️', '🙏', '✨', '🔥'] as const).map(emoji => (
+                                  <button
+                                    key={emoji}
+                                    onClick={() => reactVerseMutation.mutate({ id: msg.id, reaction: emoji })}
+                                    disabled={reactVerseMutation.isPending}
+                                    className={`text-xs px-1 py-0.5 rounded transition-all ${msg.reaction === emoji ? 'opacity-100 scale-110' : 'opacity-30 hover:opacity-80'}`}
+                                    title={t('friends.reactToVerse', 'React to this verse')}
+                                    data-testid={`button-react-${emoji.codePointAt(0)}-${msg.id}`}
+                                  >
+                                    {emoji}
+                                  </button>
+                                ))}
+                                <button
+                                  onClick={() => { setSavingMsgId(isSaving ? null : msg.id); setSaveMsgTarget(null); }}
+                                  className={`p-1 rounded-md transition-colors ${isSaving ? 'text-primary/80 bg-primary/10' : 'text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8'}`}
+                                  title={t('friends.saveVerse', 'Save this verse')}
+                                  data-testid={`button-save-verse-thread-${msg.id}`}
+                                >
+                                  <BookmarkPlus className="w-3 h-3" />
+                                </button>
+                                <button
+                                  onClick={() => setForwardVerse({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                  className="p-1 rounded-md text-muted-foreground/30 hover:text-primary/60 hover:bg-primary/8 transition-colors"
+                                  title={t('friends.forwardVerse', 'Forward to friends')}
+                                  data-testid={`button-forward-thread-${msg.id}`}
+                                >
+                                  <Share2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+
+                        {isSaving && !isMe && (
+                          <div className="px-3 pb-3 pt-0 border-t border-border/10 space-y-1.5">
+                            {saveMsgTarget === null && (
+                              <div className="flex flex-col gap-1.5 pt-2">
+                                <button
+                                  onClick={() => saveInsightMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0 })}
+                                  disabled={saveInsightMutation.isPending}
+                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                  style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.85)' }}
+                                  data-testid={`button-thread-save-insight-${msg.id}`}
+                                >
+                                  {saveInsightMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin flex-shrink-0" /> : <Sparkles className="w-3 h-3 flex-shrink-0" />}
+                                  {t('friends.fathersWords', "FATHER's Words")}
+                                </button>
+                                <button
+                                  onClick={() => setSaveMsgTarget('question')}
+                                  className="flex items-center gap-2 px-3 py-2 rounded-lg text-left transition-all text-xs"
+                                  style={{ background: 'rgba(120,160,255,0.08)', border: '1px solid rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                  data-testid={`button-thread-save-question-${msg.id}`}
+                                >
+                                  <MessageCircleQuestion className="w-3 h-3 flex-shrink-0" />
+                                  {t('friends.holySpirit', 'Holy Spirit Question')}
+                                </button>
+                              </div>
+                            )}
+                            {saveMsgTarget === 'question' && (
+                              <div className="space-y-2 pt-2">
+                                <textarea
+                                  value={qDraft}
+                                  onChange={e => setQuestionDraftMap(m => ({ ...m, [msg.id]: e.target.value }))}
+                                  placeholder={t('friends.questionPlaceholder', 'What do you want to ask the Holy Spirit...')}
+                                  rows={2}
+                                  className="w-full rounded-lg px-2.5 py-2 text-xs text-foreground resize-none outline-none"
+                                  style={{ background: 'rgba(120,160,255,0.06)', border: '1px solid rgba(120,160,255,0.18)' }}
+                                  autoFocus
+                                  data-testid={`textarea-thread-question-${msg.id}`}
+                                />
+                                <div className="flex gap-1.5">
+                                  <button
+                                    onClick={() => { if (qDraft.trim()) saveQuestionFromMsgMutation.mutate({ verseText: msg.verseText, verseReference: msg.verseReference, bookName: msg.bookName || '', chapter: msg.chapter || 0, questionText: qDraft.trim() }); }}
+                                    disabled={!qDraft.trim() || saveQuestionFromMsgMutation.isPending}
+                                    className="flex items-center gap-1 text-[10.5px] font-semibold px-2.5 py-1.5 rounded-md disabled:opacity-40"
+                                    style={{ background: 'rgba(120,160,255,0.18)', color: 'rgba(120,160,255,0.85)' }}
+                                    data-testid={`button-thread-submit-question-${msg.id}`}
+                                  >
+                                    {saveQuestionFromMsgMutation.isPending ? <Loader2 className="w-2.5 h-2.5 animate-spin" /> : <Check className="w-2.5 h-2.5" />}
+                                    {t('friends.saveQuestion', 'Save')}
+                                  </button>
+                                  <button
+                                    onClick={() => setSaveMsgTarget(null)}
+                                    className="text-[10.5px] px-2 py-1.5 rounded-md"
+                                    style={{ color: 'rgba(255,255,255,0.35)' }}
+                                    data-testid={`button-thread-back-save-${msg.id}`}
+                                  >
+                                    {t('common.back', 'Back')}
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+
+            <div className="flex flex-col items-center gap-2 pt-2 pb-1">
+              <button
+                onClick={() => {
+                  const conv = conversations.find(c => c.partnerId === threadFriendId);
+                  if (threadFriendId) {
+                    sessionStorage.setItem('pendingShareFriend', JSON.stringify({ friendId: threadFriendId, friendName: conv?.partnerName || null }));
+                  }
+                  toast({ description: t('friends.selectVerseToShare', `Hold a verse while reading to share it with ${conversations.find(c => c.partnerId === threadFriendId)?.partnerName || 'your friend'}`) });
+                  navigateTo('/library');
+                }}
+                className="flex items-center gap-2 px-4 py-2 rounded-xl text-sm font-medium transition-all"
+                style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.80)' }}
+                data-testid="button-thread-share-verse"
               >
-                <LinkIcon className="w-3 h-3" />
-                {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
-              </Button>
-              {isNative() && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  className="flex-1 gap-1.5 border-border/40 text-muted-foreground hover:border-primary/30 text-xs"
-                  onClick={() => handleContactSync()}
-                  disabled={isSyncingContacts}
-                  data-testid="button-sync-contacts-empty"
-                >
-                  {isSyncingContacts ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Users className="w-3 h-3" />
-                  )}
-                  {t('friends.syncContacts', 'Sync contacts')}
-                </Button>
-              )}
+                <Share2 className="w-4 h-4" />
+                {t('friends.shareAVerse', 'Share a verse')}
+              </button>
+              <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
+                {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
+              </p>
             </div>
           </div>
         ) : (
-          /* Friend list */
-          <div className="space-y-2">
-            {/* Summary line — always shown */}
-            <p className="text-xs text-muted-foreground/55 px-0.5 pb-1" data-testid="text-circle-summary">
-              {activeToday.length > 0 ? (
-                <>
-                  <span className="text-primary/70 font-semibold">{activeToday.length}</span>{' '}
-                  {t('community.walkingWithYou', 'walking with you today')}
-                </>
-              ) : (
-                t('community.noneActiveToday', 'None of your friends are active today — be the first!')
-              )}
+          <div className="space-y-2" data-testid="section-conversation-inbox">
+            {conversations.length === 0 ? (
+              <div className="text-center py-10">
+                <BookMarked className="w-10 h-10 text-muted-foreground/25 mx-auto mb-3" />
+                <p className="text-sm text-muted-foreground font-medium">{t('friends.noVerseMessages', 'No verse messages yet')}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t('friends.noVerseMessagesHint', 'When a friend shares scripture with you, it will appear here.')}</p>
+              </div>
+            ) : (
+              conversations.map(conv => (
+                <button
+                  key={conv.partnerId}
+                  onClick={() => setThreadFriendId(conv.partnerId)}
+                  className="w-full flex items-center gap-3 p-3 rounded-xl transition-colors text-left hover:bg-white/3"
+                  style={{
+                    background: 'rgba(255,255,255,0.025)',
+                    border: conv.unreadCount > 0 ? '1px solid rgba(212,175,55,0.20)' : '1px solid rgba(255,255,255,0.06)',
+                  }}
+                  data-testid={`button-conversation-${conv.partnerId}`}
+                >
+                  {conv.partnerImage ? (
+                    <img src={conv.partnerImage} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
+                      {(conv.partnerName || '?').charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2 mb-0.5">
+                      <span className="text-sm font-semibold text-foreground/90 truncate">
+                        {conv.partnerName || t('friends.aFriend', 'A friend')}
+                      </span>
+                      <div className="flex items-center gap-1.5 flex-shrink-0">
+                        {conv.unreadCount > 0 && (
+                          <span
+                            className="px-1.5 py-0.5 text-[10px] font-bold bg-primary/20 text-primary rounded-full min-w-[18px] text-center"
+                            data-testid={`badge-unread-${conv.partnerId}`}
+                          >
+                            {conv.unreadCount}
+                          </span>
+                        )}
+                        <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                          {conv.lastSentAt ? relativeTime(conv.lastSentAt, t as any) : ''}
+                        </span>
+                        <ChevronRight className="w-3.5 h-3.5 text-muted-foreground/30" />
+                      </div>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground/55 truncate">
+                      {conv.isSentByMe ? `${t('friends.you', 'You')}: ` : ''}{translateVerseReference(conv.lastVerseRef, t)}
+                    </p>
+                    {conv.lastVerseText && (
+                      <p className="text-[10.5px] italic truncate mt-0.5" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                        {conv.lastVerseText.length > 70 ? conv.lastVerseText.slice(0, 70) + '...' : conv.lastVerseText}
+                      </p>
+                    )}
+                  </div>
+                </button>
+              ))
+            )}
+          </div>
+        )
+      )}
+
+      {/* My Circle Tab (default) */}
+      {communityTab === 'circle' && (
+        <>
+          {/* My Circle section */}
+          <div data-testid="section-my-circle">
+            <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
+              {t('community.myCircle', 'My Circle')}
             </p>
 
-            {/* Active today */}
-            {activeToday.map(friend => (
-              <FriendCard key={friend.userId} friend={friend} />
-            ))}
-
-            {/* Not active today */}
-            {notActiveToday.length > 0 && (
-              <>
-                {activeToday.length > 0 && (
-                  <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-wider px-1 pt-2">
-                    {t('friends.restOfCircle', 'Others')}
+            {!isAuthenticated ? (
+              <div
+                className="rounded-xl border px-4 py-5 space-y-3"
+                style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.4)' }}
+                data-testid="my-circle-guest"
+              >
+                <div className="text-center space-y-1">
+                  <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
+                  <p className="text-sm font-medium text-foreground/80">
+                    {t('community.circleGuestTitle', 'Your circle will appear here')}
                   </p>
-                )}
-                {notActiveToday.map(friend => (
+                  <p className="text-xs text-muted-foreground/55 leading-relaxed">
+                    {t('community.circleGuestDesc', 'Sign in to walk with friends and encourage each other.')}
+                  </p>
+                </div>
+                <div className="flex gap-2">
+                  <a href={getLoginUrl()} className="flex-1">
+                    <Button size="sm" className="w-full gap-1.5 text-xs" data-testid="button-signin-circle">
+                      <UserPlus className="w-3.5 h-3.5" />
+                      {t('friends.inviteFriends', 'Invite friends')}
+                    </Button>
+                  </a>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 border-border/40 text-muted-foreground hover:border-primary/30 text-xs"
+                    onClick={handleCopyInvite}
+                    data-testid="button-copy-invite-guest"
+                  >
+                    <LinkIcon className="w-3 h-3" />
+                    {inviteCopied ? t('common.copied', 'Copied!') : t('community.shareLink', 'Share link')}
+                  </Button>
+                </div>
+                <p className="text-center text-[10px] text-muted-foreground/40">
+                  <a href={getLoginUrl()} className="underline underline-offset-2 hover:text-primary/60">
+                    {t('nav.signIn', 'Sign in')}
+                  </a>{' '}
+                  {t('community.circleGuestSignInSuffix', 'to see your friends here')}
+                </p>
+              </div>
+            ) : friendsLoading ? (
+              <div className="flex justify-center py-8">
+                <Loader2 className="w-5 h-5 animate-spin text-primary/40" />
+              </div>
+            ) : friendList.length === 0 ? (
+              <div
+                className="rounded-xl border px-4 py-5 space-y-3"
+                style={{ background: 'hsl(var(--card) / 0.55)', borderColor: 'hsl(var(--border) / 0.35)' }}
+                data-testid="my-circle-empty"
+              >
+                <div className="text-center space-y-1">
+                  <Users className="w-8 h-8 mx-auto text-muted-foreground/30" />
+                  <p className="text-sm font-medium text-foreground/80">
+                    {t('community.circleEmptyTitle', 'Your circle will appear here')}
+                  </p>
+                  <p className="text-xs text-muted-foreground/55 leading-relaxed">
+                    {t('community.circleEmptyDesc', 'Invite friends and walk through the Word together.')}
+                  </p>
+                </div>
+                <div className="flex gap-2 pt-1">
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    className="flex-1 gap-1.5 border-primary/30 text-primary/80 hover:border-primary/50 hover:bg-primary/8 text-xs"
+                    onClick={handleCopyInvite}
+                    data-testid="button-invite-friends-empty"
+                  >
+                    <LinkIcon className="w-3 h-3" />
+                    {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
+                  </Button>
+                  {isNative() && (
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      className="flex-1 gap-1.5 border-border/40 text-muted-foreground hover:border-primary/30 text-xs"
+                      onClick={() => handleContactSync()}
+                      disabled={isSyncingContacts}
+                      data-testid="button-sync-contacts-empty"
+                    >
+                      {isSyncingContacts ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Users className="w-3 h-3" />
+                      )}
+                      {t('friends.syncContacts', 'Sync contacts')}
+                    </Button>
+                  )}
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                <p className="text-xs text-muted-foreground/55 px-0.5 pb-1" data-testid="text-circle-summary">
+                  {activeToday.length > 0 ? (
+                    <>
+                      <span className="text-primary/70 font-semibold">{activeToday.length}</span>{' '}
+                      {t('community.walkingWithYou', 'walking with you today')}
+                    </>
+                  ) : (
+                    t('community.noneActiveToday', 'None of your friends are active today — be the first!')
+                  )}
+                </p>
+
+                {activeToday.map(friend => (
                   <FriendCard key={friend.userId} friend={friend} />
                 ))}
-              </>
-            )}
 
-            {/* Invite / Sync row */}
-            <div className="flex gap-2 pt-1" data-testid="circle-actions">
-              <Button
-                variant="ghost"
-                size="sm"
-                className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
-                onClick={handleCopyInvite}
-                data-testid="button-invite-friends"
-              >
-                <LinkIcon className="w-3 h-3" />
-                {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
-              </Button>
-              {isNative() && (
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground/80"
-                  onClick={() => handleContactSync()}
-                  disabled={isSyncingContacts}
-                  data-testid="button-sync-contacts"
-                >
-                  {isSyncingContacts ? (
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                  ) : (
-                    <Users className="w-3 h-3" />
+                {notActiveToday.length > 0 && (
+                  <>
+                    {activeToday.length > 0 && (
+                      <p className="text-[10px] font-semibold text-muted-foreground/40 uppercase tracking-wider px-1 pt-2">
+                        {t('friends.restOfCircle', 'Others')}
+                      </p>
+                    )}
+                    {notActiveToday.map(friend => (
+                      <FriendCard key={friend.userId} friend={friend} />
+                    ))}
+                  </>
+                )}
+
+                <div className="flex gap-2 pt-1" data-testid="circle-actions">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
+                    onClick={handleCopyInvite}
+                    data-testid="button-invite-friends"
+                  >
+                    <LinkIcon className="w-3 h-3" />
+                    {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
+                  </Button>
+                  {isNative() && (
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground/80"
+                      onClick={() => handleContactSync()}
+                      disabled={isSyncingContacts}
+                      data-testid="button-sync-contacts"
+                    >
+                      {isSyncingContacts ? (
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                      ) : (
+                        <Users className="w-3 h-3" />
+                      )}
+                      {t('friends.syncContacts', 'Sync contacts')}
+                    </Button>
                   )}
-                  {t('friends.syncContacts', 'Sync contacts')}
-                </Button>
-              )}
-            </div>
-          </div>
-        )}
-      </div>
-
-      {/* Community scale banner — total members + daily activity */}
-      {globalStats && (
-        <div
-          className="px-4 py-3 rounded-xl space-y-2"
-          style={{
-            background: 'hsl(45 70% 55% / 0.06)',
-            border: '1px solid hsl(45 60% 55% / 0.15)',
-          }}
-          data-testid="banner-community-scale"
-        >
-          {/* Total global members */}
-          <div className="flex items-baseline gap-2">
-            <span
-              className="font-display font-bold tabular-nums"
-              style={{ fontSize: '1.45rem', color: 'hsl(45 70% 72% / 0.95)', textShadow: '0 0 22px hsl(45 80% 55% / 0.30)', lineHeight: 1 }}
-              data-testid="text-total-members-banner"
-            >
-              {globalStats.totalMembers || 0}
-            </span>
-            <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
-              {t('community.inWord', 'in the Word')}
-            </span>
-          </div>
-
-          {/* Daily activity */}
-          <div className="flex items-center gap-2" style={{ borderTop: '1px solid hsl(45 40% 40% / 0.12)', paddingTop: '0.45rem' }}>
-            <span
-              className="font-semibold tabular-nums text-sm"
-              style={{ color: 'hsl(45 60% 60% / 0.72)' }}
-              data-testid="text-walking-today-header"
-            >
-              {globalStats.listenersToday || 0}
-            </span>
-            <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
-              {t('community.walkingToday', 'walking today')}
-            </span>
-            {(globalStats.listeningNow || 0) > 0 && (
-              <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
-                <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
-                {globalStats.listeningNow} {t('community.now', 'now')}
-              </span>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Join Prompt for non-authenticated */}
-      {!isAuthenticated && (
-        <Card className="bg-card/60 backdrop-blur-sm border-primary/15">
-          <CardContent className="p-4 flex items-center gap-4">
-            <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-              <User className="w-4 h-4 text-primary" />
-            </div>
-            <p className="flex-1 text-sm text-foreground">
-              {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
-            </p>
-            <a href={getLoginUrl()}>
-              <Button size="sm" data-testid="button-signin-leaderboard">
-                {t('nav.signIn', 'Sign In')}
-              </Button>
-            </a>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Leaderboard */}
-      <div>
-        <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
-          {t('community.leaderboard', 'Leaderboard')}
-        </p>
-        {isLoading ? (
-          <div className="flex justify-center py-12">
-            <Loader2 className="w-8 h-8 animate-spin text-primary/50" />
-          </div>
-        ) : entries.length === 0 ? (
-          <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
-            <CardContent className="p-8 text-center">
-              <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
-              <p className="text-foreground font-medium mb-2">
-                {t('community.empty', 'No activity yet')}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {t('community.emptyDesc', 'Start listening to Scripture and be the first to join!')}
-              </p>
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-1">
-            {/* Top 3 grouped visually */}
-            {entries.slice(0, Math.min(3, entries.length)).length > 0 && (
-              <div className="space-y-1.5 mb-2">
-                {entries.slice(0, Math.min(3, entries.length)).map((entry, index) => (
-                  <LeaderRow
-                    key={entry.userId}
-                    entry={entry}
-                    index={index}
-                    range={range}
-                    onClick={() => {
-                      if (!isAuthenticated) { setShowSignupPrompt(true); return; }
-                      navigate(`/user/${entry.userId}?from=/leaderboard`);
-                    }}
-                  />
-                ))}
-              </div>
-            )}
-
-            {/* Remaining rows */}
-            {entries.slice(3).length > 0 && (
-              <div className="space-y-0.5">
-                {entries.slice(3).map((entry, i) => (
-                  <LeaderRow
-                    key={entry.userId}
-                    entry={entry}
-                    index={i + 3}
-                    range={range}
-                    onClick={() => {
-                      if (!isAuthenticated) { setShowSignupPrompt(true); return; }
-                      navigate(`/user/${entry.userId}?from=/leaderboard`);
-                    }}
-                  />
-                ))}
+                </div>
               </div>
             )}
           </div>
-        )}
-      </div>
 
-      {/* Community Stats */}
-      {globalStats && (
-        <Card
-          className="backdrop-blur-sm border-primary/18 shadow-sm"
-          style={{ background: 'hsl(var(--card) / 0.72)' }}
-          data-testid="card-global-stats"
-        >
-          <CardContent className="p-4">
-            <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-4" data-testid="text-community-stats-label">
-              {t('community.communityStats', 'Community Stats')}
-            </p>
-            <div className="space-y-3">
-              {/* Featured: Time in the Word */}
-              <div className="flex items-center gap-3" data-testid="stat-total-time">
+          {/* Community scale banner */}
+          {globalStats && (
+            <div
+              className="px-4 py-3 rounded-xl space-y-2"
+              style={{
+                background: 'hsl(45 70% 55% / 0.06)',
+                border: '1px solid hsl(45 60% 55% / 0.15)',
+              }}
+              data-testid="banner-community-scale"
+            >
+              <div className="flex items-baseline gap-2">
+                <span
+                  className="font-display font-bold tabular-nums"
+                  style={{ fontSize: '1.45rem', color: 'hsl(45 70% 72% / 0.95)', textShadow: '0 0 22px hsl(45 80% 55% / 0.30)', lineHeight: 1 }}
+                  data-testid="text-total-members-banner"
+                >
+                  {globalStats.totalMembers || 0}
+                </span>
+                <span className="text-sm font-medium" style={{ color: 'hsl(45 55% 65% / 0.80)' }}>
+                  {t('community.inWord', 'in the Word')}
+                </span>
+              </div>
+
+              <div className="flex items-center gap-2" style={{ borderTop: '1px solid hsl(45 40% 40% / 0.12)', paddingTop: '0.45rem' }}>
+                <span
+                  className="font-semibold tabular-nums text-sm"
+                  style={{ color: 'hsl(45 60% 60% / 0.72)' }}
+                  data-testid="text-walking-today-header"
+                >
+                  {globalStats.listenersToday || 0}
+                </span>
+                <span className="text-xs" style={{ color: 'hsl(220 15% 52% / 0.60)' }}>
+                  {t('community.walkingToday', 'walking today')}
+                </span>
+                {(globalStats.listeningNow || 0) > 0 && (
+                  <span className="ml-auto flex items-center gap-1.5 text-xs" style={{ color: 'hsl(45 55% 58% / 0.55)' }}>
+                    <span className="w-1.5 h-1.5 rounded-full bg-amber-400/60 animate-pulse inline-block" />
+                    {globalStats.listeningNow} {t('community.now', 'now')}
+                  </span>
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* Join Prompt for non-authenticated */}
+          {!isAuthenticated && (
+            <Card className="bg-card/60 backdrop-blur-sm border-primary/15">
+              <CardContent className="p-4 flex items-center gap-4">
                 <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <Clock className="w-4 h-4 text-primary" />
+                  <User className="w-4 h-4 text-primary" />
                 </div>
-                <div>
-                  <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatHours(globalStats.totalTimeAllTime)}</p>
-                  <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.totalTime', 'Total time in the Word')}</p>
-                </div>
+                <p className="flex-1 text-sm text-foreground">
+                  {t('community.joinPrompt', 'Sign in to track your time and appear in the community!')}
+                </p>
+                <a href={getLoginUrl()}>
+                  <Button size="sm" data-testid="button-signin-leaderboard">
+                    {t('nav.signIn', 'Sign In')}
+                  </Button>
+                </a>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Leaderboard */}
+          <div>
+            <p className="text-xs font-semibold text-muted-foreground/55 uppercase tracking-wider mb-2.5 px-0.5">
+              {t('community.leaderboard', 'Leaderboard')}
+            </p>
+            {isLoading ? (
+              <div className="flex justify-center py-12">
+                <Loader2 className="w-8 h-8 animate-spin text-primary/50" />
               </div>
-              {/* Secondary stats */}
-              <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/10">
-                <div className="text-center" data-testid="stat-listening-now">
-                  <Radio className={`w-3 h-3 mx-auto mb-1 ${(globalStats.listeningNow || 0) > 0 ? 'text-primary/60 animate-pulse' : 'text-muted-foreground/50'}`} />
-                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
-                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
+            ) : entries.length === 0 ? (
+              <Card className="bg-card/70 backdrop-blur-sm border-primary/15">
+                <CardContent className="p-8 text-center">
+                  <Trophy className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
+                  <p className="text-foreground font-medium mb-2">
+                    {t('community.empty', 'No activity yet')}
+                  </p>
+                  <p className="text-sm text-muted-foreground">
+                    {t('community.emptyDesc', 'Start listening to Scripture and be the first to join!')}
+                  </p>
+                </CardContent>
+              </Card>
+            ) : (
+              <div className="space-y-1">
+                {entries.slice(0, Math.min(3, entries.length)).length > 0 && (
+                  <div className="space-y-1.5 mb-2">
+                    {entries.slice(0, Math.min(3, entries.length)).map((entry, index) => (
+                      <LeaderRow
+                        key={entry.userId}
+                        entry={entry}
+                        index={index}
+                        range={range}
+                        onClick={() => {
+                          if (!isAuthenticated) { setShowSignupPrompt(true); return; }
+                          navigate(`/user/${entry.userId}?from=/leaderboard`);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+
+                {entries.slice(3).length > 0 && (
+                  <div className="space-y-0.5">
+                    {entries.slice(3).map((entry, i) => (
+                      <LeaderRow
+                        key={entry.userId}
+                        entry={entry}
+                        index={i + 3}
+                        range={range}
+                        onClick={() => {
+                          if (!isAuthenticated) { setShowSignupPrompt(true); return; }
+                          navigate(`/user/${entry.userId}?from=/leaderboard`);
+                        }}
+                      />
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
+
+          {/* Community Stats */}
+          {globalStats && (
+            <Card
+              className="backdrop-blur-sm border-primary/18 shadow-sm"
+              style={{ background: 'hsl(var(--card) / 0.72)' }}
+              data-testid="card-global-stats"
+            >
+              <CardContent className="p-4">
+                <p className="text-xs font-semibold text-muted-foreground/60 uppercase tracking-wider mb-4" data-testid="text-community-stats-label">
+                  {t('community.communityStats', 'Community Stats')}
+                </p>
+                <div className="space-y-3">
+                  <div className="flex items-center gap-3" data-testid="stat-total-time">
+                    <div className="w-9 h-9 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <Clock className="w-4 h-4 text-primary" />
+                    </div>
+                    <div>
+                      <p className="text-2xl font-display font-bold text-foreground leading-tight">{formatHours(globalStats.totalTimeAllTime)}</p>
+                      <p className="text-[10px] text-muted-foreground/60 leading-tight mt-0.5">{t('community.totalTime', 'Total time in the Word')}</p>
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-3 gap-2 pt-1 border-t border-border/10">
+                    <div className="text-center" data-testid="stat-listening-now">
+                      <Radio className={`w-3 h-3 mx-auto mb-1 ${(globalStats.listeningNow || 0) > 0 ? 'text-primary/60 animate-pulse' : 'text-muted-foreground/50'}`} />
+                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listeningNow || 0}</p>
+                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listeningNow', 'Listening now')}</p>
+                    </div>
+                    <div className="text-center" data-testid="stat-walking-today">
+                      <Users className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listenersToday || 0}</p>
+                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listenersToday', 'Walking today')}</p>
+                    </div>
+                    <div className="text-center" data-testid="stat-countries">
+                      <Globe className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
+                      <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.countriesCount}</p>
+                      <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
+                    </div>
+                  </div>
                 </div>
-                <div className="text-center" data-testid="stat-walking-today">
-                  <Users className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
-                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.listenersToday || 0}</p>
-                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.listenersToday', 'Walking today')}</p>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* Your Position */}
+          {showYourPosition && (
+            <div className="space-y-1" data-testid="section-your-position">
+              <p className="text-xs font-medium text-muted-foreground/60 uppercase tracking-wider px-1">
+                {t('community.yourPosition', 'Your Position')}
+              </p>
+              <div className="space-y-0.5">
+                {myRank.above && (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
+                    <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank - 1}</span>
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-bold text-primary">{myRank.above.displayName.charAt(0).toUpperCase()}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
+                    </div>
+                    <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, range)}</p>
+                  </div>
+                )}
+
+                <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border" style={(() => { const s = getTitleStyle(myRank.entry.currentTitle || 'Seeker'); return { borderColor: s.borderColor, boxShadow: s.boxShadow }; })()} data-testid="row-my-rank">
+                  <span className="w-6 text-center text-xs font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
+                  <StageAvatar
+                    src={myRank.entry.profileImageUrl ?? null}
+                    name={myRank.entry.displayName}
+                    title={myRank.entry.currentTitle || 'Seeker'}
+                    size="sm"
+                  />
+                  <div className="flex-1 min-w-0">
+                    <p className="text-xs font-semibold text-foreground truncate">{myRank.entry.displayName}</p>
+                    <p className="text-[10px] text-muted-foreground/50">{t('community.you', 'You')}</p>
+                  </div>
+                  <p className="text-xs font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, range)}</p>
                 </div>
-                <div className="text-center" data-testid="stat-countries">
-                  <Globe className="w-3 h-3 text-muted-foreground/50 mx-auto mb-1" />
-                  <p className="text-sm font-display font-semibold text-foreground/70 leading-tight">{globalStats.countriesCount}</p>
-                  <p className="text-[10px] text-muted-foreground/50 leading-tight mt-0.5">{t('community.countries', 'Countries')}</p>
-                </div>
+
+                {myRank.below && (
+                  <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
+                    <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank + 1}</span>
+                    <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <span className="text-xs font-bold text-primary">{myRank.below.displayName.charAt(0).toUpperCase()}</span>
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
+                    </div>
+                    <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, range)}</p>
+                  </div>
+                )}
               </div>
             </div>
-          </CardContent>
-        </Card>
+          )}
+        </>
       )}
 
       {/* Signup Prompt Dialog */}
@@ -1002,61 +1771,18 @@ export default function Leaderboard() {
         </DialogContent>
       </Dialog>
 
-      {/* Your Position */}
-      {showYourPosition && (
-        <div className="space-y-1" data-testid="section-your-position">
-          <p className="text-xs font-medium text-muted-foreground/60 uppercase tracking-wider px-1">
-            {t('community.yourPosition', 'Your Position')}
-          </p>
-          <div className="space-y-0.5">
-            {myRank.above && (
-              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
-                <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank - 1}</span>
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-primary">{myRank.above.displayName.charAt(0).toUpperCase()}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-foreground/70 truncate">{myRank.above.displayName}</p>
-                </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.above.totalScriptureTime, range)}</p>
-              </div>
-            )}
-
-            <div className="flex items-center gap-3 px-3 py-2.5 rounded-xl bg-primary/10 border" style={(() => { const s = getTitleStyle(myRank.entry.currentTitle || 'Seeker'); return { borderColor: s.borderColor, boxShadow: s.boxShadow }; })()} data-testid="row-my-rank">
-              <span className="w-6 text-center text-sm font-bold text-primary tabular-nums flex-shrink-0">{myRank.rank}</span>
-              <StageAvatar
-                src={myRank.entry.profileImageUrl}
-                name={myRank.entry.displayName}
-                title={myRank.entry.currentTitle || 'Seeker'}
-                size="sm"
-              />
-              <div className="flex-1 min-w-0">
-                <p className="text-sm font-semibold text-primary truncate">{myRank.entry.displayName}</p>
-                {(() => {
-                  const tName = myRank.entry.currentTitle || 'Seeker';
-                  const tTitle = t(getTitleI18nKey(tName), tName);
-                  return (
-                    <p className="text-[10px] text-primary/60">{tTitle} · {t('titles.stage', 'Stage')} {myRank.entry.currentStage ?? 1}</p>
-                  );
-                })()}
-              </div>
-              <p className="text-sm font-semibold text-primary tabular-nums flex-shrink-0">{formatTime(myRank.entry.totalScriptureTime, range)}</p>
-            </div>
-
-            {myRank.below && (
-              <div className="flex items-center gap-3 px-3 py-2 rounded-xl opacity-45">
-                <span className="w-6 text-center text-xs text-muted-foreground tabular-nums flex-shrink-0">{myRank.rank + 1}</span>
-                <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
-                  <span className="text-xs font-bold text-primary">{myRank.below.displayName.charAt(0).toUpperCase()}</span>
-                </div>
-                <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-foreground/70 truncate">{myRank.below.displayName}</p>
-                </div>
-                <p className="text-xs text-foreground/50 tabular-nums flex-shrink-0">{formatTime(myRank.below.totalScriptureTime, range)}</p>
-              </div>
-            )}
-          </div>
-        </div>
+      {/* Forward Verse Sheet */}
+      {forwardVerse && (
+        <SaveVerseSheet
+          open={!!forwardVerse}
+          onClose={() => setForwardVerse(null)}
+          verseText={forwardVerse.verseText}
+          verseReference={forwardVerse.verseReference}
+          bookName={forwardVerse.bookName}
+          chapter={forwardVerse.chapter}
+          initialView="send"
+          preselectedFriendId={threadFriendId ?? undefined}
+        />
       )}
     </div>
   );
