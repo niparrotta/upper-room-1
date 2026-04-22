@@ -552,11 +552,13 @@ export type UserProgress = {
 export const sundaySessions = pgTable("sunday_sessions", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
-  churchName: text("church_name").notNull(),
+  churchName: text("church_name"),
   date: date("date").notNull(), // YYYY-MM-DD
   messageTitle: text("message_title"),
   pastorName: text("pastor_name"),
   theme: text("theme"), // user-entered sermon theme
+  location: text("location"), // gathering location
+  tags: text("tags"), // comma-separated tags
   keyVerseId: integer("key_verse_id"), // nullable FK to sunday_saved_verses.id
   notes: text("notes"), // freeform "what stood out" notes
   summary: text("summary"), // AI-generated recap text
@@ -565,6 +567,7 @@ export const sundaySessions = pgTable("sunday_sessions", {
   prayer: text("prayer"), // AI prayer
   endedAt: timestamp("ended_at"), // null = still active
   // Gatherings fields
+  status: text("status").default("saved"), // draft | saved
   category: text("category"), // Church | Bible Study | Small Group | Prayer | Personal Reflection | Other
   groupName: text("group_name"), // optional group/church name for archive entries
   createdAt: timestamp("created_at").defaultNow(),

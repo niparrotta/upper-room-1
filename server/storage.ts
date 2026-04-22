@@ -325,10 +325,10 @@ export interface IStorage {
   setCachedAudioUrl(cacheKey: string, audioUrl: string): Promise<void>;
 
   // Sunday Room / Gatherings
-  createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null; category?: string | null; groupName?: string | null; theme?: string | null; notes?: string | null }): Promise<SundaySession>;
-  getSundaySessions(userId: string, opts?: { category?: string; sort?: 'newest' | 'oldest' }): Promise<SundaySession[]>;
+  createSundaySession(userId: string, data: { churchName?: string | null; date: string; messageTitle?: string | null; pastorName?: string | null; category?: string | null; groupName?: string | null; theme?: string | null; location?: string | null; tags?: string | null; notes?: string | null; status?: string | null }): Promise<SundaySession>;
+  getSundaySessions(userId: string, opts?: { category?: string; sort?: 'newest' | 'oldest'; includeDrafts?: boolean }): Promise<SundaySession[]>;
   getSundaySession(userId: string, sessionId: number): Promise<SundaySession | null>;
-  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'keyVerseId' | 'category' | 'groupName' | 'date'>>): Promise<SundaySession | null>;
+  updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'location' | 'tags' | 'keyVerseId' | 'category' | 'groupName' | 'date' | 'status'>>): Promise<SundaySession | null>;
   deleteSundaySession(userId: string, sessionId: number): Promise<void>;
   addSundaySavedVerse(sessionId: number, data: { reference: string; book: string; chapter: number; verseStart: number; verseEnd?: number | null; text: string; note?: string | null; tag?: string | null }): Promise<SundaySavedVerse>;
   getSundaySavedVerses(sessionId: number): Promise<SundaySavedVerse[]>;
@@ -2893,9 +2893,9 @@ export class DatabaseStorage implements IStorage {
   }
 
   // Sunday Room / Gatherings
-  async createSundaySession(userId: string, data: { churchName: string; date: string; messageTitle?: string | null; pastorName?: string | null; category?: string | null; groupName?: string | null; theme?: string | null; notes?: string | null }): Promise<SundaySession> {
+  async createSundaySession(userId: string, data: { churchName?: string | null; date: string; messageTitle?: string | null; pastorName?: string | null; category?: string | null; groupName?: string | null; theme?: string | null; location?: string | null; tags?: string | null; notes?: string | null; status?: string | null }): Promise<SundaySession> {
     // Auto-fill church/pastor from defaults when not explicitly provided
-    let churchName = data.churchName;
+    let churchName = data.churchName || null;
     let pastorName = data.pastorName ?? null;
     if (!churchName || !pastorName) {
       const prefs = await this.getSundayUserPreferences(userId);
@@ -2913,15 +2913,30 @@ export class DatabaseStorage implements IStorage {
       category: data.category || null,
       groupName: data.groupName || null,
       theme: data.theme || null,
+      location: data.location || null,
+      tags: data.tags || null,
       notes: data.notes || null,
+      status: data.status || 'saved',
     }).returning();
     return row;
   }
 
-  async getSundaySessions(userId: string, opts?: { category?: string; sort?: 'newest' | 'oldest' }): Promise<SundaySession[]> {
+  async getSundaySessions(userId: string, opts?: { category?: string; sort?: 'newest' | 'oldest'; includeDrafts?: boolean }): Promise<SundaySession[]> {
     const conditions = [eq(sundaySessions.userId, userId)];
     if (opts?.category && opts.category !== 'All') {
       conditions.push(eq(sundaySessions.category, opts.category));
+    }
+    // By default, filter out empty draft sessions (draft with no notes and no verses)
+    if (!opts?.includeDrafts) {
+      conditions.push(
+        sql`NOT (
+          COALESCE(${sundaySessions.status}, 'saved') = 'draft'
+          AND (${sundaySessions.notes} IS NULL OR TRIM(${sundaySessions.notes}) = '')
+          AND NOT EXISTS (
+            SELECT 1 FROM sunday_saved_verses WHERE session_id = ${sundaySessions.id}
+          )
+        )`
+      );
     }
     const orderDir = opts?.sort === 'oldest' ? asc : desc;
     return db.select().from(sundaySessions)
@@ -2935,7 +2950,7 @@ export class DatabaseStorage implements IStorage {
     return row ?? null;
   }
 
-  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'keyVerseId' | 'category' | 'groupName' | 'date'>>): Promise<SundaySession | null> {
+  async updateSundaySession(userId: string, sessionId: number, data: Partial<Pick<SundaySession, 'notes' | 'summary' | 'themes' | 'weeklyAction' | 'prayer' | 'endedAt' | 'churchName' | 'pastorName' | 'messageTitle' | 'theme' | 'location' | 'tags' | 'keyVerseId' | 'category' | 'groupName' | 'date' | 'status'>>): Promise<SundaySession | null> {
     const [row] = await db.update(sundaySessions)
       .set({ ...data, updatedAt: new Date() })
       .where(and(eq(sundaySessions.id, sessionId), eq(sundaySessions.userId, userId)))
