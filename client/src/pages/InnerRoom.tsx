@@ -40,9 +40,7 @@ type SavedVerse = {
 
 type VerseCollection = { id: number; name: string; verseCount: number };
 
-type ReceivedItem =
-  | { type: 'verse'; data: SavedVerse; date: string }
-  | { type: 'question'; data: Question; date: string };
+type ReceivedItem = { type: 'verse'; data: SavedVerse; date: string };
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
 
@@ -146,21 +144,12 @@ export default function InnerRoom() {
     enabled: isAuthenticated && primaryCollection !== null,
   });
 
-  // Build received items: union of saved verses + received questions
-  const receivedQuestions = (scriptureQuestions || []).filter(q => q.status === 'received');
-  const receivedItems: ReceivedItem[] = [
-    ...(savedVerses || []).map(v => ({
-      type: 'verse' as const,
-      data: v,
-      date: v.savedAt,
-    })),
-    ...receivedQuestions.map(q => ({
-      type: 'question' as const,
-      data: q,
-      date: q.receivedAt ?? q.answeredAt ?? q.createdAt,
-    })),
-  ].sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+  // Received tab: only spontaneous saved verses — no questions
+  const receivedItems: ReceivedItem[] = (savedVerses || [])
+    .map(v => ({ type: 'verse' as const, data: v, date: v.savedAt }))
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
 
+  // Ask tab: ALL scripture questions regardless of status (seeking + received)
   const askQuestions = scriptureQuestions || [];
 
   // ── Mutations ────────────────────────────────────────────────────────────
@@ -496,7 +485,7 @@ export default function InnerRoom() {
           {/* ── RECEIVED tab ── */}
           {activeTab === 'received' && (
             <div data-testid="tab-content-received">
-              {(questionsLoading || (versesLoading && primaryCollection !== null)) ? (
+              {(versesLoading && primaryCollection !== null) ? (
                 <div className="space-y-4">
                   {[0, 1, 2].map(i => (
                     <div key={i} className="h-24 rounded-2xl animate-pulse" style={{ background: 'rgba(255,255,255,0.03)' }} />
@@ -518,67 +507,32 @@ export default function InnerRoom() {
                         <div className="flex-1 h-px" style={{ background: 'rgba(255,255,255,0.05)' }} />
                       </div>
                       <div className="space-y-3.5">
-                        {group.items.map(item => {
-                          if (item.type === 'verse') {
-                            return (
-                              <VerseCard
-                                key={`verse-${item.data.id}`}
-                                v={item.data}
-                                isExpanded={expandedVerseId === item.data.id}
-                                isEditingNote={editingNoteVerseId === item.data.id}
-                                noteDraft={noteDraft}
-                                onToggle={() => {
-                                  setExpandedVerseId(expandedVerseId === item.data.id ? null : item.data.id);
-                                  if (expandedVerseId !== item.data.id) { setEditingNoteVerseId(null); setNoteDraft(''); }
-                                }}
-                                isOptionsOpen={verseOptionsOpenId === item.data.id}
-                                onOpenOptions={() => setVerseOptionsOpenId(verseOptionsOpenId === item.data.id ? null : item.data.id)}
-                                onCloseOptions={() => setVerseOptionsOpenId(null)}
-                                onRequestDelete={() => { setDeleteVerseConfirmId(item.data.id); setVerseOptionsOpenId(null); }}
-                                onDeleteNote={() => {
-                                  setVerseOptionsOpenId(null);
-                                  updateNoteMutation.mutate({ id: item.data.id, note: null });
-                                }}
-                                onStartEditNote={() => { setEditingNoteVerseId(item.data.id); setNoteDraft(item.data.note ?? ''); setExpandedVerseId(item.data.id); setVerseOptionsOpenId(null); }}
-                                onCancelNote={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
-                                onSaveNote={() => updateNoteMutation.mutate({ id: item.data.id, note: noteDraft.trim() || null })}
-                                onNoteChange={setNoteDraft}
-                                savePending={updateNoteMutation.isPending}
-                              />
-                            );
-                          } else {
-                            return (
-                              <ReceivedQuestionCard
-                                key={`rq-${item.data.id}`}
-                                q={item.data}
-                                isExpanded={expandedQuestionId === item.data.id}
-                                onToggle={() => { setExpandedQuestionId(expandedQuestionId === item.data.id ? null : item.data.id); if (editingQuestionId === item.data.id) { setEditingQuestionId(null); setEditQuestionDraft(''); } }}
-                                isOptionsOpen={optionsOpenId === item.data.id}
-                                onOpenOptions={() => setOptionsOpenId(optionsOpenId === item.data.id ? null : item.data.id)}
-                                onCloseOptions={() => setOptionsOpenId(null)}
-                                onRequestDelete={() => { setDeleteConfirmId(item.data.id); setOptionsOpenId(null); }}
-                                onDeleteNote={() => {
-                                  setOptionsOpenId(null);
-                                  updateQuestionMutation.mutate({ id: item.data.id, data: { answerText: null } });
-                                }}
-                                onStartEditNote={() => {
-                                  setEditingQuestionId(item.data.id);
-                                  setEditQuestionDraft(item.data.answerText ?? '');
-                                  setOptionsOpenId(null);
-                                  setExpandedQuestionId(item.data.id);
-                                }}
-                                isEditingNote={editingQuestionId === item.data.id}
-                                editNoteDraft={editingQuestionId === item.data.id ? editQuestionDraft : ''}
-                                onEditNoteChange={setEditQuestionDraft}
-                                onSaveNote={() => {
-                                  updateQuestionMutation.mutate({ id: item.data.id, data: { answerText: editQuestionDraft.trim() || null } });
-                                }}
-                                onCancelNote={() => { setEditingQuestionId(null); setEditQuestionDraft(''); }}
-                                savePending={updateQuestionMutation.isPending && editingQuestionId === item.data.id}
-                              />
-                            );
-                          }
-                        })}
+                        {group.items.map(item => (
+                          <VerseCard
+                            key={`verse-${item.data.id}`}
+                            v={item.data}
+                            isExpanded={expandedVerseId === item.data.id}
+                            isEditingNote={editingNoteVerseId === item.data.id}
+                            noteDraft={noteDraft}
+                            onToggle={() => {
+                              setExpandedVerseId(expandedVerseId === item.data.id ? null : item.data.id);
+                              if (expandedVerseId !== item.data.id) { setEditingNoteVerseId(null); setNoteDraft(''); }
+                            }}
+                            isOptionsOpen={verseOptionsOpenId === item.data.id}
+                            onOpenOptions={() => setVerseOptionsOpenId(verseOptionsOpenId === item.data.id ? null : item.data.id)}
+                            onCloseOptions={() => setVerseOptionsOpenId(null)}
+                            onRequestDelete={() => { setDeleteVerseConfirmId(item.data.id); setVerseOptionsOpenId(null); }}
+                            onDeleteNote={() => {
+                              setVerseOptionsOpenId(null);
+                              updateNoteMutation.mutate({ id: item.data.id, note: null });
+                            }}
+                            onStartEditNote={() => { setEditingNoteVerseId(item.data.id); setNoteDraft(item.data.note ?? ''); setExpandedVerseId(item.data.id); setVerseOptionsOpenId(null); }}
+                            onCancelNote={() => { setEditingNoteVerseId(null); setNoteDraft(''); }}
+                            onSaveNote={() => updateNoteMutation.mutate({ id: item.data.id, note: noteDraft.trim() || null })}
+                            onNoteChange={setNoteDraft}
+                            savePending={updateNoteMutation.isPending}
+                          />
+                        ))}
                       </div>
                     </div>
                   ))}
@@ -1130,284 +1084,6 @@ function QuestionCard({
       </p>
     )}
     </>
-  );
-}
-
-// ─── Received Question Card (RECEIVED tab, from an answered question) ────────
-
-function ReceivedQuestionCard({
-  q, isExpanded, onToggle,
-  isOptionsOpen, onOpenOptions, onCloseOptions,
-  onRequestDelete, onDeleteNote, onStartEditNote,
-  isEditingNote, editNoteDraft, onEditNoteChange, onSaveNote, onCancelNote, savePending,
-}: {
-  q: Question;
-  isExpanded: boolean;
-  onToggle: () => void;
-  isOptionsOpen: boolean;
-  onOpenOptions: () => void;
-  onCloseOptions: () => void;
-  onRequestDelete: () => void;
-  onDeleteNote: () => void;
-  onStartEditNote: () => void;
-  isEditingNote: boolean;
-  editNoteDraft: string;
-  onEditNoteChange: (val: string) => void;
-  onSaveNote: () => void;
-  onCancelNote: () => void;
-  savePending: boolean;
-}) {
-  const { t, i18n } = useTranslation();
-  const locale = getLocale(i18n.language);
-  const dateStr = formatShortDate(q.receivedAt ?? q.answeredAt ?? q.createdAt, locale);
-  const optionsBtnRef = useRef<HTMLButtonElement>(null);
-  const [dropdownPos, setDropdownPos] = useState<{ bottom: number; left: number } | null>(null);
-
-  function handleOpenOptions() {
-    if (optionsBtnRef.current) {
-      const rect = optionsBtnRef.current.getBoundingClientRect();
-      setDropdownPos({ bottom: window.innerHeight - rect.top + 6, left: rect.left });
-    }
-    onOpenOptions();
-  }
-  const verseRef = q.answerVerseReference || (q.answerText ? q.answerText.split('\n\n')[0] : null);
-  const verseBody = q.answerVerseText || (q.answerText ? (q.answerText.includes('\n\n') ? q.answerText.split('\n\n').slice(1).join('\n\n') : q.answerText) : null);
-
-  return (
-    <div
-      className="rounded-2xl overflow-visible relative"
-      style={{
-        background: 'rgba(212,175,55,0.030)',
-        border: '1px solid rgba(212,175,55,0.18)',
-        boxShadow: '0 0 18px rgba(212,175,55,0.07), inset 0 1px 0 rgba(212,175,55,0.06)',
-      }}
-      data-testid={`card-received-question-${q.id}`}
-    >
-      <button
-        className="w-full text-left px-5 pt-4 pb-4"
-        onClick={onToggle}
-        data-testid={`button-expand-received-question-${q.id}`}
-      >
-        {/* Row 1: verse ref (gold) + date */}
-        <div className="flex items-center justify-between mb-2">
-          <p
-            className="text-[13px] font-bold tracking-[0.06em] truncate flex-1 min-w-0"
-            style={{ color: 'rgba(212,175,55,0.85)' }}
-          >
-            {verseRef || t('innerRoom.statusReceived')}
-          </p>
-          <div className="flex items-center gap-2 flex-shrink-0">
-            <span className="text-[9.5px]" style={{ color: 'rgba(255,255,255,0.20)' }}>
-              {dateStr}
-            </span>
-            <ChevronDown
-              className="w-3 h-3 transition-transform duration-300"
-              style={{ color: 'rgba(212,175,55,0.28)', transform: isExpanded ? 'rotate(180deg)' : 'none' }}
-            />
-          </div>
-        </div>
-
-        {/* Row 2: verse preview (2-3 lines) */}
-        {verseBody && (
-          <p
-            className="text-[13.5px] leading-relaxed mb-2"
-            style={{
-              color: 'rgba(255,255,255,0.60)',
-              fontStyle: 'italic',
-              lineHeight: 1.80,
-              fontFamily: 'var(--font-serif)',
-              display: isExpanded ? 'block' : '-webkit-box',
-              WebkitLineClamp: isExpanded ? undefined : 3,
-              WebkitBoxOrient: 'vertical' as const,
-              overflow: isExpanded ? 'visible' : 'hidden',
-            } as React.CSSProperties}
-          >
-            {verseBody}
-          </p>
-        )}
-
-        <div className="flex items-center gap-1.5 mt-1">
-          <div className="w-1 h-1 rounded-full" style={{ background: 'rgba(212,175,55,0.35)' }} />
-          <span className="text-[9px] uppercase tracking-[0.18em]" style={{ color: 'rgba(212,175,55,0.30)' }}>
-            {t('innerRoom.statusReceived')}
-          </span>
-        </div>
-      </button>
-
-      {/* Expanded */}
-      {isExpanded && (
-        <div className="px-5 pb-5 reveal-in" style={{ borderTop: '1px solid rgba(212,175,55,0.07)' }}>
-          <div className="pt-4 space-y-6">
-            {/* What I asked */}
-            <div>
-              <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(180,200,255,0.40)' }}>
-                {t('innerRoom.whatIAsked')}
-              </p>
-              <p
-                className="text-[13px] leading-relaxed"
-                style={{
-                  color: 'rgba(255,255,255,0.48)',
-                  fontFamily: 'var(--font-serif)',
-                  fontStyle: 'italic',
-                  lineHeight: 1.72,
-                }}
-              >
-                {q.questionText}
-              </p>
-            </div>
-
-            {/* HIS ANSWER gold block */}
-            <div
-              className="rounded-2xl p-4"
-              style={{
-                background: 'rgba(212,175,55,0.04)',
-                border: '1px solid rgba(212,175,55,0.18)',
-                boxShadow: '0 0 28px rgba(212,175,55,0.06), inset 0 1px 0 rgba(212,175,55,0.08)',
-              }}
-            >
-              <div className="flex items-center gap-2 mb-3">
-                <Sparkles className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.55)' }} />
-                <p className="text-[9px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
-                  {t('innerRoom.hisAnswer')}
-                </p>
-              </div>
-              {verseRef && (
-                <p className="text-[11px] font-semibold tracking-wider mb-2" style={{ color: 'rgba(212,175,55,0.70)' }}>
-                  {verseRef}
-                </p>
-              )}
-              {verseBody && (
-                <p
-                  className="text-[13.5px] leading-relaxed mb-2"
-                  style={{
-                    color: 'rgba(255,255,255,0.72)',
-                    fontStyle: 'italic',
-                    lineHeight: 1.80,
-                    fontFamily: 'var(--font-serif)',
-                  }}
-                >
-                  {verseBody}
-                </p>
-              )}
-              {q.answerText && q.answerVerseText && q.answerText !== q.answerVerseText && (
-                <p className="text-[12px] leading-relaxed pt-2" style={{ color: 'rgba(255,255,255,0.42)', borderTop: '1px solid rgba(212,175,55,0.08)' }}>
-                  {q.answerText}
-                </p>
-              )}
-            </div>
-
-            {/* Edit note form */}
-            {isEditingNote && (
-              <div className="space-y-3">
-                <textarea
-                  value={editNoteDraft}
-                  onChange={e => onEditNoteChange(e.target.value)}
-                  rows={4}
-                  className="w-full rounded-2xl px-4 py-3.5 text-[14px] resize-none outline-none"
-                  style={{
-                    background: 'rgba(212,175,55,0.03)',
-                    border: '1px solid rgba(212,175,55,0.20)',
-                    lineHeight: 1.75,
-                    color: 'rgba(255,255,255,0.75)',
-                    caretColor: 'rgba(212,175,55,0.80)',
-                    fontStyle: 'italic',
-                    fontFamily: 'var(--font-serif)',
-                  }}
-                  autoFocus
-                  data-testid={`textarea-edit-note-rq-${q.id}`}
-                />
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={onSaveNote}
-                    disabled={savePending}
-                    className="flex items-center gap-1.5 text-[11px] font-semibold px-5 py-2 rounded-full transition-all disabled:opacity-30 active:scale-95"
-                    style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.22)' }}
-                    data-testid={`button-save-note-rq-${q.id}`}
-                  >
-                    {savePending ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
-                    {t('innerRoom.save')}
-                  </button>
-                  <button
-                    onClick={onCancelNote}
-                    className="text-[11px]"
-                    style={{ color: 'rgba(255,255,255,0.22)' }}
-                    data-testid={`button-cancel-note-rq-${q.id}`}
-                  >
-                    {t('innerRoom.cancel')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {/* Actions */}
-            {!isEditingNote && (
-              <div className="flex items-center justify-between">
-                <div className="relative">
-                  <button
-                    ref={optionsBtnRef}
-                    onClick={e => { e.stopPropagation(); handleOpenOptions(); }}
-                    className="flex items-center gap-1.5 text-[10.5px] transition-all"
-                    style={{ color: 'rgba(212,175,55,0.30)' }}
-                    data-testid={`button-options-received-${q.id}`}
-                  >
-                    <MoreVertical className="w-3.5 h-3.5" />
-                    <span>{t('innerRoom.options')}</span>
-                  </button>
-                  {isOptionsOpen && dropdownPos && createPortal(
-                    <div
-                      style={{
-                        position: 'fixed',
-                        bottom: dropdownPos.bottom,
-                        left: dropdownPos.left,
-                        zIndex: 10000,
-                        minWidth: 170,
-                        background: 'rgba(12,20,40,0.99)',
-                        border: '1px solid rgba(255,255,255,0.09)',
-                        boxShadow: '0 -8px 32px rgba(0,0,0,0.60)',
-                        borderRadius: '1rem',
-                        overflow: 'hidden',
-                      }}
-                      onClick={e => e.stopPropagation()}
-                    >
-                      <button
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-white/5"
-                        style={{ color: 'rgba(255,255,255,0.60)', fontSize: 12.5 }}
-                        onClick={() => { onCloseOptions(); onStartEditNote(); }}
-                        data-testid={`button-edit-note-rq-${q.id}`}
-                      >
-                        <Edit2 className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(212,175,55,0.45)' }} />
-                        <span>{t('innerRoom.editNote')}</span>
-                      </button>
-                      <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
-                      <button
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
-                        style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
-                        onClick={() => { onCloseOptions(); onDeleteNote(); }}
-                        data-testid={`button-delete-note-rq-${q.id}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{t('innerRoom.deleteNote')}</span>
-                      </button>
-                      <div style={{ height: 1, background: 'rgba(255,255,255,0.05)', marginLeft: 16, marginRight: 16 }} />
-                      <button
-                        className="w-full flex items-center gap-3 px-4 py-3 text-left transition-all active:bg-red-500/10"
-                        style={{ color: 'rgba(255,80,80,0.75)', fontSize: 12.5 }}
-                        onClick={() => { onCloseOptions(); onRequestDelete(); }}
-                        data-testid={`button-delete-rq-${q.id}`}
-                      >
-                        <Trash2 className="w-3.5 h-3.5 flex-shrink-0" />
-                        <span>{t('innerRoom.deleteRevelation')}</span>
-                      </button>
-                    </div>,
-                    document.body
-                  )}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-    </div>
   );
 }
 
