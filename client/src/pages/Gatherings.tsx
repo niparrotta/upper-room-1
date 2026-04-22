@@ -2051,11 +2051,7 @@ export default function Gatherings() {
                   <GatheringList
                     sessions={archivedSessions}
                     onOpen={session => {
-                      if (session.status === 'draft') {
-                        openDraft(session);
-                      } else {
-                        setSelectedSession(session);
-                      }
+                      setSelectedSession(session);
                     }}
                     lang={lang}
                   />
