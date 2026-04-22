@@ -301,6 +301,13 @@ export async function registerRoutes(
     ALTER TABLE saved_verses ADD COLUMN IF NOT EXISTS title TEXT
   `)).catch(err => console.error('[startup] Inner Room schema migration error:', err));
 
+  // Add missing reaction column to verse_messages (production schema sync)
+  db.execute(sql`
+    ALTER TABLE verse_messages ADD COLUMN IF NOT EXISTS reaction TEXT
+  `).then(() => {
+    console.log('[startup] verse_messages: reaction column ensured');
+  }).catch(err => console.error('[startup] verse_messages migration error:', err));
+
   // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
   storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
     if (renamed > 0 || merged > 0) console.log(`[startup] Verse collections: renamed ${renamed}, merged ${merged} legacy collections to "HIS MESSAGE TO ME"`);
