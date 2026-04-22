@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
-  Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
+  Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
   Search, Bookmark, Share2, MoreHorizontal,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
@@ -1314,6 +1314,28 @@ function GatheringModeSheet({
   const color = getCategoryColor(category);
   const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
+  // Recent chapters — stored in localStorage, shown as quick-pick pills
+  const RECENT_KEY = 'gathering_recent_chapters';
+  const [recentChapters, setRecentChapters] = useState<{ bookName: string; chapter: number }[]>(() => {
+    try { return JSON.parse(localStorage.getItem(RECENT_KEY) || '[]'); } catch { return []; }
+  });
+  function recordRecentChapter(bookName: string, chapter: number) {
+    setRecentChapters(prev => {
+      const filtered = prev.filter(r => !(r.bookName === bookName && r.chapter === chapter));
+      const next = [{ bookName, chapter }, ...filtered].slice(0, 8);
+      try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
+  }
+  function handleSelectChapterWithRecent(chapter: number, verse?: number) {
+    if (selectedBook) recordRecentChapter(selectedBook.name, chapter);
+    handleSelectChapter(chapter, verse);
+  }
+  function handleJumpRefWithRecent(book: BookCurriculum, chapter: number, verse: number | null) {
+    recordRecentChapter(book.name, chapter);
+    handleJumpRef(book, chapter, verse);
+  }
+
   const srInputStyle: CSSProperties = {
     background: 'rgba(255,255,255,0.04)',
     border: parsedJump ? '1px solid rgba(212,175,55,0.40)' : '1px solid rgba(255,255,255,0.10)',
@@ -1331,9 +1353,9 @@ function GatheringModeSheet({
   return (
     <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
 
-      {/* Fixed top bar: back | category label | date + Details */}
+      {/* Fixed top bar: back | category label centered */}
       <div
-        className="flex-shrink-0 flex items-center gap-3 px-4"
+        className="flex-shrink-0 flex items-center px-4"
         style={{
           paddingTop: 'max(env(safe-area-inset-top, 0px), 14px)',
           paddingBottom: 10,
@@ -1350,41 +1372,52 @@ function GatheringModeSheet({
           style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.50)' }}
           data-testid="button-exit-gathering"
         >
-          <ArrowLeft className="w-4 h-4" />
+          <ChevronLeft className="w-4.5 h-4.5" />
         </button>
 
-        {/* Center: category label */}
-        <div className="flex-1 flex flex-col items-center min-w-0">
-          <p className="text-[11px] font-bold tracking-[0.22em] uppercase leading-tight" style={{ color: 'rgba(212,175,55,0.70)' }}>
-            {categoryLabel(category, t)}
-          </p>
-          <p className="text-[10px] font-bold tracking-[0.10em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
-            {today}
-          </p>
-        </div>
+        {/* Centered category label */}
+        <p className="flex-1 text-center text-[11px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>
+          {categoryLabel(category, t)}
+        </p>
 
-        {/* Right: Details button */}
-        <button
-          onClick={() => setShowDetails(true)}
-          className="flex-shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11px] font-semibold transition-all active:scale-95"
-          style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.09)' }}
-          data-testid="button-session-details"
-        >
-          <Pencil className="w-3 h-3" />
-          {t('gatherings.details', 'Details')}
-        </button>
+        {/* Spacer to balance back button */}
+        <div className="w-9 h-9 flex-shrink-0" />
       </div>
 
       {/* Scrollable body */}
       <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
-        <div className="max-w-xl mx-auto px-5 pt-6 pb-16">
+        <div className="max-w-xl mx-auto px-5 pt-8 pb-16">
 
-          {/* Title (shown when set) */}
-          {detailTitle ? (
-            <p className="text-center text-[17px] font-medium mb-6" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
-              {detailTitle}
+          {/* Hero section */}
+          <div className="flex flex-col items-center mb-7">
+            <div className="flex items-center gap-2 mb-2">
+              <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
+              <p className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.82)' }}>
+                {categoryLabel(category, t)}
+              </p>
+              <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
+            </div>
+            <p className="text-[17px] mb-1.5" style={{ color: 'rgba(255,255,255,0.70)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+              You are here with HIM
             </p>
-          ) : null}
+            <p className="text-[11px] mb-4" style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.04em' }}>
+              {today}
+            </p>
+            {detailTitle && (
+              <p className="text-[14px] mb-3 text-center px-4" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
+                {detailTitle}
+              </p>
+            )}
+            <button
+              onClick={() => setShowDetails(true)}
+              className="flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-medium transition-all active:scale-95"
+              style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.10)' }}
+              data-testid="button-session-details"
+            >
+              <Pencil className="w-3 h-3" />
+              {t('gatherings.details', 'Details')}
+            </button>
+          </div>
 
           {/* Follow Along card */}
           <div
@@ -1453,7 +1486,7 @@ function GatheringModeSheet({
                   {/* Direct-jump pill */}
                   {parsedJump && (
                     <button
-                      onClick={() => handleJumpRef(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null)}
+                      onClick={() => handleJumpRefWithRecent(parsedJump.book, parsedJump.chapter, parsedJump.verse ?? null)}
                       className="w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl mb-3 transition-all active:scale-[0.98]"
                       style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.25)' }}
                       data-testid="button-jump-ref"
@@ -1489,7 +1522,7 @@ function GatheringModeSheet({
                         <button
                           key={tab}
                           onClick={() => setTestament(tab)}
-                          className="flex-1 py-1.5 rounded-xl text-[11px] font-bold tracking-widest uppercase transition-all"
+                          className="flex-1 py-2 rounded-xl text-[11px] font-bold tracking-widest uppercase transition-all"
                           style={{
                             background: testament === tab ? 'rgba(212,175,55,0.14)' : 'rgba(255,255,255,0.03)',
                             color: testament === tab ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.35)',
@@ -1525,6 +1558,37 @@ function GatheringModeSheet({
                       ))}
                     </div>
                   )}
+
+                  {/* Recent chapters */}
+                  {!filter.trim() && !parsedJump && recentChapters.length > 0 && (
+                    <div className="mt-4">
+                      <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                        Recent
+                      </p>
+                      <div className="flex flex-wrap gap-1.5">
+                        {recentChapters.map(r => {
+                          const book = ALL_GATHERING_BOOKS.flatMap(g => g.books).find(b => b.name === r.bookName);
+                          if (!book) return null;
+                          const label = `${t(`bibleBooks.${r.bookName}`, r.bookName)} ${r.chapter}`;
+                          return (
+                            <button
+                              key={`${r.bookName}-${r.chapter}`}
+                              onClick={() => handleJumpRefWithRecent(book, r.chapter, null)}
+                              className="px-3 py-1.5 rounded-full text-[12px] transition-all active:scale-95"
+                              style={{
+                                background: 'rgba(212,175,55,0.07)',
+                                border: '1px solid rgba(212,175,55,0.18)',
+                                color: 'rgba(212,175,55,0.75)',
+                              }}
+                              data-testid={`button-recent-${r.bookName.replace(/\s+/g, '-')}-${r.chapter}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -1538,7 +1602,7 @@ function GatheringModeSheet({
                     {Array.from({ length: selectedBook.totalChapters }, (_, i) => i + 1).map(ch => (
                       <button
                         key={ch}
-                        onClick={() => handleSelectChapter(ch)}
+                        onClick={() => handleSelectChapterWithRecent(ch)}
                         className="py-3.5 rounded-xl text-[13px] font-semibold transition-all active:scale-95"
                         style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.07)', color: 'rgba(255,255,255,0.75)' }}
                         data-testid={`button-chapter-${ch}`}
