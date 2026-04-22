@@ -2406,16 +2406,20 @@ export function registerBibleApiRoutes(app: Express) {
       const existing = await storage.getFriendship(fromUserId, toUserId);
       if (existing) return res.status(409).json({ error: 'Friend request already exists' });
       const friend = await storage.sendFriendRequest(fromUserId, toUserId);
-      // Notify the receiver only - never notify the sender
-      if (toUserId !== fromUserId) {
-        const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
-        const senderName = senderInfo?.displayName || 'Someone';
-        await storage.createNotification(toUserId, 'friend_request', fromUserId, senderName);
-        sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch(() => {});
-        // Real-time: push event to the recipient instantly
-        sendToUser(toUserId, { type: 'friend_request', fromUserId, fromName: senderName });
-      }
+      // Respond immediately so the UI never shows "Could not send request"
       res.json(friend);
+      // Notify the receiver in the background — failures here must not affect the response
+      if (toUserId !== fromUserId) {
+        try {
+          const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
+          const senderName = senderInfo?.displayName || 'Someone';
+          await storage.createNotification(toUserId, 'friend_request', fromUserId, senderName);
+          sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch(() => {});
+          sendToUser(toUserId, { type: 'friend_request', fromUserId, fromName: senderName });
+        } catch (notifErr) {
+          console.error('[friends] notification failed (request was saved):', notifErr);
+        }
+      }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
@@ -2431,24 +2435,27 @@ export function registerBibleApiRoutes(app: Express) {
     try {
       const currentUserId = (req.user as any).claims.sub as string;
       const updated = await storage.respondToFriendRequest(Number(friendId), status);
-      if (status === 'accepted') {
-        // Notify the original requester only - never notify the person who just accepted
-        if (updated.userId !== updated.friendId) {
-          const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
-          const acceptorName = recipientInfo?.displayName || 'Someone';
-          await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptorName);
-          sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch(() => {});
-          // Real-time: notify requester of acceptance; also notify acceptor so their friends list refreshes
-          sendToUser(updated.userId, { type: 'friend_accepted', fromUserId: updated.friendId, fromName: acceptorName });
-          sendToUser(currentUserId, { type: 'friend_accepted', fromUserId: updated.userId, fromName: '' });
-        }
-      } else {
-        // Notify the original requester that their request was declined
-        if (updated.userId !== updated.friendId) {
-          sendToUser(updated.userId, { type: 'friend_declined', fromUserId: updated.friendId });
-        }
-      }
+      // Respond immediately before any notification work
       res.json(updated);
+      // Notifications in background — failures must not affect the response
+      try {
+        if (status === 'accepted') {
+          if (updated.userId !== updated.friendId) {
+            const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
+            const acceptorName = recipientInfo?.displayName || 'Someone';
+            await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptorName);
+            sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch(() => {});
+            sendToUser(updated.userId, { type: 'friend_accepted', fromUserId: updated.friendId, fromName: acceptorName });
+            sendToUser(currentUserId, { type: 'friend_accepted', fromUserId: updated.userId, fromName: '' });
+          }
+        } else {
+          if (updated.userId !== updated.friendId) {
+            sendToUser(updated.userId, { type: 'friend_declined', fromUserId: updated.friendId });
+          }
+        }
+      } catch (notifErr) {
+        console.error('[friends] respond notification failed (status was saved):', notifErr);
+      }
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
