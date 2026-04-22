@@ -628,49 +628,260 @@ function GatheringCard({ session, onOpen, lang }: {
   );
 }
 
-// New entry form (bottom sheet modal)
+// New entry form (bottom sheet modal) — Quick Capture design
 function NewEntryForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  const [title, setTitle] = useState('');
-  const [category, setCategory] = useState<string>('Church');
-  const [date, setDate] = useState(todayString());
-  const [groupName, setGroupName] = useState('');
-  const [pastorName, setPastorName] = useState('');
-  const [keyVerse, setKeyVerse] = useState('');
   const [notes, setNotes] = useState('');
+  const [showVerseInput, setShowVerseInput] = useState(false);
+  const [showCategoryInput, setShowCategoryInput] = useState(false);
+  const [keyVerse, setKeyVerse] = useState('');
+  const [category, setCategory] = useState<string>('');
+
+  // Post-save state
+  const [savedId, setSavedId] = useState<number | null>(null);
+  const [showPostSave, setShowPostSave] = useState(false);
+  const [postSaveMode, setPostSaveMode] = useState<'church' | 'speaker' | 'verse' | null>(null);
+  const [postChurch, setPostChurch] = useState('');
+  const [postSpeaker, setPostSpeaker] = useState('');
+  const [postVerse, setPostVerse] = useState('');
 
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest('POST', '/api/sunday-room/sessions', {
-        churchName: groupName.trim() || '',
-        date,
-        messageTitle: title.trim() || null,
-        pastorName: pastorName.trim() || null,
-        category,
-        groupName: groupName.trim() || null,
+        churchName: '',
+        date: todayString(),
+        messageTitle: null,
+        pastorName: null,
+        category: category || null,
+        groupName: null,
         theme: keyVerse.trim() || null,
         notes: notes.trim() || null,
       });
       return res.json();
     },
-    onSuccess: () => {
+    onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       onSaved();
-      onClose();
+      setSavedId(data.id);
+      setShowPostSave(true);
     },
     onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
   });
+
+  const patchMutation = useMutation({
+    mutationFn: async (fields: Record<string, unknown>) => {
+      if (!savedId) return;
+      const res = await apiRequest('PATCH', `/api/sunday-room/sessions/${savedId}`, fields);
+      return res.json();
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      setPostSaveMode(null);
+    },
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save'), variant: 'destructive' }),
+  });
+
+  function handlePostSaveSave() {
+    if (postSaveMode === 'church') {
+      patchMutation.mutate({ churchName: postChurch.trim(), groupName: postChurch.trim() });
+    } else if (postSaveMode === 'speaker') {
+      patchMutation.mutate({ pastorName: postSpeaker.trim() });
+    } else if (postSaveMode === 'verse') {
+      patchMutation.mutate({ theme: postVerse.trim() });
+    }
+  }
+
+  if (showPostSave) {
+    return (
+      <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
+        <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
+        <div
+          className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
+          style={{
+            background: '#0d1424',
+            border: '1px solid rgba(255,255,255,0.08)',
+            maxHeight: '90vh',
+            paddingBottom: 'calc(120px + env(safe-area-inset-bottom))',
+          }}
+        >
+          <div className="p-6">
+            <div className="flex items-center justify-between mb-5">
+              <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                {t('gatherings.entrySaved', 'Entry Saved')}
+              </p>
+              <button
+                onClick={onClose}
+                className="w-8 h-8 flex items-center justify-center rounded-full"
+                style={{ color: 'rgba(255,255,255,0.30)' }}
+                data-testid="button-close-post-save"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <p className="text-[15px] font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.80)' }}>
+              {t('gatherings.addMoreDetails', 'Add more details?')}
+            </p>
+            <p className="text-[12px] mb-5" style={{ color: 'rgba(255,255,255,0.35)' }}>
+              {t('gatherings.addMoreDetailsHint', 'Optional — dismiss anytime')}
+            </p>
+
+            {postSaveMode === null && (
+              <div className="flex flex-col gap-2">
+                <button
+                  onClick={() => setPostSaveMode('church')}
+                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  data-testid="button-post-save-add-church"
+                >
+                  + {t('gatherings.addChurch', 'Add Church')}
+                </button>
+                <button
+                  onClick={() => setPostSaveMode('speaker')}
+                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  data-testid="button-post-save-add-speaker"
+                >
+                  + {t('gatherings.addSpeaker', 'Add Speaker')}
+                </button>
+                <button
+                  onClick={() => setPostSaveMode('verse')}
+                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  data-testid="button-post-save-add-verse"
+                >
+                  + {t('gatherings.addVerse', 'Add Verse')}
+                </button>
+              </div>
+            )}
+
+            {postSaveMode === 'church' && (
+              <div className="space-y-3">
+                <input
+                  autoFocus
+                  value={postChurch}
+                  onChange={e => setPostChurch(e.target.value)}
+                  placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Church or group name')}
+                  style={inputStyle}
+                  data-testid="input-post-save-church"
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setPostSaveMode(null)}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
+                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
+                    data-testid="button-post-save-church-cancel"
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </button>
+                  <button
+                    onClick={handlePostSaveSave}
+                    disabled={patchMutation.isPending || !postChurch.trim()}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
+                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+                    data-testid="button-post-save-church-save"
+                  >
+                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {postSaveMode === 'speaker' && (
+              <div className="space-y-3">
+                <input
+                  autoFocus
+                  value={postSpeaker}
+                  onChange={e => setPostSpeaker(e.target.value)}
+                  placeholder={t('gatherings.fieldPastorPlaceholder', 'Pastor or speaker name')}
+                  style={inputStyle}
+                  data-testid="input-post-save-speaker"
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setPostSaveMode(null)}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
+                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
+                    data-testid="button-post-save-speaker-cancel"
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </button>
+                  <button
+                    onClick={handlePostSaveSave}
+                    disabled={patchMutation.isPending || !postSpeaker.trim()}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
+                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+                    data-testid="button-post-save-speaker-save"
+                  >
+                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {postSaveMode === 'verse' && (
+              <div className="space-y-3">
+                <input
+                  autoFocus
+                  value={postVerse}
+                  onChange={e => setPostVerse(e.target.value)}
+                  placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
+                  style={inputStyle}
+                  data-testid="input-post-save-verse"
+                />
+                <div className="flex gap-2">
+                  <button
+                    onClick={() => setPostSaveMode(null)}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
+                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
+                    data-testid="button-post-save-verse-cancel"
+                  >
+                    {t('common.cancel', 'Cancel')}
+                  </button>
+                  <button
+                    onClick={handlePostSaveSave}
+                    disabled={patchMutation.isPending || !postVerse.trim()}
+                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
+                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
+                    data-testid="button-post-save-verse-save"
+                  >
+                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {postSaveMode === null && (
+              <button
+                onClick={onClose}
+                className="mt-4 w-full py-3 rounded-xl text-[13px] font-medium"
+                style={{ color: 'rgba(255,255,255,0.30)' }}
+                data-testid="button-post-save-dismiss"
+              >
+                {t('gatherings.dismiss', 'Dismiss')}
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
-        style={{ background: '#0d1424', border: '1px solid rgba(255,255,255,0.08)', maxHeight: '90vh' }}
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.08)',
+          maxHeight: '90vh',
+          paddingBottom: 'calc(120px + env(safe-area-inset-bottom))',
+        }}
       >
-        <div className="p-6 pb-10">
+        <div className="p-6">
           <div className="flex items-center justify-between mb-5">
             <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
               {t('gatherings.formTitle', 'New Entry')}
@@ -685,90 +896,50 @@ function NewEntryForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
             </button>
           </div>
 
-          <div className="space-y-4">
-            {/* Title */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</label>
-              <input
-                value={title}
-                onChange={e => setTitle(e.target.value)}
-                placeholder={t('gatherings.fieldTitlePlaceholder', 'What was this gathering about?')}
-                style={inputStyle}
-                autoFocus
-                data-testid="input-gathering-title"
-              />
-            </div>
+          {/* Primary textarea */}
+          <textarea
+            value={notes}
+            onChange={e => setNotes(e.target.value)}
+            placeholder={t('gatherings.quickCapturePlaceholder', 'What did God show you?')}
+            rows={7}
+            autoFocus
+            className="w-full resize-none"
+            style={{
+              ...inputStyle,
+              borderRadius: 16,
+              padding: '16px',
+              lineHeight: 1.7,
+              fontSize: 16,
+              minHeight: 160,
+            }}
+            data-testid="textarea-gathering-notes"
+          />
 
-            {/* Category */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
-              <div className="flex flex-wrap gap-2">
-                {CATEGORIES.map(cat => {
-                  const isSelected = category === cat;
-                  const color = getCategoryColor(cat);
-                  return (
-                    <button
-                      key={cat}
-                      type="button"
-                      onClick={() => setCategory(cat)}
-                      className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-                      style={isSelected ? {
-                        background: color.bg,
-                        color: color.text,
-                        border: `1px solid ${color.border}`,
-                      } : {
-                        background: 'rgba(255,255,255,0.04)',
-                        color: 'rgba(255,255,255,0.35)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
-                      data-testid={`button-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
-                    >
-                      {categoryLabel(cat, t)}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
+          {/* Inline optional actions */}
+          <div className="flex gap-4 mt-3 mb-1">
+            <button
+              type="button"
+              onClick={() => setShowVerseInput(v => !v)}
+              className="text-[12px] font-medium transition-opacity"
+              style={{ color: showVerseInput ? 'rgba(212,175,55,0.80)' : 'rgba(255,255,255,0.35)' }}
+              data-testid="button-toggle-verse-input"
+            >
+              {showVerseInput ? '− ' : '+ '}{t('gatherings.addVerse', 'Add Verse')}
+            </button>
+            <button
+              type="button"
+              onClick={() => setShowCategoryInput(v => !v)}
+              className="text-[12px] font-medium transition-opacity"
+              style={{ color: showCategoryInput ? 'rgba(212,175,55,0.80)' : 'rgba(255,255,255,0.35)' }}
+              data-testid="button-toggle-category-input"
+            >
+              {showCategoryInput ? '− ' : '+ '}{t('gatherings.addCategory', 'Add Category')}
+            </button>
+          </div>
 
-            {/* Date */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldDate', 'Date')}</label>
-              <input
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                style={{ ...inputStyle, colorScheme: 'dark' }}
-                data-testid="input-gathering-date"
-              />
-            </div>
-
-            {/* Group/Church Name */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
-              <input
-                value={groupName}
-                onChange={e => setGroupName(e.target.value)}
-                placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
-                style={inputStyle}
-                data-testid="input-gathering-group-name"
-              />
-            </div>
-
-            {/* Pastor / Speaker */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
-              <input
-                value={pastorName}
-                onChange={e => setPastorName(e.target.value)}
-                placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
-                style={inputStyle}
-                data-testid="input-gathering-pastor"
-              />
-            </div>
-
-            {/* Key Verse */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse (Optional)')}</label>
+          {/* Inline verse input */}
+          {showVerseInput && (
+            <div className="mt-2">
               <input
                 value={keyVerse}
                 onChange={e => setKeyVerse(e.target.value)}
@@ -777,32 +948,48 @@ function NewEntryForm({ onClose, onSaved }: { onClose: () => void; onSaved: () =
                 data-testid="input-gathering-key-verse"
               />
             </div>
+          )}
 
-            {/* Notes */}
-            <div>
-              <label style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</label>
-              <textarea
-                value={notes}
-                onChange={e => setNotes(e.target.value)}
-                placeholder={t('gatherings.fieldNotesPlaceholder', 'What spoke to your heart? What did God show you?')}
-                rows={4}
-                className="w-full resize-none"
-                style={{ ...inputStyle, borderRadius: 14, padding: '12px 14px', lineHeight: 1.6 }}
-                data-testid="textarea-gathering-notes"
-              />
+          {/* Inline category selector */}
+          {showCategoryInput && (
+            <div className="mt-2 flex flex-wrap gap-2">
+              {CATEGORIES.map(cat => {
+                const isSelected = category === cat;
+                const color = getCategoryColor(cat);
+                return (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCategory(isSelected ? '' : cat)}
+                    className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
+                    style={isSelected ? {
+                      background: color.bg,
+                      color: color.text,
+                      border: `1px solid ${color.border}`,
+                    } : {
+                      background: 'rgba(255,255,255,0.04)',
+                      color: 'rgba(255,255,255,0.35)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                    }}
+                    data-testid={`button-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    {categoryLabel(cat, t)}
+                  </button>
+                );
+              })}
             </div>
-          </div>
+          )}
 
           <button
             onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending || !title.trim()}
-            className="mt-6 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
+            disabled={createMutation.isPending || !notes.trim()}
+            className="mt-5 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
             style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
             data-testid="button-save-gathering-entry"
           >
             {createMutation.isPending
               ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.saving', 'Saving…')}</>
-              : <><Check className="w-4 h-4" /> {t('gatherings.saveEntry', 'Save Entry')}</>
+              : <><Check className="w-4 h-4" /> {t('gatherings.saveEntry', 'Save')}</>
             }
           </button>
         </div>
