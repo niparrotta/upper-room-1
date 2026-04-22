@@ -533,6 +533,8 @@ export default function Friends() {
 
   const [threadFriendId, setThreadFriendId] = useState<string | null>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const prevThreadFriendIdRef = useRef<string | null>(null);
+  const prevMessageCountRef = useRef<number>(0);
 
   const { data: threadMessages = [], isLoading: threadLoading } = useQuery<Array<{
     id: number;
@@ -561,9 +563,19 @@ export default function Friends() {
   });
 
   useEffect(() => {
-    if (!threadLoading && messagesEndRef.current) {
+    if (threadLoading || !messagesEndRef.current) return;
+
+    const conversationChanged = threadFriendId !== prevThreadFriendIdRef.current;
+    const messageCountIncreased = threadMessages.length > prevMessageCountRef.current;
+
+    if (conversationChanged) {
       messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
+      prevThreadFriendIdRef.current = threadFriendId;
+    } else if (messageCountIncreased) {
+      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
+
+    prevMessageCountRef.current = threadMessages.length;
   }, [threadFriendId, threadLoading, threadMessages]);
 
   const deleteVerseMsgMutation = useMutation({
