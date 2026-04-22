@@ -34,6 +34,10 @@ args = "Start application"
 task = "workflow.run"
 args = "test-ask-tab-dropdown"
 
+[[workflows.workflow.tasks]]
+task = "workflow.run"
+args = "backfill-safeguards"
+
 [[workflows.workflow]]
 name = "Start application"
 author = "agent"
@@ -50,6 +54,17 @@ author = "agent"
 [[workflows.workflow.tasks]]
 task = "shell.exec"
 args = "npx playwright test tests/ask-tab-dropdown.spec.ts --timeout=45000"
+
+[workflows.workflow.metadata]
+isValidation = true
+
+[[workflows.workflow]]
+name = "backfill-safeguards"
+author = "agent"
+
+[[workflows.workflow.tasks]]
+task = "shell.exec"
+args = "npx tsx server/tests/backfill-safeguards.test.ts"
 
 [workflows.workflow.metadata]
 isValidation = true

@@ -1769,6 +1769,35 @@ export class DatabaseStorage implements IStorage {
     return { bookName, chapter };
   }
 
+  /**
+   * Pure decision function that encodes the two critical backfill invariants:
+   *
+   *   1. Skip any user whose `bibleCompletions > 0` — they are on run 2+, so
+   *      injecting historical run-1 chapters would corrupt their current journey.
+   *
+   *   2. Always assign `runNumber = 1` — backfill data is exclusively for the
+   *      first Bible read-through, regardless of what `currentRunNumber` says.
+   *
+   * Exported so it can be unit-tested without a database connection.
+   */
+  static buildBackfillInserts(
+    userId: string,
+    bibleCompletions: number,
+    chapterKeys: string[],
+    existingKeys: Set<string>,
+  ): { userId: string; bookName: string; chapter: number; runNumber: number }[] {
+    if (bibleCompletions > 0) return [];
+
+    const runNumber = 1;
+    const result: { userId: string; bookName: string; chapter: number; runNumber: number }[] = [];
+    for (const key of chapterKeys) {
+      if (existingKeys.has(key)) continue;
+      const [bookName, chapterStr] = key.split(':');
+      result.push({ userId, bookName, chapter: parseInt(chapterStr, 10), runNumber });
+    }
+    return result;
+  }
+
   async backfillChapterCompletionsFromProgress(): Promise<{ usersProcessed: number; completionsCreated: number }> {
     const allProgress = await db.select({
       userId: scriptureProgress.userId,
@@ -1801,16 +1830,22 @@ export class DatabaseStorage implements IStorage {
     for (const [userId, chapters] of Array.from(userChapterMap)) {
       const journey = await this.getOrCreateJourney(userId);
 
-      // Only backfill run-1 data. Users who have already completed at least one
-      // full Bible run had their run-1 chapters backfilled previously. Re-running
-      // the backfill for them would incorrectly insert historical run-1 chapters
-      // under their current (run 2+) run number, corrupting the new journey.
-      if (journey.bibleCompletions > 0) {
+      // Delegate the two core safeguard decisions to the pure static helper:
+      //   1. skip users with bibleCompletions > 0 (returns [] immediately)
+      //   2. always insert with runNumber = 1
+      // We pass an empty existingSet here; the DB dedup below is handled via
+      // onConflictDoNothing, so a pre-filter isn't needed for correctness.
+      const candidateInserts = DatabaseStorage.buildBackfillInserts(
+        userId,
+        journey.bibleCompletions,
+        Array.from(chapters.keys()),
+        new Set(),
+      );
+
+      if (candidateInserts.length === 0) {
         usersProcessed++;
         continue;
       }
-
-      const runNumber = 1;
 
       const existingCompletions = await db.select({
         bookName: chapterCompletions.bookName,
@@ -1818,17 +1853,14 @@ export class DatabaseStorage implements IStorage {
       }).from(chapterCompletions).where(
         and(
           eq(chapterCompletions.userId, userId),
-          eq(chapterCompletions.runNumber, runNumber)
+          eq(chapterCompletions.runNumber, 1)
         )
       );
       const existingSet = new Set(existingCompletions.map(c => `${c.bookName}:${c.chapter}`));
 
-      const toInsert: { userId: string; bookName: string; chapter: number; runNumber: number }[] = [];
-      for (const [key] of Array.from(chapters)) {
-        if (existingSet.has(key)) continue;
-        const [bookName, chapterStr] = key.split(':');
-        toInsert.push({ userId, bookName, chapter: parseInt(chapterStr, 10), runNumber });
-      }
+      const toInsert = candidateInserts.filter(
+        r => !existingSet.has(`${r.bookName}:${r.chapter}`)
+      );
 
       if (toInsert.length > 0) {
         for (let i = 0; i < toInsert.length; i += 100) {
