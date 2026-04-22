@@ -600,6 +600,7 @@ export const sundayUserPreferences = pgTable("sunday_user_preferences", {
   userId: text("user_id").notNull().unique(),
   defaultChurchName: text("default_church_name"),
   defaultPastorName: text("default_pastor_name"),
+  defaultCategory: text("default_category"),
   updatedAt: timestamp("updated_at").defaultNow(),
 });
 

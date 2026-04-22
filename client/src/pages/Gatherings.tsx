@@ -1,4 +1,4 @@
-import { useState, useRef } from "react";
+import { useState, useRef, useEffect } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
@@ -6,10 +6,11 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
+  Search, Bookmark, Share2, ArrowRight,
 } from "lucide-react";
-import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/lib/auth-utils";
-import { ReadAlongOverlay } from "@/components/ReadAlongOverlay";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
+import { ShareCard } from "@/components/ShareCard";
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
 
@@ -629,372 +630,614 @@ function GatheringCard({ session, onOpen, lang }: {
   );
 }
 
-// New entry form (bottom sheet modal) — Quick Capture design
-function NewEntryForm({ onClose, onSaved }: { onClose: () => void; onSaved: () => void }) {
+type UserPreferences = {
+  defaultChurchName: string | null;
+  defaultPastorName: string | null;
+  defaultCategory: string | null;
+};
+
+// Setup step: church, pastor, category, save-as-defaults toggle
+function StartGatheringSetup({ onClose, onStart }: {
+  onClose: () => void;
+  onStart: (sessionId: number, churchName: string, pastorName: string, category: string) => void;
+}) {
   const { t } = useTranslation();
   const { toast } = useToast();
 
-  const [notes, setNotes] = useState('');
-  const [showVerseInput, setShowVerseInput] = useState(false);
-  const [showCategoryInput, setShowCategoryInput] = useState(false);
-  const [keyVerse, setKeyVerse] = useState('');
-  const [category, setCategory] = useState<string>('');
+  const { data: prefs } = useQuery<UserPreferences>({
+    queryKey: ['/api/sunday-room/preferences'],
+  });
 
-  // Post-save state
-  const [savedId, setSavedId] = useState<number | null>(null);
-  const [showPostSave, setShowPostSave] = useState(false);
-  const [postSaveMode, setPostSaveMode] = useState<'church' | 'speaker' | 'verse' | null>(null);
-  const [postChurch, setPostChurch] = useState('');
-  const [postSpeaker, setPostSpeaker] = useState('');
-  const [postVerse, setPostVerse] = useState('');
+  const [churchName, setChurchName] = useState('');
+  const [pastorName, setPastorName] = useState('');
+  const [category, setCategory] = useState<string>('Church');
+  const [customCategory, setCustomCategory] = useState('');
+  const [saveDefaults, setSaveDefaults] = useState(true);
+  const [prefsLoaded, setPrefsLoaded] = useState(false);
+
+  const effectiveCategory = category === 'Other' && customCategory.trim()
+    ? customCategory.trim()
+    : category;
+
+  useEffect(() => {
+    if (prefs && !prefsLoaded) {
+      setChurchName(prefs.defaultChurchName || '');
+      setPastorName(prefs.defaultPastorName || '');
+      const savedCat = prefs.defaultCategory || 'Church';
+      const isKnown = (CATEGORIES as readonly string[]).includes(savedCat);
+      if (isKnown) {
+        setCategory(savedCat);
+      } else {
+        setCategory('Other');
+        setCustomCategory(savedCat);
+      }
+      setPrefsLoaded(true);
+    }
+  }, [prefs, prefsLoaded]);
+
+  const savePrefsMutation = useMutation({
+    mutationFn: async () => {
+      await apiRequest('PUT', '/api/sunday-room/preferences', {
+        defaultChurchName: churchName.trim() || null,
+        defaultPastorName: pastorName.trim() || null,
+        defaultCategory: effectiveCategory || null,
+      });
+    },
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/preferences'] });
+    },
+  });
 
   const createMutation = useMutation({
     mutationFn: async () => {
       const res = await apiRequest('POST', '/api/sunday-room/sessions', {
-        churchName: '',
+        churchName: churchName.trim() || '',
         date: todayString(),
         messageTitle: null,
-        pastorName: null,
-        category: category || null,
-        groupName: null,
-        theme: keyVerse.trim() || null,
-        notes: notes.trim() || null,
+        pastorName: pastorName.trim() || null,
+        category: effectiveCategory || null,
+        groupName: churchName.trim() || null,
+        theme: null,
+        notes: null,
       });
       return res.json();
     },
-    onSuccess: (data) => {
+    onSuccess: async (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-      onSaved();
-      setSavedId(data.id);
-      setShowPostSave(true);
+      if (saveDefaults) {
+        try {
+          await savePrefsMutation.mutateAsync();
+        } catch {
+          toast({ title: t('gatherings.couldNotSaveDefaults', 'Could not save defaults — gathering started anyway'), variant: 'destructive' });
+        }
+      }
+      onStart(data.id, churchName.trim(), pastorName.trim(), effectiveCategory);
     },
-    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not start gathering'), variant: 'destructive' }),
   });
-
-  const patchMutation = useMutation({
-    mutationFn: async (fields: Record<string, unknown>) => {
-      if (!savedId) return;
-      const res = await apiRequest('PATCH', `/api/sunday-room/sessions/${savedId}`, fields);
-      return res.json();
-    },
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
-      setPostSaveMode(null);
-    },
-    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save'), variant: 'destructive' }),
-  });
-
-  function handlePostSaveSave() {
-    if (postSaveMode === 'church') {
-      patchMutation.mutate({ churchName: postChurch.trim(), groupName: postChurch.trim() });
-    } else if (postSaveMode === 'speaker') {
-      patchMutation.mutate({ pastorName: postSpeaker.trim() });
-    } else if (postSaveMode === 'verse') {
-      patchMutation.mutate({ theme: postVerse.trim() });
-    }
-  }
-
-  if (showPostSave) {
-    return (
-      <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
-        <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
-        <div
-          className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
-          style={{
-            background: '#0d1424',
-            border: '1px solid rgba(255,255,255,0.08)',
-            maxHeight: '90vh',
-            paddingBottom: 'calc(120px + env(safe-area-inset-bottom))',
-          }}
-        >
-          <div className="p-6">
-            <div className="flex items-center justify-between mb-5">
-              <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-                {t('gatherings.entrySaved', 'Entry Saved')}
-              </p>
-              <button
-                onClick={onClose}
-                className="w-8 h-8 flex items-center justify-center rounded-full"
-                style={{ color: 'rgba(255,255,255,0.30)' }}
-                data-testid="button-close-post-save"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-[15px] font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.80)' }}>
-              {t('gatherings.addMoreDetails', 'Add more details?')}
-            </p>
-            <p className="text-[12px] mb-5" style={{ color: 'rgba(255,255,255,0.35)' }}>
-              {t('gatherings.addMoreDetailsHint', 'Optional — dismiss anytime')}
-            </p>
-
-            {postSaveMode === null && (
-              <div className="flex flex-col gap-2">
-                <button
-                  onClick={() => setPostSaveMode('church')}
-                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
-                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  data-testid="button-post-save-add-church"
-                >
-                  + {t('gatherings.addChurch', 'Add Church')}
-                </button>
-                <button
-                  onClick={() => setPostSaveMode('speaker')}
-                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
-                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  data-testid="button-post-save-add-speaker"
-                >
-                  + {t('gatherings.addSpeaker', 'Add Speaker')}
-                </button>
-                <button
-                  onClick={() => setPostSaveMode('verse')}
-                  className="w-full text-left px-4 py-3 rounded-xl text-[13px] font-medium transition-all"
-                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.60)', border: '1px solid rgba(255,255,255,0.08)' }}
-                  data-testid="button-post-save-add-verse"
-                >
-                  + {t('gatherings.addVerse', 'Add Verse')}
-                </button>
-              </div>
-            )}
-
-            {postSaveMode === 'church' && (
-              <div className="space-y-3">
-                <input
-                  autoFocus
-                  value={postChurch}
-                  onChange={e => setPostChurch(e.target.value)}
-                  placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Church or group name')}
-                  style={inputStyle}
-                  data-testid="input-post-save-church"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setPostSaveMode(null)}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
-                    data-testid="button-post-save-church-cancel"
-                  >
-                    {t('common.cancel', 'Cancel')}
-                  </button>
-                  <button
-                    onClick={handlePostSaveSave}
-                    disabled={patchMutation.isPending || !postChurch.trim()}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
-                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-                    data-testid="button-post-save-church-save"
-                  >
-                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {postSaveMode === 'speaker' && (
-              <div className="space-y-3">
-                <input
-                  autoFocus
-                  value={postSpeaker}
-                  onChange={e => setPostSpeaker(e.target.value)}
-                  placeholder={t('gatherings.fieldPastorPlaceholder', 'Pastor or speaker name')}
-                  style={inputStyle}
-                  data-testid="input-post-save-speaker"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setPostSaveMode(null)}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
-                    data-testid="button-post-save-speaker-cancel"
-                  >
-                    {t('common.cancel', 'Cancel')}
-                  </button>
-                  <button
-                    onClick={handlePostSaveSave}
-                    disabled={patchMutation.isPending || !postSpeaker.trim()}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
-                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-                    data-testid="button-post-save-speaker-save"
-                  >
-                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {postSaveMode === 'verse' && (
-              <div className="space-y-3">
-                <input
-                  autoFocus
-                  value={postVerse}
-                  onChange={e => setPostVerse(e.target.value)}
-                  placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
-                  style={inputStyle}
-                  data-testid="input-post-save-verse"
-                />
-                <div className="flex gap-2">
-                  <button
-                    onClick={() => setPostSaveMode(null)}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-medium"
-                    style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.40)', border: '1px solid rgba(255,255,255,0.08)' }}
-                    data-testid="button-post-save-verse-cancel"
-                  >
-                    {t('common.cancel', 'Cancel')}
-                  </button>
-                  <button
-                    onClick={handlePostSaveSave}
-                    disabled={patchMutation.isPending || !postVerse.trim()}
-                    className="flex-1 py-3 rounded-xl text-[13px] font-semibold disabled:opacity-40"
-                    style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-                    data-testid="button-post-save-verse-save"
-                  >
-                    {patchMutation.isPending ? <Loader2 className="w-4 h-4 animate-spin mx-auto" /> : t('common.save', 'Save')}
-                  </button>
-                </div>
-              </div>
-            )}
-
-            {postSaveMode === null && (
-              <button
-                onClick={onClose}
-                className="mt-4 w-full py-3 rounded-xl text-[13px] font-medium"
-                style={{ color: 'rgba(255,255,255,0.30)' }}
-                data-testid="button-post-save-dismiss"
-              >
-                {t('gatherings.dismiss', 'Dismiss')}
-              </button>
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className="fixed inset-0 flex items-end md:items-center justify-center" style={{ zIndex: 80 }}>
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.70)' }} onClick={onClose} />
+      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
       <div
         className="relative w-full max-w-lg rounded-t-3xl md:rounded-3xl overflow-y-auto"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.08)',
           maxHeight: '90vh',
-          paddingBottom: 'calc(120px + env(safe-area-inset-bottom))',
+          paddingBottom: 'calc(40px + env(safe-area-inset-bottom))',
         }}
+        data-testid="sheet-start-gathering-setup"
       >
         <div className="p-6">
-          <div className="flex items-center justify-between mb-5">
+          <div className="flex items-center justify-between mb-6">
             <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-              {t('gatherings.formTitle', 'New Entry')}
+              {t('gatherings.startGathering', 'Start Gathering')}
             </p>
             <button
               onClick={onClose}
               className="w-8 h-8 flex items-center justify-center rounded-full"
               style={{ color: 'rgba(255,255,255,0.30)' }}
-              data-testid="button-close-new-entry-form"
+              data-testid="button-close-start-gathering"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
 
-          {/* Primary textarea */}
-          <textarea
-            value={notes}
-            onChange={e => setNotes(e.target.value)}
-            placeholder={t('gatherings.quickCapturePlaceholder', 'What did God show you?')}
-            rows={7}
-            autoFocus
-            className="w-full resize-none"
-            style={{
-              ...inputStyle,
-              borderRadius: 16,
-              padding: '16px',
-              lineHeight: 1.7,
-              fontSize: 16,
-              minHeight: 160,
-            }}
-            data-testid="textarea-gathering-notes"
-          />
+          <div className="space-y-4">
+            {/* Church / Group name */}
+            <div>
+              <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
+              <input
+                value={churchName}
+                onChange={e => setChurchName(e.target.value)}
+                placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
+                style={inputStyle}
+                autoFocus
+                data-testid="input-start-gathering-church"
+              />
+            </div>
 
-          {/* Inline optional actions */}
-          <div className="flex gap-4 mt-3 mb-1">
+            {/* Pastor / Speaker */}
+            <div>
+              <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
+              <input
+                value={pastorName}
+                onChange={e => setPastorName(e.target.value)}
+                placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
+                style={inputStyle}
+                data-testid="input-start-gathering-pastor"
+              />
+            </div>
+
+            {/* Category */}
+            <div>
+              <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
+              <div className="flex flex-wrap gap-2 mb-2">
+                {CATEGORIES.map(cat => {
+                  const isSelected = category === cat;
+                  const c = getCategoryColor(cat);
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => { setCategory(cat); if (cat !== 'Other') setCustomCategory(''); }}
+                      className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
+                      style={isSelected ? {
+                        background: c.bg,
+                        color: c.text,
+                        border: `1px solid ${c.border}`,
+                      } : {
+                        background: 'rgba(255,255,255,0.04)',
+                        color: 'rgba(255,255,255,0.35)',
+                        border: '1px solid rgba(255,255,255,0.08)',
+                      }}
+                      data-testid={`button-start-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
+                    >
+                      {categoryLabel(cat, t)}
+                    </button>
+                  );
+                })}
+              </div>
+              {category === 'Other' && (
+                <input
+                  value={customCategory}
+                  onChange={e => setCustomCategory(e.target.value)}
+                  placeholder={t('gatherings.customCategoryPlaceholder', 'Custom category name…')}
+                  style={inputStyle}
+                  autoFocus
+                  data-testid="input-start-gathering-custom-category"
+                />
+              )}
+            </div>
+
+            {/* Save as defaults toggle */}
             <button
               type="button"
-              onClick={() => setShowVerseInput(v => !v)}
-              className="text-[12px] font-medium transition-opacity"
-              style={{ color: showVerseInput ? 'rgba(212,175,55,0.80)' : 'rgba(255,255,255,0.35)' }}
-              data-testid="button-toggle-verse-input"
+              onClick={() => setSaveDefaults(v => !v)}
+              className="flex items-center gap-3 w-full py-3 px-4 rounded-xl transition-all"
+              style={{
+                background: saveDefaults ? 'rgba(212,175,55,0.06)' : 'rgba(255,255,255,0.02)',
+                border: saveDefaults ? '1px solid rgba(212,175,55,0.18)' : '1px solid rgba(255,255,255,0.07)',
+              }}
+              data-testid="button-toggle-save-defaults"
             >
-              {showVerseInput ? '− ' : '+ '}{t('gatherings.addVerse', 'Add Verse')}
-            </button>
-            <button
-              type="button"
-              onClick={() => setShowCategoryInput(v => !v)}
-              className="text-[12px] font-medium transition-opacity"
-              style={{ color: showCategoryInput ? 'rgba(212,175,55,0.80)' : 'rgba(255,255,255,0.35)' }}
-              data-testid="button-toggle-category-input"
-            >
-              {showCategoryInput ? '− ' : '+ '}{t('gatherings.addCategory', 'Add Category')}
+              <div
+                className="w-4 h-4 rounded flex items-center justify-center flex-shrink-0"
+                style={{
+                  background: saveDefaults ? 'rgba(212,175,55,0.25)' : 'rgba(255,255,255,0.06)',
+                  border: saveDefaults ? '1px solid rgba(212,175,55,0.50)' : '1px solid rgba(255,255,255,0.12)',
+                }}
+              >
+                {saveDefaults && <Check className="w-2.5 h-2.5" style={{ color: 'rgba(212,175,55,0.90)' }} />}
+              </div>
+              <span className="text-[13px] font-medium" style={{ color: saveDefaults ? 'rgba(212,175,55,0.75)' : 'rgba(255,255,255,0.38)' }}>
+                {t('gatherings.saveAsDefaults', 'Save as my defaults')}
+              </span>
             </button>
           </div>
 
-          {/* Inline verse input */}
-          {showVerseInput && (
-            <div className="mt-2">
-              <input
-                value={keyVerse}
-                onChange={e => setKeyVerse(e.target.value)}
-                placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
-                style={inputStyle}
-                data-testid="input-gathering-key-verse"
-              />
+          <button
+            onClick={() => createMutation.mutate()}
+            disabled={createMutation.isPending}
+            className="mt-6 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
+            style={{ background: 'rgba(212,175,55,0.16)', color: 'rgba(212,175,55,0.92)', border: '1px solid rgba(212,175,55,0.26)' }}
+            data-testid="button-confirm-start-gathering"
+          >
+            {createMutation.isPending
+              ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.starting', 'Starting…')}</>
+              : <><ArrowRight className="w-4 h-4" /> {t('gatherings.beginGathering', 'Begin Gathering')}</>
+            }
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+type BibleSearchPassage = {
+  reference?: string;
+  text?: string;
+  content?: string;
+  bookName?: string;
+  chapterNum?: string;
+  verseNum?: string;
+  chapter?: string;
+  verse?: string;
+};
+
+type SearchVerse = {
+  reference: string;
+  text: string;
+  bookName: string;
+  chapter: number;
+  verseStart: number;
+};
+
+type SavedGatheringVerse = {
+  id: number;
+  reference: string;
+  text: string;
+};
+
+// Live gathering mode — full-screen sheet
+function GatheringModeSheet({
+  sessionId,
+  churchName,
+  pastorName,
+  category,
+  onEnd,
+}: {
+  sessionId: number;
+  churchName: string;
+  pastorName: string;
+  category: string;
+  onEnd: () => void;
+}) {
+  const { t, i18n } = useTranslation();
+  const { toast } = useToast();
+  const lang = i18n.language?.split('-')[0] || 'en';
+
+  const [query, setQuery] = useState('');
+  const [debouncedQuery, setDebouncedQuery] = useState('');
+  const [searchResults, setSearchResults] = useState<SearchVerse[]>([]);
+  const [isSearching, setIsSearching] = useState(false);
+  const [searchError, setSearchError] = useState('');
+
+  const [savedVerses, setSavedVerses] = useState<SavedGatheringVerse[]>([]);
+  const [savingVerseId, setSavingVerseId] = useState<string | null>(null);
+  const [savedToGatheringSet, setSavedToGatheringSet] = useState<Set<string>>(new Set());
+
+  const [innerRoomVerse, setInnerRoomVerse] = useState<SearchVerse | null>(null);
+  const [shareVerse, setShareVerse] = useState<SearchVerse | null>(null);
+  const [isEndingGathering, setIsEndingGathering] = useState(false);
+  const [confirmEnd, setConfirmEnd] = useState(false);
+
+  const searchInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    const id = setTimeout(() => setDebouncedQuery(query), 500);
+    return () => clearTimeout(id);
+  }, [query]);
+
+  useEffect(() => {
+    if (!debouncedQuery.trim()) {
+      setSearchResults([]);
+      setSearchError('');
+      return;
+    }
+    let cancelled = false;
+    setIsSearching(true);
+    setSearchError('');
+    fetch(`/api/bible/search?q=${encodeURIComponent(debouncedQuery.trim())}&language=${lang}`)
+      .then(r => r.json())
+      .then(data => {
+        if (cancelled) return;
+        const raw: unknown = data;
+        const passages: BibleSearchPassage[] =
+          Array.isArray((raw as { data?: unknown })?.data)
+            ? (raw as { data: BibleSearchPassage[] }).data
+            : Array.isArray(raw)
+              ? (raw as BibleSearchPassage[])
+              : [];
+        const verses: SearchVerse[] = passages.slice(0, 20).map((p) => ({
+          reference: p.reference ?? `${p.bookName ?? ''} ${p.chapterNum ?? ''}:${p.verseNum ?? ''}`,
+          text: p.text ?? p.content ?? '',
+          bookName: p.bookName ?? '',
+          chapter: parseInt(p.chapterNum ?? p.chapter ?? '1') || 1,
+          verseStart: parseInt(p.verseNum ?? p.verse ?? '1') || 1,
+        })).filter((v) => v.text);
+        setSearchResults(verses);
+        if (verses.length === 0) setSearchError(t('gatherings.noSearchResults', 'No results found'));
+      })
+      .catch(() => {
+        if (!cancelled) setSearchError(t('gatherings.searchError', 'Search failed — try again'));
+      })
+      .finally(() => { if (!cancelled) setIsSearching(false); });
+    return () => { cancelled = true; };
+  }, [debouncedQuery, lang, t]);
+
+  async function handleSaveToGathering(verse: SearchVerse) {
+    const key = verse.reference;
+    if (savedToGatheringSet.has(key)) return;
+    setSavingVerseId(key);
+    try {
+      const res = await apiRequest('POST', `/api/sunday-room/sessions/${sessionId}/verses`, {
+        reference: verse.reference,
+        book: verse.bookName,
+        chapter: verse.chapter,
+        verseStart: verse.verseStart,
+        verseEnd: null,
+        text: verse.text,
+      });
+      const saved = await res.json();
+      setSavedVerses(prev => [...prev, { id: saved.id, reference: verse.reference, text: verse.text }]);
+      setSavedToGatheringSet(prev => new Set(prev).add(key));
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+    } catch {
+      toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
+    } finally {
+      setSavingVerseId(null);
+    }
+  }
+
+  async function handleEndGathering() {
+    setIsEndingGathering(true);
+    try {
+      await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, {
+        endedAt: new Date().toISOString(),
+      });
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onEnd();
+    } catch {
+      toast({ title: t('gatherings.couldNotEnd', 'Could not end gathering'), variant: 'destructive' });
+      setIsEndingGathering(false);
+    }
+  }
+
+  const color = getCategoryColor(category);
+
+  return (
+    <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
+      {/* Header */}
+      <div
+        className="flex-shrink-0 px-5 pt-safe pt-5 pb-4"
+        style={{ borderBottom: '1px solid rgba(255,255,255,0.06)', background: '#0d1424' }}
+      >
+        <div className="flex items-center justify-between max-w-xl mx-auto">
+          <div className="flex-1 min-w-0 mr-3">
+            <div className="flex items-center gap-2 mb-0.5">
+              <span
+                className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
+              >
+                {categoryLabel(category, t)}
+              </span>
+            </div>
+            {churchName && (
+              <p className="text-[13px] font-semibold truncate" style={{ color: 'rgba(255,255,255,0.75)' }}>
+                {churchName}
+              </p>
+            )}
+            {pastorName && (
+              <p className="text-[11px] truncate" style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>
+                {pastorName}
+              </p>
+            )}
+          </div>
+
+          {!confirmEnd ? (
+            <button
+              onClick={() => setConfirmEnd(true)}
+              className="flex-shrink-0 flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-semibold transition-all active:scale-95"
+              style={{ background: 'rgba(239,68,68,0.10)', color: 'rgba(239,68,68,0.75)', border: '1px solid rgba(239,68,68,0.20)' }}
+              data-testid="button-end-gathering"
+            >
+              <X className="w-3.5 h-3.5" />
+              {t('gatherings.endGathering', 'End Gathering')}
+            </button>
+          ) : (
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setConfirmEnd(false)}
+                className="px-3 py-1.5 rounded-full text-[12px] font-medium"
+                style={{ color: 'rgba(255,255,255,0.40)' }}
+                data-testid="button-end-gathering-cancel"
+              >
+                {t('gatherings.cancel', 'Cancel')}
+              </button>
+              <button
+                onClick={handleEndGathering}
+                disabled={isEndingGathering}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full text-[12px] font-semibold transition-all disabled:opacity-50"
+                style={{ background: 'rgba(239,68,68,0.20)', color: 'rgba(239,68,68,0.90)', border: '1px solid rgba(239,68,68,0.28)' }}
+                data-testid="button-end-gathering-confirm"
+              >
+                {isEndingGathering
+                  ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                  : <><Check className="w-3.5 h-3.5" /> {t('gatherings.endGatheringConfirm', 'End & Save')}</>
+                }
+              </button>
             </div>
           )}
+        </div>
+      </div>
 
-          {/* Inline category selector */}
-          {showCategoryInput && (
-            <div className="mt-2 flex flex-wrap gap-2">
-              {CATEGORIES.map(cat => {
-                const isSelected = category === cat;
-                const color = getCategoryColor(cat);
+      {/* Scroll area */}
+      <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none' }}>
+        <div className="max-w-xl mx-auto px-4 py-4 space-y-5 pb-10">
+          {/* Search bar */}
+          <div>
+            <p className="text-[10px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+              {t('gatherings.searchVerses', 'Search Verses')}
+            </p>
+            <div className="relative">
+              <Search
+                className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                style={{ color: 'rgba(255,255,255,0.22)' }}
+              />
+              <input
+                ref={searchInputRef}
+                value={query}
+                onChange={e => setQuery(e.target.value)}
+                placeholder={t('gatherings.searchVersesPlaceholder', 'Keyword, topic, or reference…')}
+                style={{
+                  ...inputStyle,
+                  padding: '10px 38px 10px 38px',
+                }}
+                autoComplete="off"
+                data-testid="input-gathering-verse-search"
+              />
+              {query && (
+                <button
+                  onMouseDown={e => { e.preventDefault(); setQuery(''); }}
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 flex items-center justify-center opacity-50 hover:opacity-100"
+                >
+                  <X className="w-3.5 h-3.5" style={{ color: 'rgba(255,255,255,0.60)' }} />
+                </button>
+              )}
+              {isSearching && (
+                <Loader2
+                  className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin"
+                  style={{ color: 'rgba(212,175,55,0.45)' }}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Search results */}
+          {searchResults.length > 0 && (
+            <div className="space-y-2">
+              {searchResults.map(verse => {
+                const isSaved = savedToGatheringSet.has(verse.reference);
+                const isSaving = savingVerseId === verse.reference;
                 return (
-                  <button
-                    key={cat}
-                    type="button"
-                    onClick={() => setCategory(isSelected ? '' : cat)}
-                    className="px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
-                    style={isSelected ? {
-                      background: color.bg,
-                      color: color.text,
-                      border: `1px solid ${color.border}`,
-                    } : {
-                      background: 'rgba(255,255,255,0.04)',
-                      color: 'rgba(255,255,255,0.35)',
-                      border: '1px solid rgba(255,255,255,0.08)',
+                  <div
+                    key={verse.reference}
+                    className="rounded-2xl p-4"
+                    style={{
+                      background: 'rgba(255,255,255,0.025)',
+                      border: isSaved ? '1px solid rgba(212,175,55,0.22)' : '1px solid rgba(255,255,255,0.07)',
                     }}
-                    data-testid={`button-category-${cat.toLowerCase().replace(/\s/g, '-')}`}
+                    data-testid={`search-result-${verse.reference.replace(/[\s:]+/g, '-')}`}
                   >
-                    {categoryLabel(cat, t)}
-                  </button>
+                    <p className="text-[11px] font-bold tracking-[0.15em] uppercase mb-1.5" style={{ color: 'rgba(212,175,55,0.60)' }}>
+                      {verse.reference}
+                    </p>
+                    <p className="text-[14px] leading-relaxed mb-3" style={{ color: 'rgba(255,255,255,0.75)', fontFamily: 'Georgia, serif' }}>
+                      {verse.text}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => handleSaveToGathering(verse)}
+                        disabled={isSaved || isSaving}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all disabled:opacity-60"
+                        style={isSaved ? {
+                          background: 'rgba(212,175,55,0.12)',
+                          color: 'rgba(212,175,55,0.80)',
+                          border: '1px solid rgba(212,175,55,0.22)',
+                        } : {
+                          background: 'rgba(255,255,255,0.05)',
+                          color: 'rgba(255,255,255,0.55)',
+                          border: '1px solid rgba(255,255,255,0.10)',
+                        }}
+                        data-testid={`button-save-to-gathering-${verse.reference.replace(/[\s:]+/g, '-')}`}
+                      >
+                        {isSaving
+                          ? <Loader2 className="w-3 h-3 animate-spin" />
+                          : isSaved
+                          ? <><Check className="w-3 h-3" /> {t('gatherings.savedToGathering', 'Saved')}</>
+                          : <><Bookmark className="w-3 h-3" /> {t('gatherings.saveToGathering', 'Save')}</>
+                        }
+                      </button>
+                      <button
+                        onClick={() => setInnerRoomVerse(verse)}
+                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all"
+                        style={{ background: 'rgba(255,255,255,0.05)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                        data-testid={`button-save-to-inner-room-${verse.reference.replace(/[\s:]+/g, '-')}`}
+                      >
+                        <BookOpen className="w-3 h-3" />
+                        {t('gatherings.saveToInnerRoom', 'Inner Room')}
+                      </button>
+                      <button
+                        onClick={() => setShareVerse(verse)}
+                        className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
+                        style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.35)', border: '1px solid rgba(255,255,255,0.07)' }}
+                        data-testid={`button-share-verse-${verse.reference.replace(/[\s:]+/g, '-')}`}
+                      >
+                        <Share2 className="w-3 h-3" />
+                      </button>
+                    </div>
+                  </div>
                 );
               })}
             </div>
           )}
 
-          <button
-            onClick={() => createMutation.mutate()}
-            disabled={createMutation.isPending || !notes.trim()}
-            className="mt-5 w-full flex items-center justify-center gap-2 py-4 rounded-2xl font-semibold text-[14px] transition-all disabled:opacity-40 active:scale-[0.98]"
-            style={{ background: 'rgba(212,175,55,0.15)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.25)' }}
-            data-testid="button-save-gathering-entry"
-          >
-            {createMutation.isPending
-              ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.saving', 'Saving…')}</>
-              : <><Check className="w-4 h-4" /> {t('gatherings.saveEntry', 'Save')}</>
-            }
-          </button>
+          {!isSearching && searchError && debouncedQuery.trim() && (
+            <p className="text-center text-[13px] py-4" style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>
+              {searchError}
+            </p>
+          )}
+
+          {!debouncedQuery.trim() && savedVerses.length === 0 && (
+            <div className="text-center py-10">
+              <Search className="w-8 h-8 mx-auto mb-3" style={{ color: 'rgba(255,255,255,0.12)' }} />
+              <p className="text-[14px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                {t('gatherings.gatheringModeHint', 'Search for verses to save to this gathering')}
+              </p>
+            </div>
+          )}
+
+          {/* Saved verses in this gathering */}
+          {savedVerses.length > 0 && (
+            <div>
+              <p className="text-[10px] font-bold tracking-[0.20em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                {t('gatherings.thisGathering', 'This Gathering')} · {savedVerses.length}
+              </p>
+              <div className="space-y-2">
+                {savedVerses.map(v => (
+                  <div
+                    key={v.id}
+                    className="rounded-xl px-4 py-3"
+                    style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.14)' }}
+                    data-testid={`saved-verse-${v.id}`}
+                  >
+                    <p className="text-[10px] font-bold tracking-[0.15em] uppercase mb-1" style={{ color: 'rgba(212,175,55,0.55)' }}>
+                      {v.reference}
+                    </p>
+                    <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)', fontFamily: 'Georgia, serif' }}>
+                      {v.text}
+                    </p>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
         </div>
       </div>
+
+      {/* SaveVerseSheet for Inner Room */}
+      {innerRoomVerse && (
+        <SaveVerseSheet
+          open={!!innerRoomVerse}
+          onClose={() => setInnerRoomVerse(null)}
+          verseText={innerRoomVerse.text}
+          bookName={innerRoomVerse.bookName}
+          chapter={innerRoomVerse.chapter}
+          verseReference={innerRoomVerse.reference}
+        />
+      )}
+
+      {/* ShareCard for sharing a verse */}
+      <ShareCard
+        open={!!shareVerse}
+        onOpenChange={(open) => { if (!open) setShareVerse(null); }}
+        cardType="verse"
+        verseText={shareVerse?.text ?? ''}
+        verseReference={shareVerse?.reference ?? ''}
+        bookName={shareVerse?.bookName ?? ''}
+      />
     </div>
   );
 }
@@ -1008,9 +1251,14 @@ export default function Gatherings() {
 
   const [activeCategory, setActiveCategory] = useState<Category>('All');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
-  const [showForm, setShowForm] = useState(false);
+  const [showSetup, setShowSetup] = useState(false);
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
-  const [showReadAlong, setShowReadAlong] = useState(false);
+  const [gatheringMode, setGatheringMode] = useState<{
+    sessionId: number;
+    churchName: string;
+    pastorName: string;
+    category: string;
+  } | null>(null);
 
   const queryKey = ['/api/sunday-room/sessions', activeCategory, sort];
 
@@ -1111,7 +1359,7 @@ export default function Gatherings() {
             })}
           </div>
 
-          {/* Sort + New Entry row */}
+          {/* Sort + Start Gathering row */}
           <div className="flex items-center justify-between gap-3">
             <button
               onClick={() => setSort(s => s === 'newest' ? 'oldest' : 'newest')}
@@ -1126,27 +1374,15 @@ export default function Gatherings() {
               )}
             </button>
 
-            <div className="flex items-center gap-2">
-              <button
-                onClick={() => setShowReadAlong(true)}
-                className="flex items-center gap-1.5 px-3 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
-                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.10)' }}
-                data-testid="button-follow-along"
-              >
-                <BookOpen className="w-4 h-4" />
-                {t('sundayRoom.followAlong', 'Follow Along')}
-              </button>
-
-              <button
-                onClick={() => setShowForm(true)}
-                className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
-                style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
-                data-testid="button-new-entry"
-              >
-                <Plus className="w-4 h-4" />
-                {t('gatherings.newEntry', 'New Entry')}
-              </button>
-            </div>
+            <button
+              onClick={() => setShowSetup(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
+              style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
+              data-testid="button-start-gathering"
+            >
+              <Plus className="w-4 h-4" />
+              {t('gatherings.startGathering', 'Start Gathering')}
+            </button>
           </div>
         </div>
 
@@ -1171,12 +1407,12 @@ export default function Gatherings() {
               {t('gatherings.emptyBody', 'Save church messages, Bible studies, and moments from your walk.')}
             </p>
             <button
-              onClick={() => setShowForm(true)}
+              onClick={() => setShowSetup(true)}
               className="px-5 py-2.5 rounded-2xl font-semibold text-[13px] transition-all active:scale-[0.97]"
               style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.85)', border: '1px solid rgba(212,175,55,0.20)' }}
               data-testid="button-create-first-entry"
             >
-              {t('gatherings.createFirstEntry', 'Create your first entry')}
+              {t('gatherings.startGathering', 'Start Gathering')}
             </button>
           </div>
         ) : (
@@ -1189,11 +1425,12 @@ export default function Gatherings() {
         )}
       </div>
 
-      {showForm && (
-        <NewEntryForm
-          onClose={() => setShowForm(false)}
-          onSaved={() => {
-            queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      {showSetup && (
+        <StartGatheringSetup
+          onClose={() => setShowSetup(false)}
+          onStart={(sessionId, churchName, pastorName, category) => {
+            setShowSetup(false);
+            setGatheringMode({ sessionId, churchName, pastorName, category });
           }}
         />
       )}
@@ -1208,8 +1445,17 @@ export default function Gatherings() {
         />
       )}
 
-      {showReadAlong && (
-        <ReadAlongOverlay onClose={() => setShowReadAlong(false)} />
+      {gatheringMode && (
+        <GatheringModeSheet
+          sessionId={gatheringMode.sessionId}
+          churchName={gatheringMode.churchName}
+          pastorName={gatheringMode.pastorName}
+          category={gatheringMode.category}
+          onEnd={() => {
+            setGatheringMode(null);
+            queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+          }}
+        />
       )}
     </div>
   );

@@ -317,6 +317,14 @@ export async function registerRoutes(
     console.log('[startup] sunday_sessions: gatherings columns ensured');
   }).catch(err => console.error('[startup] Gatherings schema migration error:', err));
 
+  // Add defaultCategory to sunday_user_preferences
+  db.execute(sql`
+    ALTER TABLE sunday_user_preferences
+      ADD COLUMN IF NOT EXISTS default_category TEXT
+  `).then(() => {
+    console.log('[startup] sunday_user_preferences: default_category column ensured');
+  }).catch(err => console.error('[startup] Preferences schema migration error:', err));
+
   // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
   storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
     if (renamed > 0 || merged > 0) console.log(`[startup] Verse collections: renamed ${renamed}, merged ${merged} legacy collections to "HIS MESSAGE TO ME"`);
@@ -3332,25 +3340,26 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // Get Sunday Room preferences (default church/pastor)
+  // Get Sunday Room preferences (default church/pastor/category)
   app.get('/api/sunday-room/preferences', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
     try {
       const prefs = await storage.getSundayUserPreferences(userId);
-      res.json(prefs ?? { userId, defaultChurchName: null, defaultPastorName: null });
+      res.json(prefs ?? { userId, defaultChurchName: null, defaultPastorName: null, defaultCategory: null });
     } catch (err: any) {
       res.status(500).json({ error: err.message });
     }
   });
 
-  // Update Sunday Room preferences (default church/pastor)
+  // Update Sunday Room preferences (default church/pastor/category)
   app.put('/api/sunday-room/preferences', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
     const schema = z.object({
       defaultChurchName: z.string().max(200).optional().nullable(),
       defaultPastorName: z.string().max(200).optional().nullable(),
+      defaultCategory: z.string().max(100).optional().nullable(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });

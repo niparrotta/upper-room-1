@@ -335,7 +335,7 @@ export interface IStorage {
   updateSundaySavedVerse(sessionId: number, verseId: number, data: Partial<Pick<SundaySavedVerse, 'note' | 'tag'>>): Promise<SundaySavedVerse | null>;
   deleteSundaySavedVerse(sessionId: number, verseId: number): Promise<void>;
   getSundayUserPreferences(userId: string): Promise<SundayUserPreferences | null>;
-  upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null }): Promise<SundayUserPreferences>;
+  upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null; defaultCategory?: string | null }): Promise<SundayUserPreferences>;
 }
 
 export class DatabaseStorage implements IStorage {
@@ -2994,7 +2994,7 @@ export class DatabaseStorage implements IStorage {
     return row ?? null;
   }
 
-  async upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null }): Promise<SundayUserPreferences> {
+  async upsertSundayUserPreferences(userId: string, data: { defaultChurchName?: string | null; defaultPastorName?: string | null; defaultCategory?: string | null }): Promise<SundayUserPreferences> {
     const [row] = await db.insert(sundayUserPreferences)
       .values({ userId, ...data, updatedAt: new Date() })
       .onConflictDoUpdate({
