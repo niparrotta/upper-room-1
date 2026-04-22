@@ -1039,28 +1039,35 @@ function SRReadAlongPanel({
         .verse-gold-glow { animation: verseGoldGlow 0.85s ease-out both; }
       `}</style>
 
-      {/* Floating back button — fixed bottom-center, clear of scripture text */}
-      <button
-        onClick={onBack}
-        className="fixed bottom-20 left-1/2 -translate-x-1/2 z-30 flex items-center gap-1.5 px-2.5 py-1 rounded-full backdrop-blur-md transition-all active:scale-95 pointer-events-auto"
-        style={{
-          background: 'hsl(var(--primary) / 0.15)',
-          border: '1px solid hsl(var(--primary) / 0.28)',
-          boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
-          fontSize: 12,
-        }}
-        data-testid="button-sr-back-to-chapters"
-      >
-        <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
-        <span style={{ color: 'hsl(var(--primary) / 0.80)' }}>
-          {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
-        </span>
-      </button>
+      {/* Sticky top back bar */}
+      <div className="sticky top-0 z-30 flex items-center gap-2 mb-3 -mx-1 px-1 py-1.5" style={{ backdropFilter: 'blur(12px)', background: 'hsl(220 20% 8% / 0.85)' }}>
+        <button
+          onClick={onBack}
+          className="flex items-center gap-1.5 px-2.5 py-1 rounded-full transition-all active:scale-95"
+          style={{
+            background: 'hsl(var(--primary) / 0.15)',
+            border: '1px solid hsl(var(--primary) / 0.28)',
+            boxShadow: '0 2px 12px hsl(220 50% 5% / 0.35)',
+            fontSize: 12,
+          }}
+          data-testid="button-sr-back-to-chapters"
+        >
+          <ArrowLeft className="w-3.5 h-3.5" style={{ color: 'hsl(var(--primary) / 0.80)' }} />
+          <span style={{ color: 'hsl(var(--primary) / 0.80)' }}>
+            {result ? `${result.book} · Ch` : t('sundayRoom.back', 'Back')}
+          </span>
+        </button>
+        {result && (
+          <span className="text-[11px] font-bold tracking-[0.15em] uppercase truncate" style={{ color: 'rgba(212,175,55,0.45)' }}>
+            {result.book} {result.chapter}{result.version ? ` · ${result.version}` : ''}
+          </span>
+        )}
+      </div>
 
-      {/* Chapter title */}
+      {/* Chapter subtitle hint */}
       {result && (
         <p className="text-[11px] font-bold tracking-[0.18em] uppercase mb-3" style={{ color: 'rgba(212,175,55,0.45)' }}>
-          {result.book} {result.chapter}{result.version ? ` · ${result.version}` : ''} · {t('sundayRoom.holdToSave', 'hold to save')}
+          {t('sundayRoom.holdToSave', 'hold to save')}
         </p>
       )}
 
@@ -1081,7 +1088,7 @@ function SRReadAlongPanel({
 
       {/* Verses */}
       {!isLoading && !error && result && (
-        <div className="space-y-0.5 rounded-2xl p-3 pb-24" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
+        <div className="space-y-0.5 rounded-2xl p-3 pb-8" style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)' }}>
           {result.verses.map(v => {
             const ref = `${result.book} ${result.chapter}:${v.verse}`;
             const isTarget = v.verse === targetVerse;
