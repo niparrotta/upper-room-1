@@ -33,7 +33,7 @@ export function Navigation() {
     { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
     { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
     { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
-    { href: "/sunday-room", label: t('nav.sundayRoom', 'Sunday Room'), icon: Church, badge: null },
+    { href: "/gatherings", label: t('nav.gatherings', 'Gatherings'), icon: Church, badge: null },
   ];
 
   return (
@@ -188,9 +188,9 @@ export function MobileBottomNav() {
           <span className="text-[8px] font-medium leading-none">{t('nav.community', 'Community')}</span>
         </Link>
 
-        <Link href="/sunday-room" className={cn(tabBase, location === "/sunday-room" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-sunday-room">
-          <Church className={cn("w-5 h-5", location === "/sunday-room" && "fill-current")} />
-          <span className="text-[8px] font-medium leading-none">{t('nav.sundayRoomShort', 'Sunday')}</span>
+        <Link href="/gatherings" className={cn(tabBase, location === "/gatherings" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-gatherings">
+          <Church className={cn("w-5 h-5", location === "/gatherings" && "fill-current")} />
+          <span className="text-[8px] font-medium leading-none">{t('nav.gatheringsShort', 'Gatherings')}</span>
         </Link>
 
         {isAuthenticated ? (

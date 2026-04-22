@@ -548,7 +548,7 @@ export type UserProgress = {
   lastListenedDate: string | null;
 };
 
-// Sunday Room — sermon sessions
+// Sunday Room / Gatherings — sermon sessions
 export const sundaySessions = pgTable("sunday_sessions", {
   id: serial("id").primaryKey(),
   userId: text("user_id").notNull(),
@@ -564,6 +564,9 @@ export const sundaySessions = pgTable("sunday_sessions", {
   weeklyAction: text("weekly_action"), // AI "carry this into the week"
   prayer: text("prayer"), // AI prayer
   endedAt: timestamp("ended_at"), // null = still active
+  // Gatherings fields
+  category: text("category"), // Church | Bible Study | Small Group | Prayer | Personal Reflection | Other
+  groupName: text("group_name"), // optional group/church name for archive entries
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 });

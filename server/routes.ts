@@ -308,6 +308,15 @@ export async function registerRoutes(
     console.log('[startup] verse_messages: reaction column ensured');
   }).catch(err => console.error('[startup] verse_messages migration error:', err));
 
+  // Add Gatherings columns to sunday_sessions (category, group_name)
+  db.execute(sql`
+    ALTER TABLE sunday_sessions
+      ADD COLUMN IF NOT EXISTS category TEXT,
+      ADD COLUMN IF NOT EXISTS group_name TEXT
+  `).then(() => {
+    console.log('[startup] sunday_sessions: gatherings columns ensured');
+  }).catch(err => console.error('[startup] Gatherings schema migration error:', err));
+
   // Rename all legacy verse collection names to the canonical "HIS MESSAGE TO ME" and merge duplicates
   storage.migrateVerseCollectionNames().then(({ renamed, merged }) => {
     if (renamed > 0 || merged > 0) console.log(`[startup] Verse collections: renamed ${renamed}, merged ${merged} legacy collections to "HIS MESSAGE TO ME"`);
@@ -3106,12 +3115,14 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
-  // List sessions
+  // List sessions (supports ?category=Church&sort=newest|oldest)
   app.get('/api/sunday-room/sessions', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
     try {
-      const sessions = await storage.getSundaySessions(userId);
+      const category = (req.query.category as string | undefined) || undefined;
+      const sort = (req.query.sort as string | undefined) === 'oldest' ? 'oldest' : 'newest';
+      const sessions = await storage.getSundaySessions(userId, { category, sort });
       res.json(sessions);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -3127,6 +3138,10 @@ export function registerBibleApiRoutes(app: Express) {
       date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
       messageTitle: z.string().max(300).optional().nullable(),
       pastorName: z.string().max(200).optional().nullable(),
+      category: z.string().max(100).optional().nullable(),
+      groupName: z.string().max(200).optional().nullable(),
+      theme: z.string().max(300).optional().nullable(),
+      notes: z.string().optional().nullable(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input', details: parsed.error.errors });
@@ -3173,6 +3188,8 @@ export function registerBibleApiRoutes(app: Express) {
       messageTitle: z.string().max(300).optional().nullable(),
       theme: z.string().max(300).optional().nullable(),
       keyVerseId: z.number().int().optional().nullable(),
+      category: z.string().max(100).optional().nullable(),
+      groupName: z.string().max(200).optional().nullable(),
     });
     const parsed = schema.safeParse(req.body);
     if (!parsed.success) return res.status(400).json({ error: 'Invalid input' });
@@ -3187,6 +3204,8 @@ export function registerBibleApiRoutes(app: Express) {
       if (parsed.data.pastorName !== undefined) updates.pastorName = parsed.data.pastorName;
       if (parsed.data.messageTitle !== undefined) updates.messageTitle = parsed.data.messageTitle;
       if (parsed.data.theme !== undefined) updates.theme = parsed.data.theme;
+      if (parsed.data.category !== undefined) updates.category = parsed.data.category;
+      if (parsed.data.groupName !== undefined) updates.groupName = parsed.data.groupName;
       if (parsed.data.keyVerseId !== undefined) {
         if (parsed.data.keyVerseId !== null) {
           const verses = await storage.getSundaySavedVerses(sessionId);
