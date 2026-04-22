@@ -1358,6 +1358,20 @@ function GatheringModeSheet({
     setTimeout(() => versesEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 150);
   }
 
+  const endGatheringMutation = useMutation({
+    mutationFn: () => apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, {
+      status: 'saved',
+      endedAt: new Date().toISOString(),
+    }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      onClose();
+    },
+    onError: () => {
+      toast({ title: t('gatherings.couldNotEnd', 'Could not end gathering'), variant: 'destructive' });
+    },
+  });
+
   const color = getCategoryColor(category);
   const today = new Date().toLocaleDateString(LOCALE_MAP[lang] || 'en-US', { month: 'short', day: 'numeric', year: 'numeric' });
 
@@ -1427,8 +1441,21 @@ function GatheringModeSheet({
           {categoryLabel(category)}
         </p>
 
-        {/* Spacer to balance back button */}
-        <div className="w-9 h-9 flex-shrink-0" />
+        {/* End Gathering button */}
+        <button
+          onClick={() => endGatheringMutation.mutate()}
+          disabled={endGatheringMutation.isPending}
+          className="flex items-center gap-1 px-3 h-8 rounded-full text-[11px] font-semibold tracking-wide transition-all active:scale-95 flex-shrink-0"
+          style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.85)', border: '1px solid rgba(212,175,55,0.25)', opacity: endGatheringMutation.isPending ? 0.5 : 1 }}
+          data-testid="button-end-gathering"
+        >
+          {endGatheringMutation.isPending ? (
+            <Loader2 className="w-3 h-3 animate-spin" />
+          ) : (
+            <Check className="w-3 h-3" />
+          )}
+          {t('gatherings.endGathering', 'End Gathering')}
+        </button>
       </div>
 
       {/* Scrollable body */}
