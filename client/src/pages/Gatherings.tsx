@@ -1593,7 +1593,7 @@ function GatheringModeSheet({
                   )}
 
                   {/* OT/NT toggle */}
-                  {!filter.trim() && (
+                  {filter.trim() && !parsedJump && (
                     <div className="flex gap-2 mb-3">
                       {(['Old Testament', 'New Testament'] as const).map(tab => (
                         <button
@@ -1613,8 +1613,15 @@ function GatheringModeSheet({
                     </div>
                   )}
 
+                  {/* Empty state prompt */}
+                  {!filter.trim() && !parsedJump && (
+                    <p className="text-center text-[13px] py-4" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('sundayRoom.searchHint', 'Type a book, reference, or topic…')}
+                    </p>
+                  )}
+
                   {/* Book grid */}
-                  {!parsedJump && (
+                  {!parsedJump && filter.trim() && (
                     <div className="grid grid-cols-2 gap-1.5">
                       {books.map(book => (
                         <button
