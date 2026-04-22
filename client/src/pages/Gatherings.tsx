@@ -5,10 +5,11 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
-  Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft,
+  Church, Plus, ChevronDown, ChevronUp, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
 } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { getLoginUrl } from "@/lib/auth-utils";
+import { ReadAlongOverlay } from "@/components/ReadAlongOverlay";
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
 
@@ -1009,6 +1010,7 @@ export default function Gatherings() {
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [showForm, setShowForm] = useState(false);
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
+  const [showReadAlong, setShowReadAlong] = useState(false);
 
   const queryKey = ['/api/sunday-room/sessions', activeCategory, sort];
 
@@ -1124,15 +1126,27 @@ export default function Gatherings() {
               )}
             </button>
 
-            <button
-              onClick={() => setShowForm(true)}
-              className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
-              style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
-              data-testid="button-new-entry"
-            >
-              <Plus className="w-4 h-4" />
-              {t('gatherings.newEntry', 'New Entry')}
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setShowReadAlong(true)}
+                className="flex items-center gap-1.5 px-3 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
+                style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.55)', border: '1px solid rgba(255,255,255,0.10)' }}
+                data-testid="button-follow-along"
+              >
+                <BookOpen className="w-4 h-4" />
+                {t('sundayRoom.followAlong', 'Follow Along')}
+              </button>
+
+              <button
+                onClick={() => setShowForm(true)}
+                className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97]"
+                style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
+                data-testid="button-new-entry"
+              >
+                <Plus className="w-4 h-4" />
+                {t('gatherings.newEntry', 'New Entry')}
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1192,6 +1206,10 @@ export default function Gatherings() {
           onDeleted={() => setSelectedSession(null)}
           onUpdated={(updated) => setSelectedSession(updated)}
         />
+      )}
+
+      {showReadAlong && (
+        <ReadAlongOverlay onClose={() => setShowReadAlong(false)} />
       )}
     </div>
   );
