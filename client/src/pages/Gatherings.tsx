@@ -224,6 +224,9 @@ function GatheringDetailSheet({
   const [confirmDelete, setConfirmDelete] = useState(false);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
+  const inputFocusedRef = useRef(false);
+  const isScrollingRef = useRef(false);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
@@ -239,21 +242,43 @@ function GatheringDetailSheet({
 
   useEffect(() => {
     const vv = window.visualViewport;
+    const container = scrollRef.current;
     if (!vv) return;
     function onViewportChange() {
+      if (!inputFocusedRef.current) return;
       const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
       setKeyboardOffset(offset);
     }
+    function onFocusIn(e: FocusEvent) {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        inputFocusedRef.current = true;
+        onViewportChange();
+      }
+    }
+    function onFocusOut() {
+      requestAnimationFrame(() => {
+        if (!container?.contains(document.activeElement as Node)) {
+          inputFocusedRef.current = false;
+          setKeyboardOffset(0);
+        }
+      });
+    }
     vv.addEventListener('resize', onViewportChange);
     vv.addEventListener('scroll', onViewportChange);
-    onViewportChange();
+    container?.addEventListener('focusin', onFocusIn);
+    container?.addEventListener('focusout', onFocusOut);
     return () => {
       vv.removeEventListener('resize', onViewportChange);
       vv.removeEventListener('scroll', onViewportChange);
+      container?.removeEventListener('focusin', onFocusIn);
+      container?.removeEventListener('focusout', onFocusOut);
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
     };
   }, []);
 
   function scrollFocusedIntoView() {
+    if (isScrollingRef.current) return;
     const container = scrollRef.current;
     if (!container) return;
     const active = document.activeElement as HTMLElement | null;
@@ -340,6 +365,11 @@ function GatheringDetailSheet({
         }}
         data-testid="sheet-gathering-detail"
         onFocus={scrollFocusedIntoView}
+        onScroll={() => {
+          isScrollingRef.current = true;
+          if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+          scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
+        }}
       >
         <div className="p-6" style={{ paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))' }}>
           {/* Header */}
@@ -986,23 +1016,47 @@ function DetailsPanel({
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
   const currentScrollPos = useRef<number>(savedScrollTop ?? 0);
+  const inputFocusedRef = useRef(false);
+  const isScrollingRef = useRef(false);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = savedScrollTop ?? 0;
     }
     const vv = window.visualViewport;
+    const container = scrollRef.current;
     if (!vv) return;
     function onViewportChange() {
+      if (!inputFocusedRef.current) return;
       const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
       setKeyboardOffset(offset);
     }
+    function onFocusIn(e: FocusEvent) {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        inputFocusedRef.current = true;
+        onViewportChange();
+      }
+    }
+    function onFocusOut() {
+      requestAnimationFrame(() => {
+        if (!container?.contains(document.activeElement as Node)) {
+          inputFocusedRef.current = false;
+          setKeyboardOffset(0);
+        }
+      });
+    }
     vv.addEventListener('resize', onViewportChange);
     vv.addEventListener('scroll', onViewportChange);
-    onViewportChange();
+    container?.addEventListener('focusin', onFocusIn);
+    container?.addEventListener('focusout', onFocusOut);
     return () => {
       vv.removeEventListener('resize', onViewportChange);
       vv.removeEventListener('scroll', onViewportChange);
+      container?.removeEventListener('focusin', onFocusIn);
+      container?.removeEventListener('focusout', onFocusOut);
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
       if (onScrollPositionChange) {
         onScrollPositionChange(currentScrollPos.current);
       }
@@ -1010,6 +1064,7 @@ function DetailsPanel({
   }, []);
 
   function scrollFocusedIntoView() {
+    if (isScrollingRef.current) return;
     const container = scrollRef.current;
     if (!container) return;
     const active = document.activeElement as HTMLElement | null;
@@ -1051,7 +1106,12 @@ function DetailsPanel({
         }}
         data-testid="panel-gathering-details"
         onFocus={scrollFocusedIntoView}
-        onScroll={e => { currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop; }}
+        onScroll={e => {
+          currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop;
+          isScrollingRef.current = true;
+          if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+          scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
+        }}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>

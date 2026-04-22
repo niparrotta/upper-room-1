@@ -308,25 +308,50 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
 
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+  const inputFocusedRef = useRef(false);
+  const isScrollingRef = useRef(false);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (scrollRef.current) scrollRef.current.scrollTop = 0;
     const vv = window.visualViewport;
+    const container = scrollRef.current;
     if (!vv) return;
     function onViewportChange() {
+      if (!inputFocusedRef.current) return;
       const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
       setKeyboardOffset(offset);
     }
+    function onFocusIn(e: FocusEvent) {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        inputFocusedRef.current = true;
+        onViewportChange();
+      }
+    }
+    function onFocusOut() {
+      requestAnimationFrame(() => {
+        if (!container?.contains(document.activeElement as Node)) {
+          inputFocusedRef.current = false;
+          setKeyboardOffset(0);
+        }
+      });
+    }
     vv.addEventListener('resize', onViewportChange);
     vv.addEventListener('scroll', onViewportChange);
-    onViewportChange();
+    container?.addEventListener('focusin', onFocusIn);
+    container?.addEventListener('focusout', onFocusOut);
     return () => {
       vv.removeEventListener('resize', onViewportChange);
       vv.removeEventListener('scroll', onViewportChange);
+      container?.removeEventListener('focusin', onFocusIn);
+      container?.removeEventListener('focusout', onFocusOut);
+      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
     };
   }, []);
 
   function scrollFocusedIntoView() {
+    if (isScrollingRef.current) return;
     const container = scrollRef.current;
     if (!container) return;
     const active = document.activeElement as HTMLElement | null;
@@ -364,6 +389,11 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           transition: 'transform 0.2s ease-out',
         }}
         onFocus={scrollFocusedIntoView}
+        onScroll={() => {
+          isScrollingRef.current = true;
+          if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+          scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
+        }}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[11px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
@@ -482,10 +512,11 @@ function VerseRow({
   return (
     <div
       className="flex items-start gap-3 py-2.5 rounded-xl px-2 transition-all"
-      style={{ background: isSaved ? 'rgba(212,175,55,0.04)' : 'transparent' }}
+      style={{ background: isSaved ? 'rgba(212,175,55,0.04)' : 'transparent', touchAction: 'pan-y' }}
       onPointerDown={handlePointerDown}
       onPointerUp={handlePointerUp}
       onPointerLeave={handlePointerUp}
+      onPointerCancel={handlePointerUp}
       data-testid={`verse-row-${chapter}-${verse.verse}`}
     >
       <span className="text-[11px] font-bold w-6 flex-shrink-0 mt-1 text-right" style={{ color: 'rgba(212,175,55,0.40)' }}>
