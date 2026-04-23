@@ -710,7 +710,7 @@ function GatheringDetailSheet({
       className="fixed inset-0 flex items-center justify-center px-4"
       style={{ zIndex: 80, paddingTop: 'env(safe-area-inset-top, 16px)', paddingBottom: 'env(safe-area-inset-bottom, 16px)' }}
     >
-      <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
+      <div className="absolute inset-0" style={{ background: 'rgba(8,12,24,0.98)' }} onClick={onClose} />
       <div
         ref={scrollRef}
         className="relative w-full max-w-lg rounded-3xl overflow-y-auto overscroll-contain"
