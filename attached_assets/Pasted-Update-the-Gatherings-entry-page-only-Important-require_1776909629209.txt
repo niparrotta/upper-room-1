@@ -1,0 +1,198 @@
+Update the Gatherings entry page only.
+
+Important requirements:
+
+Preserve all existing functionality, routes, event handlers, translations, state management, data loading, empty state checks, navigation, and any existing button actions. Do not change backend logic. Do not rename keys that are already being used elsewhere unless you also safely update all references. Do not break anything in the live Gatherings flow. This task is a UI, copy, and layout refinement for the entry page only.
+
+Also make sure all new text is fully implemented in all 3 supported languages:
+English
+Spanish
+Italian
+
+If this app uses a translation file or i18n structure, add the new strings there properly instead of hardcoding text in only one language. Keep the existing localization pattern consistent.
+
+Goal:
+Make the Gatherings landing page immediately understandable for a first time user. This page should clearly communicate that Gatherings is for following along during church or Bible study, saving verses, and taking notes. Do not mix this feature with Inner Room language. Keep the tone practical and structured, not introspective.
+
+Design direction:
+This page should feel clear, calm, useful, and action oriented.
+Do not use reflective language like:
+“What God is showing you”
+“What you feel”
+“Reflection”
+“Inner thoughts”
+
+This is not Inner Room.
+Gatherings should be framed as:
+Capture what you hear and follow along.
+
+Scope:
+Only redesign the first Gatherings page, meaning the entry screen before a live gathering session begins.
+
+Changes to make:
+
+1. Header section
+
+Keep the page title:
+Gatherings
+
+Add a subtitle directly under it:
+English: Capture what you hear and follow along
+Spanish: Captura lo que escuchas y sigue el mensaje
+Italian: Cattura ciò che ascolti e segui il messaggio
+
+Make sure typography hierarchy is strong and clean.
+Title should remain the primary heading.
+Subtitle should be smaller and lower emphasis.
+
+2. Remove the current vague empty state
+
+Remove any passive copy such as:
+“Your gatherings will appear here”
+or anything similarly vague.
+
+Also remove duplicate Start Gathering buttons on this entry screen.
+There should be one clear primary action only.
+
+3. Add a hero section
+
+Create a centered hero content block on the page.
+
+Hero title:
+English: Start a Gathering
+Spanish: Inicia una Gathering
+Italian: Inizia una Gathering
+
+Hero description:
+English: Use this during church or Bible study to follow along, save verses, and take notes as you listen
+Spanish: Usa esto durante la iglesia o un estudio bíblico para seguir el mensaje, guardar versículos y tomar notas mientras escuchas
+Italian: Usa questa funzione durante la chiesa o uno studio biblico per seguire il messaggio, salvare versetti e prendere note mentre ascolti
+
+Keep the layout clean and balanced.
+This should be visually stronger than the rest of the empty state.
+Avoid making it too text heavy.
+
+4. Add an example preview card
+
+Below the hero description, add a non interactive sample preview card that helps users instantly understand what a Gathering looks like.
+
+This should be clearly styled as an example only.
+Do not make it open a real gathering.
+Do not connect it to backend data.
+
+Example card content:
+
+English:
+Label above card: Example
+Card title: Sunday Service
+Card subtitle: James 2
+Card meta: Family Church
+
+Spanish:
+Label above card: Ejemplo
+Card title: Servicio del domingo
+Card subtitle: Santiago 2
+Card meta: Iglesia Family
+
+Italian:
+Label above card: Esempio
+Card title: Servizio della domenica
+Card subtitle: Giacomo 2
+Card meta: Chiesa Family
+
+Use existing card styling language from the app where possible.
+Make sure the sample card visually looks like a gathering record preview.
+Keep it elegant and minimal.
+
+5. Primary action
+
+Add one main CTA button only.
+
+Button text:
+English: Start Gathering
+Spanish: Iniciar Gathering
+Italian: Avvia Gathering
+
+This button must keep the exact same functionality as the existing working Start Gathering action.
+If there is already a handler wired up, reuse that exact handler.
+Do not change where it routes unless the current route is broken.
+Do not duplicate handlers.
+
+Place the button below the example card.
+Make it prominent and centered.
+
+6. Add a short “How it works” section
+
+Below the primary button, add a compact section explaining the flow in 3 steps.
+
+Section title:
+English: How it works
+Spanish: Cómo funciona
+Italian: Come funziona
+
+Step 1
+English: Follow along with the message
+Spanish: Sigue el mensaje en tiempo real
+Italian: Segui il messaggio in tempo reale
+
+Step 2
+English: Tap verses to save them
+Spanish: Toca los versículos para guardarlos
+Italian: Tocca i versetti per salvarli
+
+Step 3
+English: Take notes as you listen
+Spanish: Toma notas mientras escuchas
+Italian: Prendi appunti mentre ascolti
+
+Keep this section compact, visually simple, and easy to scan.
+Use icons only if they already fit the current design system.
+Do not overdesign it.
+
+7. Existing gatherings list behavior
+
+If the user already has saved gatherings, preserve the existing logic for displaying them.
+Do not break current rendering of existing gatherings.
+The redesign should improve the top empty or onboarding area, but existing saved gatherings should still display correctly.
+
+Preferred behavior:
+If there are no gatherings yet, show the new onboarding layout.
+If gatherings already exist, keep the page useful and polished. You can still keep the improved header and CTA at the top, but do not remove the existing list of saved gatherings.
+
+8. Visual constraints
+
+Keep styling aligned with the current app aesthetic.
+Use existing spacing, colors, cards, shadows, typography, and button styles where possible.
+Do not introduce a totally different design language.
+Do not affect other tabs or pages.
+Do not modify the live gathering page in this task.
+Do not touch Inner Room screens.
+
+9. Accessibility and responsiveness
+
+Make sure the updated layout works cleanly on mobile.
+Ensure text wraps correctly in English, Spanish, and Italian.
+Avoid overflow, clipping, or crowded spacing.
+Keep touch targets large enough.
+Make sure the page still looks good on smaller iPhones.
+
+10. Implementation safety checklist
+
+Before finishing, verify:
+The main Start Gathering button still triggers the original action
+No existing functions were removed
+No navigation paths were broken
+No translation keys are missing
+English, Spanish, and Italian all render correctly
+The page still works both with zero gatherings and with existing gatherings
+No console errors were introduced
+No unrelated screens were changed
+
+11. Final polish
+
+After implementing, review the page and tighten spacing so it feels premium and obvious.
+The final result should make a new user instantly understand:
+This is where I start a session during church or Bible study
+I can follow along, save verses, and take notes here
+
+Return a summary of exactly what files were changed and whether any translation keys were added.

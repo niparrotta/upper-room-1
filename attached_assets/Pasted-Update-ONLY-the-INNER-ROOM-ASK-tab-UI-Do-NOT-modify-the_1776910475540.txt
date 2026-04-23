@@ -1,0 +1,198 @@
+Update ONLY the INNER ROOM → ASK tab UI.
+
+Do NOT modify the RECEIVED tab.
+Do NOT change backend logic, verse linking logic, question creation logic, saved data shape, navigation, or tab switching.
+Preserve all existing functionality exactly as it is.
+
+This is a UI and copy clarity update only.
+
+All changes must support:
+English
+Spanish
+Italian
+
+Use the existing translation/i18n system. Do not hardcode text in only one language.
+
+GOAL
+
+Make it instantly clear that the ASK tab supports two ways to create an entry:
+
+1. The user can type a question, such as “What is my purpose?”
+2. The user can hold down a verse anywhere in the app and save that verse itself as a question when they do not understand it
+
+Also make it clear that later, while listening or reading, the user can hold another verse and attach it as an answer to that question.
+
+ASK is for:
+questions the user writes
+verses the user is questioning or trying to understand
+answers attached to those questions later
+
+Do NOT mix this with RECEIVED logic.
+RECEIVED remains separate and untouched.
+
+1. TAB LABELS
+
+Keep:
+ASK
+RECEIVED
+
+Update subtitle under ASK:
+
+English:
+What you are bringing before God
+
+Spanish:
+Lo que llevas delante de Dios
+
+Italian:
+Ciò che porti davanti a Dio
+
+2. MAIN INSTRUCTION LINE
+
+Replace the current instruction line with copy that explains both entry paths clearly.
+
+English:
+Write a question, or hold a verse you want to understand. Later, hold another verse to attach it as an answer.
+
+Spanish:
+Escribe una pregunta, o mantén presionado un versículo que quieras entender. Luego, mantén presionado otro versículo para guardarlo como respuesta.
+
+Italian:
+Scrivi una domanda, oppure tieni premuto un versetto che vuoi capire. Poi, tieni premuto un altro versetto per salvarlo come risposta.
+
+This line must be clearly visible and easy to understand, while still fitting the Inner Room tone.
+
+3. EMPTY STATE TITLE
+
+Replace:
+Nothing brought before God yet
+
+With:
+
+English:
+No questions yet
+
+Spanish:
+Aún no hay preguntas
+
+Italian:
+Nessuna domanda ancora
+
+4. EMPTY STATE BODY TEXT
+
+Replace the body with text that explains both ways to begin.
+
+English:
+Start by writing a question like “What is my purpose?”  
+Or hold a verse you do not understand to save it here as a question.
+
+Spanish:
+Empieza escribiendo una pregunta como “¿Cuál es mi propósito?”  
+O mantén presionado un versículo que no entiendas para guardarlo aquí como pregunta.
+
+Italian:
+Inizia scrivendo una domanda come “Qual è il mio scopo?”  
+Oppure tieni premuto un versetto che non capisci per salvarlo qui come domanda.
+
+Keep this readable and well spaced on mobile.
+
+5. PRIMARY BUTTON
+
+Change button text to:
+
+English:
+Write a question
+
+Spanish:
+Escribe una pregunta
+
+Italian:
+Scrivi una domanda
+
+Do NOT change the button functionality.
+It must still trigger the same existing flow for creating a typed question.
+
+6. ADD HELPER TEXT BELOW BUTTON
+
+Add a subtle explanatory helper line below the button that teaches the hold interaction.
+
+English:
+You can also hold a verse anywhere in the app to save it here as a question or attach it as an answer
+
+Spanish:
+También puedes mantener presionado un versículo en cualquier parte de la app para guardarlo aquí como pregunta o vincularlo como respuesta
+
+Italian:
+Puoi anche tenere premuto un versetto in qualsiasi parte dell’app per salvarlo qui come domanda o collegarlo come risposta
+
+This helper text is very important.
+Keep it secondary in visual emphasis, low opacity, and mobile friendly.
+
+7. CLARIFY ASK TAB MEANING THROUGH COPY ONLY
+
+Without changing layout structure too much, make sure the page teaches this mental model:
+
+ASK tab holds:
+typed questions
+verses the user is questioning
+answers later attached to those entries
+
+Do this through the updated instruction line, empty state, and helper text only.
+Do not add heavy onboarding modals or new flows.
+
+8. VISUAL RULES
+
+Keep current design system:
+same fonts
+same dark theme
+same glow language
+same button style
+same spacing rhythm where possible
+
+Only improve spacing and text hierarchy enough to make the feature clearer.
+
+Do NOT redesign the full page.
+Do NOT introduce unrelated new components.
+
+9. DO NOT CHANGE
+
+Do not touch:
+RECEIVED tab
+top right plus button behavior
+back navigation
+question creation logic
+verse to question conversion logic
+verse to answer attachment logic
+data persistence
+sorting
+tab switching
+existing modals unless needed for text only
+
+10. VALIDATION CHECKLIST
+
+Before finishing, confirm:
+
+The ASK tab now clearly explains both entry methods
+It is clear that a typed question can be created here
+It is clear that a held verse can also become a question
+It is clear that another held verse can later be attached as an answer
+The main button still works exactly as before
+No Received tab logic or copy was changed
+No backend logic changed
+No console errors introduced
+All copy renders correctly in English, Spanish, and Italian
+No overflow or layout issues on mobile
+
+11. FINAL OUTPUT
+
+Return:
+Files changed
+Translation keys added or updated
+Confirmation that all functionality was preserved
+Confirmation that RECEIVED was not modified
+
+The final result should make a first time user instantly understand:
+
+I can type a question here
+I can also hold a verse to make that verse a question
+Later, I can hold another verse to attach it as the answer

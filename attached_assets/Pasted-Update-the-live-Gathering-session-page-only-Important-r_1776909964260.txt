@@ -1,0 +1,336 @@
+Update the live Gathering session page only.
+
+Important requirements
+
+Preserve all existing functionality, routes, handlers, state, persistence, translations, verse search behavior, verse saving behavior, notes saving, details editing, end session behavior, navigation, and all backend logic. Do not break anything. This task is a UI, copy, hierarchy, and guidance improvement for the live Gathering session page only.
+
+Do not reference or modify the landing page in this task.
+
+Make sure all new text is implemented in all 3 supported languages:
+English
+Spanish
+Italian
+
+If the app uses i18n or translation files, add all new strings properly using the existing localization structure. Do not hardcode text in one language only.
+
+Goal
+
+Make the live Gathering session page instantly understandable during actual use. A first time user should immediately understand what to do on this page:
+search for the verse or passage being taught
+tap verses to save them into this Gathering
+take notes while listening
+finish the Gathering when done
+
+This page must feel practical, clear, live, and structured.
+Do not mix this page with Inner Room language.
+Do not use introspective or reflective copy.
+
+Avoid language like:
+What God is showing you
+What you feel
+Reflection
+Inner thoughts
+
+Gatherings should stay framed as:
+follow along
+save verses
+take notes from the message
+
+Scope
+
+Only redesign the live Gathering session page shown after the user starts a Gathering.
+
+Current elements that must keep working
+
+Back button
+End Gathering button
+Details button and modal
+Follow Along section
+Search field
+Verse results and verse selection
+Notes field
+Saved verses section
+
+Do not remove these features. Improve how they are explained and presented.
+
+Changes to make
+
+1. Improve the top session header
+
+Keep the current session title and date functionality intact, but improve clarity around what this page is for.
+
+Current title can remain if already dynamic, but add a small helper line beneath the date and above the main content area.
+
+New helper line:
+English: Follow along, save verses, and take notes during the message
+Spanish: Sigue el mensaje, guarda versículos y toma notas durante la enseñanza
+Italian: Segui il messaggio, salva versetti e prendi appunti durante il messaggio
+
+This helper line should be subtle but visible.
+Do not overpower the main title.
+Use existing typography styles where possible.
+
+2. Improve the Details button context
+
+Keep the Details button and its current functionality exactly as it is.
+
+Add a small supporting line directly below or near the button to explain what Details is for.
+
+English: Add church, group, or teacher details
+Spanish: Agrega detalles de la iglesia, grupo o maestro
+Italian: Aggiungi dettagli su chiesa, gruppo o insegnante
+
+This should reduce confusion without forcing interaction.
+Do not change the modal logic in this task unless needed for copy only.
+
+3. Refine the Follow Along section
+
+Keep the section functionality intact, including expand and collapse behavior, search behavior, result rendering, and verse selection.
+
+Update section label:
+English: Follow Along
+Spanish: Sigue el mensaje
+Italian: Segui il messaggio
+
+Update search field placeholder:
+English: Search book, verse, or topic
+Spanish: Busca libro, versículo o tema
+Italian: Cerca libro, versetto o tema
+
+Add helper text directly below the search field when no results are shown and the field is empty:
+English: Search what is being taught so you can save verses into this Gathering
+Spanish: Busca lo que se está enseñando para guardar versículos en esta Gathering
+Italian: Cerca ciò che viene insegnato per salvare versetti in questa Gathering
+
+When the field has input but no results yet, keep current loading or empty state logic if it exists.
+If there is an empty helper area, replace vague filler copy with clearer instructional copy.
+
+4. Improve feedback around verse saving
+
+Do not change how verse selection works.
+Do not change any storage or selection logic.
+
+Enhance the UI feedback when a verse is tapped and saved:
+Keep the current selected state if it already exists
+Make the saved state clearer visually using existing design language
+If possible, add a small temporary inline confirmation when a verse is saved:
+English: Saved to this Gathering
+Spanish: Guardado en esta Gathering
+Italian: Salvato in questa Gathering
+
+This can appear briefly near the selected verse or near the Saved Verses section.
+Do not add anything intrusive.
+Do not introduce new backend logic.
+
+5. Refine Notes section
+
+Keep notes saving behavior exactly the same.
+
+Update section title:
+English: Notes
+Spanish: Notas
+Italian: Note
+
+Update notes placeholder:
+English: Notes from the message...
+Spanish: Notas del mensaje...
+Italian: Note dal messaggio...
+
+Add a subtle helper line above or below the notes input:
+English: Write down key points as you listen
+Spanish: Escribe los puntos clave mientras escuchas
+Italian: Scrivi i punti chiave mentre ascolti
+
+Keep the tone practical and tied to the message.
+Do not use reflective language.
+
+6. Refine Saved Verses section
+
+Current wording is too vague.
+
+Update section title:
+English: Saved in this Gathering
+Spanish: Guardado en esta Gathering
+Italian: Salvato in questa Gathering
+
+Update empty state text:
+English: Saved verses will appear here when you tap them above
+Spanish: Los versículos guardados aparecerán aquí cuando los toques arriba
+Italian: I versetti salvati appariranno qui quando li tocchi qui sopra
+
+This must directly connect the action in Follow Along to the result below.
+
+If saved verses already render correctly, keep that rendering intact.
+Only improve the empty state copy and visual clarity.
+
+7. Improve page hierarchy and spacing
+
+Without changing functionality, reorganize spacing and hierarchy so the page is easier to understand at a glance.
+
+Desired order:
+Top bar with back and End Gathering
+Session title and date
+Helper line explaining the page
+Details button and optional supporting line
+Follow Along card
+Notes card
+Saved in this Gathering section
+
+Use stronger spacing between sections.
+Make sure the user can understand the page flow from top to bottom.
+
+8. Clarify the action flow visually
+
+This page should teach the flow through layout and copy.
+
+The visual and copy flow should make this obvious:
+First search the passage
+Then save verses by tapping
+Then write notes
+Then finish the Gathering
+
+Do not add a giant onboarding overlay.
+Do not interrupt the user.
+Use subtle copy and hierarchy only.
+
+9. Details modal copy cleanup
+
+Keep the existing Details modal and saving behavior intact.
+Only improve labels and placeholders if needed for clarity and localization.
+
+Use these labels:
+
+Group Name
+English: Group Name
+Spanish: Nombre del grupo
+Italian: Nome del gruppo
+
+Location
+English: Location
+Spanish: Ubicación
+Italian: Luogo
+
+Teacher Name
+English: Teacher Name
+Spanish: Nombre del maestro
+Italian: Nome dell’insegnante
+
+Placeholder examples
+
+Group Name
+English: Church, Bible Study, Men’s Group
+Spanish: Iglesia, estudio bíblico, grupo de hombres
+Italian: Chiesa, studio biblico, gruppo uomini
+
+Location
+English: Church name or location
+Spanish: Nombre de la iglesia o ubicación
+Italian: Nome della chiesa o luogo
+
+Teacher Name
+English: Pastor or teacher name
+Spanish: Nombre del pastor o maestro
+Italian: Nome del pastore o insegnante
+
+If current save on blur behavior works, preserve it.
+Do not change details persistence logic.
+
+10. Language implementation
+
+All new text must be added in all 3 languages using the existing translation system.
+
+English strings
+Follow along, save verses, and take notes during the message
+Add church, group, or teacher details
+Follow Along
+Search book, verse, or topic
+Search what is being taught so you can save verses into this Gathering
+Saved to this Gathering
+Notes
+Notes from the message...
+Write down key points as you listen
+Saved in this Gathering
+Saved verses will appear here when you tap them above
+Group Name
+Location
+Teacher Name
+Church, Bible Study, Men’s Group
+Church name or location
+Pastor or teacher name
+
+Spanish strings
+Sigue el mensaje, guarda versículos y toma notas durante la enseñanza
+Agrega detalles de la iglesia, grupo o maestro
+Sigue el mensaje
+Busca libro, versículo o tema
+Busca lo que se está enseñando para guardar versículos en esta Gathering
+Guardado en esta Gathering
+Notas
+Notas del mensaje...
+Escribe los puntos clave mientras escuchas
+Guardado en esta Gathering
+Los versículos guardados aparecerán aquí cuando los toques arriba
+Nombre del grupo
+Ubicación
+Nombre del maestro
+Iglesia, estudio bíblico, grupo de hombres
+Nombre de la iglesia o ubicación
+Nombre del pastor o maestro
+
+Italian strings
+Segui il messaggio, salva versetti e prendi appunti durante il messaggio
+Aggiungi dettagli su chiesa, gruppo o insegnante
+Segui il messaggio
+Cerca libro, versetto o tema
+Cerca ciò che viene insegnato per salvare versetti in questa Gathering
+Salvato in questa Gathering
+Note
+Note dal messaggio...
+Scrivi i punti chiave mentre ascolti
+Salvato in questa Gathering
+I versetti salvati appariranno qui quando li tocchi qui sopra
+Nome del gruppo
+Luogo
+Nome dell’insegnante
+Chiesa, studio biblico, gruppo uomini
+Nome della chiesa o luogo
+Nome del pastore o insegnante
+
+11. Visual constraints
+
+Keep the current visual design language.
+Use existing colors, card styles, spacing system, and button treatments.
+Do not redesign the app into a different style.
+Do not affect other tabs or screens.
+Do not touch Inner Room.
+
+12. Mobile and safety checks
+
+Make sure the page remains clean on mobile in all 3 languages.
+Check for overflow, clipping, line wrapping issues, and spacing problems.
+Keep touch targets intact.
+Do not introduce console errors.
+Do not break existing live usage.
+
+13. Validation checklist before finishing
+
+Before finishing, verify:
+Back button still works
+End Gathering button still works
+Details button still opens the same modal
+Details still save correctly
+Search still works exactly as before
+Verse tapping still saves exactly as before
+Notes still save exactly as before
+Saved verses still display correctly
+All new copy renders in English, Spanish, and Italian
+No unrelated screens changed
+No console errors introduced
+
+14. Final deliverable
+
+After implementing, return:
+A concise summary of what files were changed
+Any translation keys added or updated
+Confirmation that existing functionality was preserved
+Any UI behavior that was intentionally left unchanged
