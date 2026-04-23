@@ -289,7 +289,7 @@ export interface IStorage {
   markNotificationsRead(userId: string): Promise<void>;
   getBasicUserInfo(userId: string): Promise<{ displayName: string; profileImage: string | null } | null>;
   getAllUserIds(): Promise<string[]>;
-  getUsersEligibleForReminder(utcHHMM: string): Promise<string[]>;
+  getUsersEligibleForReminder(): Promise<string[]>;
   getUsersEligibleForStreakReminder(): Promise<{ userId: string; currentStreak: number; language: string }[]>;
 
   // Verse Collections & Saved Verses
@@ -2608,18 +2608,29 @@ export class DatabaseStorage implements IStorage {
     return rows.map(r => r.id);
   }
 
-  async getUsersEligibleForReminder(utcHHMM: string): Promise<string[]> {
+  async getUsersEligibleForReminder(): Promise<string[]> {
     // Only return users that (a) have the matching reminder time with both flags enabled
     // AND (b) have at least one registered device token — avoids N+1 in sendPushToUser.
     // Platform filter removed so Android users receive reminders alongside iOS users.
+    //
+    // Timezone-aware: compare scripture_reminder_time against the user's current local time
+    // when a valid IANA timezone is stored, falling back to UTC for users without one.
+    // LEFT JOIN pg_timezone_names validates the timezone string without excluding users
+    // who have no timezone stored — those users fall back to UTC comparison so they
+    // continue to receive notifications as before.
     const rows = await db.selectDistinct({ userId: userSettings.userId })
       .from(userSettings)
       .innerJoin(deviceTokens, eq(deviceTokens.userId, userSettings.userId))
+      // LEFT JOIN: valid-timezone users get local-time delivery; others fall back to UTC.
+      .leftJoin(sql`pg_timezone_names AS tz`, sql`tz.name = ${userSettings.timezone}`)
       .where(
         and(
           eq(userSettings.notificationsEnabled, true),
           eq(userSettings.scriptureReminderEnabled, true),
-          eq(userSettings.scriptureReminderTime, utcHHMM),
+          sql`CASE
+            WHEN tz.name IS NOT NULL THEN to_char(now() AT TIME ZONE tz.name, 'HH24:MI')
+            ELSE to_char(now() AT TIME ZONE 'UTC', 'HH24:MI')
+          END = ${userSettings.scriptureReminderTime}`,
         )
       );
     return rows.map(r => r.userId);

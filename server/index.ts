@@ -157,17 +157,17 @@ app.use((req, res, next) => {
   }
 
   // Daily reminder scheduler — runs every minute to check which users have
-  // a reminder time matching the current UTC HH:MM and sends them a push.
+  // a reminder time matching the current local time (per their stored timezone,
+  // falling back to UTC for users without a valid timezone) and sends them a push.
   function startDailyReminderScheduler() {
     const TITLE = 'Time in the Word 📖';
     const BODY = 'Your daily reading is waiting for you.';
 
     async function fireReminders() {
-      const currentTime = getCurrentUTCHHMM();
       try {
-        const userIds = await storage.getUsersEligibleForReminder(currentTime);
+        const userIds = await storage.getUsersEligibleForReminder();
         if (userIds.length === 0) return;
-        log(`[reminder] Sending daily reminder to ${userIds.length} user(s) at UTC ${currentTime}`, 'scheduler');
+        log(`[reminder] Sending daily reminder to ${userIds.length} user(s) (local-time match)`, 'scheduler');
         for (const userId of userIds) {
           try {
             await sendPushToUser(userId, { title: TITLE, body: BODY, data: { path: '/' } });
