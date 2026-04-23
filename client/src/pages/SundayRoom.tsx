@@ -407,12 +407,12 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
         <div className="space-y-3">
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.churchLabel')}
+              {t('sundayRoom.groupNameLabel')}
             </label>
             <input
               value={churchName}
               onChange={e => setChurchName(e.target.value)}
-              placeholder={t('sundayRoom.churchPlaceholder')}
+              placeholder={t('sundayRoom.groupNamePlaceholder')}
               style={inputStyle}
               autoFocus
               data-testid="input-church-name"
@@ -420,26 +420,26 @@ function ServiceDetailsSheet({ session, onClose, onSaved }: {
           </div>
           <div>
             <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.pastorLabel')}
-            </label>
-            <input
-              value={pastorName}
-              onChange={e => setPastorName(e.target.value)}
-              placeholder={t('sundayRoom.pastorPlaceholder')}
-              style={inputStyle}
-              data-testid="input-pastor-name"
-            />
-          </div>
-          <div>
-            <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
-              {t('sundayRoom.messageTitleLabel')}
+              {t('sundayRoom.locationLabel')}
             </label>
             <input
               value={messageTitle}
               onChange={e => setMessageTitle(e.target.value)}
-              placeholder={t('sundayRoom.messageTitlePlaceholder')}
+              placeholder={t('sundayRoom.locationPlaceholder')}
               style={inputStyle}
               data-testid="input-message-title"
+            />
+          </div>
+          <div>
+            <label className="block text-[11px] font-semibold tracking-widest uppercase mb-1.5" style={{ color: 'rgba(255,255,255,0.30)' }}>
+              {t('sundayRoom.teacherNameLabel')}
+            </label>
+            <input
+              value={pastorName}
+              onChange={e => setPastorName(e.target.value)}
+              placeholder={t('sundayRoom.teacherNamePlaceholder')}
+              style={inputStyle}
+              data-testid="input-pastor-name"
             />
           </div>
 
@@ -746,7 +746,7 @@ function SRBookGrid({
           value={filter}
           onChange={e => onFilterChange(e.target.value)}
           onKeyDown={handleKeyDown}
-          placeholder={t('sundayRoom.searchBookOrVerse', 'Book, reference, or topic…')}
+          placeholder={t('sundayRoom.searchPlaceholderNew', 'Book, reference, or topic…')}
           style={inputStyle}
           autoComplete="off"
           spellCheck={false}
@@ -762,6 +762,11 @@ function SRBookGrid({
           </button>
         )}
       </div>
+      {(!filter.trim() || (filter.trim() && books.length === 0 && !parsedJump)) && (
+        <p className="text-[11px] mb-3" style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic' }}>
+          {t('sundayRoom.searchHelper')}
+        </p>
+      )}
 
       {/* Direct-jump pill when a valid reference is typed */}
       {parsedJump && onJumpRef && (
@@ -1378,6 +1383,8 @@ function LiveSessionView({
   const [session, setSession] = useState(initialSession);
   const [showDetailsSheet, setShowDetailsSheet] = useState(false);
   const [endingService, setEndingService] = useState(false);
+  const [verseSavedVisible, setVerseSavedVisible] = useState(false);
+  const [verseSavedFading, setVerseSavedFading] = useState(false);
 
   const SR_LIVE_HINT_KEY = 'sr_live_hint_seen';
   const SR_CHURCH_HELPER_KEY = 'sr_church_helper_seen';
@@ -1487,6 +1494,10 @@ function LiveSessionView({
     },
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: versesQueryKey });
+      setVerseSavedVisible(true);
+      setVerseSavedFading(false);
+      setTimeout(() => setVerseSavedFading(true), 1800);
+      setTimeout(() => { setVerseSavedVisible(false); setVerseSavedFading(false); }, 2300);
     },
   });
 
@@ -1657,8 +1668,11 @@ function LiveSessionView({
             {t('sundayRoom.setChurchHelper')}
           </p>
         )}
-        <p className="text-[10px] mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+        <p className="text-[10px] mb-1" style={{ color: 'rgba(255,255,255,0.22)' }}>
           {formatShortDate(session.date)}
+        </p>
+        <p className="text-[11px] mb-3" style={{ color: 'rgba(255,255,255,0.28)', fontStyle: 'italic' }}>
+          {t('sundayRoom.liveSessionHelper')}
         </p>
         {/* Combined defaults used label */}
         {eitherDefaultUsed && (
@@ -1688,6 +1702,9 @@ function LiveSessionView({
           <Pencil className="w-3 h-3" />
           <span className="text-[11px] font-medium tracking-wide">{detailsButtonLabel}</span>
         </button>
+        <p className="text-[10px] mt-1.5" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+          {t('sundayRoom.detailsHelper')}
+        </p>
         {/* First-time church helper label */}
         {churchHelperVisible && !hasChurchOrPastor && (
           <p className="text-[11px] mt-2" style={{ color: 'rgba(255,255,255,0.35)', fontStyle: 'italic' }}>
@@ -1724,9 +1741,7 @@ function LiveSessionView({
                 ch: lookupResult.chapter,
                 translation: srTranslation,
               })
-            : srStep === 'book-grid'
-              ? t('sundayRoom.followAlongStart')
-              : t('sundayRoom.followAlong')}
+            : t('sundayRoom.followAlong')}
         </p>
 
         {srStep === 'book-grid' && (
@@ -1797,11 +1812,40 @@ function LiveSessionView({
 
       <GoldDivider />
 
+      {/* Notes section */}
+      <div>
+        <p className="text-[10px] font-bold tracking-[0.26em] uppercase mb-1" style={{ color: 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
+          {t('sundayRoom.notesTitle')}
+        </p>
+        <p className="text-[11px] mb-3" style={{ color: 'rgba(255,255,255,0.28)', fontStyle: 'italic' }}>
+          {t('sundayRoom.notesHelper')}
+        </p>
+        <textarea
+          value={sessionNotes}
+          onChange={e => setSessionNotes(e.target.value)}
+          onBlur={handleNotesBlur}
+          placeholder={t('sundayRoom.notesPlaceholderNew')}
+          rows={7}
+          className="w-full resize-none outline-none rounded-2xl text-[15px] leading-loose"
+          style={{
+            padding: '1.1rem 1.25rem',
+            background: 'rgba(255,255,255,0.03)',
+            border: '1px solid rgba(255,255,255,0.14)',
+            color: 'rgba(255,255,255,0.75)',
+            caretColor: 'rgba(212,175,55,0.85)',
+            fontFamily: 'Georgia, serif',
+          }}
+          data-testid="textarea-session-notes"
+        />
+      </div>
+
+      <GoldDivider />
+
       {/* Saved verses panel */}
       <div>
         <div className="flex items-center gap-2 mb-3">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-            {t('sundayRoom.versesFromToday')}
+            {t('sundayRoom.savedInGatheringTitle')}
           </p>
           {savedVerses.length > 0 && (
             <span
@@ -1812,10 +1856,25 @@ function LiveSessionView({
               {savedVerses.length}
             </span>
           )}
+          {verseSavedVisible && (
+            <span
+              className="text-[10px] font-medium px-2 py-0.5 rounded-full"
+              style={{
+                background: 'rgba(212,175,55,0.12)',
+                color: 'rgba(212,175,55,0.80)',
+                border: '1px solid rgba(212,175,55,0.22)',
+                opacity: verseSavedFading ? 0 : 1,
+                transition: 'opacity 0.5s ease',
+              }}
+              data-testid="indicator-verse-saved"
+            >
+              {t('sundayRoom.savedToGathering')}
+            </span>
+          )}
         </div>
         {savedVerses.length === 0 ? (
           <p className="text-[13px] text-center py-5" style={{ color: 'rgba(255,255,255,0.25)', fontStyle: 'italic', fontFamily: 'Georgia, serif' }}>
-            {t('sundayRoom.versesFromTodayEmpty')}
+            {t('sundayRoom.savedInGatheringEmpty')}
           </p>
         ) : (
           <div className="space-y-2.5">
@@ -1851,32 +1910,6 @@ function LiveSessionView({
             ))}
           </div>
         )}
-      </div>
-
-      <GoldDivider />
-
-      {/* What did God show you */}
-      <div>
-        <p className="text-[10px] font-bold tracking-[0.26em] uppercase mb-3" style={{ color: 'rgba(255,255,255,0.45)', fontWeight: 700 }}>
-          {t('sundayRoom.whatDidGodShowYou')}
-        </p>
-        <textarea
-          value={sessionNotes}
-          onChange={e => setSessionNotes(e.target.value)}
-          onBlur={handleNotesBlur}
-          placeholder={t('sundayRoom.notesPlaceholder')}
-          rows={7}
-          className="w-full resize-none outline-none rounded-2xl text-[15px] leading-loose"
-          style={{
-            padding: '1.1rem 1.25rem',
-            background: 'rgba(255,255,255,0.03)',
-            border: '1px solid rgba(255,255,255,0.14)',
-            color: 'rgba(255,255,255,0.75)',
-            caretColor: 'rgba(212,175,55,0.85)',
-            fontFamily: 'Georgia, serif',
-          }}
-          data-testid="textarea-session-notes"
-        />
       </div>
 
       {/* Finish & Save This Sunday */}
