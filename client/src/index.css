@@ -369,6 +369,22 @@ main {
   }
 }
 
+/* Gatherings-specific bottom padding — accounts for mobile nav + safe area inset */
+.gatherings-pb {
+  padding-bottom: calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 1.5rem);
+}
+.gatherings-pb-audio {
+  padding-bottom: calc(var(--mobile-nav-height, 64px) + env(safe-area-inset-bottom, 0px) + 6rem);
+}
+@media (min-width: 768px) {
+  .gatherings-pb {
+    padding-bottom: 2rem;
+  }
+  .gatherings-pb-audio {
+    padding-bottom: 7rem;
+  }
+}
+
 @keyframes floatingBackFadeIn {
   from { opacity: 0; transform: translateY(8px); }
   to   { opacity: 1; transform: translateY(0); }
