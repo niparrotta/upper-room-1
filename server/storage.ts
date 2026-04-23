@@ -2611,6 +2611,7 @@ export class DatabaseStorage implements IStorage {
   async getUsersEligibleForReminder(): Promise<string[]> {
     // Only return users that (a) have the matching reminder time with both flags enabled
     // AND (b) have at least one registered device token — avoids N+1 in sendPushToUser.
+    // AND (c) have NOT already completed today's reading (same threshold used by streak reminder).
     // Platform filter removed so Android users receive reminders alongside iOS users.
     //
     // Timezone-aware: compare scripture_reminder_time against the user's current local time
@@ -2618,11 +2619,17 @@ export class DatabaseStorage implements IStorage {
     // LEFT JOIN pg_timezone_names validates the timezone string without excluding users
     // who have no timezone stored — those users fall back to UTC comparison so they
     // continue to receive notifications as before.
+    //
+    // LEFT JOIN user_journey so users with no journey row are still included (they haven't
+    // listened at all). The completion guard uses the same CASE/COALESCE UTC-fallback
+    // pattern so users without a validated timezone are handled consistently.
     const rows = await db.selectDistinct({ userId: userSettings.userId })
       .from(userSettings)
       .innerJoin(deviceTokens, eq(deviceTokens.userId, userSettings.userId))
       // LEFT JOIN: valid-timezone users get local-time delivery; others fall back to UTC.
       .leftJoin(sql`pg_timezone_names AS tz`, sql`tz.name = ${userSettings.timezone}`)
+      // LEFT JOIN: users with no journey row have not listened and should still receive the reminder.
+      .leftJoin(userJourney, eq(userJourney.userId, userSettings.userId))
       .where(
         and(
           eq(userSettings.notificationsEnabled, true),
@@ -2631,6 +2638,14 @@ export class DatabaseStorage implements IStorage {
             WHEN tz.name IS NOT NULL THEN to_char(now() AT TIME ZONE tz.name, 'HH24:MI')
             ELSE to_char(now() AT TIME ZONE 'UTC', 'HH24:MI')
           END = ${userSettings.scriptureReminderTime}`,
+          // Exclude users who have already completed today's reading in their local timezone.
+          or(
+            sql`${userJourney.lastJourneyDayCompletedAt} IS NULL`,
+            sql`CASE
+              WHEN tz.name IS NOT NULL THEN date(${userJourney.lastJourneyDayCompletedAt} AT TIME ZONE tz.name) < date(now() AT TIME ZONE tz.name)
+              ELSE date(${userJourney.lastJourneyDayCompletedAt} AT TIME ZONE 'UTC') < date(now() AT TIME ZONE 'UTC')
+            END`,
+          ),
         )
       );
     return rows.map(r => r.userId);
