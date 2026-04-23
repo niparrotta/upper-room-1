@@ -2950,30 +2950,9 @@ export default function Gatherings() {
                 <h2 className="text-[20px] font-bold mb-2 tracking-tight" style={{ color: 'rgba(255,255,255,0.88)' }} data-testid="empty-state-title">
                   {t('gatherings.heroTitle', 'Start a Gathering')}
                 </h2>
-                <p className="text-[13.5px] leading-relaxed mb-7 max-w-[260px]" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                <p className="text-[13.5px] leading-relaxed mb-5 max-w-[260px]" style={{ color: 'rgba(255,255,255,0.40)' }}>
                   {t('gatherings.heroDescription', 'Follow along during church or Bible study, save verses, and take notes.')}
                 </p>
-
-                {/* Example card */}
-                <div className="w-full max-w-xs mb-6">
-                  <p className="text-[10.5px] font-semibold tracking-widest uppercase mb-2 text-left" style={{ color: 'rgba(212,175,55,0.50)' }}>
-                    {t('gatherings.exampleLabel', 'Example')}
-                  </p>
-                  <div
-                    className="w-full rounded-2xl px-4 py-4 text-left pointer-events-none select-none"
-                    style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.16)' }}
-                  >
-                    <p className="text-[15px] font-semibold mb-0.5" style={{ color: 'rgba(255,255,255,0.80)' }}>
-                      {t('gatherings.exampleCardTitle', 'Sunday Service')}
-                    </p>
-                    <p className="text-[12.5px] mb-2.5" style={{ color: 'rgba(212,175,55,0.65)' }}>
-                      {t('gatherings.exampleCardSubtitle', 'James 2')}
-                    </p>
-                    <p className="text-[11.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
-                      {t('gatherings.exampleCardMeta', 'Family Church')}
-                    </p>
-                  </div>
-                </div>
 
                 {/* CTA */}
                 <button
