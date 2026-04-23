@@ -146,10 +146,15 @@ export async function sendPushToUser(
           const result = await provider.send(notification, token);
           if (result.failed.length > 0) {
             const failure = result.failed[0];
-            const response = failure.response as any;
-            const reason = response?.reason ?? "Unknown";
+            const httpStatus = typeof (failure as { status?: unknown }).status === "number"
+              ? (failure as { status: number }).status
+              : "n/a";
+            const response = failure.response as Record<string, unknown> | undefined;
+            const reason = (response?.reason as string | undefined)
+              ?? failure.error?.message
+              ?? "Unknown";
             console.warn(
-              `[push] APNs delivery failed for user ${userId} token=...${suffix}: reason=${reason} response=${JSON.stringify(response ?? {})}`,
+              `[push] APNs delivery failed for user ${userId} token=...${suffix}: status=${httpStatus} reason=${reason} response=${JSON.stringify(response ?? {})}`,
             );
             if (reason === "BadDeviceToken" || reason === "Unregistered") {
               await db
@@ -166,7 +171,9 @@ export async function sendPushToUser(
             }
             results.push({ platform: "ios", tokenSuffix: suffix, success: false, reason });
           } else {
-            console.log(`[push] APNs delivered to user ${userId} token=...${suffix}`);
+            console.log(
+              `[push] APNs delivered to user ${userId} token=...${suffix} sent=${JSON.stringify(result.sent)} failed=${JSON.stringify(result.failed)}`,
+            );
             results.push({ platform: "ios", tokenSuffix: suffix, success: true });
           }
         } catch (err) {

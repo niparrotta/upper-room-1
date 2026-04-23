@@ -2440,6 +2440,30 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // Self-serve test push: authenticated user sends a push to their own device(s)
+  app.post('/api/push/test', async (req, res) => {
+    if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
+    const user = req.user as any;
+    const userId = (user?.claims?.sub ?? user?.id) as string | undefined;
+    if (!userId) return res.status(401).json({ error: 'Unauthorized' });
+    try {
+      const { sendPushToUser } = await import('./pushNotifications');
+      const results = await sendPushToUser(userId, {
+        title: 'Test Notification',
+        body: 'Your push notifications are working.',
+        data: { path: '/settings' },
+      });
+      if (!results.length) {
+        return res.status(200).json({ ok: false, message: 'No device tokens registered for your account', results });
+      }
+      const anySuccess = results.some(r => r.success);
+      res.json({ ok: anySuccess, results });
+    } catch (err: any) {
+      console.error('[push] /api/push/test error:', err);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
   // APNs/FCM status check (admin)
   app.get('/api/push/status', async (req, res) => {
     if (!await requirePushAdmin(req, res)) return;

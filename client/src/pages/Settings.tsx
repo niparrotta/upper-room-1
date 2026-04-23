@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy, Send } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -63,6 +63,9 @@ export default function Settings() {
   const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
   const [scriptureReminderTime, setScriptureReminderTime] = useState('06:33');
   const [socialNotificationsEnabled, setSocialNotificationsEnabled] = useState(true);
+
+  const [testPushState, setTestPushState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
+  const testPushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [saveState, setSaveState] = useState<'idle' | 'success'>('idle');
@@ -199,6 +202,35 @@ export default function Settings() {
     }
   };
 
+
+  // -------------------------------------------------------------------------
+  // Test push notification
+  // -------------------------------------------------------------------------
+  const handleSendTestPush = async () => {
+    setTestPushState('sending');
+    try {
+      const res = await apiRequest('POST', '/api/push/test');
+      const data = await res.json();
+      if (data.ok) {
+        setTestPushState('sent');
+        toast({ title: 'Notification sent', description: 'Check your device — it should arrive within seconds.' });
+      } else {
+        const firstFailure = Array.isArray(data.results) && data.results.length > 0
+          ? data.results.find((r: { success: boolean; reason?: string }) => !r.success)
+          : null;
+        const detail = firstFailure?.reason ?? data.message ?? 'Could not deliver the notification';
+        setTestPushState('error');
+        toast({ title: 'Notification not delivered', description: detail, variant: 'destructive' });
+      }
+    } catch (err) {
+      const detail = err instanceof Error ? err.message : 'Please try again';
+      setTestPushState('error');
+      toast({ title: 'Request failed', description: detail, variant: 'destructive' });
+    } finally {
+      if (testPushTimerRef.current) clearTimeout(testPushTimerRef.current);
+      testPushTimerRef.current = setTimeout(() => setTestPushState('idle'), 3000);
+    }
+  };
 
   // -------------------------------------------------------------------------
   // Account
@@ -431,6 +463,28 @@ export default function Settings() {
               </div>
 
             </div>
+
+            <div className="pt-2 border-t border-border/20">
+              <Button
+                variant="outline"
+                size="sm"
+                className="w-full text-sm font-medium"
+                onClick={handleSendTestPush}
+                disabled={testPushState === 'sending'}
+                data-testid="button-send-test-notification"
+              >
+                {testPushState === 'sending' ? (
+                  <><Loader2 className="w-3.5 h-3.5 mr-2 animate-spin" />Sending…</>
+                ) : testPushState === 'sent' ? (
+                  <><Check className="w-3.5 h-3.5 mr-2" />Notification sent — check your device</>
+                ) : testPushState === 'error' ? (
+                  <><Bell className="w-3.5 h-3.5 mr-2" />Try again</>
+                ) : (
+                  <><Send className="w-3.5 h-3.5 mr-2" />Send test notification</>
+                )}
+              </Button>
+            </div>
+
           </CardContent>
         </Card>
       )}
