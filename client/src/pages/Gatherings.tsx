@@ -542,6 +542,7 @@ function GatheringDetailSheet({
   const [groupName, setGroupName] = useState(session.groupName || session.churchName || '');
   const [pastorName, setPastorName] = useState(session.pastorName || '');
   const [keyVerse, setKeyVerse] = useState(session.theme || '');
+  const [location, setLocation] = useState(session.location || '');
   const [notes, setNotes] = useState(session.notes || '');
 
   const updateMutation = useMutation({
@@ -553,6 +554,7 @@ function GatheringDetailSheet({
         pastorName: pastorName.trim() || null,
         category,
         groupName: groupName.trim() || null,
+        location: location.trim() || null,
         theme: keyVerse.trim() || null,
         notes: notes.trim() || null,
       });
@@ -596,6 +598,7 @@ function GatheringDetailSheet({
     setDate(session.date);
     setGroupName(session.groupName || session.churchName || '');
     setPastorName(session.pastorName || '');
+    setLocation(session.location || '');
     setKeyVerse(session.theme || '');
     setNotes(session.notes || '');
     setConfirmDelete(false);
@@ -738,6 +741,42 @@ function GatheringDetailSheet({
                   value={category}
                   onChange={setCategory}
                   testId="input-edit-category"
+                />
+              </div>
+
+              {/* Group Name */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Group Name')}</label>
+                <FieldSuggestionInput
+                  value={groupName}
+                  onChange={setGroupName}
+                  placeholder={t('gatherings.fieldGroupNamePlaceholder', "e.g. Church, Bible Study, Men's Group, Women's Group")}
+                  testId="input-edit-group-name"
+                  fieldKey="groupName"
+                />
+              </div>
+
+              {/* Location */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldLocation', 'Location')}</label>
+                <FieldSuggestionInput
+                  value={location}
+                  onChange={setLocation}
+                  placeholder={t('gatherings.fieldLocationPlaceholder', 'e.g. Church name or school')}
+                  testId="input-edit-location"
+                  fieldKey="location"
+                />
+              </div>
+
+              {/* Instructor Name */}
+              <div>
+                <label style={labelStyle}>{t('gatherings.fieldInstructorName', 'Instructor Name')}</label>
+                <FieldSuggestionInput
+                  value={pastorName}
+                  onChange={setPastorName}
+                  placeholder={t('gatherings.fieldInstructorNamePlaceholder', 'e.g. John Smith')}
+                  testId="input-edit-instructor-name"
+                  fieldKey="instructorName"
                 />
               </div>
 
