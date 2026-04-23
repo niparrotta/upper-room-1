@@ -1757,13 +1757,17 @@ function GatheringModeSheet({
     const vv = window.visualViewport;
     if (!vv) return;
     function onViewportChange() {
-      setVvOffsetTop(vv.offsetTop);
-      setVvHeight(vv.height);
+      const active = document.activeElement;
+      if (active?.tagName === 'INPUT' || active?.tagName === 'TEXTAREA') {
+        setVvOffsetTop(vv.offsetTop);
+        setVvHeight(vv.height);
+      }
     }
     function onFocusIn(e: FocusEvent) {
       const target = e.target as HTMLElement;
       if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
-        onViewportChange();
+        setVvOffsetTop(vv.offsetTop);
+        setVvHeight(vv.height);
       }
     }
     function onFocusOut() {
@@ -1775,12 +1779,10 @@ function GatheringModeSheet({
       });
     }
     vv.addEventListener('resize', onViewportChange);
-    vv.addEventListener('scroll', onViewportChange);
     document.addEventListener('focusin', onFocusIn);
     document.addEventListener('focusout', onFocusOut);
     return () => {
       vv.removeEventListener('resize', onViewportChange);
-      vv.removeEventListener('scroll', onViewportChange);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('focusout', onFocusOut);
     };
