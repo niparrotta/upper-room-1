@@ -146,7 +146,7 @@ export const userSettings = pgTable("user_settings", {
   onboardingComplete: boolean("onboarding_complete").default(false),
   notificationsEnabled: boolean("notifications_enabled").default(true), // ON by default
   scriptureReminderEnabled: boolean("scripture_reminder_enabled").default(true),
-  scriptureReminderTime: text("scripture_reminder_time").default("06:33"), // 6:33 AM
+  scriptureReminderTime: text("scripture_reminder_time").default("19:33"), // 7:33 PM
   dailyGoalChapters: integer("daily_goal_chapters").default(5).notNull(),
   // Activity tracking
   lastListenedAt: timestamp("last_listened_at"),

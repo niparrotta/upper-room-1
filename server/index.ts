@@ -20,6 +20,25 @@ async function ensureDatabaseColumns() {
     await pool.query(`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS phone text`);
     await pool.query(`ALTER TABLE user_settings ADD COLUMN IF NOT EXISTS allow_find_by_phone boolean DEFAULT true`);
 
+    // Update the column default so new inserts get 7:33 PM without relying on app-level defaults
+    await pool.query(`
+      ALTER TABLE user_settings
+      ALTER COLUMN scripture_reminder_time SET DEFAULT '19:33'
+    `);
+    console.log('[db] user_settings.scripture_reminder_time column default set to 19:33');
+
+    // Migrate existing users still on the old 6:33 AM default to the new 7:33 PM default
+    const { rowCount: migratedReminders } = await pool.query(`
+      UPDATE user_settings
+      SET scripture_reminder_time = '19:33'
+      WHERE scripture_reminder_time = '06:33'
+    `);
+    if (migratedReminders && migratedReminders > 0) {
+      console.log(`[db] Migrated ${migratedReminders} user(s) from 06:33 to 19:33 reminder time`);
+    } else {
+      console.log('[db] Reminder time migration: no users on old default (06:33)');
+    }
+
     // Safety net: ensure every user has a profile row so the app never breaks
     // when profiles table data is lost (e.g. after a bad migration).
     const { rowCount } = await pool.query(`

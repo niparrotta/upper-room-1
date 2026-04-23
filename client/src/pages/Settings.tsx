@@ -70,7 +70,7 @@ export default function Settings() {
   const settingsLoadedRef = useRef(false);
   const [notificationsEnabled, setNotificationsEnabled] = useState(true);
   const [scriptureReminderEnabled, setScriptureReminderEnabled] = useState(true);
-  const [scriptureReminderTime, setScriptureReminderTime] = useState('06:00');
+  const [scriptureReminderTime, setScriptureReminderTime] = useState('19:33');
   const [socialNotificationsEnabled, setSocialNotificationsEnabled] = useState(true);
 
   const [testPushState, setTestPushState] = useState<'idle' | 'sending' | 'sent' | 'error'>('idle');
@@ -112,7 +112,7 @@ export default function Settings() {
       savedLanguageRef.current = lang;
       setNotificationsEnabled(settings.notificationsEnabled ?? true);
       setScriptureReminderEnabled(settings.scriptureReminderEnabled ?? true);
-      setScriptureReminderTime(snapToFiveMinutes(settings.scriptureReminderTime || '06:00'));
+      setScriptureReminderTime(snapToFiveMinutes(settings.scriptureReminderTime || '19:33'));
       setSocialNotificationsEnabled(settings.socialNotificationsEnabled ?? true);
     }
   }, [settings]);
@@ -169,7 +169,7 @@ export default function Settings() {
       const notifChanged =
         notificationsEnabled !== (settings.notificationsEnabled ?? true) ||
         scriptureReminderEnabled !== (settings.scriptureReminderEnabled ?? true) ||
-        scriptureReminderTime !== snapToFiveMinutes(settings.scriptureReminderTime || '06:00') ||
+        scriptureReminderTime !== snapToFiveMinutes(settings.scriptureReminderTime || '19:33') ||
         socialNotificationsEnabled !== (settings.socialNotificationsEnabled ?? true);
 
       if (!langOrVersionChanged && !notifChanged) {

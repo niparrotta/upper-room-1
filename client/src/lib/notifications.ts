@@ -78,7 +78,7 @@ export function getNotificationSettings(): NotificationSettings {
   return {
     enabled: false,
     scriptureEnabled: true,
-    scriptureTime: '07:00',
+    scriptureTime: '19:33',
   };
 }
 
