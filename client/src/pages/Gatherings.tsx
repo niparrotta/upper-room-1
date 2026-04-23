@@ -1,4 +1,5 @@
 import { useState, useRef, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
 import type { CSSProperties } from "react";
 import { useAuth } from "@/hooks/use-auth";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -7,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Share2, ChevronRight, Bookmark, PenLine,
+  Search, Share2, ChevronRight, Bookmark, PenLine, Sparkles, MessageCircleQuestion,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -247,6 +248,7 @@ function GatheringDetailSheet({
   const { toast } = useToast();
   const [editing, setEditing] = useState(false);
   const [confirmDelete, setConfirmDelete] = useState(false);
+  const [upperRoomVerse, setUpperRoomVerse] = useState<SavedGatheringVerse | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [keyboardOffset, setKeyboardOffset] = useState(0);
   const inputFocusedRef = useRef(false);
@@ -743,9 +745,21 @@ function GatheringDetailSheet({
                         style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.12)' }}
                         data-testid={`card-detail-verse-${verse.id}`}
                       >
-                        <p className="text-[12px] font-bold tracking-wide mb-1" style={{ color: 'rgba(212,175,55,0.80)' }}>
-                          {verse.reference}
-                        </p>
+                        <div className="flex items-start justify-between gap-2 mb-1">
+                          <p className="text-[12px] font-bold tracking-wide" style={{ color: 'rgba(212,175,55,0.80)' }}>
+                            {verse.reference}
+                          </p>
+                          <button
+                            onClick={() => setUpperRoomVerse(verse)}
+                            className="flex items-center gap-1 px-2.5 py-1 rounded-full flex-shrink-0 text-[10px] font-semibold transition-all active:scale-95"
+                            style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.70)', border: '1px solid rgba(212,175,55,0.18)' }}
+                            data-testid={`button-add-upper-room-${verse.id}`}
+                            title={t('gatherings.addToUpperRoom', 'Add to Upper Room')}
+                          >
+                            <BookOpen className="w-2.5 h-2.5" />
+                            {t('gatherings.upperRoom', 'Upper Room')}
+                          </button>
+                        </div>
                         <p className="text-[13px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.60)' }}>
                           {verse.text.length > 180 ? verse.text.slice(0, 180) + '…' : verse.text}
                         </p>
@@ -764,6 +778,12 @@ function GatheringDetailSheet({
           )}
         </div>
       </div>
+      {upperRoomVerse && (
+        <AddToUpperRoomSheet
+          verse={upperRoomVerse}
+          onClose={() => setUpperRoomVerse(null)}
+        />
+      )}
     </div>
   );
 }
@@ -911,6 +931,173 @@ type SavedGatheringVerse = {
   tag: string | null;
   savedAt: string;
 };
+
+// "Add to Upper Room" tab picker sheet
+function AddToUpperRoomSheet({
+  verse,
+  onClose,
+}: {
+  verse: SavedGatheringVerse;
+  onClose: () => void;
+}) {
+  const { t } = useTranslation();
+  const { toast } = useToast();
+  const [done, setDone] = useState<'received' | 'ask' | null>(null);
+
+  const receivedMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('POST', '/api/saved-verses/insight', {
+        verseText: verse.text,
+        bookName: verse.book,
+        chapter: verse.chapter,
+        verseReference: verse.reference,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/verse-collections'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/saved-verses'] });
+      toast({ title: t('gatherings.addedToReceived', 'Added to RECEIVED') });
+      setDone('received');
+      setTimeout(onClose, 1600);
+    },
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save. Try again.'), variant: 'destructive' }),
+  });
+
+  const askMutation = useMutation({
+    mutationFn: () =>
+      apiRequest('POST', '/api/scripture-questions', {
+        scriptureReference: verse.reference,
+        bookName: verse.book,
+        chapter: verse.chapter,
+        verseText: verse.text,
+        questionText: verse.reference,
+      }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ['/api/scripture-questions'] });
+      toast({ title: t('gatherings.addedToAsk', 'Added to ASK') });
+      setDone('ask');
+      setTimeout(onClose, 1600);
+    },
+    onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save. Try again.'), variant: 'destructive' }),
+  });
+
+  const isPending = receivedMutation.isPending || askMutation.isPending;
+
+  return createPortal(
+    <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 200 }}>
+      <div
+        className="absolute inset-0"
+        style={{ background: 'rgba(0,0,0,0.65)', backdropFilter: 'blur(2px)' }}
+        onClick={() => { if (!isPending) onClose(); }}
+      />
+      <div
+        className="relative w-full max-w-lg rounded-t-3xl pb-safe"
+        style={{
+          background: '#0d1424',
+          border: '1px solid rgba(255,255,255,0.09)',
+          borderBottom: 'none',
+          boxShadow: '0 -12px 48px rgba(0,0,0,0.55)',
+          animation: 'sheetSlideUp 0.22s cubic-bezier(0.34,1.56,0.64,1) both',
+          paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 24px)',
+        }}
+        onClick={e => e.stopPropagation()}
+      >
+        <style>{`
+          @keyframes sheetSlideUp {
+            from { transform: translateY(100%); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+          }
+        `}</style>
+
+        {/* Handle bar */}
+        <div className="flex justify-center pt-3 pb-1">
+          <div className="w-10 h-1 rounded-full" style={{ background: 'rgba(255,255,255,0.14)' }} />
+        </div>
+
+        <div className="px-6 pt-4 pb-2">
+          <p className="text-[10px] font-bold tracking-[0.22em] uppercase text-center mb-1" style={{ color: 'rgba(212,175,55,0.50)' }}>
+            {t('gatherings.addToUpperRoom', 'Add to Upper Room')}
+          </p>
+          <p className="text-[12px] text-center font-medium mb-5" style={{ color: 'rgba(212,175,55,0.75)' }}>
+            {verse.reference}
+          </p>
+
+          {done ? (
+            <div className="flex flex-col items-center gap-2 py-4">
+              <div
+                className="w-10 h-10 rounded-full flex items-center justify-center mb-1"
+                style={{ background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.22)' }}
+              >
+                <Check className="w-5 h-5" style={{ color: 'rgba(212,175,55,0.90)' }} />
+              </div>
+              <p className="text-[14px] font-semibold text-center" style={{ color: 'rgba(255,255,255,0.80)' }}>
+                {done === 'received'
+                  ? t('gatherings.addedToReceived', 'Added to RECEIVED')
+                  : t('gatherings.addedToAsk', 'Added to ASK')}
+              </p>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              {/* RECEIVED option */}
+              <button
+                onClick={() => receivedMutation.mutate()}
+                disabled={isPending}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl transition-all active:scale-[0.99] disabled:opacity-50"
+                style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.16)' }}
+                data-testid="button-add-to-received"
+              >
+                <div
+                  className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full"
+                  style={{ background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.20)' }}
+                >
+                  {receivedMutation.isPending
+                    ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(212,175,55,0.80)' }} />
+                    : <Sparkles className="w-4 h-4" style={{ color: 'rgba(212,175,55,0.80)' }} />
+                  }
+                </div>
+                <div className="text-left flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold" style={{ color: 'rgba(212,175,55,0.90)' }}>
+                    {t('innerRoom.tabReceived', 'RECEIVED')}
+                  </p>
+                  <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                    {t('gatherings.addToReceivedSub', 'Save to Words He Gave Me')}
+                  </p>
+                </div>
+              </button>
+
+              {/* ASK option */}
+              <button
+                onClick={() => askMutation.mutate()}
+                disabled={isPending}
+                className="w-full flex items-center gap-4 p-4 rounded-2xl transition-all active:scale-[0.99] disabled:opacity-50"
+                style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)' }}
+                data-testid="button-add-to-ask"
+              >
+                <div
+                  className="w-9 h-9 flex-shrink-0 flex items-center justify-center rounded-full"
+                  style={{ background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.10)' }}
+                >
+                  {askMutation.isPending
+                    ? <Loader2 className="w-4 h-4 animate-spin" style={{ color: 'rgba(255,255,255,0.55)' }} />
+                    : <MessageCircleQuestion className="w-4 h-4" style={{ color: 'rgba(255,255,255,0.55)' }} />
+                  }
+                </div>
+                <div className="text-left flex-1 min-w-0">
+                  <p className="text-[13px] font-semibold" style={{ color: 'rgba(255,255,255,0.80)' }}>
+                    {t('innerRoom.tabAsk', 'ASK')}
+                  </p>
+                  <p className="text-[11px] mt-0.5" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                    {t('gatherings.addToAskSub', 'Bring before the Holy Spirit')}
+                  </p>
+                </div>
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
+    </div>,
+    document.body
+  );
+}
 
 // Saved verse row — collapsed shows reference + preview, expanded shows full text + actions
 function SavedVerseRow({
