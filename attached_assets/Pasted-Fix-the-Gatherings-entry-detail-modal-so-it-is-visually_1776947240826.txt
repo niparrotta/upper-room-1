@@ -1,0 +1,134 @@
+Fix the Gatherings entry detail modal so it is visually centered, clear, and fully scrollable on mobile, without breaking any existing functionality, data, translations, or verse rendering.
+
+====================
+STRICT RULES
+====================
+
+- Do NOT break any existing features
+- Do NOT remove or rename any database fields
+- Do NOT change, delete, or overwrite any saved data
+- Do NOT change API calls, logic, or filters
+- Do NOT add new fields or new concepts
+- Do NOT reinterpret or remap data
+- Only adjust layout, spacing, hierarchy, centering, and scroll behavior
+- Keep full backward compatibility
+
+====================
+MAIN ISSUES
+====================
+
+- Modal is not centered
+- Content starts too low and feels misaligned
+- Cannot scroll to bottom of verses
+- Bottom content is too close to or hidden behind bottom navigation
+- Information hierarchy is unclear
+
+====================
+LAYOUT STRUCTURE (USE EXACT ORDER)
+====================
+
+Use ONLY existing data and display it in this exact order:
+
+1. Date (automatic)
+2. Event Name
+3. Location
+4. Teacher Name (only if exists)
+5. Notes
+6. Saved Verses
+
+====================
+DISPLAY RULES
+====================
+
+- Use existing fields only
+- Do NOT create new meaning for any field
+- Do NOT move data between fields
+- Do NOT transform content
+- If a field is empty, hide it cleanly
+- Do NOT show empty labels or placeholders
+
+====================
+SCROLL FIX (CRITICAL)
+====================
+
+- Modal body must scroll independently
+- Last verse must always be fully visible
+- Add bottom padding so content is not hidden behind bottom nav
+- Respect iOS safe area insets
+- Prevent scroll locking or stuck states
+- Prevent background page from interfering with modal scroll
+- Ensure smooth scrolling on iOS
+- No content should be cut off
+
+====================
+CENTERING AND SPACING
+====================
+
+- Center modal horizontally
+- Fix top spacing so it does not feel pushed down
+- Keep balanced top and bottom margins
+- Ensure equal left and right padding
+- Align all content to one vertical layout
+- Improve spacing between sections
+
+====================
+VERSES SECTION
+====================
+
+- Keep verse cards unchanged
+- Ensure consistent spacing
+- Ensure last verse is fully visible
+- Do NOT break tapping or loading
+
+====================
+SAFE AREA
+====================
+
+- Respect top safe area
+- Respect bottom safe area
+- Prevent content from being hidden behind bottom navigation
+- Ensure usability on smaller iPhones
+
+====================
+LANGUAGE SUPPORT
+====================
+
+Do NOT break multilingual support.
+
+English:
+Date
+Event Name
+Location
+Teacher Name
+Notes
+Saved Verses
+Edit
+
+Spanish:
+Fecha
+Nombre del Evento
+Ubicación
+Nombre del Maestro
+Notas
+Versículos Guardados
+Editar
+
+Italian:
+Data
+Nome Evento
+Luogo
+Nome Insegnante
+Note
+Versetti Salvati
+Modifica
+
+====================
+FINAL RESULT
+====================
+
+- Modal opens centered
+- Layout is simple and clear
+- Order is: Date → Event → Location → Teacher → Notes → Verses
+- User can scroll fully to the bottom
+- Nothing is cut off or stuck
+- No existing functionality is broken

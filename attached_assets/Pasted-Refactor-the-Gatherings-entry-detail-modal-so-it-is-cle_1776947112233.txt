@@ -1,0 +1,148 @@
+Refactor the Gatherings entry detail modal so it is clear, centered, and fully scrollable on mobile, without breaking any existing functionality, saved data, verse rendering, translations, edit, delete, or filters.
+
+IMPORTANT
+
+Do not break anything.
+Do not rename, remove, or change any database fields.
+Do not delete, overwrite, migrate, or reinterpret saved data.
+Do not change any core logic, feature behavior, API calls, or filters.
+Do not add any new fields.
+Do not make any field required.
+Only improve layout, display order, spacing, centering, and scroll behavior.
+Keep full backward compatibility.
+
+CORE GOAL
+
+When a user opens a Gathering entry, it should be instantly clear and simple.
+
+Show only this information in the detail modal using the existing saved fields:
+
+1. Date, automatic
+2. Event Name, like Bible Study or Church
+3. Location, like church name, school name, cafe, etc
+4. Teacher Name, optional
+5. Notes
+6. Saved Verses
+
+Do not add any extra sections, concepts, labels, or required inputs.
+
+DISPLAY RULES
+
+Use only the existing fields already saved in the app.
+Do not create new meaning for any field.
+Do not move data into different fields.
+Do not rewrite or transform any saved content.
+Only change the visual order and presentation.
+
+Use this display order in the entry detail modal:
+
+Top section
+Date
+
+Next section
+Event Name
+
+Next section
+Location
+
+Next section
+Teacher Name, only if it exists
+
+Next section
+Notes
+
+Final section
+Saved Verses
+
+If Event Name is empty, hide it cleanly.
+If Location is empty, hide it cleanly.
+If Teacher Name is empty, hide it cleanly.
+Do not show blank placeholders.
+Do not show unnecessary labels if the value is missing.
+
+SCROLL FIX, CRITICAL
+
+Fix the modal so it scrolls all the way to the bottom on iPhone and mobile.
+
+Requirements:
+The modal body must scroll correctly
+The last saved verse must always be fully visible
+Nothing should get stuck
+Nothing should be hidden behind the bottom navigation
+Respect iOS safe area at the bottom
+Add enough bottom padding inside the scrollable area
+Prevent parent containers from blocking scroll
+Ensure smooth mobile scrolling in iOS webview and Safari
+Do not allow the modal to open in a position where top or bottom content is cut off
+
+CENTERING AND SPACING FIX
+
+Center the modal properly on screen
+Fix top spacing so it does not feel pushed down or off center
+Ensure equal left and right padding
+Align all content to one clean vertical layout
+Make the content easy to scan
+Do not cram sections together
+Do not let content get cut off
+
+VISUAL RULES
+
+Keep the current design language, theme, and colors
+Do not redesign the feature
+Do not add extra cards or unnecessary UI blocks
+Do not make metadata more complicated
+Keep it simple and readable
+Notes and saved verses should be the main usable content
+Date, Event Name, Location, and Teacher Name should stay simple and secondary
+
+MULTILINGUAL SUPPORT
+
+Do not break the existing language system.
+Ensure labels work in English, Spanish, and Italian.
+
+English
+Gatherings
+Date
+Event Name
+Location
+Teacher Name
+Notes
+Saved Verses
+Edit
+Delete
+
+Spanish
+Reuniones
+Fecha
+Nombre del Evento
+Ubicación
+Nombre del Maestro
+Notas
+Versículos Guardados
+Editar
+Eliminar
+
+Italian
+Incontri
+Data
+Nome Evento
+Luogo
+Nome Insegnante
+Note
+Versetti Salvati
+Modifica
+Elimina
+
+FINAL GOAL
+
+The Gatherings entry detail modal should feel simple, centered, and easy to use.
+
+It must show only:
+Date
+Event Name
+Location
+Teacher Name if available
+Notes
+Saved Verses
+
+And it must scroll fully to the bottom without anything breaking.
