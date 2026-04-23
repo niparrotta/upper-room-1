@@ -1,0 +1,87 @@
+Refine the Gatherings list screen for clarity and scanning speed without breaking any existing functionality, data, saved entries, filters, editing, verse links, translations, or backward compatibility.
+
+GOAL
+
+Make the Gatherings page immediately understandable at a glance. The issue is not color or styling. The issue is information hierarchy, consistency, and scan clarity.
+
+DO NOT BREAK ANYTHING
+
+1. Do not remove or rename database fields
+2. Do not delete or alter saved data
+3. Do not break filters, sorting, editing, verse references, or saved entries
+4. Do not change the visual theme
+5. Keep full mobile compatibility
+6. Keep the existing bottom navigation behavior
+
+MAIN PROBLEMS TO FIX
+
+1. Cards are not easy to scan because the information order is inconsistent
+2. The card title is unclear because it sometimes looks like a group, sometimes a church, sometimes a person
+3. Metadata under the title is ambiguous
+4. The top filter area is too crowded and reduces clarity
+5. The sort control feels disconnected from the rest of the layout
+6. The page looks premium but still does not communicate instantly
+
+REQUIRED CARD HIERARCHY
+
+Every entry card must use the exact same structure in the same order every time:
+
+Row 1:
+Type badge on the left
+Date on the same row
+
+Row 2:
+Main title only
+This must always be the entry title or gathering title
+
+Row 3:
+Single metadata row in a consistent order
+Use church or location first, then leader or group second
+Examples:
+Paul’s Group • Paul
+Mount Carmel • Father Mike
+Sabaneta • Henry Pabon
+
+Row 4:
+Short preview of the note content
+
+IMPORTANT:
+Do not let the card structure change depending on which fields happen to exist
+If a field is missing, preserve spacing and structure as cleanly as possible
+
+CLARITY RULES
+
+1. The largest text on the card should always be the main entry title
+2. Secondary metadata must be smaller and visually grouped together
+3. Preview text should clearly look like preview text
+4. Do not let the user guess what each line means
+5. Avoid random switching between church name, group name, leader name, or location as the dominant visual element
+
+FILTER AREA IMPROVEMENTS
+
+1. Keep the page clean and reduce cognitive load
+2. Show only the most important filter row by default
+3. Move secondary filters into a collapsible area or “More Filters” section
+4. Visually group the sort control with the filters instead of leaving it floating awkwardly
+5. Improve spacing so the top section feels intentional and easier to scan
+
+VISUAL PRIORITY
+
+The page should help the user answer these questions immediately:
+
+What gathering was this
+What type was it
+When was it
+Who or where was it connected to
+What was it about
+
+DESIGN INTENT
+
+Keep the elegant premium dark aesthetic
+Do not redesign the brand
+Do not make it look generic
+Only improve hierarchy, consistency, spacing, and clarity
+
+SUCCESS STATE
+
+When a user opens Gatherings, they should understand each entry in under one second without decoding the card structure.
