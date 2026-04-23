@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy, Send } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy, Send, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -49,6 +49,7 @@ interface UserSettings {
   scriptureReminderEnabled: boolean;
   scriptureReminderTime: string;
   socialNotificationsEnabled: boolean;
+  timezone: string | null;
 }
 
 export default function Settings() {
@@ -170,8 +171,10 @@ export default function Settings() {
         scriptureReminderEnabled !== (settings.scriptureReminderEnabled ?? true) ||
         scriptureReminderTime !== snapToFiveMinutes(settings.scriptureReminderTime || '06:00') ||
         socialNotificationsEnabled !== (settings.socialNotificationsEnabled ?? true);
+      // Treat missing timezone as unsaved — ensures legacy users can backfill via Save
+      const needsTimezoneBackfill = !settings.timezone;
 
-      if (!langOrVersionChanged && !notifChanged) {
+      if (!langOrVersionChanged && !notifChanged && !needsTimezoneBackfill) {
         toast({ title: t('settings.noChangesToSave', 'No changes to save'), description: t('settings.alreadyUpToDate', 'Everything is already up to date') });
         return;
       }
@@ -411,6 +414,23 @@ export default function Settings() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
+            {/* Timezone nudge — shown when reminders are on but no timezone is stored */}
+            {settings && !settings.timezone && notificationsEnabled && scriptureReminderEnabled && (
+              <div
+                className="flex items-start gap-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 px-3 py-2.5"
+                data-testid="banner-timezone-nudge"
+              >
+                <Clock className="w-4 h-4 text-amber-500 mt-0.5 shrink-0" />
+                <div>
+                  <p className="text-xs font-semibold text-amber-600 dark:text-amber-400">
+                    {t('settings.timezoneNudge', 'Timezone not saved yet')}
+                  </p>
+                  <p className="text-xs text-amber-600/80 dark:text-amber-400/80 mt-0.5">
+                    {t('settings.timezoneNudgeDesc', 'Your reminders may not arrive at the right time. Tap Save Settings below to fix this.')}
+                  </p>
+                </div>
+              </div>
+            )}
             <div className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-3">
                 {notificationsEnabled ? <Bell className="w-4 h-4 text-primary/70" /> : <BellOff className="w-4 h-4 text-muted-foreground/50" />}
