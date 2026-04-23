@@ -1,0 +1,75 @@
+Fix the Gatherings page so it fully covers the entire iPhone screen, including the top safe area, and removes any visible gaps or background cutoffs.
+
+IMPORTANT RULES
+Do not break any existing functionality
+Do not change or remove any data, logic, or database fields
+Do not affect filters, sorting, editing, or entry rendering
+Only fix layout, background coverage, and safe area behavior
+
+GOALS
+
+1. The background must extend edge to edge across the full viewport
+2. Remove the visible gap at the top under the status bar
+3. Ensure the page feels immersive and full screen
+4. Maintain proper spacing for content without pushing it down unnecessarily
+
+IMPLEMENTATION
+
+1. Fix root container height and background
+
+* Ensure the main page wrapper uses:
+    * min-height: 100vh
+    * height: 100%
+    * width: 100%
+* Apply the background gradient/color to the ROOT container, not inner containers
+
+2. Handle iOS safe areas properly
+
+* Add support for safe area insets:
+    * padding-top: env(safe-area-inset-top)
+    * padding-bottom: env(safe-area-inset-bottom)
+* Do NOT add extra margin or spacing above the title
+* The background should extend behind the status bar, not stop below it
+
+3. Fix viewport behavior
+
+* Ensure the app uses:
+    * meta viewport with viewport-fit=cover
+* This allows content to extend into the notch area
+
+4. Remove nested container constraints
+
+* Check for any parent divs with:
+    * max-width
+    * overflow hidden
+    * fixed heights
+* Remove anything that prevents full screen expansion
+
+5. Fix scrolling container
+
+* The scrollable content should:
+    * fill the full height
+    * not cut off at the bottom
+* Add:
+    * padding-bottom that accounts for bottom nav + safe area
+
+6. Background layering
+
+* If using a gradient or star background:
+    * apply it to the outermost container or body
+    * ensure no inner container has a conflicting background color
+* Avoid any white or dark blocks showing behind
+
+7. Final polish
+
+* Keep the title aligned naturally under the safe area
+* Do not push content too far down
+* Maintain consistent spacing with other tabs
+
+EXPECTED RESULT
+The Gatherings page should feel like a true full-screen native app:
+
+* Background reaches the very top of the screen
+* No visible gap under the status bar
+* Smooth scroll from top to bottom
+* Clean, immersive look consistent with the rest of the app
