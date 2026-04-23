@@ -171,11 +171,11 @@ function GatheringsLayout({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
   const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
   return (
-    <div className="app-shell text-foreground font-sans" style={{ minHeight: '100dvh', width: '100%', background: '#080c18' }}>
+    <div className="app-shell text-foreground font-sans" style={{ width: '100%' }}>
       {isNativeIOS && <IOSStatusBarCover />}
       <Navigation />
-      <main className="app-content md:pl-64 md:min-h-screen">
-        <div className={`pt-env-safe animate-fade-in ${globalAudio.currentTrack ? 'gatherings-pb-audio' : 'gatherings-pb'}`}>
+      <main className="app-content md:pl-64 md:min-h-screen" style={{ overscrollBehavior: 'none' }}>
+        <div className={`w-full pt-env-safe animate-fade-in ${globalAudio.currentTrack ? 'gatherings-pb-audio' : 'gatherings-pb'}`}>
           {children}
         </div>
       </main>

@@ -468,12 +468,6 @@ function GatheringDetailSheet({
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-
-  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
@@ -1521,12 +1515,6 @@ function DetailsPanel({
   }
 
   useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
-
-  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = savedScrollTop ?? 0;
     }
@@ -1697,12 +1685,6 @@ function GatheringModeSheet({
   useEffect(() => {
     setTranslation(defaultTranslationForLang(lang));
   }, [lang]);
-
-  useEffect(() => {
-    const prev = document.body.style.overflow;
-    document.body.style.overflow = 'hidden';
-    return () => { document.body.style.overflow = prev; };
-  }, []);
 
   // Session metadata state
   const [category, setCategory] = useState(initialCategory || '');
@@ -2828,8 +2810,8 @@ export default function Gatherings() {
 
   if (!isAuthenticated) {
     return (
-      <div className="relative min-h-dvh" style={{ background: '#080c18' }}>
-        <div className="fixed inset-0 z-0 pointer-events-none" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))', background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
+      <div className="relative" style={{ background: '#080c18' }}>
+        <div className="fixed inset-0 z-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
         <Ambient />
         <div className="relative z-10 flex flex-col items-center justify-center min-h-[70vh] px-6 text-center">
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.18)' }}>
@@ -2850,8 +2832,8 @@ export default function Gatherings() {
   }
 
   return (
-    <div className="relative min-h-dvh" style={{ background: '#080c18' }}>
-      <div className="fixed inset-0 z-0 pointer-events-none" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))', background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
+    <div className="relative" style={{ background: '#080c18' }}>
+      <div className="fixed inset-0 z-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
       <Ambient />
 
       <div className="relative z-10 max-w-xl mx-auto px-4 py-8 md:py-10">
