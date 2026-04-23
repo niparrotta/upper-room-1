@@ -1,0 +1,123 @@
+Update ONLY the Home screen (Today’s Reading page).
+
+Do NOT modify:
+Audio playback logic
+Progress tracking
+Navigation
+Community features
+Any backend logic
+Any other tabs
+
+Preserve all existing functionality exactly as it is.
+
+This is a UI copy and clarity improvement only.
+
+All updates must support:
+English
+Spanish
+Italian
+
+Use the existing i18n/translation system. Do not hardcode text.
+
+---
+
+GOAL
+
+Make it instantly clear to a new user that:
+
+This is a daily habit  
+They should listen to today’s chapters  
+They should come back tomorrow  
+
+Do NOT redesign the page. Only improve clarity through small copy additions.
+
+---
+
+1. ADD DAILY HABIT LINE UNDER “TODAY’S READING”
+
+Directly under the “Today’s reading” label, add:
+
+English:
+Listen to today’s chapters and come back tomorrow
+
+Spanish:
+Escucha los capítulos de hoy y vuelve mañana
+
+Italian:
+Ascolta i capitoli di oggi e torna domani
+
+Keep this text subtle:
+- Smaller than the main title
+- Medium to low opacity
+- Proper spacing so it doesn’t feel crowded
+
+---
+
+2. OPTIONAL: ADD CONTEXT UNDER “5 CHAPTERS”
+
+Directly under “5 chapters”, add a small supporting line:
+
+English:
+Part of your daily plan
+
+Spanish:
+Parte de tu plan diario
+
+Italian:
+Parte del tuo piano quotidiano
+
+Keep this text small and secondary.
+
+---
+
+3. KEEP CTA LOGIC EXACTLY THE SAME
+
+Do NOT change:
+
+Start Listening / Continue Listening logic  
+Button styling  
+Button functionality  
+
+---
+
+4. DO NOT CHANGE DESIGN SYSTEM
+
+Keep:
+Background
+Image
+Card layout
+Typography
+Spacing system
+Colors
+
+Only add text and adjust spacing slightly if needed.
+
+---
+
+5. RESPONSIVENESS
+
+Make sure:
+Text wraps correctly in all 3 languages  
+No overlap or overflow on smaller screens  
+Spacing remains clean  
+
+---
+
+6. VALIDATION CHECKLIST
+
+Before finishing confirm:
+
+Audio playback still works  
+CTA button still works  
+No console errors  
+All text renders correctly in English, Spanish, Italian  
+Layout is clean on mobile  
+No other screens were affected  
+
+---
+
+7. FINAL RESULT
+
+A first-time user should instantly understand:
+
+“This is something I do every day. I press play today, and I come back tomorrow.”
