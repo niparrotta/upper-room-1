@@ -8,9 +8,10 @@ import { useQuery, useMutation } from "@tanstack/react-query";
 import { queryClient, apiRequest } from "@/lib/queryClient";
 import {
   ArrowLeft, Plus, Check, Loader2, Trash2, BookMarked,
-  ChevronDown, Feather, Sparkles, X, MoreVertical, Edit2, BookOpen,
+  ChevronDown, Feather, Sparkles, X, MoreVertical, Edit2, BookOpen, Share2,
 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 
 type Question = {
   id: number;
@@ -33,6 +34,8 @@ type SavedVerse = {
   id: number;
   verseText: string;
   verseReference: string;
+  bookName: string;
+  chapter: number;
   savedAt: string;
   note?: string | null;
   title?: string | null;
@@ -46,6 +49,14 @@ const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-I
 
 function getLocale(lang: string): string {
   return LOCALE_MAP[lang] || 'en-US';
+}
+
+function parseVerseReference(ref: string): { bookName: string; chapter: number } {
+  const parts = ref.trim().split(' ');
+  const chapterVerse = parts[parts.length - 1] ?? '';
+  const chapter = parseInt(chapterVerse.split(':')[0] ?? '') || 1;
+  const bookName = parts.length > 1 ? parts.slice(0, -1).join(' ') : ref;
+  return { bookName, chapter };
 }
 
 function formatDate(iso: string, locale: string): string {
@@ -126,6 +137,11 @@ export default function InnerRoom() {
   // Note editing for verse cards
   const [editingNoteVerseId, setEditingNoteVerseId] = useState<number | null>(null);
   const [noteDraft, setNoteDraft] = useState('');
+
+  // Share verse sheet
+  const [shareVerseData, setShareVerseData] = useState<SavedVerse | null>(null);
+  const [sentVerseId, setSentVerseId] = useState<number | null>(null);
+  const sentTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const { data: scriptureQuestions, isLoading: questionsLoading } = useQuery<Question[]>({
     queryKey: ['/api/scripture-questions'],
@@ -220,6 +236,7 @@ export default function InnerRoom() {
   useEffect(() => {
     return () => {
       if (nudgeTimerRef.current) clearTimeout(nudgeTimerRef.current);
+      if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
     };
   }, []);
 
@@ -531,6 +548,8 @@ export default function InnerRoom() {
                             onSaveNote={() => updateNoteMutation.mutate({ id: item.data.id, note: noteDraft.trim() || null })}
                             onNoteChange={setNoteDraft}
                             savePending={updateNoteMutation.isPending}
+                            onShare={() => setShareVerseData(item.data)}
+                            isSent={sentVerseId === item.data.id}
                           />
                         ))}
                       </div>
@@ -544,6 +563,30 @@ export default function InnerRoom() {
         </div>
 
       </div>
+
+      {/* Share verse sheet */}
+      {shareVerseData && (() => {
+        const parsed = parseVerseReference(shareVerseData.verseReference);
+        const bookName = shareVerseData.bookName || parsed.bookName;
+        const chapter = shareVerseData.chapter || parsed.chapter;
+        const verseId = shareVerseData.id;
+        return (
+          <SaveVerseSheet
+            open
+            onClose={() => setShareVerseData(null)}
+            verseText={shareVerseData.verseText}
+            bookName={bookName}
+            chapter={chapter}
+            verseReference={shareVerseData.verseReference}
+            initialView="send"
+            onSent={() => {
+              setSentVerseId(verseId);
+              if (sentTimerRef.current) clearTimeout(sentTimerRef.current);
+              sentTimerRef.current = setTimeout(() => setSentVerseId(null), 3000);
+            }}
+          />
+        );
+      })()}
 
       {/* Backdrop: portaled to document.body so it lives in the global stacking context,
           above the -webkit-overflow-scrolling scroll container but below the portaled dropdowns */}
@@ -1116,7 +1159,7 @@ function VerseCard({
   v, isExpanded, isEditingNote, noteDraft,
   onToggle, isOptionsOpen, onOpenOptions, onCloseOptions,
   onRequestDelete, onDeleteNote, onStartEditNote, onCancelNote, onSaveNote,
-  onNoteChange, savePending,
+  onNoteChange, savePending, onShare, isSent,
 }: {
   v: SavedVerse;
   isExpanded: boolean;
@@ -1133,6 +1176,8 @@ function VerseCard({
   onSaveNote: () => void;
   onNoteChange: (val: string) => void;
   savePending: boolean;
+  onShare: () => void;
+  isSent: boolean;
 }) {
   const { t, i18n } = useTranslation();
   const locale = getLocale(i18n.language);
@@ -1219,6 +1264,19 @@ function VerseCard({
           {v.verseText}
         </p>
       </button>
+
+      {/* Inline sent confirmation */}
+      {isSent && (
+        <div
+          className="mx-5 mb-3 flex items-center gap-1.5 reveal-in"
+          data-testid={`text-sent-verse-${v.id}`}
+        >
+          <Check className="w-3 h-3" style={{ color: 'rgba(212,175,55,0.65)' }} />
+          <span className="text-[10.5px] font-semibold tracking-wider" style={{ color: 'rgba(212,175,55,0.65)' }}>
+            {t('innerRoom.verseSent', 'Verse sent')}
+          </span>
+        </div>
+      )}
 
       {/* Expanded content */}
       {isExpanded && (
@@ -1342,6 +1400,15 @@ function VerseCard({
                     document.body
                   )}
                 </div>
+                <button
+                  onClick={e => { e.stopPropagation(); onShare(); }}
+                  className="flex items-center gap-1.5 text-[10.5px] transition-all active:scale-90"
+                  style={{ color: 'rgba(212,175,55,0.45)' }}
+                  data-testid={`button-share-verse-${v.id}`}
+                >
+                  <Share2 className="w-3.5 h-3.5" />
+                  <span>{t('innerRoom.shareVerse', 'Share')}</span>
+                </button>
               </div>
             )}
           </div>

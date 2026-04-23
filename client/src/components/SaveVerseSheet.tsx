@@ -23,6 +23,7 @@ interface SaveVerseSheetProps {
   verseReference: string;
   initialView?: View;
   preselectedFriendId?: string;
+  onSent?: () => void;
 }
 
 interface ScriptureQuestion {
@@ -39,7 +40,7 @@ const GOLD = 'hsl(44 65% 55%)';
 const GOLD_SOFT = 'hsl(44 65% 55% / 0.45)';
 const GOLD_DIM = 'hsl(44 65% 55% / 0.22)';
 
-export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView, preselectedFriendId }: SaveVerseSheetProps) {
+export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, verseReference, initialView, preselectedFriendId, onSent }: SaveVerseSheetProps) {
   const { t } = useTranslation();
   const { toast } = useToast();
   const { isAuthenticated } = useAuth();
@@ -151,6 +152,7 @@ export function SaveVerseSheet({ open, onClose, verseText, bookName, chapter, ve
           apiRequest('POST', '/api/verse-messages', { toUserId, verseText, bookName, chapter, verseReference })
         )
       );
+      onSent?.();
       setDone('sent');
       setTimeout(onClose, 1500);
     } catch {
