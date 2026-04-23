@@ -8,7 +8,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Share2, ChevronRight, Bookmark, PenLine, Sparkles, MessageCircleQuestion,
+  Search, Share2, Bookmark, PenLine, Sparkles, MessageCircleQuestion,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -561,7 +561,6 @@ function GatheringDetailSheet({
     onSuccess: (updated) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       onUpdated(updated);
-      setShowMoreDetails(false);
       setEditing(false);
     },
     onError: () => toast({ title: t('gatherings.couldNotSave', 'Could not save entry'), variant: 'destructive' }),
@@ -589,7 +588,6 @@ function GatheringDetailSheet({
   });
 
   const color = getCategoryColor(session.category);
-  const [showMoreDetails, setShowMoreDetails] = useState(false);
 
   // Cancel editing — reset form fields to current session values
   function handleCancelEdit() {
@@ -601,7 +599,6 @@ function GatheringDetailSheet({
     setKeyVerse(session.theme || '');
     setNotes(session.notes || '');
     setConfirmDelete(false);
-    setShowMoreDetails(false);
     setEditing(false);
   }
 
@@ -653,7 +650,7 @@ function GatheringDetailSheet({
             <div className="flex items-center gap-2">
               {!editing && (
                 <button
-                  onClick={() => { setShowMoreDetails(false); setEditing(true); }}
+                  onClick={() => setEditing(true)}
                   className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-semibold transition-all"
                   style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.80)', border: '1px solid rgba(212,175,55,0.20)' }}
                   data-testid="button-detail-edit"
@@ -766,61 +763,6 @@ function GatheringDetailSheet({
                   data-testid="textarea-edit-gathering-notes"
                 />
               </div>
-
-              {/* More details toggle */}
-              <button
-                type="button"
-                onClick={() => setShowMoreDetails(v => !v)}
-                className="flex items-center gap-2 w-full py-2 text-left transition-all"
-                style={{ color: 'rgba(255,255,255,0.38)', fontSize: 12, fontWeight: 700, letterSpacing: '0.16em', textTransform: 'uppercase', background: 'none', border: 'none' }}
-                data-testid="button-toggle-more-details"
-              >
-                {showMoreDetails
-                  ? <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" />
-                  : <ChevronRight className="w-3.5 h-3.5 flex-shrink-0" />
-                }
-                {t('gatherings.moreDetails', 'More details')}
-              </button>
-
-              {showMoreDetails && (
-                <div className="space-y-4">
-                  {/* Pastor / Speaker */}
-                  <div>
-                    <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
-                    <input
-                      value={pastorName}
-                      onChange={e => setPastorName(e.target.value)}
-                      placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
-                      style={inputStyle}
-                      data-testid="input-edit-gathering-pastor"
-                    />
-                  </div>
-
-                  {/* Group/Church Name */}
-                  <div>
-                    <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
-                    <input
-                      value={groupName}
-                      onChange={e => setGroupName(e.target.value)}
-                      placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
-                      style={inputStyle}
-                      data-testid="input-edit-gathering-group-name"
-                    />
-                  </div>
-
-                  {/* Key Verse */}
-                  <div>
-                    <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse')}</label>
-                    <input
-                      value={keyVerse}
-                      onChange={e => setKeyVerse(e.target.value)}
-                      placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16')}
-                      style={inputStyle}
-                      data-testid="input-edit-gathering-key-verse"
-                    />
-                  </div>
-                </div>
-              )}
 
               {/* Save button */}
               <button
