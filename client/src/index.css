@@ -366,3 +366,8 @@ main {
     left: var(--sidebar-width, 16rem);
   }
 }
+
+@keyframes floatingBackFadeIn {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}

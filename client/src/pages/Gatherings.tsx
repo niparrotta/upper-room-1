@@ -1336,6 +1336,8 @@ function GatheringModeSheet({
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
   const searchInputRef = useRef<HTMLInputElement>(null);
   const targetVerseRef = useRef<HTMLButtonElement | null>(null);
+  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [isScrollIdle, setIsScrollIdle] = useState(false);
 
   // Fetch saved verses from API
   const { data: savedVerses = [], refetch: refetchVerses } = useQuery<SavedGatheringVerse[]>({
@@ -1554,6 +1556,17 @@ function GatheringModeSheet({
 
   const isInSubStep = step === 'chapter-grid' || step === 'verse-list' || step === 'keyword-results';
 
+  useEffect(() => {
+    setIsScrollIdle(false);
+    if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+  }, [step]);
+
+  function handleSearchScroll() {
+    setIsScrollIdle(false);
+    if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
+    scrollIdleTimerRef.current = setTimeout(() => setIsScrollIdle(true), 600);
+  }
+
   return (
     <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
 
@@ -1674,6 +1687,7 @@ function GatheringModeSheet({
                 setIsChapterGridScrolling(true);
                 if (chapterGridScrollTimerRef.current) clearTimeout(chapterGridScrollTimerRef.current);
                 chapterGridScrollTimerRef.current = setTimeout(() => setIsChapterGridScrolling(false), 600);
+                handleSearchScroll();
               }}
             >
               {/* Search input row with optional inline back */}
@@ -2128,6 +2142,32 @@ function GatheringModeSheet({
         verseReference={shareVerse?.reference ?? ''}
         bookName={shareVerse?.book ?? ''}
       />
+
+      {/* Floating back button — appears after user pauses scrolling in a sub-step */}
+      {isInSubStep && isScrollIdle && (
+        <div
+          className="pointer-events-none fixed left-0 right-0 flex justify-center"
+          style={{ bottom: 'calc(5rem + env(safe-area-inset-bottom, 0px))', zIndex: 90 }}
+        >
+          <button
+            onClick={handleSearchBack}
+            className="pointer-events-auto flex items-center gap-2 px-5 py-2.5 rounded-full text-[13px] font-semibold active:scale-95"
+            style={{
+              background: 'rgba(18,22,38,0.82)',
+              color: 'rgba(255,255,255,0.75)',
+              border: '1px solid rgba(255,255,255,0.13)',
+              backdropFilter: 'blur(12px)',
+              WebkitBackdropFilter: 'blur(12px)',
+              boxShadow: '0 4px 24px rgba(0,0,0,0.45)',
+              animation: 'floatingBackFadeIn 0.25s ease forwards',
+            }}
+            data-testid="button-floating-back"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            {t('gatherings.back', 'Back')}
+          </button>
+        </div>
+      )}
 
     </div>
   );
