@@ -568,14 +568,22 @@ export default function Friends() {
     const conversationChanged = threadFriendId !== prevThreadFriendIdRef.current;
     const messageCountIncreased = threadMessages.length > prevMessageCountRef.current;
 
+    let rafId: number | undefined;
+
     if (conversationChanged) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
+      rafId = requestAnimationFrame(() => {
+        if (messagesEndRef.current) messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
+      });
       prevThreadFriendIdRef.current = threadFriendId;
     } else if (messageCountIncreased) {
       messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
     }
 
     prevMessageCountRef.current = threadMessages.length;
+
+    return () => {
+      if (rafId !== undefined) cancelAnimationFrame(rafId);
+    };
   }, [threadFriendId, threadLoading, threadMessages]);
 
   const deleteVerseMsgMutation = useMutation({
