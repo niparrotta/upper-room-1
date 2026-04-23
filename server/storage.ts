@@ -2610,7 +2610,8 @@ export class DatabaseStorage implements IStorage {
 
   async getUsersEligibleForReminder(utcHHMM: string): Promise<string[]> {
     // Only return users that (a) have the matching reminder time with both flags enabled
-    // AND (b) have at least one registered iOS device token — avoids N+1 in sendPushToUser.
+    // AND (b) have at least one registered device token — avoids N+1 in sendPushToUser.
+    // Platform filter removed so Android users receive reminders alongside iOS users.
     const rows = await db.selectDistinct({ userId: userSettings.userId })
       .from(userSettings)
       .innerJoin(deviceTokens, eq(deviceTokens.userId, userSettings.userId))
@@ -2619,7 +2620,6 @@ export class DatabaseStorage implements IStorage {
           eq(userSettings.notificationsEnabled, true),
           eq(userSettings.scriptureReminderEnabled, true),
           eq(userSettings.scriptureReminderTime, utcHHMM),
-          eq(deviceTokens.platform, 'ios'),
         )
       );
     return rows.map(r => r.userId);
@@ -2630,7 +2630,7 @@ export class DatabaseStorage implements IStorage {
     //  1. Have notifications enabled
     //  2. Have an active streak > 0
     //  3. Have NOT completed today's reading in their local timezone
-    //  4. Have a registered iOS device token
+    //  4. Have a registered device token (iOS or Android)
     //  5. Their stored IANA timezone is valid (verified against pg_timezone_names)
     //  6. Their current local time is 18:33
     //
@@ -2638,6 +2638,7 @@ export class DatabaseStorage implements IStorage {
     // the timezone is synced on every app load so it should be populated quickly.
     // The pg_timezone_names INNER JOIN ensures the AT TIME ZONE expression never
     // receives an invalid string, preventing query-wide failures from bad stored values.
+    // Platform filter removed so Android users receive streak reminders alongside iOS users.
     const rows = await db.selectDistinct({
       userId: userSettings.userId,
       currentStreak: userJourney.currentStreak,
@@ -2652,7 +2653,6 @@ export class DatabaseStorage implements IStorage {
       .where(
         and(
           eq(userSettings.notificationsEnabled, true),
-          eq(deviceTokens.platform, 'ios'),
           gt(userJourney.currentStreak, 0),
           // Local time must be 18:33.
           sql`to_char(now() AT TIME ZONE tz.name, 'HH24:MI') = '18:33'`,

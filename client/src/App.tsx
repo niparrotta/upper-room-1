@@ -34,7 +34,7 @@ import { Loader2 } from "lucide-react";
 import i18n from "@/lib/i18n";
 import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
-import { initPushNotifications, setPushNavigate } from "@/lib/pushNotifications";
+import { recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -288,7 +288,11 @@ function PushNotificationInitializer() {
   useEffect(() => {
     if (!isAuthenticated || initDoneRef.current) return;
     initDoneRef.current = true;
-    initPushNotifications().catch(() => {});
+    // Use recheckPushRegistration so that:
+    // - First-time / no-token: falls through to initPushNotifications (full permission + register flow)
+    // - Returning user with a saved token: re-sends existing token to server immediately,
+    //   ensuring the server has a valid token even if auth completed after cold launch.
+    recheckPushRegistration().catch(() => {});
   }, [isAuthenticated]);
 
   return null;
