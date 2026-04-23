@@ -1537,6 +1537,13 @@ function DetailsPanel({
   const scrollRef = useRef<HTMLDivElement>(null);
   const currentScrollPos = useRef<number>(savedScrollTop ?? 0);
 
+  function clearAllSuggestionHistories() {
+    ['groupName', 'location', 'instructorName'].forEach(key => {
+      try { localStorage.removeItem(LS_PREFIX + key); } catch { /* ignore */ }
+    });
+    toast({ title: t('gatherings.allSuggestionHistoryCleared', 'Suggestion history cleared') });
+  }
+
   useEffect(() => {
     const prev = document.body.style.overflow;
     document.body.style.overflow = 'hidden';
@@ -1583,7 +1590,7 @@ function DetailsPanel({
           currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop;
         }}
       >
-        <div className="flex items-center justify-between mb-5">
+        <div className="flex items-center justify-between mb-2">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
             {t('gatherings.detailsPanel', 'Edit Information')}
           </p>
@@ -1594,6 +1601,33 @@ function DetailsPanel({
             data-testid="button-close-details-panel"
           >
             <X className="w-4 h-4" />
+          </button>
+        </div>
+        <div className="flex justify-end mb-4">
+          <button
+            type="button"
+            onMouseDown={(e) => {
+              e.preventDefault();
+              clearAllSuggestionHistories();
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                clearAllSuggestionHistories();
+              }
+            }}
+            style={{
+              fontSize: 11,
+              color: 'rgba(255,255,255,0.28)',
+              background: 'transparent',
+              border: 'none',
+              cursor: 'pointer',
+              letterSpacing: '0.04em',
+              padding: 0,
+            }}
+            data-testid="button-clear-all-suggestion-history"
+          >
+            {t('gatherings.clearAllSuggestionHistory', 'Clear all suggestion history')}
           </button>
         </div>
 
