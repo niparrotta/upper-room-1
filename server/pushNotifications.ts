@@ -280,6 +280,7 @@ export async function sendSocialNotification(
   body: string,
   path = "/friends",
 ): Promise<void> {
+  console.log(`[push] sendSocialNotification entered — userId=${userId} title="${title}"`);
   const [settings] = await db
     .select({
       notificationsEnabled: userSettings.notificationsEnabled,
@@ -288,9 +289,16 @@ export async function sendSocialNotification(
     .from(userSettings)
     .where(eq(userSettings.userId, userId));
 
-  if (!settings?.notificationsEnabled) return;
-  if (settings?.socialNotificationsEnabled === false) return;
+  if (!settings?.notificationsEnabled) {
+    console.log(`[push] sendSocialNotification skipped — userId=${userId} reason=notificationsDisabled`);
+    return;
+  }
+  if (settings?.socialNotificationsEnabled === false) {
+    console.log(`[push] sendSocialNotification skipped — userId=${userId} reason=socialNotificationsDisabled`);
+    return;
+  }
 
+  console.log(`[push] sendSocialNotification handing off to sendPushToUser — userId=${userId}`);
   await sendPushToUser(userId, { title, body, data: { path } });
 }
 

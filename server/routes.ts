@@ -2391,8 +2391,12 @@ export function registerBibleApiRoutes(app: Express) {
   app.post('/api/push/register', async (req, res) => {
     if (!req.isAuthenticated()) return res.status(401).json({ error: 'Unauthorized' });
     const userId = (req.user as any).claims.sub;
-    const { token, platform = 'ios' } = req.body;
+    const { token, platform } = req.body;
     if (!token || typeof token !== 'string') return res.status(400).json({ error: 'token required' });
+    if (!platform || !['ios', 'android'].includes(platform)) {
+      console.warn(`[push] register rejected — userId=${userId} platform=${JSON.stringify(platform)} reason=missing or unrecognised platform`);
+      return res.status(400).json({ error: 'platform must be "ios" or "android"' });
+    }
     try {
       await storage.upsertDeviceToken(userId, token, platform);
       res.json({ ok: true });
@@ -2549,7 +2553,7 @@ export function registerBibleApiRoutes(app: Express) {
           const senderInfo = await storage.getFriendProgressView(toUserId, fromUserId);
           const senderName = senderInfo?.displayName || 'Someone';
           await storage.createNotification(toUserId, 'friend_request', fromUserId, senderName);
-          sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch(() => {});
+          sendSocialNotification(toUserId, 'The Upper Room', `${senderName} sent you a friend request`, '/friends').catch((err: any) => { console.error('[push] friend_request notification failed — toUserId=%s error=%s', toUserId, err?.message || err); });
           sendToUser(toUserId, { type: 'friend_request', fromUserId, fromName: senderName });
         } catch (notifErr) {
           console.error('[friends] notification failed (request was saved):', notifErr);
@@ -2579,7 +2583,7 @@ export function registerBibleApiRoutes(app: Express) {
             const recipientInfo = await storage.getFriendProgressView(updated.friendId, updated.userId);
             const acceptorName = recipientInfo?.displayName || 'Someone';
             await storage.createNotification(updated.userId, 'friend_accepted', updated.friendId, acceptorName);
-            sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch(() => {});
+            sendSocialNotification(updated.userId, 'The Upper Room', `${acceptorName} accepted your friend request`, '/friends').catch((err: any) => { console.error('[push] friend_accepted notification failed — toUserId=%s error=%s', updated.userId, err?.message || err); });
             sendToUser(updated.userId, { type: 'friend_accepted', fromUserId: updated.friendId, fromName: acceptorName });
             sendToUser(currentUserId, { type: 'friend_accepted', fromUserId: updated.userId, fromName: '' });
           }
@@ -2655,7 +2659,7 @@ export function registerBibleApiRoutes(app: Express) {
         const senderName = senderProfile?.displayName || 'A friend';
         const lang = (targetSettings?.language || 'en').split('-')[0];
         const translatedMsg = (PUSH_MSG_TRANSLATIONS[lang] || PUSH_MSG_TRANSLATIONS.en)[message] || message;
-        sendSocialNotification(toUserId, senderName, translatedMsg, '/friends').catch(() => {});
+        sendSocialNotification(toUserId, senderName, translatedMsg, '/friends').catch((err: any) => { console.error('[push] encouragement notification failed — toUserId=%s error=%s', toUserId, err?.message || err); });
         // Real-time: push encouragement event immediately
         sendToUser(toUserId, { type: 'encouragement', fromUserId, message });
       }
@@ -2935,7 +2939,7 @@ export function registerBibleApiRoutes(app: Express) {
       // Push notification: deliver to recipient on both Android and iOS
       const senderProfile = await storage.getBasicUserInfo(fromUserId);
       const senderName = senderProfile?.displayName || 'A friend';
-      sendSocialNotification(String(toUserId), senderName, `shared ${String(verseReference)} with you`, '/friends').catch(() => {});
+      sendSocialNotification(String(toUserId), senderName, `shared ${String(verseReference)} with you`, '/friends').catch((err: any) => { console.error('[push] verse_share notification failed — toUserId=%s error=%s', toUserId, err?.message || err); });
       res.json(msg);
     } catch (err: any) {
       res.status(500).json({ error: err.message });
@@ -3044,7 +3048,7 @@ export function registerBibleApiRoutes(app: Express) {
       const lang = (recipientSettings?.language || 'en').split('-')[0];
       const template = REACTION_PUSH_TRANSLATIONS[lang] || REACTION_PUSH_TRANSLATIONS.en;
       const reactionBody = template.replace('{reaction}', reaction);
-      sendSocialNotification(msg.fromUserId, reactorName, reactionBody, '/friends').catch(() => {});
+      sendSocialNotification(msg.fromUserId, reactorName, reactionBody, '/friends').catch((err: any) => { console.error('[push] verse_reaction notification failed — toUserId=%s error=%s', msg.fromUserId, err?.message || err); });
       storage.createNotification(msg.fromUserId, 'verse_reaction', userId, reaction).catch(() => {});
       res.json({ success: true, message: msg });
     } catch (err: any) {
