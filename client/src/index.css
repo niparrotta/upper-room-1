@@ -102,7 +102,7 @@
   body {
     @apply text-foreground antialiased;
     font-family: var(--font-sans);
-    background: #080c18;
+    background: transparent;
   }
   
   h1, h2, h3, h4, h5, h6 {
@@ -301,7 +301,7 @@ html::before {
 }
 
 body {
-  background: #080c18;
+  background: transparent;
   min-height: 100dvh;
 }
 
