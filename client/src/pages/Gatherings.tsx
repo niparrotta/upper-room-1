@@ -2310,9 +2310,24 @@ export default function Gatherings() {
             <div className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0" style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.18)' }}>
               <Church className="w-4.5 h-4.5" style={{ color: 'rgba(212,175,55,0.75)' }} />
             </div>
-            <h1 className="text-[26px] font-bold tracking-tight" style={{ color: 'rgba(255,255,255,0.92)' }} data-testid="heading-gatherings">
+            <h1 className="text-[26px] font-bold tracking-tight flex-1" style={{ color: 'rgba(255,255,255,0.92)' }} data-testid="heading-gatherings">
               {t('gatherings.pageTitle', 'Gatherings')}
             </h1>
+            {(!isLoading && sessions.length > 0) && (
+              <button
+                onClick={() => startGatheringMutation.mutate()}
+                disabled={startGatheringMutation.isPending}
+                className="w-9 h-9 rounded-xl flex items-center justify-center flex-shrink-0 transition-all active:scale-[0.95] disabled:opacity-50"
+                style={{ background: 'rgba(212,175,55,0.12)', border: '1px solid rgba(212,175,55,0.22)', color: 'rgba(212,175,55,0.90)' }}
+                data-testid="button-start-gathering-header"
+                aria-label={t('gatherings.startGathering', 'Start Gathering')}
+              >
+                {startGatheringMutation.isPending
+                  ? <Loader2 className="w-4 h-4 animate-spin" />
+                  : <Plus className="w-4 h-4" />
+                }
+              </button>
+            )}
           </div>
           <p className="text-[13px] ml-12" style={{ color: 'rgba(255,255,255,0.38)' }}>
             {t('gatherings.subtitle', 'Capture what you hear and follow along')}
@@ -2348,8 +2363,8 @@ export default function Gatherings() {
             })}
           </div>
 
-          {/* Sort + Start Gathering row */}
-          <div className="flex items-center justify-between gap-3">
+          {/* Sort row */}
+          <div className="flex items-center gap-3">
             <button
               onClick={() => setSort(s => s === 'newest' ? 'oldest' : 'newest')}
               className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all"
@@ -2361,19 +2376,6 @@ export default function Gatherings() {
               ) : (
                 <><ChevronUp className="w-3.5 h-3.5" /> {t('gatherings.sortOldest', 'Oldest')}</>
               )}
-            </button>
-
-            <button
-              onClick={() => startGatheringMutation.mutate()}
-              disabled={startGatheringMutation.isPending}
-              className="flex items-center gap-2 px-4 py-2 rounded-full font-semibold text-[13px] transition-all active:scale-[0.97] disabled:opacity-50"
-              style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.90)', border: '1px solid rgba(212,175,55,0.24)' }}
-              data-testid="button-start-gathering"
-            >
-              {startGatheringMutation.isPending
-                ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.starting', 'Starting…')}</>
-                : <><Plus className="w-4 h-4" /> {t('gatherings.startGathering', 'Start Gathering')}</>
-              }
             </button>
           </div>
         </div>}
