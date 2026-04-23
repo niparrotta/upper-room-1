@@ -1,0 +1,160 @@
+Update ONLY the Gatherings feature to improve Details reuse and filtering.
+
+Do NOT modify:
+Existing gathering creation logic
+Search, notes, or verse saving
+Navigation
+Backend data structure unless strictly additive
+Any other tabs or screens
+
+Preserve all current functionality exactly as it is.
+
+This is an additive UX improvement only.
+
+Support all 3 languages:
+English
+Spanish
+Italian
+
+Use existing i18n system.
+
+---
+
+GOAL
+
+1. When users enter Church, Group, or Teacher in Details, those values are saved and suggested for future Gatherings
+
+2. Users can filter saved Gatherings by Church and Group (and Teacher if already supported)
+
+No existing behavior should break.
+
+---
+
+1. STORE RECENTLY USED VALUES
+
+When a user enters:
+- Group Name
+- Location (Church)
+- Teacher Name
+
+Store these values locally (or in existing user storage if available).
+
+Requirements:
+- Do NOT overwrite or change existing gathering data
+- Only store values for reuse (suggestions/autocomplete)
+- Avoid duplicates
+- Keep a reasonable limit (e.g. last 10–20 unique values per field)
+
+---
+
+2. ADD AUTOCOMPLETE / SUGGESTIONS IN DETAILS MODAL
+
+In the Details modal input fields:
+
+Group Name
+Location
+Teacher Name
+
+Add suggestion behavior:
+
+- When user focuses or types, show previously used values
+- Allow tap to autofill the field
+- Keep free typing fully enabled (do NOT force selection)
+
+Example behavior:
+Typing “Fam” → shows “Family Church”
+User taps → fills instantly
+
+---
+
+3. PREFILL LAST USED VALUES
+
+When starting a new Gathering:
+
+- If previous values exist, prefill fields with the most recently used:
+  Group Name
+  Location
+  Teacher Name
+
+OR show them as top suggestions if prefill is not already supported.
+
+Do NOT block user from editing.
+
+---
+
+4. ADD FILTERING TO GATHERINGS LIST
+
+On the main Gatherings page:
+
+Add filtering capability using existing UI patterns (chips, dropdown, or sheet).
+
+Minimum required filters:
+
+- All (default)
+- Church (Location)
+- Group Name
+
+If Teacher is easy to include, add:
+- Teacher Name
+
+---
+
+5. FILTER BEHAVIOR
+
+- Selecting a filter shows only gatherings matching that value
+- Multiple gatherings with same Church or Group should group naturally
+- Default view remains “All”
+- Filtering must NOT affect underlying data
+
+---
+
+6. UI RULES
+
+- Use existing styling (chips, pills, dropdowns)
+- Do NOT redesign layout
+- Do NOT clutter the screen
+- Filters should feel lightweight and optional
+
+---
+
+7. DO NOT CHANGE
+
+Do NOT change:
+How a gathering is created
+How details are saved
+How verses are saved
+How notes work
+How navigation works
+Any existing API calls
+
+Only extend behavior safely.
+
+---
+
+8. VALIDATION CHECKLIST
+
+Before finishing confirm:
+
+User can still create a gathering exactly the same way
+Details still save correctly
+Suggestions appear when typing
+Tapping suggestion fills input
+No duplicate suggestions
+Filtering shows correct results
+Default “All” view still works
+No console errors
+All text renders correctly in English, Spanish, Italian
+No layout issues on mobile
+
+---
+
+9. FINAL RESULT
+
+User experience:
+
+- First time: type details normally
+- Next time: suggestions appear instantly
+- No need to retype common values
+- Gatherings can be filtered by Church or Group
+
+Faster input. Cleaner organization. Nothing broken.
