@@ -169,8 +169,10 @@ function AppLayout({ children }: { children: ReactNode }) {
 
 function GatheringsLayout({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
+  const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
   return (
     <div className="app-shell text-foreground font-sans">
+      {isNativeIOS && <IOSStatusBarCover />}
       <Navigation />
       <main className="app-content md:pl-64 md:min-h-screen">
         <div className={`pt-env-safe animate-fade-in ${globalAudio.currentTrack ? 'pb-40 md:pb-28' : 'pb-24 md:pb-8'}`}>
@@ -296,6 +298,23 @@ function PushNotificationInitializer() {
   }, [isAuthenticated]);
 
   return null;
+}
+
+function IOSStatusBarCover() {
+  return (
+    <div
+      style={{
+        position: 'fixed',
+        top: 0,
+        left: 0,
+        right: 0,
+        height: 'env(safe-area-inset-top, 0px)',
+        zIndex: 9999,
+        pointerEvents: 'none',
+        background: 'linear-gradient(rgba(8,18,37,0.82), rgba(8,18,37,0.82)), url(\'/bible-stars.jpg\') center / cover no-repeat',
+      }}
+    />
+  );
 }
 
 function App() {

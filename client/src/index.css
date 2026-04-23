@@ -266,8 +266,10 @@ html, body, #root {
 
 html {
   /* Solid fallback colour shown in the status-bar zone and on first paint
-     before the pseudo-element background image loads. */
-  background: #0c1528;
+     before the pseudo-element background image loads. Value is the composited
+     result of rgba(8,18,37,0.82) blended over the original #0c1528 base so it
+     matches what the ::before pseudo-element renders, eliminating the stripe. */
+  background: #091326;
   min-height: 100dvh;
   color-scheme: dark;
 }
