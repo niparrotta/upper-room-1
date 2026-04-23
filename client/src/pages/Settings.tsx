@@ -218,7 +218,10 @@ export default function Settings() {
         const firstFailure = Array.isArray(data.results) && data.results.length > 0
           ? data.results.find((r: { success: boolean; reason?: string }) => !r.success)
           : null;
-        const detail = firstFailure?.reason ?? data.message ?? 'Could not deliver the notification';
+        const rawReason = firstFailure?.reason ?? data.message ?? 'Could not deliver the notification';
+        const detail = rawReason === 'APNs not configured'
+          ? 'Apple push credentials are not configured on the server'
+          : rawReason;
         setTestPushState('error');
         toast({ title: 'Notification not delivered', description: detail, variant: 'destructive' });
       }

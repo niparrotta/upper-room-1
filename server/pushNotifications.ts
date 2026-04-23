@@ -1,4 +1,4 @@
-import apn from "apn";
+import apn from "@parse/node-apn";
 import * as admin from "firebase-admin";
 import { db } from "./db";
 import { deviceTokens, userSettings } from "../shared/schema";
@@ -26,9 +26,20 @@ function getApnsProvider(): apn.Provider | null {
   }
   try {
     const production = isApnsProduction();
+    // Normalize the key: handle both literal \n and space-separated PEM formats
+    let keyPem = privateKey.replace(/\\n/g, "\n");
+    // If still no newlines, the key was stored with spaces — reconstruct proper PEM
+    if (!keyPem.includes("\n")) {
+      const match = keyPem.match(/-----BEGIN PRIVATE KEY-----\s*(.*?)\s*-----END PRIVATE KEY-----/s);
+      if (match) {
+        const b64 = match[1].replace(/\s+/g, "");
+        const lines = b64.match(/.{1,64}/g) ?? [];
+        keyPem = "-----BEGIN PRIVATE KEY-----\n" + lines.join("\n") + "\n-----END PRIVATE KEY-----\n";
+      }
+    }
     apnProvider = new apn.Provider({
       token: {
-        key: Buffer.from(privateKey.replace(/\\n/g, "\n")),
+        key: keyPem,
         keyId,
         teamId,
       },
@@ -145,16 +156,13 @@ export async function sendPushToUser(
         try {
           const result = await provider.send(notification, token);
           if (result.failed.length > 0) {
-            const failure = result.failed[0];
-            const httpStatus = typeof (failure as { status?: unknown }).status === "number"
-              ? (failure as { status: number }).status
-              : "n/a";
-            const response = failure.response as Record<string, unknown> | undefined;
-            const reason = (response?.reason as string | undefined)
-              ?? failure.error?.message
+            const failure = result.failed[0] as Record<string, unknown>;
+            const httpStatus = typeof failure.status === "number" ? failure.status : "n/a";
+            const reason = (failure.reason as string | undefined)
+              ?? (failure.error instanceof Error ? failure.error.message : undefined)
               ?? "Unknown";
             console.warn(
-              `[push] APNs delivery failed for user ${userId} token=...${suffix}: status=${httpStatus} reason=${reason} response=${JSON.stringify(response ?? {})}`,
+              `[push] APNs delivery failed for user ${userId} token=...${suffix}: status=${httpStatus} reason=${reason}`,
             );
             if (reason === "BadDeviceToken" || reason === "Unregistered") {
               await db
