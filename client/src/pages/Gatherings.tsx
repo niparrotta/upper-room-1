@@ -137,7 +137,14 @@ function useFieldSuggestions(fieldKey: string) {
     const updated = [trimmed, ...existing].slice(0, MAX_SUGGESTIONS);
     try { localStorage.setItem(LS_PREFIX + fieldKey, JSON.stringify(updated)); } catch { /* ignore */ }
   }
-  return { getAll, addValue };
+  function removeValue(val: string) {
+    const updated = getAll().filter(v => v.toLowerCase() !== val.toLowerCase());
+    try { localStorage.setItem(LS_PREFIX + fieldKey, JSON.stringify(updated)); } catch { /* ignore */ }
+  }
+  function clearAll() {
+    try { localStorage.removeItem(LS_PREFIX + fieldKey); } catch { /* ignore */ }
+  }
+  return { getAll, addValue, removeValue, clearAll };
 }
 
 // Generic suggestion input for free-form fields with localStorage history
@@ -156,7 +163,7 @@ function FieldSuggestionInput({
   testId?: string;
   fieldKey: string;
 }) {
-  const { getAll, addValue } = useFieldSuggestions(fieldKey);
+  const { getAll, addValue, removeValue, clearAll } = useFieldSuggestions(fieldKey);
   const [open, setOpen] = useState(false);
   const [suggestions, setSuggestions] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -187,6 +194,23 @@ function FieldSuggestionInput({
     setOpen(false);
     addValue(s);
     onBlur?.(s);
+  }
+
+  function handleRemove(e: React.MouseEvent, s: string) {
+    e.stopPropagation();
+    skipBlurRef.current = true;
+    removeValue(s);
+    const updated = suggestions.filter(v => v !== s);
+    setSuggestions(updated);
+    if (updated.length === 0) setOpen(false);
+  }
+
+  function handleClearAll(e: React.MouseEvent) {
+    e.stopPropagation();
+    skipBlurRef.current = true;
+    clearAll();
+    setSuggestions([]);
+    setOpen(false);
   }
 
   function handleBlur() {
@@ -230,26 +254,76 @@ function FieldSuggestionInput({
           }}
         >
           {suggestions.map(s => (
-            <button
+            <div
               key={s}
-              type="button"
-              onMouseDown={() => handleSelect(s)}
               style={{
-                display: 'block',
-                width: '100%',
-                textAlign: 'left',
-                padding: '9px 14px',
-                fontSize: 13,
-                color: s === value ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.70)',
+                display: 'flex',
+                alignItems: 'center',
                 background: s === value ? 'rgba(212,175,55,0.07)' : 'transparent',
+              }}
+            >
+              <button
+                type="button"
+                onMouseDown={() => handleSelect(s)}
+                style={{
+                  flex: 1,
+                  textAlign: 'left',
+                  padding: '9px 14px',
+                  fontSize: 13,
+                  color: s === value ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.70)',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                }}
+                data-testid={`suggestion-${fieldKey}-${s.toLowerCase().replace(/\s/g, '-')}`}
+              >
+                {s}
+              </button>
+              <button
+                type="button"
+                onMouseDown={(e) => handleRemove(e, s)}
+                title="Remove suggestion"
+                style={{
+                  flexShrink: 0,
+                  padding: '9px 12px',
+                  fontSize: 13,
+                  color: 'rgba(255,255,255,0.30)',
+                  background: 'transparent',
+                  border: 'none',
+                  cursor: 'pointer',
+                  lineHeight: 1,
+                }}
+                data-testid={`remove-suggestion-${fieldKey}-${s.toLowerCase().replace(/\s/g, '-')}`}
+              >
+                ×
+              </button>
+            </div>
+          ))}
+          <div
+            style={{
+              borderTop: '1px solid rgba(255,255,255,0.07)',
+              padding: '6px 14px',
+              display: 'flex',
+              justifyContent: 'flex-end',
+            }}
+          >
+            <button
+              type="button"
+              onMouseDown={handleClearAll}
+              style={{
+                fontSize: 11,
+                color: 'rgba(255,255,255,0.35)',
+                background: 'transparent',
                 border: 'none',
                 cursor: 'pointer',
+                letterSpacing: '0.05em',
+                padding: 0,
               }}
-              data-testid={`suggestion-${fieldKey}-${s.toLowerCase().replace(/\s/g, '-')}`}
+              data-testid={`clear-suggestions-${fieldKey}`}
             >
-              {s}
+              Clear suggestions
             </button>
-          ))}
+          </div>
         </div>
       )}
     </div>
