@@ -254,6 +254,12 @@ function GatheringDetailSheet({
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  useEffect(() => {
     if (scrollRef.current) {
       scrollRef.current.scrollTop = 0;
     }
@@ -398,6 +404,7 @@ function GatheringDetailSheet({
           maxHeight: 'calc(90vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
+          touchAction: 'pan-y',
           transform: keyboardOffset > 0 ? `translateY(-${Math.min(keyboardOffset, 120)}px)` : undefined,
           transition: 'transform 0.2s ease-out',
         }}
@@ -1126,7 +1133,27 @@ function DetailsPanel({
   const [localTitle, setLocalTitle] = useState(messageTitle);
   const [localPastor, setLocalPastor] = useState(pastorName);
   const [localLocation, setLocalLocation] = useState(location);
+  const [localTags, setLocalTags] = useState(tags);
+  const [localNotes, setLocalNotes] = useState(notes);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  const currentScrollPos = useRef<number>(savedScrollTop ?? 0);
 
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = savedScrollTop ?? 0;
+    }
+    return () => {
+      if (onScrollPositionChange) {
+        onScrollPositionChange(currentScrollPos.current);
+      }
+    };
+  }, []);
   async function saveField(field: string, value: string | null) {
     try {
       await apiRequest('PATCH', `/api/sunday-room/sessions/${sessionId}`, { [field]: value || null });
@@ -1138,17 +1165,24 @@ function DetailsPanel({
   }
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center" style={{ zIndex: 95 }}>
+    <div className="fixed inset-0 flex items-center justify-center px-4" style={{ zIndex: 95 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
-        className="relative w-full max-w-sm rounded-3xl"
+        ref={scrollRef}
+        className="relative w-full max-w-sm rounded-3xl overflow-y-auto overscroll-contain"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.08)',
+          boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
+          maxHeight: 'calc(90vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
           padding: '1.5rem',
-          margin: '0 1rem',
+          overscrollBehavior: 'contain',
+          touchAction: 'pan-y',
         }}
         data-testid="panel-gathering-details"
+        onScroll={e => {
+          currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop;
+        }}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
@@ -1245,6 +1279,12 @@ function GatheringModeSheet({
   useEffect(() => {
     setTranslation(defaultTranslationForLang(lang));
   }, [lang]);
+
+  useEffect(() => {
+    const prev = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
+    return () => { document.body.style.overflow = prev; };
+  }, []);
 
   // Session metadata state
   const [category, setCategory] = useState(initialCategory || '');
@@ -1586,7 +1626,7 @@ function GatheringModeSheet({
       </div>
 
       {/* Scrollable body */}
-      <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
+      <div className="flex-1 overflow-y-auto" style={{ scrollbarWidth: 'none', overscrollBehavior: 'contain', touchAction: 'pan-y' }}>
         <div className="max-w-xl mx-auto px-5 pt-8" style={{ paddingBottom: 'calc(4rem + env(safe-area-inset-bottom, 0px))' }}>
 
           {/* Hero section */}
