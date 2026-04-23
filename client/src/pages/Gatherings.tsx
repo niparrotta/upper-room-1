@@ -1363,6 +1363,13 @@ function GatheringModeSheet({
     return () => clearTimeout(timer);
   }, [targetVerse, chapterVerses]);
 
+  // Record target verse in recent-verses history when navigating directly to a specific verse
+  useEffect(() => {
+    if (step !== 'verse-list' || !selectedBook || !selectedChapter || !targetVerse) return;
+    recordRecentVerse(selectedBook.name, selectedChapter, targetVerse);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step, targetVerse, selectedBook?.name, selectedChapter]);
+
   function doKeywordSearch(query: string) {
     setStep('keyword-results');
     setIsSearchingKeyword(true);
@@ -1489,6 +1496,21 @@ function GatheringModeSheet({
   function handleJumpRefWithRecent(book: BookCurriculum, chapter: number, verse: number | null) {
     recordRecentChapter(book.name, chapter);
     handleJumpRef(book, chapter, verse);
+  }
+
+  // Recent verses — last 5 specific verse references, shown as bullets in the search panel
+  // Key is scoped by sessionId so history is isolated per gathering session
+  const RECENT_VERSES_KEY = `gathering_recent_verses_${sessionId}`;
+  const [recentVerses, setRecentVerses] = useState<{ bookName: string; chapter: number; verse: number }[]>(() => {
+    try { return JSON.parse(localStorage.getItem(RECENT_VERSES_KEY) || '[]'); } catch { return []; }
+  });
+  function recordRecentVerse(bookName: string, chapter: number, verse: number) {
+    setRecentVerses(prev => {
+      const filtered = prev.filter(r => !(r.bookName === bookName && r.chapter === chapter && r.verse === verse));
+      const next = [{ bookName, chapter, verse }, ...filtered].slice(0, 5);
+      try { localStorage.setItem(RECENT_VERSES_KEY, JSON.stringify(next)); } catch { /* ignore */ }
+      return next;
+    });
   }
 
   const srInputStyle: CSSProperties = {
@@ -1773,34 +1795,31 @@ function GatheringModeSheet({
                     </div>
                   )}
 
-                  {/* Recent chapters */}
-                  {!filter.trim() && !parsedJump && recentChapters.length > 0 && (
+                  {/* Recent verses — bullet list of last 5 specific verses looked at */}
+                  {!filter.trim() && !parsedJump && recentVerses.length > 0 && (
                     <div className="mt-4">
                       <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
                         {t('sundayRoom.recent', 'Recent')}
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
-                        {recentChapters.map(r => {
-                          const book = ALL_GATHERING_BOOKS.flatMap(g => g.books).find(b => b.name === r.bookName);
-                          if (!book) return null;
-                          const label = `${t(`bibleBooks.${r.bookName}`, r.bookName)} ${r.chapter}`;
+                      <ul className="space-y-1.5">
+                        {recentVerses.map(r => {
+                          const label = `${t(`bibleBooks.${r.bookName}`, r.bookName)} ${r.chapter}:${r.verse}`;
                           return (
-                            <button
-                              key={`${r.bookName}-${r.chapter}`}
-                              onClick={() => handleJumpRefWithRecent(book, r.chapter, null)}
-                              className="px-3 py-1.5 rounded-full text-[12px] transition-all active:scale-95"
-                              style={{
-                                background: 'rgba(212,175,55,0.07)',
-                                border: '1px solid rgba(212,175,55,0.18)',
-                                color: 'rgba(212,175,55,0.75)',
-                              }}
-                              data-testid={`button-recent-${r.bookName.replace(/\s+/g, '-')}-${r.chapter}`}
+                            <li
+                              key={`${r.bookName}-${r.chapter}-${r.verse}`}
+                              className="flex items-center gap-2 text-[13px]"
                             >
-                              {label}
-                            </button>
+                              <span style={{ color: 'rgba(212,175,55,0.40)', flexShrink: 0 }}>•</span>
+                              <span
+                                style={{ color: 'rgba(212,175,55,0.72)' }}
+                                data-testid={`text-recent-verse-${r.bookName.replace(/\s+/g, '-')}-${r.chapter}-${r.verse}`}
+                              >
+                                {label}
+                              </span>
+                            </li>
                           );
                         })}
-                      </div>
+                      </ul>
                     </div>
                   )}
                 </div>
@@ -1849,7 +1868,7 @@ function GatheringModeSheet({
                       <button
                         key={key}
                         ref={isTarget ? targetVerseRef : null}
-                        onClick={() => handleInstantSave(sv)}
+                        onClick={() => { recordRecentVerse(sv.bookName, sv.chapter, sv.verseStart); handleInstantSave(sv); }}
                         disabled={isSaving}
                         className="w-full text-left rounded-2xl p-4 transition-all active:scale-[0.99]"
                         style={{
