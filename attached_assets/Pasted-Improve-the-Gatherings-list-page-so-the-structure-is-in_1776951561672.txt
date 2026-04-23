@@ -1,0 +1,107 @@
+Improve the Gatherings list page so the structure is instantly understandable at a glance, while preserving all existing functionality, saved data, filters, editing, database fields, translations, and styling language.
+
+IMPORTANT RULES
+1. Do not break any existing features
+2. Do not remove or rename database fields
+3. Do not change or delete saved data
+4. Do not break filtering, sorting, editing, search, verse loading, or existing card actions
+5. Keep full backward compatibility
+6. Only improve clarity, hierarchy, spacing, labeling, and mobile usability
+7. Do not redesign the whole page from scratch
+8. Keep the current visual style, dark theme, rounded cards, and premium feel
+
+GOAL
+Make the Gatherings page feel instantly clear to a first time user. Right now the content is cleaner than before, but the top area still feels like one large wall of pills and the information architecture is not obvious enough.
+
+MAIN ISSUES TO FIX
+
+1. The filter area is visually confusing
+Right now category filters, location filters, and group filters all blend together too much.
+It should be immediately obvious that these are separate filter sections, not one giant horizontal collection.
+
+2. “Location” and “Group” need stronger distinction
+The user should instantly understand what belongs under each.
+Examples like church names, groups, leaders, and places should not feel mentally mixed together.
+
+3. The sorting control feels disconnected
+“Newest” is floating alone and should feel clearly tied to sorting.
+
+4. Cards are clean but still not fully self explanatory
+Each card should communicate the key context faster:
+what type of gathering it was
+where it happened
+who led it
+what the takeaway or note was
+
+5. Mobile scanning should feel easier
+The top section should breathe more and the page should feel less crowded and easier to understand vertically.
+
+WHAT TO CHANGE
+
+A. Improve filter hierarchy
+- Add clear section headers above each filter row
+- Use consistent spacing between filter groups so they read as separate blocks
+- Keep the pills, but reduce the feeling of visual crowding
+- Make the first filter section feel primary and the others feel secondary
+- Preserve horizontal scrolling if already used, but make each section easier to scan
+- Ensure chips do not feel jammed against each other or the screen edges
+
+Recommended section labels:
+- Type
+- Church or Location
+- Group or Leader
+
+B. Clarify the sort control
+- Change the label from “Newest” alone to “Sort: Newest” or equivalent
+- Visually group sort with the list controls so it feels intentional
+- Keep existing sort functionality exactly the same
+
+C. Improve card information hierarchy
+Without changing the underlying data model, make each card easier to understand in this order:
+
+1. Gathering title
+2. Secondary context such as church, place, group, or leader
+3. Optional leader line if available
+4. Main note preview or takeaway
+
+Examples of better hierarchy:
+- Title first and strongest
+- Context lines below in muted text
+- Main takeaway preview readable and separated from metadata
+
+D. Make metadata more readable
+- If a card has both category and date, keep them compact and aligned
+- If a leader or speaker exists, show it in a clearly secondary style
+- Avoid making the card feel like random lines stacked without meaning
+
+E. Improve top spacing and mobile rhythm
+- Add slightly better spacing between page title, subtitle, filters, sort row, and first card
+- Make the full page feel calmer and more intentionally grouped
+- Keep the page compact enough for mobile, but less cramped
+
+F. Preserve editing affordances
+- Keep the edit icon and all actions working exactly as they do now
+- Do not move or remove actions in a way that breaks user expectations
+
+SUCCESS CRITERIA
+The final page should make a first time user immediately understand:
+- these are my saved gatherings
+- I can filter by type, church or location, and group or leader
+- I can sort them
+- each card quickly tells me what the gathering was, where it happened, who it was with, and what I captured
+
+TECHNICAL EXPECTATIONS
+- Keep all current data sources and rendering logic
+- Do not remove any current fields from the UI if they exist, only reorganize and restyle them more clearly
+- Maintain responsive behavior on iPhone screens
+- Respect safe areas and bottom nav spacing
+- Make sure the content never feels cut off behind the bottom navigation
+- Do not introduce duplicate labels or repeated information
+- Do not create fake placeholder text in the live UI
+
+Before finishing, verify:
+1. The three filter groups are visually distinct
+2. The sort control clearly reads as sorting
+3. The first card can be understood in under 2 seconds
+4. The page remains clean on mobile
+5. Nothing functional was broken
