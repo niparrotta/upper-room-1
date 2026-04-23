@@ -1,0 +1,52 @@
+Fix the Gatherings page top background clipping issue on iPhone.
+
+PROBLEM
+Only on the Gatherings page, the top background is cut off behind the status bar / notch area. A different layer is showing at the top, so the screen does not feel full bleed like the other tabs.
+
+GOAL
+Make the Gatherings screen background extend cleanly to the very top of the device, including the safe area, with no cutoff, no lighter strip, and no separate layer showing above it.
+
+STRICT RULES
+- Do not break any existing Gatherings functionality
+- Do not change data, cards, filters, sorting, or edit behavior
+- Do not affect other tabs unless needed for consistency
+- Only fix layout, safe area handling, and background layering for this screen
+
+REQUIRED FIXES
+
+1. Full screen page wrapper
+- Ensure the OUTERMOST Gatherings screen wrapper fills the full viewport
+- Use min-height: 100dvh
+- Make sure the page background is applied on the outermost wrapper, not only on an inner content container
+
+2. Safe area coverage
+- Extend the Gatherings background into the top safe area using padding-top: env(safe-area-inset-top)
+- Do not let the body, app shell, or parent container show through above the Gatherings background
+
+3. Background ownership
+- The same dark navy / gradient background used in Gatherings must start at the absolute top edge of the screen
+- Remove any transparent gap, white strip, gray strip, or mismatched background at the top
+
+4. Check stacking / overlay issue
+- Inspect whether a crystal / glass / blur header layer or an inner scroll container is causing the top cutoff
+- If there is a separate overlay, make sure it sits on top of the Gatherings background, not above an empty or different background layer
+
+5. Scroll container fix
+- If the screen uses a nested scroll container, make sure the background is attached to the full page wrapper, not just the scrolling content area
+- Prevent the inner container from starting below the safe area while leaving the parent exposed
+
+6. Match other tabs
+- Compare the Gatherings layout structure to the tabs that already render correctly full screen
+- Reuse the same safe area and background strategy used on Today’s Reading / Audio Bible / Community if those are already correct
+
+7. iPhone specific validation
+- Test on iPhone with notch / dynamic island
+- Confirm there is no top clipping on initial load
+- Confirm the Gatherings header still aligns properly after the fix
+
+IMPLEMENTATION NOTES
+- Likely causes: missing full-height wrapper, background applied to wrong container, nested scroll view starting too low, transparent top container, or incorrect safe-area padding placement
+- Prefer fixing the root page structure instead of masking it with extra margins
+
+SUCCESS RESULT
+The Gatherings page should feel fully full-screen like the rest of the app, with the dark background reaching all the way to the top behind the status bar area and no visual cutoff.
