@@ -345,13 +345,19 @@ function CategorySuggestionInput({
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [inputVal, setInputVal] = useState(() => localizeCategory(value, t) || value);
+  const [customCategories, setCustomCategories] = useState<string[]>([]);
   const containerRef = useRef<HTMLDivElement>(null);
   const skipBlurRef = useRef(false);
+  const suggestions = useFieldSuggestions('category');
 
   useEffect(() => {
     const localized = localizeCategory(value, t) || value;
     setInputVal(localized);
   }, [value, t]);
+
+  function refreshCustom() {
+    setCustomCategories(suggestions.getAll());
+  }
 
   const filtered = inputVal.trim()
     ? CATEGORY_SUGGESTIONS.filter(s => {
@@ -360,6 +366,33 @@ function CategorySuggestionInput({
         return s.toLowerCase().includes(lc) || localizedLabel.includes(lc);
       })
     : CATEGORY_SUGGESTIONS;
+
+  const filteredCustom = customCategories.filter(c => {
+    if (inputVal.trim()) {
+      return c.toLowerCase().includes(inputVal.trim().toLowerCase());
+    }
+    return true;
+  });
+
+  function isBuiltIn(val: string): boolean {
+    const lower = val.toLowerCase();
+    return CATEGORY_SUGGESTIONS.some(
+      s => s.toLowerCase() === lower || localizeCategory(s, t).toLowerCase() === lower
+    );
+  }
+
+  const isNewCustomValue =
+    !!inputVal.trim() &&
+    !isBuiltIn(inputVal.trim()) &&
+    !customCategories.some(c => c.toLowerCase() === inputVal.trim().toLowerCase());
+
+  function commitCustomValue(val: string) {
+    const trimmed = val.trim();
+    if (trimmed && !isBuiltIn(trimmed)) {
+      suggestions.addValue(trimmed);
+      setCustomCategories(suggestions.getAll());
+    }
+  }
 
   function handleSelect(s: string) {
     skipBlurRef.current = true;
@@ -370,10 +403,29 @@ function CategorySuggestionInput({
     onBlur?.(s);
   }
 
+  function handleSelectCustom(c: string) {
+    skipBlurRef.current = true;
+    setInputVal(c);
+    onChange(c);
+    setOpen(false);
+    onBlur?.(c);
+  }
+
   function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
     setInputVal(e.target.value);
     onChange(e.target.value);
     setOpen(true);
+  }
+
+  function handleKeyDown(e: React.KeyboardEvent<HTMLInputElement>) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      commitCustomValue(inputVal);
+      setOpen(false);
+      onBlur?.(inputVal);
+    } else if (e.key === 'Escape') {
+      setOpen(false);
+    }
   }
 
   function handleBlur() {
@@ -381,6 +433,7 @@ function CategorySuggestionInput({
       if (!containerRef.current?.contains(document.activeElement)) {
         setOpen(false);
         if (!skipBlurRef.current) {
+          commitCustomValue(inputVal);
           onBlur?.(inputVal);
         }
         skipBlurRef.current = false;
@@ -388,19 +441,22 @@ function CategorySuggestionInput({
     }, 120);
   }
 
+  const showDropdown = open && (filtered.length > 0 || filteredCustom.length > 0 || isNewCustomValue);
+
   return (
     <div ref={containerRef} style={{ position: 'relative' }}>
       <input
         value={inputVal}
         onChange={handleInputChange}
-        onFocus={() => setOpen(true)}
+        onFocus={() => { setOpen(true); refreshCustom(); }}
         onBlur={handleBlur}
-        placeholder={t('gatherings.categoryPlaceholder', 'e.g. Church, Bible Study, Youth Camp…')}
+        onKeyDown={handleKeyDown}
+        placeholder={t('gatherings.categoryPlaceholder', 'e.g. Church, Bible Study, Sunday Service, Podcast, Personal Reflection')}
         style={inputStyle}
         data-testid={testId}
         autoComplete="off"
       />
-      {open && filtered.length > 0 && (
+      {showDropdown && (
         <div
           style={{
             position: 'absolute',
@@ -436,6 +492,56 @@ function CategorySuggestionInput({
               {CATEGORY_KEY_MAP[s] ? t(CATEGORY_KEY_MAP[s], s) : s}
             </button>
           ))}
+          {filteredCustom.length > 0 && (
+            <>
+              <div
+                style={{
+                  padding: '6px 14px 4px',
+                  fontSize: 11,
+                  color: 'rgba(255,255,255,0.35)',
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.06em',
+                  borderTop: filtered.length > 0 ? '1px solid rgba(255,255,255,0.07)' : 'none',
+                }}
+              >
+                {t('gatherings.categoryYours', 'Your categories')}
+              </div>
+              {filteredCustom.map(c => (
+                <button
+                  key={c}
+                  type="button"
+                  onMouseDown={() => handleSelectCustom(c)}
+                  style={{
+                    display: 'block',
+                    width: '100%',
+                    textAlign: 'left',
+                    padding: '9px 14px',
+                    fontSize: 13,
+                    color: c === value ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.70)',
+                    background: c === value ? 'rgba(212,175,55,0.07)' : 'transparent',
+                    border: 'none',
+                    cursor: 'pointer',
+                  }}
+                  data-testid={`suggestion-category-custom-${c.toLowerCase().replace(/\s/g, '-')}`}
+                >
+                  {c}
+                </button>
+              ))}
+            </>
+          )}
+          {isNewCustomValue && (
+            <div
+              style={{
+                padding: '6px 14px 8px',
+                fontSize: 12,
+                color: 'rgba(255,255,255,0.40)',
+                borderTop: (filtered.length > 0 || filteredCustom.length > 0) ? '1px solid rgba(255,255,255,0.07)' : 'none',
+              }}
+              data-testid="category-create-own-hint"
+            >
+              {t('gatherings.categoryCreateOwn', 'Or create your own')}
+            </div>
+          )}
         </div>
       )}
     </div>
