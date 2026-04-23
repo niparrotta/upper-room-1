@@ -7,12 +7,13 @@ import { useAuth } from "@/hooks/use-auth";
 import { useLiveStats, userTz } from "@/hooks/use-live-stats";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
 import { Drawer, DrawerContent, DrawerHeader, DrawerTitle, DrawerClose } from "@/components/ui/drawer";
 import {
   Trophy, User, Loader2, Crown, Globe, Users, Clock, Radio, UserPlus, Flame, Heart,
   ChevronRight, Link as LinkIcon, Bell, BookMarked, BookmarkPlus, Sparkles,
-  MessageCircleQuestion, Share2, Check, ChevronLeft, CheckCircle, X,
+  MessageCircleQuestion, Share2, Check, ChevronLeft, CheckCircle, X, Search,
 } from "lucide-react";
 import type { TimedLeaderboardResponse, LeaderboardEntry, GlobalListenerStats } from "@shared/schema";
 import { getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -659,6 +660,13 @@ export default function Leaderboard() {
     refetchInterval: 60_000,
   });
 
+  const { data: pending } = useQuery<PendingRequest[]>({
+    queryKey: ['/api/social/friends/pending'],
+    enabled: isAuthenticated,
+    staleTime: 2 * 60 * 1000,
+    refetchOnWindowFocus: true,
+  });
+
   const { data: verseMessages = [] } = useQuery<Array<{
     id: number;
     fromUserId: string;
@@ -878,6 +886,16 @@ export default function Leaderboard() {
 
   const [isSyncingContacts, setIsSyncingContacts] = useState(false);
   const [contactSyncDone, setContactSyncDone] = useState(() => isCacheValid(readContactSyncCache(user?.id)));
+  const [contactMatches, setContactMatches] = useState<ContactMatch[]>(() => {
+    const cached = readContactSyncCache(user?.id);
+    return cached?.matches ?? [];
+  });
+  const [contactSyncError, setContactSyncError] = useState<'perm_denied' | 'plugin_error' | 'general' | null>(null);
+  const [contactRequestsSent, setContactRequestsSent] = useState<Set<string>>(new Set());
+  const [findFriendsOpen, setFindFriendsOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [searchResult, setSearchResult] = useState<{ userId: string; username: string; displayName: string | null; profileImage: string | null } | null | 'not-found'>(null);
+  const [isSearching, setIsSearching] = useState(false);
   const openedSettingsForContacts = useRef(false);
   const handleContactSyncRef = useRef<(opts?: { background?: boolean }) => Promise<void>>(async () => {});
 
@@ -904,12 +922,15 @@ export default function Leaderboard() {
       localStorage.removeItem(`${CONTACT_SYNC_CACHE_PREFIX}${user.id}`);
     }
     setIsSyncingContacts(true);
+    setContactSyncError(null);
     setContactSyncDone(false);
+    if (!background) setContactMatches([]);
     let Contacts: typeof import('@capacitor-community/contacts').Contacts;
     try {
       const mod = await import('@capacitor-community/contacts');
       Contacts = mod.Contacts;
     } catch {
+      setContactSyncError('plugin_error');
       setIsSyncingContacts(false);
       return;
     }
@@ -923,12 +944,13 @@ export default function Leaderboard() {
           permResult = await Contacts.requestPermissions();
         }
       } catch {
+        setContactSyncError('plugin_error');
         setIsSyncingContacts(false);
         return;
       }
       if (permResult.contacts !== 'granted') {
+        setContactSyncError('perm_denied');
         setIsSyncingContacts(false);
-        toast({ description: t('friends.contactsPermDenied', 'Contacts access denied. Enable it in Settings to find friends.') });
         return;
       }
       const { contacts } = await Contacts.getContacts({
@@ -947,6 +969,7 @@ export default function Leaderboard() {
       }
       if (allEmails.length === 0 && allPhones.length === 0) {
         if (user?.id) localStorage.setItem(`${CONTACT_SYNC_CACHE_PREFIX}${user.id}`, JSON.stringify({ syncedAt: Date.now(), matches: [] }));
+        setContactMatches([]);
         setContactSyncDone(true);
         setIsSyncingContacts(false);
         return;
@@ -972,12 +995,19 @@ export default function Leaderboard() {
         const data = await res.json();
         allMatched.push(...(data.matched ?? []));
       }
-      if (user?.id) localStorage.setItem(`${CONTACT_SYNC_CACHE_PREFIX}${user.id}`, JSON.stringify({ syncedAt: Date.now(), matches: allMatched }));
+      const seenIds = new Set<string>();
+      const deduped = allMatched.filter(m => {
+        if (seenIds.has(m.userId)) return false;
+        seenIds.add(m.userId);
+        return true;
+      });
+      if (user?.id) localStorage.setItem(`${CONTACT_SYNC_CACHE_PREFIX}${user.id}`, JSON.stringify({ syncedAt: Date.now(), matches: deduped }));
+      setContactMatches(deduped);
+      setContactRequestsSent(new Set());
       setContactSyncDone(true);
       queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
-      toast({ description: t('friends.contactsSynced', 'Contacts synced') });
     } catch {
-      toast({ description: t('friends.contactsError', 'Could not load contacts. Please try again.') });
+      setContactSyncError('general');
     } finally {
       setIsSyncingContacts(false);
     }
@@ -1013,6 +1043,45 @@ export default function Leaderboard() {
       toast({ description: t('common.couldNotCopy', 'Could not copy to clipboard') });
     }
   };
+
+  const handleSearch = async () => {
+    if (!isAuthenticated) return;
+    if (!searchQuery.trim() || searchQuery.length < 2) return;
+    setIsSearching(true);
+    try {
+      const res = await fetch(`/api/social/search?q=${encodeURIComponent(searchQuery)}`);
+      const data = await res.json();
+      setSearchResult(data || 'not-found');
+    } catch {
+      setSearchResult('not-found');
+    } finally {
+      setIsSearching(false);
+    }
+  };
+
+  const sendRequestMutation = useMutation({
+    mutationFn: (toUserId: string) => apiRequest("POST", "/api/social/friends/request", { toUserId }),
+    onSuccess: () => {
+      toast({ description: t('friends.friendRequestSent', 'Friend request sent') });
+      setSearchResult(null);
+      setSearchQuery("");
+    },
+    onError: (err: any) => {
+      toast({ description: parseApiError(err, t('friends.couldNotSendRequest', 'Could not send request')) });
+    },
+  });
+
+  const respondPendingMutation = useMutation({
+    mutationFn: ({ friendId, status }: { friendId: number; status: 'accepted' | 'declined' }) =>
+      apiRequest("POST", "/api/social/friends/respond", { friendId, status }),
+    onSuccess: (_, vars) => {
+      toast({ description: vars.status === 'accepted' ? t('friends.friendRequestAccepted') : t('friends.friendRequestIgnored') });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/friends/pending'] });
+      queryClient.invalidateQueries({ queryKey: ['/api/social/notifications'] });
+    },
+    onError: () => toast({ description: t('friends.somethingWentWrong') }),
+  });
 
   const notifUnreadCount = notifData?.unreadCount ?? 0;
 
@@ -1144,29 +1213,22 @@ export default function Leaderboard() {
                     variant="ghost"
                     size="sm"
                     className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
+                    onClick={() => setFindFriendsOpen(true)}
+                    data-testid="button-find-friends-empty"
+                  >
+                    <UserPlus className="w-3 h-3" />
+                    {t('friends.findFriends', 'Find friends')}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
                     onClick={handleCopyInvite}
                     data-testid="button-invite-friends-empty"
                   >
                     <LinkIcon className="w-3 h-3" />
                     {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
                   </Button>
-                  {isNative() && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground/80"
-                      onClick={() => handleContactSync()}
-                      disabled={isSyncingContacts}
-                      data-testid="button-sync-contacts-empty"
-                    >
-                      {isSyncingContacts ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Users className="w-3 h-3" />
-                      )}
-                      {t('friends.syncContacts', 'Sync contacts')}
-                    </Button>
-                  )}
                 </div>
               </div>
             ) : (
@@ -1221,29 +1283,27 @@ export default function Leaderboard() {
                     variant="ghost"
                     size="sm"
                     className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
+                    onClick={() => setFindFriendsOpen(true)}
+                    data-testid="button-find-friends"
+                  >
+                    <UserPlus className="w-3 h-3" />
+                    {t('friends.findFriends', 'Find friends')}
+                    {(pending?.length ?? 0) > 0 && (
+                      <span className="ml-0.5 inline-flex items-center justify-center min-w-[14px] h-3.5 px-0.5 text-[9px] font-bold bg-primary text-primary-foreground rounded-full leading-none">
+                        {pending!.length}
+                      </span>
+                    )}
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-primary/80 hover:bg-primary/8"
                     onClick={handleCopyInvite}
                     data-testid="button-invite-friends"
                   >
                     <LinkIcon className="w-3 h-3" />
                     {inviteCopied ? t('common.copied', 'Copied!') : t('friends.inviteFriends', 'Invite friends')}
                   </Button>
-                  {isNative() && (
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      className="flex-1 gap-1.5 text-xs text-muted-foreground/60 hover:text-foreground/80"
-                      onClick={() => handleContactSync()}
-                      disabled={isSyncingContacts}
-                      data-testid="button-sync-contacts"
-                    >
-                      {isSyncingContacts ? (
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                      ) : (
-                        <Users className="w-3 h-3" />
-                      )}
-                      {t('friends.syncContacts', 'Sync contacts')}
-                    </Button>
-                  )}
                 </div>
               </div>
             )}
@@ -1794,6 +1854,234 @@ export default function Leaderboard() {
           )}
         </>
       )}
+
+      {/* Find Friends Drawer */}
+      <Drawer open={findFriendsOpen} onOpenChange={(open) => {
+        setFindFriendsOpen(open);
+        if (!open) { setSearchQuery(""); setSearchResult(null); }
+      }}>
+        <DrawerContent className="max-h-[85vh] flex flex-col" data-testid="sheet-find-friends">
+          <DrawerHeader className="flex flex-row items-center justify-between px-4 py-3 flex-shrink-0 border-b border-border/40">
+            <DrawerTitle className="text-sm font-semibold text-left flex items-center gap-2">
+              <UserPlus className="w-4 h-4 text-primary/70" />
+              {t('friends.findFriends', 'Find friends')}
+            </DrawerTitle>
+            <DrawerClose className="rounded-sm opacity-70 hover:opacity-100 transition-opacity" data-testid="button-close-find-friends">
+              <X className="h-4 w-4" />
+              <span className="sr-only">Close</span>
+            </DrawerClose>
+          </DrawerHeader>
+          <div className="overflow-y-auto overscroll-contain flex-1 px-4 py-4 space-y-5">
+
+            {/* Search */}
+            <div className="space-y-2">
+              <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+                {t('friends.searchByUsername', 'Search by username or email')}
+              </p>
+              <div className="flex gap-2">
+                <Input
+                  placeholder={t('friends.searchPlaceholder', 'Search by username or email')}
+                  value={searchQuery}
+                  onChange={(e) => { setSearchQuery(e.target.value); setSearchResult(null); }}
+                  onKeyDown={(e) => e.key === 'Enter' && handleSearch()}
+                  className="flex-1 h-9 text-sm bg-transparent border-border/40 placeholder:text-muted-foreground/50 focus:border-primary/40"
+                  data-testid="input-friend-search"
+                />
+                <Button
+                  onClick={handleSearch}
+                  disabled={isSearching || searchQuery.length < 2}
+                  size="icon"
+                  variant="outline"
+                  className="h-9 w-9 flex-shrink-0 border-border/40 hover:border-primary/40"
+                  data-testid="button-friend-search"
+                >
+                  {isSearching ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+                </Button>
+              </div>
+
+              {searchResult && searchResult !== 'not-found' && (
+                <div className="flex items-center justify-between gap-3 bg-muted/30 rounded-lg p-2.5" data-testid="card-search-result">
+                  <div className="flex items-center gap-2">
+                    {searchResult.profileImage ? (
+                      <img src={searchResult.profileImage} className="w-7 h-7 rounded-full object-cover" alt="" />
+                    ) : (
+                      <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                        {(searchResult.displayName || searchResult.username || "?").charAt(0).toUpperCase()}
+                      </div>
+                    )}
+                    <span className="text-sm text-foreground">{searchResult.displayName || searchResult.username}</span>
+                  </div>
+                  <Button
+                    size="sm"
+                    onClick={() => sendRequestMutation.mutate(searchResult.userId)}
+                    disabled={sendRequestMutation.isPending}
+                    className="gap-1 text-xs h-7"
+                    data-testid="button-send-request"
+                  >
+                    {sendRequestMutation.isPending ? <Loader2 className="w-3 h-3 animate-spin" /> : <UserPlus className="w-3 h-3" />}
+                    {t('friends.addFriend', 'Add')}
+                  </Button>
+                </div>
+              )}
+              {searchResult === 'not-found' && !isSearching && (
+                <p className="text-xs text-muted-foreground text-center" data-testid="text-search-not-found">
+                  {t('friends.notFound', 'No user found. Try a different username or email.')}
+                </p>
+              )}
+            </div>
+
+            {/* Pending Requests */}
+            {pending && pending.length > 0 && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+                  {t('friends.pendingRequests', 'Pending Requests')}
+                </p>
+                {pending.map((req) => (
+                  <div key={req.id} className="flex items-center justify-between gap-3 bg-card/60 border border-primary/10 rounded-xl p-3" data-testid={`pending-request-${req.id}`}>
+                    <p className="text-sm text-foreground">{req.senderName} {t('friends.wantsToConnect', 'wants to connect')}</p>
+                    <div className="flex gap-1.5">
+                      <Button
+                        size="sm"
+                        className="text-xs gap-1 h-7"
+                        onClick={() => respondPendingMutation.mutate({ friendId: req.id, status: 'accepted' })}
+                        disabled={respondPendingMutation.isPending}
+                        data-testid={`button-accept-pending-${req.id}`}
+                      >
+                        <CheckCircle className="w-3 h-3" />
+                        {t('friends.accept', 'Accept')}
+                      </Button>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        className="text-xs h-7 text-muted-foreground"
+                        onClick={() => respondPendingMutation.mutate({ friendId: req.id, status: 'declined' })}
+                        disabled={respondPendingMutation.isPending}
+                        data-testid={`button-decline-pending-${req.id}`}
+                      >
+                        <X className="w-3 h-3" />
+                      </Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {/* Contact Sync (native only) */}
+            {isNative() && (
+              <div className="space-y-2">
+                <p className="text-[11px] font-semibold text-muted-foreground/50 uppercase tracking-wider">
+                  {t('friends.fromContacts', 'From your contacts')}
+                </p>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => handleContactSync()}
+                  disabled={isSyncingContacts}
+                  className="w-full h-8 text-xs gap-1.5 border-border/40 hover:border-primary/40"
+                  data-testid="button-sync-contacts-drawer"
+                >
+                  {isSyncingContacts ? (
+                    <>
+                      <Loader2 className="w-3 h-3 animate-spin" />
+                      {t('friends.checkingContacts', 'Checking contacts...')}
+                    </>
+                  ) : (
+                    <>
+                      <Users className="w-3 h-3" />
+                      {t('friends.syncContacts', 'Sync contacts')}
+                    </>
+                  )}
+                </Button>
+
+                {contactSyncError === 'perm_denied' && (
+                  <div className="rounded-lg bg-muted/30 p-2.5 space-y-1.5" data-testid="contact-sync-perm-denied">
+                    <p className="text-xs text-muted-foreground">{t('friends.contactsPermDenied', 'Contacts access denied. Enable it in Settings to find friends.')}</p>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={async () => {
+                        try {
+                          const { App } = await import('@capacitor/app');
+                          openedSettingsForContacts.current = true;
+                          await App.openUrl({ url: 'app-settings:' });
+                        } catch {}
+                      }}
+                      className="h-7 text-xs gap-1 border-border/40"
+                      data-testid="button-open-settings-contacts"
+                    >
+                      {t('friends.contactsOpenSettings', 'Open Settings')}
+                    </Button>
+                  </div>
+                )}
+                {contactSyncError === 'plugin_error' && (
+                  <p className="text-xs text-muted-foreground text-center" data-testid="contact-sync-plugin-error">
+                    {t('friends.contactsPluginError', 'Contacts are not available on this device.')}
+                  </p>
+                )}
+                {contactSyncError === 'general' && (
+                  <p className="text-xs text-muted-foreground text-center" data-testid="contact-sync-error">
+                    {t('friends.contactsError', 'Could not load contacts. Please try again.')}
+                  </p>
+                )}
+
+                {contactSyncDone && contactMatches.length === 0 && !contactSyncError && (
+                  <p className="text-xs text-muted-foreground text-center py-1" data-testid="contact-sync-no-results">
+                    {t('friends.noContacts', 'No contacts found on Upper Room yet.')}
+                  </p>
+                )}
+
+                {contactMatches.length > 0 && (
+                  <div className="space-y-2" data-testid="contact-matches-list">
+                    {contactMatches.map((match) => (
+                      <div
+                        key={match.userId}
+                        className="flex items-center justify-between gap-3 bg-muted/30 rounded-lg p-2.5"
+                        data-testid={`card-contact-match-${match.userId}`}
+                      >
+                        <div className="flex items-center gap-2">
+                          {match.profileImage ? (
+                            <img src={match.profileImage} className="w-7 h-7 rounded-full object-cover" alt="" />
+                          ) : (
+                            <div className="w-7 h-7 rounded-full bg-primary/10 flex items-center justify-center text-xs font-bold text-primary">
+                              {(match.displayName || '?').charAt(0).toUpperCase()}
+                            </div>
+                          )}
+                          <span className="text-sm text-foreground">{match.displayName}</span>
+                        </div>
+                        <Button
+                          size="sm"
+                          onClick={() => {
+                            setContactRequestsSent(prev => new Set(prev).add(match.userId));
+                            sendRequestMutation.mutate(match.userId, {
+                              onError: () => {
+                                setContactRequestsSent(prev => {
+                                  const next = new Set(prev);
+                                  next.delete(match.userId);
+                                  return next;
+                                });
+                              },
+                            });
+                          }}
+                          disabled={contactRequestsSent.has(match.userId)}
+                          className="gap-1 text-xs h-7"
+                          data-testid={`button-add-contact-${match.userId}`}
+                        >
+                          {contactRequestsSent.has(match.userId) ? (
+                            <><Check className="w-3 h-3" />{t('friends.pending', 'Pending')}</>
+                          ) : (
+                            <><UserPlus className="w-3 h-3" />{t('friends.addFriend', 'Add')}</>
+                          )}
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
+
+          </div>
+        </DrawerContent>
+      </Drawer>
 
       {/* Signup Prompt Dialog */}
       <Dialog open={showSignupPrompt} onOpenChange={setShowSignupPrompt}>
