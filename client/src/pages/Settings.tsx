@@ -17,7 +17,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy, Send } from "lucide-react";
+import { Globe, Check, Loader2, Trash2, Book, AlertTriangle, Smartphone, Bell, BellOff, Heart, Trophy, Send, Clock } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -443,43 +443,44 @@ export default function Settings() {
                 />
               </div>
 
-              {scriptureReminderEnabled && (
-                <div className="flex items-center justify-between gap-4 pl-7">
+              <div className={`flex items-center justify-between gap-4 transition-opacity ${scriptureReminderEnabled ? 'opacity-100' : 'opacity-50'}`}>
+                <div className="flex items-center gap-3">
+                  <Clock className="w-3.5 h-3.5 text-primary/60" />
                   <div>
-                    <p className="text-xs font-medium text-foreground">{t('settings.reminderTime', 'Reminder Time')}</p>
+                    <p className="text-sm font-medium text-foreground">{t('settings.reminderTime', 'Reminder Time')}</p>
                     <p className="text-xs text-muted-foreground/60">{t('settings.reminderTimeDesc', 'Your local time')}</p>
                   </div>
-                  <div className="flex items-center gap-1" data-testid="input-reminder-time">
-                    <Select
-                      value={scriptureReminderTime.split(':')[0]}
-                      onValueChange={(h) => setScriptureReminderTime(`${h}:${scriptureReminderTime.split(':')[1]}`)}
-                    >
-                      <SelectTrigger className="w-16 h-8 text-sm bg-background/50" data-testid="select-reminder-hour">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((h) => (
-                          <SelectItem key={h} value={h}>{h}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                    <span className="text-sm text-muted-foreground">:</span>
-                    <Select
-                      value={scriptureReminderTime.split(':')[1]}
-                      onValueChange={(m) => setScriptureReminderTime(`${scriptureReminderTime.split(':')[0]}:${m}`)}
-                    >
-                      <SelectTrigger className="w-16 h-8 text-sm bg-background/50" data-testid="select-reminder-minute">
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map((m) => (
-                          <SelectItem key={m} value={m}>{m}</SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
                 </div>
-              )}
+                <div className="flex items-center gap-1" data-testid="input-reminder-time">
+                  <Select
+                    value={scriptureReminderTime.split(':')[0]}
+                    onValueChange={(h) => setScriptureReminderTime(`${h}:${scriptureReminderTime.split(':')[1]}`)}
+                  >
+                    <SelectTrigger className="w-16 h-8 text-sm bg-background/50" data-testid="select-reminder-hour">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {Array.from({ length: 24 }, (_, i) => String(i).padStart(2, '0')).map((h) => (
+                        <SelectItem key={h} value={h}>{h}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                  <span className="text-sm text-muted-foreground">:</span>
+                  <Select
+                    value={scriptureReminderTime.split(':')[1]}
+                    onValueChange={(m) => setScriptureReminderTime(`${scriptureReminderTime.split(':')[0]}:${m}`)}
+                  >
+                    <SelectTrigger className="w-16 h-8 text-sm bg-background/50" data-testid="select-reminder-minute">
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {['00', '05', '10', '15', '20', '25', '30', '35', '40', '45', '50', '55'].map((m) => (
+                        <SelectItem key={m} value={m}>{m}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+              </div>
 
               <div className="flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
