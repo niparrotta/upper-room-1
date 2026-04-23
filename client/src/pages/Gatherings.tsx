@@ -1124,77 +1124,8 @@ function DetailsPanel({
   const { t } = useTranslation();
   const { toast } = useToast();
   const [localTitle, setLocalTitle] = useState(messageTitle);
-  const [localCategory, setLocalCategory] = useState(category);
-  const [localChurch, setLocalChurch] = useState(churchName);
   const [localPastor, setLocalPastor] = useState(pastorName);
-  const [localTheme, setLocalTheme] = useState(theme);
   const [localLocation, setLocalLocation] = useState(location);
-  const [localTags, setLocalTags] = useState(tags);
-  const [localNotes, setLocalNotes] = useState(notes);
-  const [keyboardOffset, setKeyboardOffset] = useState(0);
-  const scrollRef = useRef<HTMLDivElement>(null);
-  const currentScrollPos = useRef<number>(savedScrollTop ?? 0);
-  const inputFocusedRef = useRef(false);
-  const isScrollingRef = useRef(false);
-  const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-
-  useEffect(() => {
-    if (scrollRef.current) {
-      scrollRef.current.scrollTop = savedScrollTop ?? 0;
-    }
-    const vv = window.visualViewport;
-    const container = scrollRef.current;
-    if (!vv) return;
-    function onViewportChange() {
-      if (!inputFocusedRef.current) return;
-      const offset = Math.max(0, window.innerHeight - (vv!.height + vv!.offsetTop));
-      setKeyboardOffset(offset);
-    }
-    function onFocusIn(e: FocusEvent) {
-      const target = e.target as HTMLElement;
-      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
-        inputFocusedRef.current = true;
-        onViewportChange();
-      }
-    }
-    function onFocusOut() {
-      requestAnimationFrame(() => {
-        if (!container?.contains(document.activeElement as Node)) {
-          inputFocusedRef.current = false;
-          setKeyboardOffset(0);
-        }
-      });
-    }
-    vv.addEventListener('resize', onViewportChange);
-    vv.addEventListener('scroll', onViewportChange);
-    container?.addEventListener('focusin', onFocusIn);
-    container?.addEventListener('focusout', onFocusOut);
-    return () => {
-      vv.removeEventListener('resize', onViewportChange);
-      vv.removeEventListener('scroll', onViewportChange);
-      container?.removeEventListener('focusin', onFocusIn);
-      container?.removeEventListener('focusout', onFocusOut);
-      if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
-      if (onScrollPositionChange) {
-        onScrollPositionChange(currentScrollPos.current);
-      }
-    };
-  }, []);
-
-  function scrollFocusedIntoView() {
-    if (isScrollingRef.current) return;
-    const container = scrollRef.current;
-    if (!container) return;
-    const active = document.activeElement as HTMLElement | null;
-    if (!active || !container.contains(active)) return;
-    const containerRect = container.getBoundingClientRect();
-    const elRect = active.getBoundingClientRect();
-    const relBottom = elRect.bottom - containerRect.top;
-    const visibleHeight = container.clientHeight;
-    if (relBottom > visibleHeight) {
-      container.scrollTop += relBottom - visibleHeight + 16;
-    }
-  }
 
   async function saveField(field: string, value: string | null) {
     try {
@@ -1207,33 +1138,21 @@ function DetailsPanel({
   }
 
   return (
-    <div className="fixed inset-0 flex items-end justify-center" style={{ zIndex: 95 }}>
+    <div className="fixed inset-0 flex items-center justify-center" style={{ zIndex: 95 }}>
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
-        ref={scrollRef}
-        className="relative w-full max-w-lg rounded-t-3xl overflow-y-auto overscroll-contain"
+        className="relative w-full max-w-sm rounded-3xl"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.08)',
-          maxHeight: 'calc(88vh - env(safe-area-inset-bottom, 0px))',
-          padding: '1.25rem 1.25rem 0 1.25rem',
-          paddingBottom: 'calc(2.5rem + env(safe-area-inset-bottom, 0px))',
-          overscrollBehavior: 'contain',
-          transform: keyboardOffset > 0 ? `translateY(-${keyboardOffset}px)` : undefined,
-          transition: 'transform 0.2s ease-out',
+          padding: '1.5rem',
+          margin: '0 1rem',
         }}
         data-testid="panel-gathering-details"
-        onFocus={scrollFocusedIntoView}
-        onScroll={e => {
-          currentScrollPos.current = (e.currentTarget as HTMLDivElement).scrollTop;
-          isScrollingRef.current = true;
-          if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
-          scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
-        }}
       >
         <div className="flex items-center justify-between mb-5">
           <p className="text-[10px] font-bold tracking-[0.22em] uppercase" style={{ color: 'rgba(212,175,55,0.55)' }}>
-            {t('gatherings.detailsPanel', 'Session Details')}
+            {t('gatherings.detailsPanel', 'Edit Information')}
           </p>
           <button
             onClick={onClose}
@@ -1246,29 +1165,16 @@ function DetailsPanel({
         </div>
 
         <div className="space-y-4">
-          {/* Title */}
+          {/* Group Name */}
           <div>
-            <label style={labelStyle}>{t('gatherings.fieldTitle', 'Title')}</label>
+            <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Group Name')}</label>
             <input
               value={localTitle}
               onChange={e => setLocalTitle(e.target.value)}
               onBlur={() => saveField('messageTitle', localTitle)}
-              placeholder={t('gatherings.sessionTitlePlaceholder', 'Session title (optional)…')}
+              placeholder={t('gatherings.fieldGroupNamePlaceholder', "e.g. Church, Bible Study, Men's Group, Women's Group")}
               style={inputStyle}
               data-testid="input-details-title"
-            />
-          </div>
-
-          {/* Instructor */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldPastor', 'Instructor')}</label>
-            <input
-              value={localPastor}
-              onChange={e => setLocalPastor(e.target.value)}
-              onBlur={() => saveField('pastorName', localPastor)}
-              placeholder={t('gatherings.fieldPastorPlaceholder', 'e.g. Pastor John, Dr. Smith')}
-              style={inputStyle}
-              data-testid="input-details-pastor-name"
             />
           </div>
 
@@ -1279,9 +1185,22 @@ function DetailsPanel({
               value={localLocation}
               onChange={e => setLocalLocation(e.target.value)}
               onBlur={() => saveField('location', localLocation)}
-              placeholder={t('gatherings.fieldLocationPlaceholder', 'e.g. Main Sanctuary, Room 204')}
+              placeholder={t('gatherings.fieldLocationPlaceholder', 'e.g. Church name or school')}
               style={inputStyle}
               data-testid="input-details-location"
+            />
+          </div>
+
+          {/* Instructor Name */}
+          <div>
+            <label style={labelStyle}>{t('gatherings.fieldInstructorName', 'Instructor Name')}</label>
+            <input
+              value={localPastor}
+              onChange={e => setLocalPastor(e.target.value)}
+              onBlur={() => saveField('pastorName', localPastor)}
+              placeholder={t('gatherings.fieldInstructorNamePlaceholder', 'e.g. John Smith')}
+              style={inputStyle}
+              data-testid="input-details-pastor-name"
             />
           </div>
         </div>
