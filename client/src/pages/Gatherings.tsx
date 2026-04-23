@@ -1386,6 +1386,9 @@ function GatheringModeSheet({
   // ── Inline scripture search state ──────────────────────────────────────────
   const [searchOpen, setSearchOpen] = useState(true);
   const [step, setStep] = useState<GatheringSearchStep>('book-grid');
+  const [chapterGridScrollTop, setChapterGridScrollTop] = useState(0);
+  const [isChapterGridScrolling, setIsChapterGridScrolling] = useState(false);
+  const chapterGridScrollTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [selectedBook, setSelectedBook] = useState<BookCurriculum | null>(null);
   const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
   const [targetVerse, setTargetVerse] = useState<number | null>(null);
@@ -1518,7 +1521,7 @@ function GatheringModeSheet({
   }
 
   function handleSelectBook(book: BookCurriculum) {
-    setSelectedBook(book); setStep('chapter-grid');
+    setSelectedBook(book); setStep('chapter-grid'); setChapterGridScrollTop(0); setIsChapterGridScrolling(false);
   }
 
   function handleSelectChapter(chapter: number, verse?: number) {
@@ -1527,7 +1530,7 @@ function GatheringModeSheet({
 
   function handleSearchBack() {
     if (step === 'verse-list') { setStep('chapter-grid'); setChapterVerses([]); }
-    else if (step === 'chapter-grid') { setStep('book-grid'); setSelectedBook(null); }
+    else if (step === 'chapter-grid') { setStep('book-grid'); setSelectedBook(null); setChapterGridScrollTop(0); setIsChapterGridScrolling(false); }
     else if (step === 'keyword-results') { setStep('book-grid'); setKeywordResults([]); }
   }
 
@@ -1730,7 +1733,17 @@ function GatheringModeSheet({
                 : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(255,255,255,0.28)' }} />}
             </button>
 
-            {searchOpen && <div className="p-4 overflow-y-auto" style={{ maxHeight: '60vh', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
+            {searchOpen && <div
+              className="p-4 overflow-y-auto relative"
+              style={{ maxHeight: '60vh', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}
+              onScroll={e => {
+                const top = (e.currentTarget as HTMLDivElement).scrollTop;
+                setChapterGridScrollTop(top);
+                setIsChapterGridScrolling(true);
+                if (chapterGridScrollTimerRef.current) clearTimeout(chapterGridScrollTimerRef.current);
+                chapterGridScrollTimerRef.current = setTimeout(() => setIsChapterGridScrolling(false), 600);
+              }}
+            >
               {/* Search input row with optional inline back */}
               <div className="flex items-center gap-2 mb-3">
                 {isInSubStep && (
@@ -2023,6 +2036,34 @@ function GatheringModeSheet({
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     {t('gatherings.backToSearch', 'Back to search')}
+                  </button>
+                </div>
+              )}
+
+              {/* Floating back button — chapter-grid only, appears after scrolling */}
+              {step === 'chapter-grid' && (
+                <div
+                  className="sticky bottom-0 flex justify-center pt-3 pb-0.5 pointer-events-none"
+                  style={{
+                    transition: 'opacity 250ms ease',
+                    opacity: chapterGridScrollTop > 0 && !isChapterGridScrolling ? 1 : 0,
+                  }}
+                >
+                  <button
+                    onClick={handleSearchBack}
+                    className="pointer-events-auto flex items-center gap-1.5 px-4 py-2 rounded-full text-[12px] font-semibold transition-all active:scale-95"
+                    style={{
+                      background: 'rgba(20,24,40,0.92)',
+                      border: '1px solid rgba(255,255,255,0.14)',
+                      color: 'rgba(255,255,255,0.70)',
+                      boxShadow: '0 4px 16px rgba(0,0,0,0.45)',
+                      backdropFilter: 'blur(8px)',
+                    }}
+                    tabIndex={chapterGridScrollTop > 0 && !isChapterGridScrolling ? 0 : -1}
+                    data-testid="button-float-chapter-back"
+                  >
+                    <ArrowLeft className="w-3 h-3" />
+                    {t('bible.books', 'Books')}
                   </button>
                 </div>
               )}
