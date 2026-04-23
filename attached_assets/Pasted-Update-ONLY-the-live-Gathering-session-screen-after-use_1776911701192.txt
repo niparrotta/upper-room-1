@@ -1,0 +1,198 @@
+Update ONLY the live Gathering session screen (after user taps Start Gathering).
+
+Do NOT modify:
+Search logic
+Verse selection/saving logic
+Notes saving
+Details modal behavior
+End Gathering behavior
+Navigation or backend logic
+
+Preserve all functionality exactly as it is.
+
+All updates must support:
+English
+Spanish
+Italian
+
+Use existing i18n/translation system.
+
+---
+
+GOAL
+
+Make it instantly clear that this screen is used DURING a message to:
+- search the verses the pastor is referring to
+- tap verses to save them into this Gathering
+- write notes while listening
+
+Do this with copy and small UI clarifications only. No redesign.
+
+---
+
+1. TOP HELPER LINE (under title/date)
+
+Add a subtle instruction line under the header:
+
+English:
+Follow the message. Search the verses being taught, save them, and take notes as you listen.
+
+Spanish:
+Sigue el mensaje. Busca los versículos que se están enseñando, guárdalos y toma notas mientras escuchas.
+
+Italian:
+Segui il messaggio. Cerca i versetti insegnati, salvali e prendi appunti mentre ascolti.
+
+Keep this low emphasis but clearly readable.
+
+---
+
+2. UPDATE SECTION TITLE
+
+Replace:
+FOLLOW ALONG
+
+With:
+
+English:
+Follow the message
+Spanish:
+Sigue el mensaje
+Italian:
+Segui il messaggio
+
+---
+
+3. UPDATE SEARCH PLACEHOLDER
+
+Replace:
+Book, reference, or topic...
+
+With:
+
+English:
+Search the verse the pastor is reading...
+Spanish:
+Busca el versículo que está leyendo el pastor...
+Italian:
+Cerca il versetto che sta leggendo il pastore...
+
+---
+
+4. ADD HELPER TEXT UNDER SEARCH
+
+Add a small line directly under the search field:
+
+English:
+Type a verse or keyword, then tap a verse below to save it to this Gathering
+
+Spanish:
+Escribe un versículo o palabra clave, luego toca un versículo abajo para guardarlo en esta Gathering
+
+Italian:
+Scrivi un versetto o parola chiave, poi tocca un versetto sotto per salvarlo in questa Gathering
+
+---
+
+5. UPDATE NOTES SECTION
+
+Keep functionality the same.
+
+Replace placeholder:
+Your notes...
+
+With:
+
+English:
+Notes from the message...
+Spanish:
+Notas del mensaje...
+Italian:
+Note dal messaggio...
+
+Add a small helper line above or below the notes box:
+
+English:
+Write down what is being taught as you listen
+
+Spanish:
+Escribe lo que se está enseñando mientras escuchas
+
+Italian:
+Scrivi ciò che viene insegnato mentre ascolti
+
+---
+
+6. UPDATE SAVED VERSES SECTION
+
+Replace title:
+Verses from today
+
+With:
+
+English:
+Saved in this Gathering
+Spanish:
+Guardado en esta Gathering
+Italian:
+Salvato in questa Gathering
+
+Replace empty state text:
+
+English:
+Saved verses will appear here as you tap them above
+
+Spanish:
+Los versículos guardados aparecerán aquí cuando los toques arriba
+
+Italian:
+I versetti salvati appariranno qui quando li tocchi qui sopra
+
+---
+
+7. OPTIONAL MICRO FEEDBACK (only if easy and safe)
+
+When a verse is tapped and saved, briefly show:
+
+English:
+Saved to this Gathering
+
+Spanish:
+Guardado en esta Gathering
+
+Italian:
+Salvato in questa Gathering
+
+Do not change existing selection logic.
+
+---
+
+8. VISUAL RULES
+
+Do NOT redesign layout
+Do NOT change spacing system heavily
+Keep current cards, colors, and hierarchy
+Only adjust spacing slightly if needed for readability
+
+---
+
+9. VALIDATION CHECKLIST
+
+Before finishing confirm:
+
+Search works exactly the same
+Tapping verses still saves them
+Notes still save correctly
+End Gathering still works
+Details modal still works
+No console errors
+All text renders correctly in English, Spanish, Italian
+No overflow or layout issues on mobile
+
+---
+
+10. FINAL RESULT
+
+A first-time user should instantly understand:
+
+“I search the verses the pastor is reading, tap them to save, and write notes while listening.”
