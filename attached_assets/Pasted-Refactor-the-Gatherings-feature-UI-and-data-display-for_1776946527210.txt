@@ -1,0 +1,115 @@
+Refactor the “Gatherings” feature UI and data display for clarity, without breaking any existing functionality, database structure, or saved data.
+
+1. DO NOT BREAK ANYTHING
+- Do not remove or rename any existing database fields
+- Do not delete any existing logic or API calls
+- Only improve how data is displayed and labeled in the UI
+- Maintain full backward compatibility with all saved gatherings
+
+2. IMPROVE CARD HIERARCHY (VISUAL STRUCTURE)
+
+Update each Gathering card to follow this exact structure:
+
+Top (Primary Focus):
+- Teacher Name (largest, bold text)
+
+Second Line:
+- Gathering Name • Location (medium emphasis)
+
+Third Line:
+- Date (small, muted text)
+
+Highlight Section:
+- Key Takeaway (slightly larger than body text, visually emphasized)
+
+Body:
+- Notes / Reflection
+
+3. FIELD MAPPING (IMPORTANT)
+
+- If current title = person name → treat as Teacher Name
+- If current title = group name → treat as Gathering Name
+- Do NOT delete or overwrite data, only reinterpret for display
+- If a field is missing, hide that line cleanly (no empty placeholders)
+
+4. CLEAN UP LABELS
+
+- Rename “Group” filter → “My Groups”
+- Keep “Personal Reflection” tag but reduce visual priority
+- Remove any unclear or unlabeled text elements
+
+5. SAVE + AUTOFILL BEHAVIOR
+
+When creating a new gathering:
+- Save Teacher Name, Gathering Name, and Location
+- On future entries, auto-suggest previously used values
+- Allow quick selection without retyping
+
+6. FILTER IMPROVEMENTS
+
+Add filtering options using existing data:
+- Filter by Teacher Name
+- Filter by Gathering Name
+- Filter by Date
+
+Do not break existing filters
+
+7. MULTILINGUAL SUPPORT (ENGLISH / SPANISH / ITALIAN)
+
+Add dynamic labels based on app language:
+
+English:
+- Gatherings
+- My Groups
+- Personal Reflection
+- Teacher
+- Gathering
+- Location
+- Date
+- Key Takeaway
+- Notes
+
+Spanish:
+- Reuniones
+- Mis Grupos
+- Reflexión Personal
+- Maestro / Pastor
+- Reunión
+- Ubicación
+- Fecha
+- Mensaje Clave
+- Notas
+
+Italian:
+- Incontri
+- I Miei Gruppi
+- Riflessione Personale
+- Insegnante
+- Incontro
+- Luogo
+- Data
+- Messaggio Chiave
+- Note
+
+Detect language from settings and switch automatically
+
+8. UI POLISH
+
+- Keep current design and color theme
+- Fix alignment issues
+- Ensure no text is cut off
+- Improve spacing for readability
+- Make cards easy to scan quickly
+
+9. PERFORMANCE
+
+- Do not slow down rendering
+- Do not break scrolling
+- Keep mobile performance smooth
+
+GOAL:
+
+Make each Gathering instantly clear:
+WHO → WHERE → WHEN → WHAT DID I RECEIVE
+
+Do this only through UI and labeling improvements without changing core logic.
