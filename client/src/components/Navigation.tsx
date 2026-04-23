@@ -4,7 +4,6 @@ import { useAuth } from "@/hooks/use-auth";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { cn } from "@/lib/utils";
 import { useTranslation } from "react-i18next";
-import { APP_LOGO } from "@/lib/logo";
 import { useQuery } from "@tanstack/react-query";
 import { useGlobalAudio } from "@/contexts/GlobalAudioContext";
 
@@ -68,14 +67,9 @@ export function Navigation() {
   return (
     <nav className="hidden md:flex flex-col w-64 border-r border-border/40 bg-sidebar backdrop-blur-xl h-screen fixed left-0 top-0 z-40" data-testid="nav-sidebar">
       <div className="p-8 pb-4">
-        <div className="flex items-center gap-3 mb-8">
-          <Link href="/start" data-testid="nav-home-logo">
-            <img src={APP_LOGO} alt={t('common.appName')} className="w-10 h-10 rounded-md object-cover shadow-lg hover:scale-105 transition-transform cursor-pointer" />
-          </Link>
-          <div>
-            <h1 className="text-lg font-bold font-display text-primary">{t('common.appName')}</h1>
-            <p className="text-[10px] text-muted-foreground">{t('common.appMotto')}</p>
-          </div>
+        <div className="mb-8">
+          <h1 className="text-lg font-bold font-display text-primary">{t('common.appName')}</h1>
+          <p className="text-[10px] text-muted-foreground">{t('common.appMotto')}</p>
         </div>
 
         <div className="space-y-1">
