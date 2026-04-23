@@ -993,78 +993,75 @@ function GatheringCard({ session, onOpen, lang }: {
       onClick={() => onOpen(session)}
       data-testid={`card-gathering-${session.id}`}
     >
-      <div className="flex items-start justify-between gap-3">
-        <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 mb-3 flex-wrap">
-            {session.category && session.category.trim() && (
-              <span
-                className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
-                style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
-                data-testid={`badge-category-${session.id}`}
-              >
-                {localizeCategory(session.category, t)}
-              </span>
-            )}
-            <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
-              {formatShortDate(session.date, lang)}
-            </span>
-            {session.status === 'draft' && (
-              <span
-                className="text-[9px] font-bold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full"
-                style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.14)' }}
-                data-testid={`badge-draft-${session.id}`}
-              >
-                {t('gatherings.draft', 'Draft')}
-              </span>
-            )}
-          </div>
-
-          <p className="text-white/90 font-semibold text-[15px] leading-snug mb-1.5">
-            {session.messageTitle || (
-              <span style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{t('gatherings.untitled', 'Untitled')}</span>
-            )}
-          </p>
-
-          {(session.churchName || session.groupName || session.location || session.pastorName) && (
-            <p className="text-[12.5px] mb-0.5 truncate" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              {[session.churchName || session.groupName || session.location, session.pastorName].filter(Boolean).join(' · ')}
-            </p>
-          )}
-
-          {session.theme && (
-            <p className="text-[11.5px] mt-1 truncate font-medium" style={{ color: 'rgba(212,175,55,0.55)' }}>
-              {session.theme}
-            </p>
-          )}
-
-          {session.notes && (
-            <p
-              className="text-[12.5px] mt-3 leading-relaxed"
-              style={{
-                color: 'rgba(255,255,255,0.50)',
-                display: '-webkit-box',
-                WebkitLineClamp: 2,
-                WebkitBoxOrient: 'vertical',
-                overflow: 'hidden',
-              }}
+      {/* Row 1: Type badge left, date + draft badge + edit button right */}
+      <div className="flex items-center justify-between gap-2 mb-3">
+        <div className="flex items-center gap-2 flex-wrap min-w-0">
+          {session.category && session.category.trim() && (
+            <span
+              className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap"
+              style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
+              data-testid={`badge-category-${session.id}`}
             >
-              {session.notes}
-            </p>
+              {localizeCategory(session.category, t)}
+            </span>
           )}
         </div>
-
-        <div className="flex-shrink-0" onClick={e => e.stopPropagation()}>
-          <button
-            onClick={() => onOpen(session)}
-            className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
-            style={{ color: 'rgba(255,255,255,0.25)', opacity: hovered ? 1 : 0.3 }}
-            data-testid={`button-open-gathering-${session.id}`}
-            aria-label={t('gatherings.openDetails', 'Open details')}
-          >
-            <Pencil className="w-3.5 h-3.5" />
-          </button>
+        <div className="flex items-center gap-2 flex-shrink-0">
+          {session.status === 'draft' && (
+            <span
+              className="text-[9px] font-bold tracking-[0.12em] uppercase px-2 py-0.5 rounded-full whitespace-nowrap"
+              style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.14)' }}
+              data-testid={`badge-draft-${session.id}`}
+            >
+              {t('gatherings.draft', 'Draft')}
+            </span>
+          )}
+          <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
+            {formatShortDate(session.date, lang)}
+          </span>
+          <div onClick={e => e.stopPropagation()}>
+            <button
+              onClick={() => onOpen(session)}
+              className="w-7 h-7 flex items-center justify-center rounded-full transition-all"
+              style={{ color: 'rgba(255,255,255,0.25)', opacity: hovered ? 1 : 0.3 }}
+              data-testid={`button-open-gathering-${session.id}`}
+              aria-label={t('gatherings.openDetails', 'Open details')}
+            >
+              <Pencil className="w-3.5 h-3.5" />
+            </button>
+          </div>
         </div>
       </div>
+
+      {/* Row 2: Title */}
+      <p className="text-white/90 font-semibold text-[15px] leading-snug mb-1.5">
+        {session.messageTitle || session.churchName || (
+          <span style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{t('gatherings.untitled', 'Untitled')}</span>
+        )}
+      </p>
+
+      {/* Row 3: Location • Leader (only if at least one is present) */}
+      {(session.location || session.pastorName) && (
+        <p className="text-[12.5px] mb-0.5 truncate" style={{ color: 'rgba(255,255,255,0.45)' }}>
+          {[session.location, session.pastorName].filter(Boolean).join(' · ')}
+        </p>
+      )}
+
+      {/* Row 4: Notes preview (2-line clamp) */}
+      {session.notes && (
+        <p
+          className="text-[12.5px] mt-2 leading-relaxed"
+          style={{
+            color: 'rgba(255,255,255,0.50)',
+            display: '-webkit-box',
+            WebkitLineClamp: 2,
+            WebkitBoxOrient: 'vertical',
+            overflow: 'hidden',
+          }}
+        >
+          {session.notes}
+        </p>
+      )}
     </div>
   );
 }
@@ -2789,7 +2786,7 @@ export default function Gatherings() {
 
   const distinctGroupNames = useMemo(() => {
     const groups = allSessionsUnfiltered
-      .map(s => (s.messageTitle || s.groupName || s.churchName)?.trim())
+      .map(s => s.pastorName?.trim())
       .filter((g): g is string => !!g && g !== '');
     return [...new Set(groups)];
   }, [allSessionsUnfiltered]);
@@ -2797,8 +2794,8 @@ export default function Gatherings() {
   const filteredSessions = useMemo(() => {
     return sessions.filter(s => {
       const locMatch = activeLocation === 'All' || (s.location?.trim() || '') === activeLocation;
-      const groupVal = (s.messageTitle || s.groupName || s.churchName)?.trim() || '';
-      const groupMatch = activeGroupName === 'All' || groupVal === activeGroupName;
+      const leaderVal = s.pastorName?.trim() || '';
+      const groupMatch = activeGroupName === 'All' || leaderVal === activeGroupName;
       return locMatch && groupMatch;
     });
   }, [sessions, activeLocation, activeGroupName]);
@@ -2984,11 +2981,11 @@ export default function Gatherings() {
                     </div>
                   )}
 
-                  {/* Group Name filter section */}
+                  {/* Leader filter section */}
                   {distinctGroupNames.length > 0 && (
                     <div>
                       <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                        {t('gatherings.filterGroupLabel', 'Group or Leader')}
+                        {t('gatherings.filterLeaderLabel', 'Leader')}
                       </p>
                       <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
                         {(['All', ...distinctGroupNames] as string[]).map((grp) => {
@@ -3008,7 +3005,7 @@ export default function Gatherings() {
                                 color: 'rgba(255,255,255,0.38)',
                                 border: '1px solid rgba(255,255,255,0.08)',
                               }}
-                              data-testid={`filter-group-${grp.toLowerCase().replace(/\s/g, '-')}`}
+                              data-testid={`filter-leader-${grp.toLowerCase().replace(/\s/g, '-')}`}
                             >
                               {label}
                             </button>
@@ -3139,28 +3136,43 @@ export default function Gatherings() {
                   >
                     <div className="flex items-start justify-between gap-3">
                       <div className="flex-1 min-w-0">
-                        <div className="flex items-center gap-2 mb-1.5 flex-wrap">
-                          {mostRecentDraft.category && mostRecentDraft.category.trim() && (
-                            <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.18)' }}>
-                              {localizeCategory(mostRecentDraft.category, t)}
-                            </span>
-                          )}
-                          <span className="text-[10px] font-bold tracking-[0.12em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                        {/* Row 1: Type badge left, date right */}
+                        <div className="flex items-center justify-between gap-2 mb-2">
+                          <div className="flex items-center gap-2 flex-wrap min-w-0">
+                            {mostRecentDraft.category && mostRecentDraft.category.trim() && (
+                              <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full whitespace-nowrap" style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.18)' }}>
+                                {localizeCategory(mostRecentDraft.category, t)}
+                              </span>
+                            )}
+                          </div>
+                          <span className="text-[10px] font-bold tracking-[0.12em] uppercase flex-shrink-0" style={{ color: 'rgba(255,255,255,0.28)' }}>
                             {formatShortDate(mostRecentDraft.date, lang)}
                           </span>
                         </div>
-                        <p className="text-white/70 font-semibold text-[14px]">
-                          {mostRecentDraft.messageTitle || (
+                        {/* Row 2: Title */}
+                        <p className="text-white/70 font-semibold text-[14px] mb-1">
+                          {mostRecentDraft.messageTitle || mostRecentDraft.churchName || (
                             <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.30)' }}>{t('gatherings.untitledDraft', 'Untitled draft')}</span>
                           )}
                         </p>
-                        {(mostRecentDraft.churchName || mostRecentDraft.groupName || mostRecentDraft.location || mostRecentDraft.pastorName) && (
-                          <p className="text-[12px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.38)' }}>
-                            {[mostRecentDraft.churchName || mostRecentDraft.groupName || mostRecentDraft.location, mostRecentDraft.pastorName].filter(Boolean).join(' · ')}
+                        {/* Row 3: Location • Leader */}
+                        {(mostRecentDraft.location || mostRecentDraft.pastorName) && (
+                          <p className="text-[12px] mb-0.5 truncate" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                            {[mostRecentDraft.location, mostRecentDraft.pastorName].filter(Boolean).join(' · ')}
                           </p>
                         )}
+                        {/* Row 4: Notes preview */}
                         {mostRecentDraft.notes && (
-                          <p className="text-[12px] mt-1 leading-snug line-clamp-2" style={{ color: 'rgba(255,255,255,0.35)' }}>
+                          <p
+                            className="text-[12px] mt-1 leading-snug"
+                            style={{
+                              color: 'rgba(255,255,255,0.35)',
+                              display: '-webkit-box',
+                              WebkitLineClamp: 2,
+                              WebkitBoxOrient: 'vertical',
+                              overflow: 'hidden',
+                            }}
+                          >
                             {mostRecentDraft.notes}
                           </p>
                         )}
