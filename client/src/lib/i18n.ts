@@ -1260,7 +1260,7 @@ const resources = {
         fieldTitlePlaceholder: "What was this gathering about?",
         fieldCategory: "Category",
         fieldDate: "Date",
-        fieldGroupName: "Location",
+        fieldGroupName: "Group Name",
         fieldGroupNamePlaceholder: "e.g. Church, Bible Study, Men's Group, Women's Group",
         fieldPastor: "Teacher Name",
         fieldPastorPlaceholder: "e.g. Pastor John, Dr. Smith",

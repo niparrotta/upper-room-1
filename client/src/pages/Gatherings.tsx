@@ -1580,6 +1580,9 @@ function DetailsPanel({
               testId="input-details-title"
               fieldKey="groupName"
             />
+            <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+              {t('gatherings.fieldGroupNamePlaceholder', "e.g. Church, Bible Study, Men's Group, Women's Group")}
+            </p>
           </div>
 
           {/* Location */}
@@ -1593,6 +1596,9 @@ function DetailsPanel({
               testId="input-details-location"
               fieldKey="location"
             />
+            <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+              {t('gatherings.fieldLocationPlaceholder', 'e.g. Church name or school')}
+            </p>
           </div>
 
           {/* Instructor Name */}
@@ -1606,6 +1612,9 @@ function DetailsPanel({
               testId="input-details-pastor-name"
               fieldKey="instructorName"
             />
+            <p className="text-[11px] mt-1" style={{ color: 'rgba(255,255,255,0.22)', fontStyle: 'italic' }}>
+              {t('gatherings.fieldInstructorNamePlaceholder', 'e.g. John Smith')}
+            </p>
           </div>
         </div>
 
