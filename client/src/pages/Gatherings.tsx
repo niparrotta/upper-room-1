@@ -365,7 +365,7 @@ function GatheringDetailSheet({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
       <div
         ref={scrollRef}
-        className="relative w-full max-w-lg rounded-3xl overflow-y-auto"
+        className="relative w-full max-w-lg rounded-3xl overflow-y-auto overscroll-contain"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.09)',
@@ -1186,7 +1186,7 @@ function DetailsPanel({
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.65)' }} onClick={onClose} />
       <div
         ref={scrollRef}
-        className="relative w-full max-w-lg rounded-t-3xl overflow-y-auto"
+        className="relative w-full max-w-lg rounded-t-3xl overflow-y-auto overscroll-contain"
         style={{
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.08)',

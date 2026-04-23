@@ -2632,7 +2632,7 @@ export default function SundayRoom() {
       <Ambient />
 
       <div
-        className="absolute inset-0 overflow-y-auto"
+        className="absolute inset-0 overflow-y-auto overscroll-contain"
         style={{ WebkitOverflowScrolling: 'touch' } as React.CSSProperties}
       >
         <div

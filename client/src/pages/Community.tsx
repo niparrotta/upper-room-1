@@ -59,7 +59,7 @@ export default function Community() {
           </span>
         </div>
 
-        <div ref={scrollRef} className="flex-1 overflow-y-auto p-4 sm:p-6 space-y-5 bg-background/50">
+        <div ref={scrollRef} className="flex-1 overflow-y-auto overscroll-contain p-4 sm:p-6 space-y-5 bg-background/50">
           {isLoading ? (
              <div className="flex justify-center py-10">
                <Loader2 className="w-8 h-8 animate-spin text-primary/30" />
