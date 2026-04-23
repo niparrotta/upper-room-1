@@ -1,0 +1,161 @@
+Update ONLY the INNER ROOM → RECEIVED tab UI.
+
+Do NOT modify the ASK tab.
+Do NOT change any backend logic, verse saving logic, linking logic, navigation, or state.
+Preserve all functionality exactly as it is.
+
+This is a small clarity and copy refinement only.
+
+All updates must support:
+English
+Spanish
+Italian
+
+Use the existing translation/i18n system. Do not hardcode text.
+
+---
+
+GOAL
+
+Make it fully clear that:
+This tab is for verses where the user feels God spoke to them directly
+
+Also clarify:
+A verse can be saved here by holding it ANYWHERE in the app
+(not only while reading)
+
+---
+
+1. TAB SUBTITLE (keep tone, slightly refine clarity)
+
+Keep structure, update text to:
+
+English:
+Moments where HE spoke to you
+
+Spanish:
+Momentos en los que ÉL te habló
+
+Italian:
+Momenti in cui LUI ti ha parlato
+
+---
+
+2. SMALL DESCRIPTION LINE (under tabs)
+
+Replace current line with:
+
+English:
+A record of verses that spoke to you directly
+
+Spanish:
+Un registro de versículos que te hablaron directamente
+
+Italian:
+Un registro dei versetti che ti hanno parlato direttamente
+
+---
+
+3. EMPTY STATE TITLE
+
+Keep current structure but slightly tighten:
+
+English:
+No moments yet
+
+Spanish:
+Aún no hay momentos
+
+Italian:
+Ancora nessun momento
+
+---
+
+4. EMPTY STATE BODY TEXT
+
+Refine for clarity:
+
+English:
+When a verse speaks to you while reading, listening, or in a gathering, save it here
+
+Spanish:
+Cuando un versículo te hable mientras lees, escuchas o estás en una gathering, guárdalo aquí
+
+Italian:
+Quando un versetto ti parla mentre leggi, ascolti o sei in una gathering, salvalo qui
+
+---
+
+5. PRIMARY BUTTON
+
+Update button text for accuracy:
+
+English:
+Hold a verse to save it here
+
+Spanish:
+Mantén presionado un versículo para guardarlo aquí
+
+Italian:
+Tieni premuto un versetto per salvarlo qui
+
+This replaces:
+“Hold a verse while reading to begin”
+
+Do NOT change button functionality.
+
+---
+
+6. VISUAL RULES
+
+Do NOT redesign layout
+Do NOT change spacing system
+Do NOT change icons or components
+Only update text and minor hierarchy if needed
+
+Keep the page:
+calm
+simple
+clear
+emotionally aligned
+
+---
+
+7. DO NOT TOUCH
+
+Do not modify:
+Verse saving behavior
+Hold interaction
+Navigation
+Plus button
+Ask tab
+Any data logic
+Any animations
+
+---
+
+8. VALIDATION CHECKLIST
+
+Before finishing confirm:
+
+User understands this is for direct moments where scripture spoke to them
+User understands they can hold a verse ANYWHERE in the app
+All text appears correctly in English, Spanish, Italian
+No layout issues on mobile
+No console errors
+No functionality changed
+
+---
+
+9. FINAL OUTPUT
+
+Return:
+Files changed
+Translation keys added or updated
+Confirmation that nothing broke
+
+---
+
+The final result should make a first-time user instantly understand:
+
+“This is where I save verses that hit me directly.”
