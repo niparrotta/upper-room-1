@@ -1,0 +1,270 @@
+Update the landing page copy and messaging only. Do not break anything, do not change layout structure, do not modify routing, do not touch logic, do not alter buttons, links, tracking, installs, auth, translations system, responsiveness, styling tokens, animations, or existing functionality.
+
+GOAL
+
+Keep the current visual design and page structure, but make the landing page message clearer, stronger, and more conversion focused around one core idea:
+
+Build the habit. Stay consistent with God.
+
+CRITICAL RULES
+
+1. Do not break any existing functionality
+2. Do not change any code outside of landing page copy and localized text content
+3. Do not rename translation keys that are already used elsewhere unless absolutely necessary
+4. If new translation keys are needed, add them safely without removing old ones
+5. Keep full support for all 3 languages: English, Spanish, Italian
+6. Preserve the current design, spacing, buttons, and layout unless a tiny text spacing adjustment is required for fit
+7. Do not remove the Sign In button
+8. Do not remove Start Listening or Continue to Web App
+9. Do not change app behavior, install flow, or navigation
+10. Make sure all text renders correctly on mobile without overflow or awkward wrapping
+
+COPY DIRECTION
+
+The page should feel simple, clear, spiritual, and action oriented.
+Less feature heavy.
+More consistency focused.
+The message should be about building a daily habit with God, not overwhelming people with too many explanations.
+
+PLEASE UPDATE THE LANDING PAGE COPY TO THIS:
+
+ENGLISH
+
+Hero eyebrow:
+THE UPPER ROOM
+
+Hero small line above headline:
+Stop starting over.
+
+Main headline:
+Build the habit. Stay consistent with God.
+
+Supporting text:
+Build a daily habit that actually sticks.
+
+Secondary supporting text:
+Just press play. Come back tomorrow.
+
+Primary CTA:
+Start Listening
+
+Secondary CTA:
+Continue to Web App
+
+Trust line:
+FREE • NO SETUP • START IN SECONDS
+
+Bullet points:
+Just press play
+Listen and read along
+Stay consistent every day
+
+Feature section eyebrow:
+DESIGNED FOR DAILY DEVOTION
+
+Feature cards:
+Daily Reading Plan
+A guided path from Genesis to Revelation
+
+Listen and Read Along
+Audio Scripture with text that helps you stay present
+
+Sunday Mode
+Save verses live during church and revisit them later
+
+Inner Room
+Ask, seek, and recognize what He shows you through Scripture
+
+Mid page message:
+Stop starting over.
+
+Mid page paragraph:
+Most people do not struggle with faith. They struggle with consistency. This gives you a simple daily rhythm you can actually keep.
+
+Section eyebrow:
+INSIDE THE APP
+
+Section headline:
+More than just listening
+
+List items:
+Stay consistent daily
+A guided 33 minute rhythm in the Word
+
+Stay present in church
+Save verses live during service
+
+Go deeper personally
+Ask, seek, and recognize what He shows you through Scripture
+
+Social proof line:
+USED IN 8+ COUNTRIES
+
+SPANISH
+
+Hero eyebrow:
+EL APOSENTO ALTO
+
+Hero small line above headline:
+Deja de volver a empezar.
+
+Main headline:
+Construye el hábito. Mantente constante con Dios.
+
+Supporting text:
+Construye un hábito diario que de verdad perdure.
+
+Secondary supporting text:
+Solo presiona play. Vuelve mañana.
+
+Primary CTA:
+Comenzar a escuchar
+
+Secondary CTA:
+Continuar en la app web
+
+Trust line:
+GRATIS • SIN CONFIGURACIÓN • EMPIEZA EN SEGUNDOS
+
+Bullet points:
+Solo presiona play
+Escucha y sigue la lectura
+Mantente constante cada día
+
+Feature section eyebrow:
+DISEÑADO PARA LA DEVOCIÓN DIARIA
+
+Feature cards:
+Plan diario de lectura
+Un camino guiado desde Génesis hasta Apocalipsis
+
+Escucha y sigue la lectura
+Escritura en audio con texto que te ayuda a permanecer presente
+
+Modo Domingo
+Guarda versículos en vivo durante la iglesia y vuelve a ellos después
+
+Cuarto Interior
+Pregunta, busca y reconoce lo que Él te muestra por medio de la Escritura
+
+Mid page message:
+Deja de volver a empezar.
+
+Mid page paragraph:
+La mayoría no lucha con la fe. Lucha con la constancia. Esto te da un ritmo diario simple que de verdad puedes mantener.
+
+Section eyebrow:
+DENTRO DE LA APP
+
+Section headline:
+Más que solo escuchar
+
+List items:
+Mantente constante cada día
+Un ritmo guiado de 33 minutos en la Palabra
+
+Mantente presente en la iglesia
+Guarda versículos en vivo durante el servicio
+
+Profundiza personalmente
+Pregunta, busca y reconoce lo que Él te muestra por medio de la Escritura
+
+Social proof line:
+USADA EN MÁS DE 8 PAÍSES
+
+ITALIAN
+
+Hero eyebrow:
+LA CAMERA ALTA
+
+Hero small line above headline:
+Smetti di ricominciare.
+
+Main headline:
+Costruisci l’abitudine. Rimani costante con Dio.
+
+Supporting text:
+Costruisci un’abitudine quotidiana che duri davvero.
+
+Secondary supporting text:
+Premi play. Torna domani.
+
+Primary CTA:
+Inizia ad ascoltare
+
+Secondary CTA:
+Continua nella web app
+
+Trust line:
+GRATIS • NESSUNA CONFIGURAZIONE • INIZIA IN POCHI SECONDI
+
+Bullet points:
+Premi play
+Ascolta e segui il testo
+Rimani costante ogni giorno
+
+Feature section eyebrow:
+PENSATA PER LA DEVOZIONE QUOTIDIANA
+
+Feature cards:
+Piano di lettura quotidiano
+Un percorso guidato dalla Genesi all’Apocalisse
+
+Ascolta e segui il testo
+Scrittura in audio con testo che ti aiuta a restare presente
+
+Modalità Domenica
+Salva i versetti dal vivo durante la chiesa e rileggili dopo
+
+Stanza Interiore
+Chiedi, cerca e riconosci ciò che Lui ti mostra attraverso la Scrittura
+
+Mid page message:
+Smetti di ricominciare.
+
+Mid page paragraph:
+La maggior parte delle persone non lotta con la fede. Lotta con la costanza. Questo ti offre un ritmo quotidiano semplice che puoi davvero mantenere.
+
+Section eyebrow:
+DENTRO L’APP
+
+Section headline:
+Più di un semplice ascolto
+
+List items:
+Rimani costante ogni giorno
+Un ritmo guidato di 33 minuti nella Parola
+
+Resta presente in chiesa
+Salva i versetti dal vivo durante il servizio
+
+Vai più a fondo personalmente
+Chiedi, cerca e riconosci ciò che Lui ti mostra attraverso la Scrittura
+
+Social proof line:
+USATA IN PIÙ DI 8 PAESI
+
+IMPLEMENTATION NOTES
+
+1. Keep the current page sections and only replace the wording
+2. Make sure the copy is pulled correctly from the localization system for all 3 languages
+3. Verify there are no broken keys, blank strings, or fallback issues
+4. Verify all text fits cleanly on mobile screens
+5. Keep the page visually elegant and minimal
+6. Do not add more sections
+7. Do not remove any existing CTA buttons
+8. If any current text is duplicated unnecessarily, simplify it without changing structure
+9. Keep the tone strong, simple, and clear
+
+AFTER CHANGES
+
+Please verify:
+1. English, Spanish, and Italian all render correctly
+2. No functionality changed
+3. No buttons broke
+4. No navigation broke
+5. No install flow broke
+6. No layout overflow on mobile
+7. No translation regressions anywhere else in the app
+
+Only make safe, minimal, copy focused changes.
