@@ -84,6 +84,7 @@ interface UserSettings {
   onboardingComplete?: boolean;
   language?: string;
   gender?: string;
+  timezone?: string | null;
 }
 
 
@@ -117,6 +118,7 @@ function AppLayout({ children }: { children: ReactNode }) {
 
   const globalAudio = useGlobalAudio();
   const hasRestoredRef = useRef(false);
+  const timezoneSyncedRef = useRef(false);
 
   useEffect(() => {
     if (!isAuthenticated || hasRestoredRef.current) return;
@@ -139,12 +141,27 @@ function AppLayout({ children }: { children: ReactNode }) {
     apiRequest('POST', '/api/progress/backfill-journey', {}).then(() => {
       queryClient.invalidateQueries({ queryKey: ['/api/progress/journey'] });
     }).catch(() => {});
+  }, [isAuthenticated]);
 
-    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
-    if (detectedTimezone) {
-      apiRequest('PATCH', '/api/user/settings', { timezone: detectedTimezone }).catch(() => {});
+  useEffect(() => {
+    if (!isAuthenticated) {
+      timezoneSyncedRef.current = false;
     }
   }, [isAuthenticated]);
+
+  useEffect(() => {
+    if (!isAuthenticated || !settings || timezoneSyncedRef.current) return;
+    timezoneSyncedRef.current = true;
+    const detectedTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    if (detectedTimezone && detectedTimezone !== settings.timezone) {
+      apiRequest('PATCH', '/api/user/settings', { timezone: detectedTimezone })
+        .then(() => {
+          queryClient.invalidateQueries({ queryKey: ['/api/settings'] });
+          queryClient.invalidateQueries({ queryKey: ['/api/user/settings'] });
+        })
+        .catch(() => {});
+    }
+  }, [isAuthenticated, settings]);
 
   if (isAuthenticated && !authLoading && !settingsLoading && settings?.onboardingComplete === false) {
     return (
