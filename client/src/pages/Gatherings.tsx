@@ -1234,56 +1234,16 @@ function DetailsPanel({
             />
           </div>
 
-          {/* Category */}
+          {/* Instructor */}
           <div>
-            <label style={labelStyle}>{t('gatherings.fieldCategory', 'Category')}</label>
-            <CategorySuggestionInput
-              value={localCategory}
-              onChange={(v) => {
-                setLocalCategory(v);
-                onCategoryChange(v);
-              }}
-              onBlur={(v) => saveField('category', v)}
-              testId="input-details-category"
-            />
-          </div>
-
-          {/* Church Name */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Church / Group Name')}</label>
-            <input
-              value={localChurch}
-              onChange={e => setLocalChurch(e.target.value)}
-              onBlur={() => saveField('churchName', localChurch)}
-              placeholder={t('gatherings.fieldGroupNamePlaceholder', 'Optional')}
-              style={inputStyle}
-              data-testid="input-details-church-name"
-            />
-          </div>
-
-          {/* Pastor Name */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldPastor', 'Pastor / Speaker')}</label>
+            <label style={labelStyle}>{t('gatherings.fieldPastor', 'Instructor')}</label>
             <input
               value={localPastor}
               onChange={e => setLocalPastor(e.target.value)}
               onBlur={() => saveField('pastorName', localPastor)}
-              placeholder={t('gatherings.fieldPastorPlaceholder', 'Optional')}
+              placeholder={t('gatherings.fieldPastorPlaceholder', 'e.g. Pastor John, Dr. Smith')}
               style={inputStyle}
               data-testid="input-details-pastor-name"
-            />
-          </div>
-
-          {/* Theme */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse / Theme')}</label>
-            <input
-              value={localTheme}
-              onChange={e => setLocalTheme(e.target.value)}
-              onBlur={() => saveField('theme', localTheme)}
-              placeholder={t('gatherings.fieldKeyVersePlaceholder', 'e.g. John 3:16, grace, hope')}
-              style={inputStyle}
-              data-testid="input-details-theme"
             />
           </div>
 
@@ -1297,34 +1257,6 @@ function DetailsPanel({
               placeholder={t('gatherings.fieldLocationPlaceholder', 'e.g. Main Sanctuary, Room 204')}
               style={inputStyle}
               data-testid="input-details-location"
-            />
-          </div>
-
-          {/* Tags */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldTags', 'Tags')}</label>
-            <input
-              value={localTags}
-              onChange={e => setLocalTags(e.target.value)}
-              onBlur={() => saveField('tags', localTags)}
-              placeholder={t('gatherings.fieldTagsPlaceholder', 'e.g. faith, healing, sermon-notes')}
-              style={inputStyle}
-              data-testid="input-details-tags"
-            />
-          </div>
-
-          {/* Notes */}
-          <div>
-            <label style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</label>
-            <textarea
-              value={localNotes}
-              onChange={e => setLocalNotes(e.target.value)}
-              onBlur={() => saveField('notes', localNotes)}
-              placeholder={t('gatherings.fieldNotesPlaceholder', 'What spoke to your heart? What did God show you?')}
-              rows={5}
-              className="w-full resize-none"
-              style={{ ...inputStyle, borderRadius: 14, padding: '12px 14px', lineHeight: 1.6 }}
-              data-testid="textarea-details-notes"
             />
           </div>
         </div>
