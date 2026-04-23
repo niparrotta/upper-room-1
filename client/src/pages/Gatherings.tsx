@@ -2269,7 +2269,7 @@ export default function Gatherings() {
 
   if (!isAuthenticated) {
     return (
-      <div className="relative">
+      <div className="relative min-h-dvh" style={{ background: '#080c18' }}>
         <div className="fixed inset-0 z-0 pointer-events-none" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))', background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
         <Ambient />
         <div className="relative z-10 flex flex-col items-center justify-center min-h-[70vh] px-6 text-center">
@@ -2291,7 +2291,7 @@ export default function Gatherings() {
   }
 
   return (
-    <div className="relative">
+    <div className="relative min-h-dvh" style={{ background: '#080c18' }}>
       <div className="fixed inset-0 z-0 pointer-events-none" style={{ top: 'calc(-1 * env(safe-area-inset-top, 0px))', background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
       <Ambient />
 
