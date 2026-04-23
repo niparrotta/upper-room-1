@@ -56,14 +56,24 @@ const CATEGORY_SUGGESTIONS = [
   'Personal Reflection',
 ];
 
+const CATEGORY_KEY_MAP: Record<string, string> = {
+  'Church': 'gatherings.categoryChurch',
+  'Bible Study': 'gatherings.categoryBibleStudy',
+  'Small Group': 'gatherings.categorySmallGroup',
+  'Prayer': 'gatherings.categoryPrayer',
+  'Personal Reflection': 'gatherings.categoryPersonalReflection',
+};
+
+function localizeCategory(cat: string | null | undefined, t: (key: string, fallback: string) => string): string {
+  if (!cat || !cat.trim()) return '';
+  const key = CATEGORY_KEY_MAP[cat.trim()];
+  return key ? t(key, cat.trim()) : cat.trim();
+}
+
 const FALLBACK_CATEGORY_COLOR = { bg: 'rgba(212,175,55,0.10)', text: 'rgba(212,175,55,0.85)', border: 'rgba(212,175,55,0.22)' };
 
 function getCategoryColor(_cat: string | null | undefined) {
   return FALLBACK_CATEGORY_COLOR;
-}
-
-function categoryLabel(cat: string | null | undefined): string {
-  return cat && cat.trim() ? cat.trim() : '';
 }
 
 // Ambient background
@@ -113,20 +123,29 @@ function CategorySuggestionInput({
   onBlur?: (v: string) => void;
   testId?: string;
 }) {
+  const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const [inputVal, setInputVal] = useState(value);
+  const [inputVal, setInputVal] = useState(() => localizeCategory(value, t) || value);
   const containerRef = useRef<HTMLDivElement>(null);
   const skipBlurRef = useRef(false);
 
-  useEffect(() => { setInputVal(value); }, [value]);
+  useEffect(() => {
+    const localized = localizeCategory(value, t) || value;
+    setInputVal(localized);
+  }, [value, t]);
 
   const filtered = inputVal.trim()
-    ? CATEGORY_SUGGESTIONS.filter(s => s.toLowerCase().includes(inputVal.toLowerCase()))
+    ? CATEGORY_SUGGESTIONS.filter(s => {
+        const lc = inputVal.toLowerCase();
+        const localizedLabel = localizeCategory(s, t).toLowerCase();
+        return s.toLowerCase().includes(lc) || localizedLabel.includes(lc);
+      })
     : CATEGORY_SUGGESTIONS;
 
   function handleSelect(s: string) {
     skipBlurRef.current = true;
-    setInputVal(s);
+    const display = localizeCategory(s, t) || s;
+    setInputVal(display);
     onChange(s);
     setOpen(false);
     onBlur?.(s);
@@ -157,7 +176,7 @@ function CategorySuggestionInput({
         onChange={handleInputChange}
         onFocus={() => setOpen(true)}
         onBlur={handleBlur}
-        placeholder="e.g. Church, Bible Study, Youth Camp…"
+        placeholder={t('gatherings.categoryPlaceholder', 'e.g. Church, Bible Study, Youth Camp…')}
         style={inputStyle}
         data-testid={testId}
         autoComplete="off"
@@ -195,7 +214,7 @@ function CategorySuggestionInput({
               }}
               data-testid={`suggestion-category-${s.toLowerCase().replace(/\s/g, '-')}`}
             >
-              {s}
+              {CATEGORY_KEY_MAP[s] ? t(CATEGORY_KEY_MAP[s], s) : s}
             </button>
           ))}
         </div>
@@ -602,7 +621,7 @@ function GatheringDetailSheet({
                     style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
                     data-testid="badge-detail-category"
                   >
-                    {categoryLabel(session.category)}
+                    {localizeCategory(session.category, t)}
                   </span>
                 )}
                 <span className="text-[11px] font-bold tracking-[0.14em] uppercase" style={{ color: 'rgba(212,175,55,0.50)' }}>
@@ -768,7 +787,7 @@ function GatheringCard({ session, onOpen, lang }: {
                 style={{ background: color.bg, color: color.text, border: `1px solid ${color.border}` }}
                 data-testid={`badge-category-${session.id}`}
               >
-                {categoryLabel(session.category)}
+                {localizeCategory(session.category, t)}
               </span>
             )}
             <span className="text-[10px] font-bold tracking-[0.15em] uppercase" style={{ color: 'rgba(212,175,55,0.45)' }}>
@@ -780,14 +799,14 @@ function GatheringCard({ session, onOpen, lang }: {
                 style={{ background: 'rgba(212,175,55,0.08)', color: 'rgba(212,175,55,0.55)', border: '1px solid rgba(212,175,55,0.14)' }}
                 data-testid={`badge-draft-${session.id}`}
               >
-                Draft
+                {t('gatherings.draft', 'Draft')}
               </span>
             )}
           </div>
 
           <p className="text-white/85 font-semibold text-[15px] leading-snug mb-1">
             {session.messageTitle || session.churchName || (
-              <span style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>Untitled</span>
+              <span style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{t('gatherings.untitled', 'Untitled')}</span>
             )}
           </p>
 
@@ -1594,7 +1613,7 @@ function GatheringModeSheet({
 
         {/* Centered category label */}
         <p className="flex-1 text-center text-[11px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.75)' }}>
-          {categoryLabel(category)}
+          {localizeCategory(category, t)}
         </p>
 
         {/* End Gathering button */}
@@ -1624,13 +1643,13 @@ function GatheringModeSheet({
               <div className="flex items-center gap-2 mb-2">
                 <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
                 <p className="text-[13px] font-bold tracking-[0.28em] uppercase" style={{ color: 'rgba(212,175,55,0.82)' }}>
-                  {categoryLabel(category)}
+                  {localizeCategory(category, t)}
                 </p>
                 <span style={{ color: 'rgba(212,175,55,0.55)', fontSize: 9 }}>●</span>
               </div>
             )}
             <p className="text-[17px] mb-1.5" style={{ color: 'rgba(255,255,255,0.70)', fontFamily: 'Georgia, serif', fontStyle: 'italic' }}>
-              You are here with HIM
+              {t('sundayRoom.youAreHereWithHim', 'You are here with HIM')}
             </p>
             <p className="text-[11px] mb-4" style={{ color: 'rgba(255,255,255,0.28)', letterSpacing: '0.04em' }}>
               {today}
@@ -1818,7 +1837,7 @@ function GatheringModeSheet({
                           data-testid={`button-book-${book.name.replace(/\s+/g, '-')}`}
                         >
                           <span className="font-medium leading-snug block">{t(`bibleBooks.${book.name}`, book.name)}</span>
-                          <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} ch</span>
+                          <span className="text-[10px]" style={{ color: 'rgba(255,255,255,0.28)' }}>{book.totalChapters} {t('gatherings.chapterAbbrev', 'ch')}</span>
                         </button>
                       ))}
                     </div>
@@ -1828,7 +1847,7 @@ function GatheringModeSheet({
                   {!filter.trim() && !parsedJump && recentChapters.length > 0 && (
                     <div className="mt-4">
                       <p className="text-[9px] font-bold tracking-[0.22em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                        Recent
+                        {t('sundayRoom.recent', 'Recent')}
                       </p>
                       <div className="flex flex-wrap gap-1.5">
                         {recentChapters.map(r => {
@@ -2317,7 +2336,7 @@ export default function Gatherings() {
           <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {(['All', ...distinctCategories] as string[]).map((key) => {
               const isActive = activeCategory === key;
-              const label = key === 'All' ? t('gatherings.filterAll', 'All') : key;
+              const label = key === 'All' ? t('gatherings.filterAll', 'All') : (localizeCategory(key, t) || key);
               return (
                 <button
                   key={key}
@@ -2446,7 +2465,7 @@ export default function Gatherings() {
                         <div className="flex items-center gap-2 mb-1.5 flex-wrap">
                           {mostRecentDraft.category && mostRecentDraft.category.trim() && (
                             <span className="text-[10px] font-semibold px-2.5 py-0.5 rounded-full" style={{ background: 'rgba(212,175,55,0.10)', color: 'rgba(212,175,55,0.75)', border: '1px solid rgba(212,175,55,0.18)' }}>
-                              {categoryLabel(mostRecentDraft.category)}
+                              {localizeCategory(mostRecentDraft.category, t)}
                             </span>
                           )}
                           <span className="text-[10px] font-bold tracking-[0.12em] uppercase" style={{ color: 'rgba(255,255,255,0.28)' }}>
