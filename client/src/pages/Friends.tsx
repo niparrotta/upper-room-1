@@ -563,26 +563,36 @@ export default function Friends() {
   });
 
   useEffect(() => {
-    if (threadLoading || !messagesEndRef.current) return;
+    if (threadLoading) return;
 
     const conversationChanged = threadFriendId !== prevThreadFriendIdRef.current;
     const messageCountIncreased = threadMessages.length > prevMessageCountRef.current;
 
-    let rafId: number | undefined;
+    let outerRafId: number | undefined;
+    let innerRafId: number | undefined;
 
     if (conversationChanged) {
-      rafId = requestAnimationFrame(() => {
-        if (messagesEndRef.current) messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
-      });
       prevThreadFriendIdRef.current = threadFriendId;
+      outerRafId = requestAnimationFrame(() => {
+        innerRafId = requestAnimationFrame(() => {
+          if (messagesEndRef.current) {
+            messagesEndRef.current.scrollIntoView({ behavior: 'instant' });
+            const scrollEl = document.scrollingElement || document.documentElement;
+            scrollEl.scrollTop = scrollEl.scrollHeight;
+          }
+        });
+      });
     } else if (messageCountIncreased) {
-      messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      if (messagesEndRef.current) {
+        messagesEndRef.current.scrollIntoView({ behavior: 'smooth' });
+      }
     }
 
     prevMessageCountRef.current = threadMessages.length;
 
     return () => {
-      if (rafId !== undefined) cancelAnimationFrame(rafId);
+      if (outerRafId !== undefined) cancelAnimationFrame(outerRafId);
+      if (innerRafId !== undefined) cancelAnimationFrame(innerRafId);
     };
   }, [threadFriendId, threadLoading, threadMessages]);
 
