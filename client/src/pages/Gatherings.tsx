@@ -83,17 +83,6 @@ function getCategoryColor(_cat: string | null | undefined) {
   return FALLBACK_CATEGORY_COLOR;
 }
 
-// Ambient background
-function Ambient() {
-  return (
-    <div className="pointer-events-none absolute inset-0" style={{
-      background: [
-        'radial-gradient(ellipse at 20% 10%, rgba(212,175,55,0.04) 0%, transparent 50%)',
-        'radial-gradient(ellipse at 80% 85%, rgba(100,130,255,0.025) 0%, transparent 50%)',
-      ].join(', '),
-    }} />
-  );
-}
 
 // Shared style constants
 const inputStyle: CSSProperties = {
@@ -2135,7 +2124,7 @@ function GatheringModeSheet({
       className="fixed flex flex-col"
       style={{
         zIndex: 80,
-        background: '#080c18',
+        background: 'rgba(8, 12, 24, 0.92)',
         left: 0,
         right: 0,
         top: vvOffsetTop > 0 ? vvOffsetTop : 0,
@@ -2908,9 +2897,7 @@ export default function Gatherings() {
 
   if (!isAuthenticated) {
     return (
-      <div className="relative" style={{ background: '#080c18' }}>
-        <div className="fixed inset-0 z-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
-        <Ambient />
+      <div className="relative">
         <div className="relative z-10 flex flex-col items-center justify-center min-h-[70vh] px-6 text-center">
           <div className="w-14 h-14 rounded-2xl flex items-center justify-center mb-6" style={{ background: 'rgba(212,175,55,0.10)', border: '1px solid rgba(212,175,55,0.18)' }}>
             <Church className="w-7 h-7" style={{ color: 'rgba(212,175,55,0.75)' }} />
@@ -2930,10 +2917,7 @@ export default function Gatherings() {
   }
 
   return (
-    <div className="relative" style={{ background: '#080c18' }}>
-      <div className="fixed inset-0 z-0 pointer-events-none" style={{ background: 'linear-gradient(180deg, #0a0f1e 0%, #080c18 100%)' }} />
-      <Ambient />
-
+    <div className="relative">
       <div className="relative z-10 max-w-xl mx-auto px-4 py-8 md:py-10">
         {/* Header */}
         <div className="mb-9">
