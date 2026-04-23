@@ -2968,8 +2968,10 @@ export default function Gatherings() {
         ) : (() => {
           const draftSessions = filteredSessions.filter(s => s.status === 'draft');
           const mostRecentDraft = draftSessions[0] ?? null;
-          // Backend already excludes empty drafts; show ALL returned sessions in archive
-          const archivedSessions = filteredSessions;
+          // Exclude the in-progress draft from the archive list so it only appears in the IN PROGRESS banner
+          const archivedSessions = mostRecentDraft
+            ? filteredSessions.filter(s => s.id !== mostRecentDraft.id)
+            : filteredSessions;
 
           if (sessions.length === 0) {
             return (
