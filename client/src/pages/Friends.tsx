@@ -6,7 +6,7 @@ import { queryClient, apiRequest } from "@/lib/queryClient";
 import { useToast } from "@/hooks/use-toast";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link } from "lucide-react";
+import { Loader2, UserPlus, Search, Users, Bell, Heart, CheckCircle, X, Flame, ChevronLeft, ChevronRight, BookMarked, Trash2, Radio, Share2, BookmarkPlus, Sparkles, MessageCircleQuestion, Check, Copy, Mail, Phone, Link, UserRound } from "lucide-react";
 import { Capacitor } from "@capacitor/core";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
 import { getTitleInfo, getTitleI18nKey, getTitleStyle } from "@/lib/badges";
@@ -1457,9 +1457,13 @@ export default function Friends() {
                   <div className="flex items-center gap-2 flex-1 min-w-0">
                     {conv?.partnerImage ? (
                       <img src={conv.partnerImage} className="w-8 h-8 rounded-full object-cover flex-shrink-0" alt="" />
-                    ) : (
+                    ) : conv?.partnerName ? (
                       <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
-                        {(conv?.partnerName || '?').charAt(0).toUpperCase()}
+                        {conv.partnerName.charAt(0).toUpperCase()}
+                      </div>
+                    ) : (
+                      <div className="w-8 h-8 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                        <UserRound className="w-4 h-4 text-primary" />
                       </div>
                     )}
                     <span className="text-sm font-semibold text-foreground truncate">
@@ -1648,9 +1652,13 @@ export default function Friends() {
                 >
                   {conv.partnerImage ? (
                     <img src={conv.partnerImage} className="w-10 h-10 rounded-full object-cover flex-shrink-0" alt="" />
-                  ) : (
+                  ) : conv.partnerName ? (
                     <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center text-sm font-bold text-primary flex-shrink-0">
-                      {(conv.partnerName || '?').charAt(0).toUpperCase()}
+                      {conv.partnerName.charAt(0).toUpperCase()}
+                    </div>
+                  ) : (
+                    <div className="w-10 h-10 rounded-full bg-primary/10 flex items-center justify-center flex-shrink-0">
+                      <UserRound className="w-5 h-5 text-primary" />
                     </div>
                   )}
                   <div className="flex-1 min-w-0">
