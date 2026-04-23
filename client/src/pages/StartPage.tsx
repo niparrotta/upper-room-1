@@ -2,7 +2,6 @@ import { useState, useEffect, useRef } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useLocation } from "wouter";
-import { APP_LOGO } from "@/lib/logo";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { useTranslation } from "react-i18next";
@@ -418,11 +417,6 @@ export default function StartPage() {
         </button>
 
         <div className="w-full max-w-xs flex flex-col items-center relative z-10">
-          <div className="relative inline-block mb-6">
-            <div className="absolute -inset-5 bg-primary/10 rounded-[2rem] blur-2xl" />
-            <div className="absolute -inset-1.5 rounded-3xl bg-card/20 backdrop-blur-sm border border-primary/10" />
-            <img src={APP_LOGO} alt="The Upper Room" className="relative w-20 h-20 rounded-2xl shadow-2xl object-cover ring-1 ring-primary/25" data-testid="img-start-logo" />
-          </div>
 
           <h1 className="text-2xl font-display font-bold text-primary mb-6 tracking-wide text-center" data-testid="text-start-title">
             {t('common.appName', 'THE UPPER ROOM')}
@@ -510,16 +504,6 @@ export default function StartPage() {
       <section className="relative flex flex-col items-center text-center px-6 pt-10 pb-20 min-h-[92svh] justify-center">
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.12) 0%, transparent 70%)' }} />
 
-        <div className="relative inline-block mb-9">
-          <div className="absolute -inset-7 bg-primary/10 rounded-[2.5rem] blur-3xl" />
-          <div className="absolute -inset-2 rounded-3xl bg-card/15 backdrop-blur-sm border border-primary/10" />
-          <img
-            src={APP_LOGO}
-            alt="The Upper Room"
-            className="relative w-20 h-20 rounded-2xl shadow-2xl object-cover ring-1 ring-primary/20"
-            data-testid="img-start-logo"
-          />
-        </div>
 
         <h1
           className="font-display font-bold max-w-[320px] mb-8"
