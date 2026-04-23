@@ -118,6 +118,144 @@ const labelStyle: CSSProperties = {
   marginBottom: 6,
 };
 
+// localStorage-backed field suggestions hook
+const LS_PREFIX = 'gathering_suggestions_';
+const MAX_SUGGESTIONS = 20;
+
+function useFieldSuggestions(fieldKey: string) {
+  function getAll(): string[] {
+    try {
+      const raw = localStorage.getItem(LS_PREFIX + fieldKey);
+      if (!raw) return [];
+      return JSON.parse(raw) as string[];
+    } catch { return []; }
+  }
+  function addValue(val: string) {
+    const trimmed = val.trim();
+    if (!trimmed) return;
+    const existing = getAll().filter(v => v.toLowerCase() !== trimmed.toLowerCase());
+    const updated = [trimmed, ...existing].slice(0, MAX_SUGGESTIONS);
+    try { localStorage.setItem(LS_PREFIX + fieldKey, JSON.stringify(updated)); } catch { /* ignore */ }
+  }
+  return { getAll, addValue };
+}
+
+// Generic suggestion input for free-form fields with localStorage history
+function FieldSuggestionInput({
+  value,
+  onChange,
+  onBlur,
+  placeholder,
+  testId,
+  fieldKey,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  onBlur?: (v: string) => void;
+  placeholder?: string;
+  testId?: string;
+  fieldKey: string;
+}) {
+  const { getAll, addValue } = useFieldSuggestions(fieldKey);
+  const [open, setOpen] = useState(false);
+  const [suggestions, setSuggestions] = useState<string[]>([]);
+  const containerRef = useRef<HTMLDivElement>(null);
+  const skipBlurRef = useRef(false);
+
+  function refreshSuggestions(inputVal: string) {
+    const all = getAll();
+    const filtered = inputVal.trim()
+      ? all.filter(s => s.toLowerCase().includes(inputVal.toLowerCase()))
+      : all;
+    setSuggestions(filtered);
+  }
+
+  function handleFocus() {
+    refreshSuggestions(value);
+    setOpen(true);
+  }
+
+  function handleChange(e: React.ChangeEvent<HTMLInputElement>) {
+    onChange(e.target.value);
+    refreshSuggestions(e.target.value);
+    setOpen(true);
+  }
+
+  function handleSelect(s: string) {
+    skipBlurRef.current = true;
+    onChange(s);
+    setOpen(false);
+    addValue(s);
+    onBlur?.(s);
+  }
+
+  function handleBlur() {
+    setTimeout(() => {
+      if (!containerRef.current?.contains(document.activeElement)) {
+        setOpen(false);
+        if (!skipBlurRef.current) {
+          if (value.trim()) addValue(value.trim());
+          onBlur?.(value);
+        }
+        skipBlurRef.current = false;
+      }
+    }, 120);
+  }
+
+  return (
+    <div ref={containerRef} style={{ position: 'relative' }}>
+      <input
+        value={value}
+        onChange={handleChange}
+        onFocus={handleFocus}
+        onBlur={handleBlur}
+        placeholder={placeholder}
+        style={inputStyle}
+        data-testid={testId}
+        autoComplete="off"
+      />
+      {open && suggestions.length > 0 && (
+        <div
+          style={{
+            position: 'absolute',
+            top: '100%',
+            left: 0,
+            right: 0,
+            zIndex: 200,
+            background: '#0d1424',
+            border: '1px solid rgba(255,255,255,0.10)',
+            borderRadius: 10,
+            marginTop: 4,
+            overflow: 'hidden',
+          }}
+        >
+          {suggestions.map(s => (
+            <button
+              key={s}
+              type="button"
+              onMouseDown={() => handleSelect(s)}
+              style={{
+                display: 'block',
+                width: '100%',
+                textAlign: 'left',
+                padding: '9px 14px',
+                fontSize: 13,
+                color: s === value ? 'rgba(212,175,55,0.90)' : 'rgba(255,255,255,0.70)',
+                background: s === value ? 'rgba(212,175,55,0.07)' : 'transparent',
+                border: 'none',
+                cursor: 'pointer',
+              }}
+              data-testid={`suggestion-${fieldKey}-${s.toLowerCase().replace(/\s/g, '-')}`}
+            >
+              {s}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 // Free-form category input with suggestion dropdown
 function CategorySuggestionInput({
   value,
@@ -1389,39 +1527,39 @@ function DetailsPanel({
           {/* Group Name */}
           <div>
             <label style={labelStyle}>{t('gatherings.fieldGroupName', 'Group Name')}</label>
-            <input
+            <FieldSuggestionInput
               value={localTitle}
-              onChange={e => setLocalTitle(e.target.value)}
-              onBlur={() => saveField('messageTitle', localTitle)}
+              onChange={setLocalTitle}
+              onBlur={(v) => saveField('messageTitle', v)}
               placeholder={t('gatherings.fieldGroupNamePlaceholder', "e.g. Church, Bible Study, Men's Group, Women's Group")}
-              style={inputStyle}
-              data-testid="input-details-title"
+              testId="input-details-title"
+              fieldKey="groupName"
             />
           </div>
 
           {/* Location */}
           <div>
             <label style={labelStyle}>{t('gatherings.fieldLocation', 'Location')}</label>
-            <input
+            <FieldSuggestionInput
               value={localLocation}
-              onChange={e => setLocalLocation(e.target.value)}
-              onBlur={() => saveField('location', localLocation)}
+              onChange={setLocalLocation}
+              onBlur={(v) => saveField('location', v)}
               placeholder={t('gatherings.fieldLocationPlaceholder', 'e.g. Church name or school')}
-              style={inputStyle}
-              data-testid="input-details-location"
+              testId="input-details-location"
+              fieldKey="location"
             />
           </div>
 
           {/* Instructor Name */}
           <div>
             <label style={labelStyle}>{t('gatherings.fieldInstructorName', 'Instructor Name')}</label>
-            <input
+            <FieldSuggestionInput
               value={localPastor}
-              onChange={e => setLocalPastor(e.target.value)}
-              onBlur={() => saveField('pastorName', localPastor)}
+              onChange={setLocalPastor}
+              onBlur={(v) => saveField('pastorName', v)}
               placeholder={t('gatherings.fieldInstructorNamePlaceholder', 'e.g. John Smith')}
-              style={inputStyle}
-              data-testid="input-details-pastor-name"
+              testId="input-details-pastor-name"
+              fieldKey="instructorName"
             />
           </div>
         </div>
@@ -2422,6 +2560,8 @@ export default function Gatherings() {
   const lang = i18n.language?.split('-')[0] || 'en';
 
   const [activeCategory, setActiveCategory] = useState<string>('All');
+  const [activeLocation, setActiveLocation] = useState<string>('All');
+  const [activeGroupName, setActiveGroupName] = useState<string>('All');
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
   const [gatheringMode, setGatheringMode] = useState<{
@@ -2440,6 +2580,15 @@ export default function Gatherings() {
     queryKey: ['/api/sunday-room/preferences'],
     enabled: isAuthenticated,
   });
+
+  function getRecentSuggestion(fieldKey: string): string {
+    try {
+      const raw = localStorage.getItem(LS_PREFIX + fieldKey);
+      if (!raw) return '';
+      const arr = JSON.parse(raw) as string[];
+      return arr[0] || '';
+    } catch { return ''; }
+  }
 
   const startGatheringMutation = useMutation({
     mutationFn: async () => {
@@ -2461,15 +2610,18 @@ export default function Gatherings() {
     },
     onSuccess: (data) => {
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
+      const recentGroupName = getRecentSuggestion('groupName');
+      const recentLocation = getRecentSuggestion('location');
+      const recentInstructor = getRecentSuggestion('instructorName');
       setGatheringMode({
         sessionId: data.id,
         initialNotes: data.notes || '',
         initialCategory: data.category || prefs?.defaultCategory || '',
-        initialTitle: data.messageTitle || '',
+        initialTitle: data.messageTitle || recentGroupName,
         initialChurchName: data.churchName || prefs?.defaultChurchName || '',
-        initialPastorName: data.pastorName || prefs?.defaultPastorName || '',
+        initialPastorName: data.pastorName || prefs?.defaultPastorName || recentInstructor,
         initialTheme: data.theme || '',
-        initialLocation: data.location || '',
+        initialLocation: data.location || recentLocation,
         initialTags: data.tags || '',
       });
     },
@@ -2507,6 +2659,29 @@ export default function Gatherings() {
       .filter((c): c is string => !!c && c !== '');
     return [...new Set(cats)];
   }, [allSessionsUnfiltered]);
+
+  const distinctLocations = useMemo(() => {
+    const locs = allSessionsUnfiltered
+      .map(s => s.location?.trim())
+      .filter((l): l is string => !!l && l !== '');
+    return [...new Set(locs)];
+  }, [allSessionsUnfiltered]);
+
+  const distinctGroupNames = useMemo(() => {
+    const groups = allSessionsUnfiltered
+      .map(s => (s.messageTitle || s.groupName || s.churchName)?.trim())
+      .filter((g): g is string => !!g && g !== '');
+    return [...new Set(groups)];
+  }, [allSessionsUnfiltered]);
+
+  const filteredSessions = useMemo(() => {
+    return sessions.filter(s => {
+      const locMatch = activeLocation === 'All' || (s.location?.trim() || '') === activeLocation;
+      const groupVal = (s.messageTitle || s.groupName || s.churchName)?.trim() || '';
+      const groupMatch = activeGroupName === 'All' || groupVal === activeGroupName;
+      return locMatch && groupMatch;
+    });
+  }, [sessions, activeLocation, activeGroupName]);
 
   if (!isAuthenticated) {
     return (
@@ -2596,6 +2771,70 @@ export default function Gatherings() {
             })}
           </div>
 
+          {/* Location filter pills */}
+          {distinctLocations.length > 0 && (
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar items-center">
+              <span className="text-[10px] font-semibold tracking-[0.15em] uppercase flex-shrink-0" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                {t('gatherings.filterLocationLabel', 'Location')}
+              </span>
+              {(['All', ...distinctLocations] as string[]).map((loc) => {
+                const isActive = activeLocation === loc;
+                const label = loc === 'All' ? t('gatherings.filterAll', 'All') : loc;
+                return (
+                  <button
+                    key={loc}
+                    onClick={() => setActiveLocation(loc)}
+                    className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
+                    style={isActive ? {
+                      background: 'rgba(100,160,255,0.12)',
+                      color: 'rgba(130,180,255,0.85)',
+                      border: '1px solid rgba(100,160,255,0.22)',
+                    } : {
+                      background: 'rgba(255,255,255,0.04)',
+                      color: 'rgba(255,255,255,0.38)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                    }}
+                    data-testid={`filter-location-${loc.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
+          {/* Group Name filter pills */}
+          {distinctGroupNames.length > 0 && (
+            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar items-center">
+              <span className="text-[10px] font-semibold tracking-[0.15em] uppercase flex-shrink-0" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                {t('gatherings.filterGroupLabel', 'Group')}
+              </span>
+              {(['All', ...distinctGroupNames] as string[]).map((grp) => {
+                const isActive = activeGroupName === grp;
+                const label = grp === 'All' ? t('gatherings.filterAll', 'All') : grp;
+                return (
+                  <button
+                    key={grp}
+                    onClick={() => setActiveGroupName(grp)}
+                    className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
+                    style={isActive ? {
+                      background: 'rgba(160,100,255,0.12)',
+                      color: 'rgba(180,130,255,0.85)',
+                      border: '1px solid rgba(160,100,255,0.22)',
+                    } : {
+                      background: 'rgba(255,255,255,0.04)',
+                      color: 'rgba(255,255,255,0.38)',
+                      border: '1px solid rgba(255,255,255,0.08)',
+                    }}
+                    data-testid={`filter-group-${grp.toLowerCase().replace(/\s/g, '-')}`}
+                  >
+                    {label}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+
           {/* Sort row */}
           <div className="flex items-center gap-3">
             <button
@@ -2619,10 +2858,10 @@ export default function Gatherings() {
             <Loader2 className="w-7 h-7 animate-spin" style={{ color: 'rgba(212,175,55,0.45)' }} />
           </div>
         ) : (() => {
-          const draftSessions = sessions.filter(s => s.status === 'draft');
+          const draftSessions = filteredSessions.filter(s => s.status === 'draft');
           const mostRecentDraft = draftSessions[0] ?? null;
           // Backend already excludes empty drafts; show ALL returned sessions in archive
-          const archivedSessions = sessions;
+          const archivedSessions = filteredSessions;
 
           if (sessions.length === 0) {
             return (
@@ -2701,6 +2940,19 @@ export default function Gatherings() {
                     ))}
                   </div>
                 </div>
+              </div>
+            );
+          }
+
+          if (filteredSessions.length === 0) {
+            return (
+              <div className="flex flex-col items-center text-center px-2 pt-10 pb-12">
+                <p className="text-[14px] font-semibold mb-1" style={{ color: 'rgba(255,255,255,0.40)' }} data-testid="empty-filtered-title">
+                  {t('gatherings.filterNoResults', 'No gatherings match this filter')}
+                </p>
+                <p className="text-[12.5px]" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                  {t('gatherings.filterNoResultsHint', 'Try selecting All to see all gatherings')}
+                </p>
               </div>
             );
           }

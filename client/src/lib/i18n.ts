@@ -1341,6 +1341,10 @@ const resources = {
         customCategoryPlaceholder: "Custom category name…",
         couldNotSaveDefaults: "Could not save defaults — gathering started anyway",
         endGatheringConfirm: "End & Save",
+        filterLocationLabel: "Location",
+        filterGroupLabel: "Group",
+        filterNoResults: "No gatherings match this filter",
+        filterNoResultsHint: "Try selecting All to see all gatherings",
       },
       innerRoom: {
         pageTitle: "INNER ROOM",
@@ -2805,6 +2809,10 @@ const resources = {
         archive: "Archivo",
         categoryPlaceholder: "ej. Iglesia, Estudio Bíblico, Campamento Juvenil…",
         chapterAbbrev: "cap.",
+        filterLocationLabel: "Lugar",
+        filterGroupLabel: "Grupo",
+        filterNoResults: "Ninguna reunión coincide con este filtro",
+        filterNoResultsHint: "Prueba seleccionando Todas para ver todas las reuniones",
       },
       innerRoom: {
         pageTitle: "SALA INTERIOR",
@@ -4266,6 +4274,10 @@ const resources = {
         archive: "Archivio",
         categoryPlaceholder: "es. Chiesa, Studio Biblico, Campo Giovani…",
         chapterAbbrev: "cap.",
+        filterLocationLabel: "Luogo",
+        filterGroupLabel: "Gruppo",
+        filterNoResults: "Nessun incontro corrisponde a questo filtro",
+        filterNoResultsHint: "Prova a selezionare Tutti per vedere tutti gli incontri",
       },
       innerRoom: {
         pageTitle: "STANZA INTERIORE",
