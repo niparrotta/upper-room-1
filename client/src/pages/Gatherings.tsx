@@ -1764,6 +1764,43 @@ function GatheringModeSheet({
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const [isScrollIdle, setIsScrollIdle] = useState(false);
 
+  // Visual viewport tracking — keeps the header visible when the iOS keyboard opens
+  const [vvOffsetTop, setVvOffsetTop] = useState(0);
+  const [vvHeight, setVvHeight] = useState<number | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function onViewportChange() {
+      setVvOffsetTop(vv.offsetTop);
+      setVvHeight(vv.height);
+    }
+    function onFocusIn(e: FocusEvent) {
+      const target = e.target as HTMLElement;
+      if (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA') {
+        onViewportChange();
+      }
+    }
+    function onFocusOut() {
+      requestAnimationFrame(() => {
+        if (document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+          setVvOffsetTop(0);
+          setVvHeight(null);
+        }
+      });
+    }
+    vv.addEventListener('resize', onViewportChange);
+    vv.addEventListener('scroll', onViewportChange);
+    document.addEventListener('focusin', onFocusIn);
+    document.addEventListener('focusout', onFocusOut);
+    return () => {
+      vv.removeEventListener('resize', onViewportChange);
+      vv.removeEventListener('scroll', onViewportChange);
+      document.removeEventListener('focusin', onFocusIn);
+      document.removeEventListener('focusout', onFocusOut);
+    };
+  }, []);
+
   // Fetch saved verses from API
   const { data: savedVerses = [], refetch: refetchVerses } = useQuery<SavedGatheringVerse[]>({
     queryKey: ['/api/sunday-room/sessions', sessionId, 'verses'],
@@ -2028,7 +2065,18 @@ function GatheringModeSheet({
   }
 
   return (
-    <div className="fixed inset-0 flex flex-col" style={{ zIndex: 80, background: '#080c18' }}>
+    <div
+      className="fixed flex flex-col"
+      style={{
+        zIndex: 80,
+        background: '#080c18',
+        left: 0,
+        right: 0,
+        top: vvOffsetTop > 0 ? vvOffsetTop : 0,
+        height: vvHeight !== null && vvOffsetTop > 0 ? vvHeight : undefined,
+        bottom: vvHeight !== null && vvOffsetTop > 0 ? undefined : 0,
+      }}
+    >
 
       {/* Fixed top bar: back | category label centered */}
       <div
