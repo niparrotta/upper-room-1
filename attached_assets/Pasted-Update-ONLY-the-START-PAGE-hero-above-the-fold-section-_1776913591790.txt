@@ -1,0 +1,137 @@
+Update ONLY the START PAGE (hero / above-the-fold section).
+
+Do NOT modify:
+Routing
+Download / App Store links
+Authentication (Sign In)
+Analytics or tracking
+Any other pages or sections
+Any functionality
+
+Preserve everything exactly as is.
+
+This is a copy-only update for the start page hero.
+
+---
+
+GOAL
+
+Remove “33 minutes” from the FIRST IMPRESSION (hero + main CTA) to reduce friction for new users.
+
+Replace it with lower-commitment, action-based language.
+
+---
+
+1. REMOVE HERO EMPHASIS ON “33 MINUTES”
+
+Find and remove or replace:
+
+- “33 MINUTES”
+- “Start My 33 Minutes”
+- “33 minutes with God. Every day.”
+
+From the main hero section.
+
+Do NOT remove styling or layout containers — only update text.
+
+---
+
+2. UPDATE HERO HEADLINE
+
+Replace the large hero text with:
+
+Primary option:
+
+STOP FALLING OFF.
+
+Build a daily habit with God.
+
+---
+
+3. UPDATE SUPPORTING TEXT
+
+Replace supporting lines with:
+
+Just press play. Come back tomorrow.
+
+Keep tone simple and direct.
+
+---
+
+4. UPDATE PRIMARY CTA BUTTON
+
+Replace ALL hero CTA buttons that say:
+
+“Start My 33 Minutes”
+
+With:
+
+Start Listening
+
+Keep:
+- Apple icon
+- Button styling
+- Button behavior
+- Link destinations EXACTLY the same
+
+---
+
+5. KEEP SECONDARY TEXT
+
+Keep:
+“Continue to Web App”
+“Free · No setup · Start in seconds”
+
+No changes needed unless spacing breaks.
+
+---
+
+6. DO NOT TOUCH BELOW-THE-FOLD CONTENT
+
+Do NOT modify:
+
+- Feature cards
+- “Designed for daily devotion”
+- Any sections below the initial hero
+- Any references deeper in the page
+
+This change is ONLY for the first screen users see.
+
+---
+
+7. SPACING + LAYOUT CHECK
+
+After removing “33 MINUTES”:
+
+- Ensure text spacing still looks balanced
+- Avoid large empty gaps
+- Keep visual hierarchy strong
+
+Do NOT redesign — just adjust spacing if needed
+
+---
+
+8. VALIDATION CHECKLIST
+
+Before finishing confirm:
+
+CTA buttons still work
+No broken links
+No layout issues on mobile
+No console errors
+Hero still looks premium and centered
+No changes applied to other pages
+
+---
+
+9. FINAL RESULT
+
+A first-time user sees:
+
+Clear message  
+Low commitment  
+Immediate action  
+
+“Start Listening” instead of committing to “33 minutes”
+
+No friction. No confusion.
