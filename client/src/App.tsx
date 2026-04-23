@@ -171,7 +171,7 @@ function GatheringsLayout({ children }: { children: ReactNode }) {
   const globalAudio = useGlobalAudio();
   const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
   return (
-    <div className="app-shell text-foreground font-sans" style={{ width: '100%' }}>
+    <div className="app-shell text-foreground font-sans" style={{ width: '100%', background: '#0a0f1e', minHeight: '100dvh' }}>
       {isNativeIOS && <IOSStatusBarCover />}
       <Navigation />
       <main className="app-content md:pl-64 md:min-h-screen" style={{ overscrollBehavior: 'none' }}>
@@ -320,7 +320,7 @@ function IOSStatusBarCover() {
         height: 'env(safe-area-inset-top, 0px)',
         zIndex: 9999,
         pointerEvents: 'none',
-        background: '#080c18',
+        background: '#0a0f1e',
       }}
     />
   );

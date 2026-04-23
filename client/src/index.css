@@ -266,8 +266,7 @@ html, body, #root {
 
 html {
   /* Solid fallback colour shown in the status-bar zone and on first paint
-     before the pseudo-element background image loads. Matches the
-     IOSStatusBarCover color exactly so there is no seam on iOS. */
+     before the pseudo-element background image loads. */
   background: #080c18;
   min-height: 100dvh;
   color-scheme: dark;
