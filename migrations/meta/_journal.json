@@ -36,6 +36,13 @@
       "when": 1745358000000,
       "tag": "0004_gatherings_columns",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1745535600000,
+      "tag": "0005_drop_gatherings_tables",
+      "breakpoints": true
     }
   ]
 }
