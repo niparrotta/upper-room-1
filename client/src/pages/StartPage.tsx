@@ -5,7 +5,7 @@ import { useLocation } from "wouter";
 import bgStars from "@assets/bible-stars.jpg";
 import { trackEvent } from "@/lib/track";
 import { useTranslation } from "react-i18next";
-import { Loader2, AlertCircle, ChevronLeft, X, BookOpen, Headphones, Church, Sparkles, Target, Sun, Compass } from "lucide-react";
+import { Loader2, AlertCircle, ChevronLeft, X, BookOpen, Headphones, Sparkles, Target, Compass } from "lucide-react";
 import { queryClient } from "@/lib/queryClient";
 
 const APP_STORE_URL = "https://apps.apple.com/app/upper-room-learning/id6761140386";
@@ -342,11 +342,6 @@ export default function StartPage() {
       desc: t('start.feature2Desc', 'Audio Scripture with text that keeps you present'),
     },
     {
-      icon: Church,
-      title: t('start.feature3Title', 'Sunday Mode'),
-      desc: t('start.feature3Desc', 'Save verses live during church and revisit them later'),
-    },
-    {
       icon: Sparkles,
       title: t('start.feature4Title', 'Inner Room'),
       desc: t('start.feature4Desc', 'Ask, seek, and recognize what He shows you through scripture'),
@@ -597,10 +592,10 @@ export default function StartPage() {
           {t('start.phoneLabel', 'Designed for daily devotion')}
         </p>
         <div className="grid grid-cols-2 gap-3 max-w-sm mx-auto">
-          {FEATURES.map(({ icon: Icon, title, desc }) => (
+          {FEATURES.map(({ icon: Icon, title, desc }, i) => (
             <div
               key={title}
-              className="rounded-2xl p-4 flex flex-col gap-3"
+              className={`rounded-2xl p-4 flex flex-col gap-3${FEATURES.length % 2 !== 0 && i === FEATURES.length - 1 ? ' col-span-2' : ''}`}
               style={{
                 background: 'linear-gradient(145deg, hsl(220 35% 13% / 0.90), hsl(220 35% 10% / 0.80))',
                 border: '1px solid hsl(44 65% 55% / 0.13)',
@@ -672,11 +667,6 @@ export default function StartPage() {
               icon: Target,
               label: t('start.pillar1Title', 'Stay consistent daily'),
               body: t('start.pillar1Body', 'A guided 33‑minute rhythm in the Word'),
-            },
-            {
-              icon: Sun,
-              label: t('start.pillar2Title', 'Stay present in church'),
-              body: t('start.pillar2Body', 'Save verses live during service'),
             },
             {
               icon: Compass,
