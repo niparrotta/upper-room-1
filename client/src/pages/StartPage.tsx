@@ -533,24 +533,10 @@ export default function StartPage() {
             {t('start.headlinePre', 'STOP FALLING OFF.')}
           </span>
           <span
-            className="block uppercase"
-            style={{
-              color: 'hsl(44 65% 60%)',
-              fontWeight: 900,
-              fontSize: 'clamp(3.2rem, 14vw, 4.2rem)',
-              letterSpacing: '-0.01em',
-              lineHeight: 0.95,
-              textShadow: '0 0 60px hsl(44 65% 55% / 0.35), 0 0 120px hsl(44 65% 55% / 0.15)',
-              marginBottom: '0.5rem',
-            }}
+            className="block"
+            style={{ fontSize: 'clamp(1.25rem, 5vw, 1.55rem)', color: 'hsl(220 10% 90% / 0.80)', fontWeight: 700, letterSpacing: '0.01em', lineHeight: 1.25, marginBottom: '0.25rem' }}
           >
-            {t('start.headlineAccent', '33 MINUTES')}
-          </span>
-          <span
-            className="block uppercase tracking-wider"
-            style={{ fontSize: '1.05rem', color: 'hsl(220 10% 90% / 0.70)', letterSpacing: '0.12em' }}
-          >
-            {t('start.headlinePost', 'WITH GOD. EVERY DAY.')}
+            {t('start.headlineAccent', 'Build a daily habit with God.')}
           </span>
         </h1>
 
@@ -563,7 +549,7 @@ export default function StartPage() {
         </p>
 
         <p className="text-sm leading-snug text-foreground/45 mb-11 max-w-[240px]" data-testid="text-start-supporting-line">
-          {t('start.supportingLine', 'Press play. We handle the rest.')}
+          {t('start.supportingLine', 'Just press play. Come back tomorrow.')}
         </p>
 
         <div className="flex flex-col items-center gap-3.5 w-full max-w-[320px]">
@@ -582,7 +568,7 @@ export default function StartPage() {
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start My 33 Minutes')}
+            {t('start.ctaHabit', 'Start Listening')}
           </a>
 
           <button
@@ -799,7 +785,7 @@ export default function StartPage() {
             data-testid="button-appstore-sticky"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start My 33 Minutes')}
+            {t('start.ctaHabit', 'Start Listening')}
           </a>
           <button
             onClick={handleContinue}
