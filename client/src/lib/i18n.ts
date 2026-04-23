@@ -2813,6 +2813,8 @@ const resources = {
         filterGroupLabel: "Grupo",
         filterNoResults: "Ninguna reunión coincide con este filtro",
         filterNoResultsHint: "Prueba seleccionando Todas para ver todas las reuniones",
+        clearAllSuggestionHistory: "Borrar todo el historial de sugerencias",
+        allSuggestionHistoryCleared: "Historial de sugerencias borrado",
       },
       innerRoom: {
         pageTitle: "SALA INTERIOR",
@@ -4278,6 +4280,8 @@ const resources = {
         filterGroupLabel: "Gruppo",
         filterNoResults: "Nessun incontro corrisponde a questo filtro",
         filterNoResultsHint: "Prova a selezionare Tutti per vedere tutti gli incontri",
+        clearAllSuggestionHistory: "Cancella tutta la cronologia dei suggerimenti",
+        allSuggestionHistoryCleared: "Cronologia dei suggerimenti cancellata",
       },
       innerRoom: {
         pageTitle: "STANZA INTERIORE",
