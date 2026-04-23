@@ -1395,6 +1395,13 @@ function AskEmptyState({ onAsk }: { onAsk: () => void }) {
         <Feather className="w-3.5 h-3.5" />
         {t('innerRoom.emptyAskButton')}
       </button>
+      <p
+        className="text-[11px] leading-relaxed max-w-[220px] mt-4 text-center"
+        style={{ color: 'rgba(255,255,255,0.18)', fontFamily: 'var(--font-serif)', fontStyle: 'italic' }}
+        data-testid="text-helper-hold-verse"
+      >
+        {t('innerRoom.helperHoldVerse')}
+      </p>
     </div>
   );
 }
