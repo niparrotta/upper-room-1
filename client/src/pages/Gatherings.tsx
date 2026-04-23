@@ -612,7 +612,7 @@ function GatheringDetailSheet({
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.09)',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
-          maxHeight: 'calc(90vh - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px))',
+          maxHeight: 'min(90vh, calc(100dvh - env(safe-area-inset-top, 20px) - env(safe-area-inset-bottom, 20px) - 32px))',
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
           touchAction: 'pan-y',
@@ -627,7 +627,7 @@ function GatheringDetailSheet({
           scrollIdleTimerRef.current = setTimeout(() => { isScrollingRef.current = false; }, 150);
         }}
       >
-        <div className="p-6 pb-8">
+        <div className="p-6" style={{ paddingBottom: 'calc(env(safe-area-inset-bottom, 0px) + 32px)' }}>
           {/* Header */}
           <div className="flex items-center justify-between mb-5">
             <div className="flex items-center gap-2">
@@ -798,11 +798,41 @@ function GatheringDetailSheet({
                 </span>
               </div>
 
-              {/* Title */}
+              {/* Event Name */}
               {session.messageTitle && (
                 <div>
                   <p className="text-white font-semibold text-[18px] leading-snug" data-testid="text-detail-title">
                     {session.messageTitle}
+                  </p>
+                </div>
+              )}
+
+              {/* Location */}
+              {(session.groupName || session.churchName) && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldGroupName', 'Location')}</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-group">
+                    {session.groupName || session.churchName}
+                  </p>
+                </div>
+              )}
+
+              {/* Teacher Name */}
+              {session.pastorName && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldPastor', 'Teacher Name')}</p>
+                  <p className="text-[14px] leading-relaxed" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-pastor">
+                    {session.pastorName}
+                  </p>
+                </div>
+              )}
+
+              {/* Key Verse */}
+              {session.theme && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldKeyVerse', 'Key Verse')}</p>
+                  <p className="text-[14px] leading-relaxed font-medium" style={{ color: 'rgba(212,175,55,0.75)' }} data-testid="text-detail-theme">
+                    {session.theme}
                   </p>
                 </div>
               )}
@@ -814,45 +844,6 @@ function GatheringDetailSheet({
                   <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.60)' }} data-testid="text-detail-notes">
                     {session.notes}
                   </p>
-                </div>
-              )}
-
-              {/* Secondary details: group, pastor, key verse */}
-              {(session.groupName || session.churchName || session.pastorName || session.theme) && (
-                <div
-                  className="rounded-2xl p-4 space-y-3"
-                  style={{ background: 'rgba(255,255,255,0.025)', border: '1px solid rgba(255,255,255,0.06)' }}
-                >
-                  {(session.groupName || session.churchName) && (
-                    <div className="flex items-start gap-3">
-                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
-                        {t('gatherings.fieldGroupName', 'Church / Group')}
-                      </span>
-                      <p className="text-[13px] flex-1" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-group">
-                        {session.groupName || session.churchName}
-                      </p>
-                    </div>
-                  )}
-                  {session.pastorName && (
-                    <div className="flex items-start gap-3">
-                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
-                        {t('gatherings.fieldPastor', 'Speaker')}
-                      </span>
-                      <p className="text-[13px] flex-1" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="text-detail-pastor">
-                        {session.pastorName}
-                      </p>
-                    </div>
-                  )}
-                  {session.theme && (
-                    <div className="flex items-start gap-3">
-                      <span style={{ ...labelStyle, marginBottom: 0, minWidth: 90, paddingTop: 1 }}>
-                        {t('gatherings.fieldKeyVerse', 'Key Verse')}
-                      </span>
-                      <p className="text-[13px] flex-1 font-medium" style={{ color: 'rgba(212,175,55,0.75)' }} data-testid="text-detail-theme">
-                        {session.theme}
-                      </p>
-                    </div>
-                  )}
                 </div>
               )}
 
