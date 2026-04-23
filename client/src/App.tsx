@@ -20,7 +20,6 @@ const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Friends = lazy(() => import("@/pages/Friends"));
 const UserProfile = lazy(() => import("@/pages/UserProfile"));
 const InnerRoom = lazy(() => import("@/pages/InnerRoom"));
-const Gatherings = lazy(() => import("@/pages/Gatherings"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -184,23 +183,6 @@ function AppLayout({ children }: { children: ReactNode }) {
   );
 }
 
-function GatheringsLayout({ children }: { children: ReactNode }) {
-  const globalAudio = useGlobalAudio();
-  const isNativeIOS = Capacitor.isNativePlatform() && Capacitor.getPlatform() === 'ios';
-  return (
-    <div className="app-shell text-foreground font-sans" style={{ width: '100%', minHeight: '100dvh' }}>
-      {isNativeIOS && <IOSStatusBarCover />}
-      <Navigation />
-      <main className="app-content md:pl-64 md:min-h-screen" style={{ overscrollBehavior: 'none' }}>
-        <div className={`w-full pt-env-safe animate-fade-in ${globalAudio.currentTrack ? 'gatherings-pb-audio' : 'gatherings-pb'}`}>
-          {children}
-        </div>
-      </main>
-      <MobileBottomNav />
-    </div>
-  );
-}
-
 function AdminRoute() {
   const { isAuthenticated, isLoading, user } = useAuth();
 
@@ -242,12 +224,10 @@ function Router() {
         <Suspense fallback={<PageLoader />}><InnerRoom /></Suspense>
       </Route>
       <Route path="/sunday-room">
-        <Redirect to="/gatherings" />
+        <Redirect to="/" />
       </Route>
       <Route path="/gatherings">
-        <GatheringsLayout>
-          <Suspense fallback={<PageLoader />}><Gatherings /></Suspense>
-        </GatheringsLayout>
+        <Redirect to="/" />
       </Route>
       <Route path="/admin">
         <AdminRoute />
