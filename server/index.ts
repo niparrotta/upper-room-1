@@ -39,6 +39,17 @@ async function ensureDatabaseColumns() {
       console.log('[db] Reminder time migration: no users on old default (06:33)');
     }
 
+    // Post-migration verification: confirm zero rows remain on the old default
+    const { rows: verifyRows } = await pool.query<{ remaining: string }>(`
+      SELECT COUNT(*) AS remaining FROM user_settings WHERE scripture_reminder_time = '06:33'
+    `);
+    const remaining = parseInt(verifyRows[0]?.remaining ?? '0', 10);
+    if (remaining === 0) {
+      console.log('[db] Reminder migration verified: 0 rows remain on old default (06:33)');
+    } else {
+      console.warn(`[db] WARNING: ${remaining} row(s) still have old reminder time 06:33 after migration`);
+    }
+
     // Safety net: ensure every user has a profile row so the app never breaks
     // when profiles table data is lost (e.g. after a bad migration).
     const { rowCount } = await pool.query(`
