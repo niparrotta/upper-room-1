@@ -1730,7 +1730,7 @@ function GatheringModeSheet({
                 : <ChevronDown className="w-3.5 h-3.5 flex-shrink-0" style={{ color: 'rgba(255,255,255,0.28)' }} />}
             </button>
 
-            {searchOpen && <div className="p-4 overflow-y-auto" style={{ maxHeight: '60vh', scrollbarWidth: 'none' }}>
+            {searchOpen && <div className="p-4 overflow-y-auto" style={{ maxHeight: '60vh', scrollbarWidth: 'none', overscrollBehavior: 'contain' }}>
               {/* Search input row with optional inline back */}
               <div className="flex items-center gap-2 mb-3">
                 {isInSubStep && (
