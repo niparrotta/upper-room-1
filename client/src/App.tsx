@@ -34,7 +34,7 @@ import { Loader2 } from "lucide-react";
 import i18n from "@/lib/i18n";
 import { apiRequest } from "@/lib/queryClient";
 import { getPreAuthPlayerState, clearPreAuthPlayerState } from "@/lib/auth-utils";
-import { recheckPushRegistration, setPushNavigate } from "@/lib/pushNotifications";
+import { initPushNotifications, ensurePushTokenPostedToServer, setPushNavigate } from "@/lib/pushNotifications";
 
 import { Capacitor } from "@capacitor/core";
 import { StatusBar, Style } from "@capacitor/status-bar";
@@ -281,20 +281,29 @@ function ChapterTracker() {
 function PushNotificationInitializer() {
   const { isAuthenticated } = useAuth();
   const [, navigate] = useLocation();
-  const initDoneRef = useRef(false);
+  const nativeInitDoneRef = useRef(false);
 
   useEffect(() => {
     setPushNavigate(navigate);
   }, [navigate]);
 
+  // Phase 1: native registration — runs immediately on app launch, no auth required.
+  // Requests OS permission, sets up listeners, saves the device token locally, and
+  // attempts to post it to the server. The registration listener posts immediately
+  // if auth is already complete; otherwise Phase 2 retries once auth is confirmed.
   useEffect(() => {
-    if (!isAuthenticated || initDoneRef.current) return;
-    initDoneRef.current = true;
-    // Use recheckPushRegistration so that:
-    // - First-time / no-token: falls through to initPushNotifications (full permission + register flow)
-    // - Returning user with a saved token: re-sends existing token to server immediately,
-    //   ensuring the server has a valid token even if auth completed after cold launch.
-    recheckPushRegistration().catch(() => {});
+    if (nativeInitDoneRef.current) return;
+    nativeInitDoneRef.current = true;
+    initPushNotifications().catch(() => {});
+  }, []);
+
+  // Phase 2: belt-and-suspenders server post — fires when auth resolves.
+  // Covers the race where auth completes before the native registration callback
+  // fires (common on first install). /api/push/register is idempotent so posting
+  // twice is safe. No one-shot guard: if the user logs out and back in, we re-post.
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    ensurePushTokenPostedToServer().catch(() => {});
   }, [isAuthenticated]);
 
   return null;

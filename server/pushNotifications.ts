@@ -325,8 +325,9 @@ export function logPushCredentialStatus(): void {
   const apns = isApnsConfigured();
   const fcm = isFcmConfigured();
   const apnsProd = isApnsProduction();
+  const apnsExplicit = process.env.APNS_PRODUCTION !== undefined;
   console.log(
-    `[push] Credential status — APNs: ${apns ? "configured" : "MISSING"} (endpoint: ${apnsProd ? "production" : "sandbox"}) | FCM: ${fcm ? "configured" : "MISSING"}`,
+    `[push] Credential status — APNs: ${apns ? "configured" : "MISSING"} (endpoint: ${apnsProd ? "production" : "sandbox"}${apnsExplicit ? ", explicit" : ", derived from NODE_ENV"}) | FCM: ${fcm ? "configured" : "MISSING"}`,
   );
   if (!apns) {
     const missing = [
@@ -335,6 +336,15 @@ export function logPushCredentialStatus(): void {
       !process.env.APNS_PRIVATE_KEY && "APNS_PRIVATE_KEY",
     ].filter(Boolean).join(", ");
     console.warn(`[push] Missing APNs env vars: ${missing}`);
+  } else {
+    // Eagerly create the provider so key-format / credential errors surface at
+    // startup rather than silently on first push attempt.
+    const provider = getApnsProvider();
+    if (!provider) {
+      console.error("[push] APNs provider failed to initialize despite credentials being present — check APNS_PRIVATE_KEY format");
+    } else {
+      console.log(`[push] APNs provider initialized successfully at startup (production=${apnsProd})`);
+    }
   }
   if (!fcm) {
     console.warn("[push] Missing env var: FCM_SERVICE_ACCOUNT_JSON");

@@ -69,6 +69,7 @@ export function RealtimeProvider({ children }: { children: React.ReactNode }) {
 
       case "verse_message":
         queryClient.invalidateQueries({ queryKey: ["/api/verse-messages"] });
+        queryClient.invalidateQueries({ queryKey: ["/api/verse-messages/received"] });
         queryClient.invalidateQueries({ queryKey: ["/api/social/notifications"] });
         break;
 

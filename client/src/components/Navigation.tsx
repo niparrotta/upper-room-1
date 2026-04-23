@@ -14,6 +14,34 @@ interface Profile {
   username: string | null;
 }
 
+interface SocialNotificationsResponse {
+  notifications: unknown[];
+  unreadCount: number;
+}
+
+interface VerseMessage {
+  id: number;
+  isRead: boolean;
+}
+
+function useCommunityUnreadCount(isAuthenticated: boolean): number {
+  const { data: socialData } = useQuery<SocialNotificationsResponse>({
+    queryKey: ['/api/social/notifications'],
+    enabled: isAuthenticated,
+    refetchInterval: 60_000,
+  });
+
+  const { data: verseMessages } = useQuery<VerseMessage[]>({
+    queryKey: ['/api/verse-messages/received'],
+    enabled: isAuthenticated,
+    refetchInterval: 60_000,
+  });
+
+  const unreadSocial = socialData?.unreadCount ?? 0;
+  const unreadVerses = verseMessages?.filter((m) => !m.isRead).length ?? 0;
+  return unreadSocial + unreadVerses;
+}
+
 export function Navigation() {
   const [location] = useLocation();
   const { user, logout, isAuthenticated } = useAuth();
@@ -25,15 +53,17 @@ export function Navigation() {
     enabled: isAuthenticated,
   });
 
+  const communityUnread = useCommunityUnreadCount(isAuthenticated);
+
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
   if (readAlongActive) return null;
 
   const navLinks = [
-    { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null },
-    { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null },
-    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: null },
-    { href: "/gatherings", label: t('nav.gatherings', 'Gatherings'), icon: Church, badge: null },
+    { href: "/", label: t('nav.todaysReading'), icon: Play, badge: null as number | null },
+    { href: "/library", label: t('nav.audioBible'), icon: Library, badge: null as number | null },
+    { href: "/leaderboard", label: t('nav.community', 'Community'), icon: Globe, badge: communityUnread > 0 ? communityUnread : null },
+    { href: "/gatherings", label: t('nav.gatherings', 'Gatherings'), icon: Church, badge: null as number | null },
   ];
 
   return (
@@ -65,7 +95,7 @@ export function Navigation() {
                 <div className="relative">
                   <Icon className={cn("w-5 h-5 transition-transform group-hover:scale-110", isActive && "animate-pulse")} />
                   {link.badge ? (
-                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center" data-testid={`badge-${link.href.replace('/', '') || 'home'}`}>
                       {link.badge > 9 ? '9+' : link.badge}
                     </span>
                   ) : null}
@@ -152,6 +182,8 @@ export function MobileBottomNav() {
     enabled: isAuthenticated,
   });
 
+  const communityUnread = useCommunityUnreadCount(isAuthenticated);
+
   const avatarSrc: string | null = profile?.profileImageUrl || (user as any)?.profileImageUrl || null;
 
   if (readAlongActive) return null;
@@ -184,7 +216,14 @@ export function MobileBottomNav() {
         </Link>
 
         <Link href="/leaderboard" className={cn(tabBase, location === "/leaderboard" ? "text-primary" : "text-muted-foreground")} data-testid="nav-mobile-community">
-          <Globe className="w-5 h-5" />
+          <div className="relative">
+            <Globe className="w-5 h-5" />
+            {communityUnread > 0 && (
+              <span className="absolute -top-1.5 -right-1.5 w-4 h-4 bg-destructive text-destructive-foreground text-[9px] font-bold rounded-full flex items-center justify-center" data-testid="badge-community-mobile">
+                {communityUnread > 9 ? '9+' : communityUnread}
+              </span>
+            )}
+          </div>
           <span className="text-[8px] font-medium leading-none">{t('nav.community', 'Community')}</span>
         </Link>
 
