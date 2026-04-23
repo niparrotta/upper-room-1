@@ -19,6 +19,12 @@ import type { BookCurriculum } from "@/lib/bibleCurriculum";
 
 const LOCALE_MAP: Record<string, string> = { en: 'en-US', es: 'es-ES', it: 'it-IT' };
 
+const LANG_TRANSLATION_MAP: Record<string, string> = { es: 'RV1960', it: 'NR06' };
+
+function defaultTranslationForLang(lang: string): string {
+  return LANG_TRANSLATION_MAP[lang] || 'KJV';
+}
+
 function formatShortDate(str: string, lang = 'en'): string {
   try {
     const d = new Date(str + 'T12:00:00');
@@ -1315,6 +1321,11 @@ function GatheringModeSheet({
   const { t, i18n } = useTranslation();
   const lang = i18n.language?.split('-')[0] || 'en';
   const { toast } = useToast();
+  const [translation, setTranslation] = useState(() => defaultTranslationForLang(lang));
+
+  useEffect(() => {
+    setTranslation(defaultTranslationForLang(lang));
+  }, [lang]);
 
   // Session metadata state
   const [category, setCategory] = useState(initialCategory || '');
@@ -1414,7 +1425,7 @@ function GatheringModeSheet({
     setIsLoadingVerses(true);
     setVerseError('');
     setChapterVerses([]);
-    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(`${selectedBook.name} ${selectedChapter}`)}`)
+    fetch(`/api/sunday-room/lookup?ref=${encodeURIComponent(`${selectedBook.name} ${selectedChapter}`)}&version=${translation}`)
       .then(r => r.json())
       .then((data: { book?: string; chapter?: number; verses?: { verse: number; text: string }[]; error?: string }) => {
         if (cancelled) return;
@@ -1424,7 +1435,7 @@ function GatheringModeSheet({
       .catch(() => { if (!cancelled) setVerseError(t('gatherings.couldNotLoadChapter', 'Could not load chapter')); })
       .finally(() => { if (!cancelled) setIsLoadingVerses(false); });
     return () => { cancelled = true; };
-  }, [step, selectedBook, selectedChapter, t]);
+  }, [step, selectedBook, selectedChapter, translation, t]);
 
   // Scroll target verse into view once verses are loaded
   useEffect(() => {
@@ -1438,7 +1449,7 @@ function GatheringModeSheet({
     setIsSearchingKeyword(true);
     setKeywordError('');
     setKeywordResults([]);
-    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&language=${lang}`)
+    fetch(`/api/bible/search?q=${encodeURIComponent(query)}&language=${lang}&version=${translation}`)
       .then(r => r.json())
       .then(parseKeywordResults)
       .then(verses => {
