@@ -1020,20 +1020,14 @@ function GatheringCard({ session, onOpen, lang }: {
           </div>
 
           <p className="text-white/90 font-semibold text-[15px] leading-snug mb-1.5">
-            {session.messageTitle || session.churchName || (
+            {session.messageTitle || (
               <span style={{ color: 'rgba(255,255,255,0.30)', fontStyle: 'italic' }}>{t('gatherings.untitled', 'Untitled')}</span>
             )}
           </p>
 
-          {(session.churchName || session.groupName || session.location) && (
+          {(session.churchName || session.groupName || session.location || session.pastorName) && (
             <p className="text-[12.5px] mb-0.5 truncate" style={{ color: 'rgba(255,255,255,0.45)' }}>
-              {[(session.churchName || session.groupName), session.location].filter(Boolean).join(' · ')}
-            </p>
-          )}
-
-          {session.pastorName && (
-            <p className="text-[11.5px] truncate" style={{ color: 'rgba(255,255,255,0.28)', fontStyle: 'italic' }}>
-              {session.pastorName}
+              {[session.churchName || session.groupName || session.location, session.pastorName].filter(Boolean).join(' · ')}
             </p>
           )}
 
@@ -2687,6 +2681,7 @@ export default function Gatherings() {
   const [activeCategory, setActiveCategory] = useState<string>('All');
   const [activeLocation, setActiveLocation] = useState<string>('All');
   const [activeGroupName, setActiveGroupName] = useState<string>('All');
+  const [showMoreFilters, setShowMoreFilters] = useState<boolean>(false);
   const [sort, setSort] = useState<'newest' | 'oldest'>('newest');
   const [selectedSession, setSelectedSession] = useState<GatheringSession | null>(null);
   const [gatheringMode, setGatheringMode] = useState<{
@@ -2868,123 +2863,165 @@ export default function Gatherings() {
         </div>
 
         {/* Control row — only shown when there are saved gatherings */}
-        {(!isLoading && sessions.length > 0) && <div className="mb-6 space-y-4">
-          {/* Type filter section */}
-          <div>
-            <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
-              {t('gatherings.filterTypeLabel', 'Type')}
-            </p>
-            <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-              {(['All', ...distinctCategories] as string[]).map((key) => {
-                const isActive = activeCategory === key;
-                const label = key === 'All' ? t('gatherings.filterAll', 'All') : (localizeCategory(key, t) || key);
-                return (
+        {(!isLoading && sessions.length > 0) && (() => {
+          const hasSecondaryFilters = (distinctLocations.length > 0) || (distinctGroupNames.length > 0);
+          const secondaryActive = activeLocation !== 'All' || activeGroupName !== 'All';
+          const secondaryActiveCount = (activeLocation !== 'All' ? 1 : 0) + (activeGroupName !== 'All' ? 1 : 0);
+          const expandMore = showMoreFilters || secondaryActive;
+          return (
+            <div className="mb-6 space-y-4">
+              {/* Type filter section */}
+              <div>
+                <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                  {t('gatherings.filterTypeLabel', 'Type')}
+                </p>
+                <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                  {(['All', ...distinctCategories] as string[]).map((key) => {
+                    const isActive = activeCategory === key;
+                    const label = key === 'All' ? t('gatherings.filterAll', 'All') : (localizeCategory(key, t) || key);
+                    return (
+                      <button
+                        key={key}
+                        onClick={() => setActiveCategory(key)}
+                        className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
+                        style={isActive ? {
+                          background: 'rgba(212,175,55,0.12)',
+                          color: 'rgba(212,175,55,0.85)',
+                          border: '1px solid rgba(212,175,55,0.22)',
+                        } : {
+                          background: 'rgba(255,255,255,0.04)',
+                          color: 'rgba(255,255,255,0.38)',
+                          border: '1px solid rgba(255,255,255,0.08)',
+                        }}
+                        data-testid={`filter-${key.toLowerCase().replace(/\s/g, '-')}`}
+                      >
+                        {label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* More Filters + Sort row */}
+              <div className="flex items-center justify-between pt-0.5">
+                {hasSecondaryFilters ? (
                   <button
-                    key={key}
-                    onClick={() => setActiveCategory(key)}
-                    className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
-                    style={isActive ? {
-                      background: 'rgba(212,175,55,0.12)',
-                      color: 'rgba(212,175,55,0.85)',
-                      border: '1px solid rgba(212,175,55,0.22)',
+                    onClick={() => setShowMoreFilters(v => !v)}
+                    className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all"
+                    style={secondaryActive ? {
+                      background: 'rgba(255,255,255,0.07)',
+                      color: 'rgba(255,255,255,0.65)',
+                      border: '1px solid rgba(255,255,255,0.14)',
                     } : {
                       background: 'rgba(255,255,255,0.04)',
                       color: 'rgba(255,255,255,0.38)',
                       border: '1px solid rgba(255,255,255,0.08)',
                     }}
-                    data-testid={`filter-${key.toLowerCase().replace(/\s/g, '-')}`}
+                    data-testid="button-more-filters"
                   >
-                    {label}
+                    {expandMore ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    {t('gatherings.moreFilters', 'More Filters')}
+                    {secondaryActiveCount > 0 && (
+                      <span
+                        className="ml-0.5 w-4 h-4 rounded-full text-[9px] font-bold flex items-center justify-center"
+                        style={{ background: 'rgba(212,175,55,0.20)', color: 'rgba(212,175,55,0.85)' }}
+                      >
+                        {secondaryActiveCount}
+                      </span>
+                    )}
                   </button>
-                );
-              })}
-            </div>
-          </div>
-
-          {/* Location filter section */}
-          {distinctLocations.length > 0 && (
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                {t('gatherings.filterLocationLabel', 'Location')}
-              </p>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                {(['All', ...distinctLocations] as string[]).map((loc) => {
-                  const isActive = activeLocation === loc;
-                  const label = loc === 'All' ? t('gatherings.filterAll', 'All') : loc;
-                  return (
-                    <button
-                      key={loc}
-                      onClick={() => setActiveLocation(loc)}
-                      className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
-                      style={isActive ? {
-                        background: 'rgba(100,160,255,0.12)',
-                        color: 'rgba(130,180,255,0.85)',
-                        border: '1px solid rgba(100,160,255,0.22)',
-                      } : {
-                        background: 'rgba(255,255,255,0.04)',
-                        color: 'rgba(255,255,255,0.38)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
-                      data-testid={`filter-location-${loc.toLowerCase().replace(/\s/g, '-')}`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
+                ) : (
+                  <div />
+                )}
+                <button
+                  onClick={() => setSort(s => s === 'newest' ? 'oldest' : 'newest')}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all"
+                  style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
+                  data-testid="button-sort-toggle"
+                >
+                  {sort === 'newest' ? (
+                    <><ChevronDown className="w-3.5 h-3.5" /> {t('gatherings.sortLabel', 'Sort')}: {t('gatherings.sortNewest', 'Newest')}</>
+                  ) : (
+                    <><ChevronUp className="w-3.5 h-3.5" /> {t('gatherings.sortLabel', 'Sort')}: {t('gatherings.sortOldest', 'Oldest')}</>
+                  )}
+                </button>
               </div>
-            </div>
-          )}
 
-          {/* Group Name filter section */}
-          {distinctGroupNames.length > 0 && (
-            <div>
-              <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
-                {t('gatherings.filterGroupLabel', 'Group or Leader')}
-              </p>
-              <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
-                {(['All', ...distinctGroupNames] as string[]).map((grp) => {
-                  const isActive = activeGroupName === grp;
-                  const label = grp === 'All' ? t('gatherings.filterAll', 'All') : grp;
-                  return (
-                    <button
-                      key={grp}
-                      onClick={() => setActiveGroupName(grp)}
-                      className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
-                      style={isActive ? {
-                        background: 'rgba(160,100,255,0.12)',
-                        color: 'rgba(180,130,255,0.85)',
-                        border: '1px solid rgba(160,100,255,0.22)',
-                      } : {
-                        background: 'rgba(255,255,255,0.04)',
-                        color: 'rgba(255,255,255,0.38)',
-                        border: '1px solid rgba(255,255,255,0.08)',
-                      }}
-                      data-testid={`filter-group-${grp.toLowerCase().replace(/\s/g, '-')}`}
-                    >
-                      {label}
-                    </button>
-                  );
-                })}
-              </div>
-            </div>
-          )}
+              {/* Secondary filters — collapsible */}
+              {expandMore && (
+                <>
+                  {/* Location filter section */}
+                  {distinctLocations.length > 0 && (
+                    <div>
+                      <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                        {t('gatherings.filterLocationLabel', 'Location')}
+                      </p>
+                      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        {(['All', ...distinctLocations] as string[]).map((loc) => {
+                          const isActive = activeLocation === loc;
+                          const label = loc === 'All' ? t('gatherings.filterAll', 'All') : loc;
+                          return (
+                            <button
+                              key={loc}
+                              onClick={() => setActiveLocation(loc)}
+                              className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
+                              style={isActive ? {
+                                background: 'rgba(100,160,255,0.12)',
+                                color: 'rgba(130,180,255,0.85)',
+                                border: '1px solid rgba(100,160,255,0.22)',
+                              } : {
+                                background: 'rgba(255,255,255,0.04)',
+                                color: 'rgba(255,255,255,0.38)',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                              }}
+                              data-testid={`filter-location-${loc.toLowerCase().replace(/\s/g, '-')}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
 
-          {/* Sort row */}
-          <div className="flex items-center justify-end pt-1">
-            <button
-              onClick={() => setSort(s => s === 'newest' ? 'oldest' : 'newest')}
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[11.5px] font-semibold transition-all"
-              style={{ background: 'rgba(255,255,255,0.04)', color: 'rgba(255,255,255,0.45)', border: '1px solid rgba(255,255,255,0.08)' }}
-              data-testid="button-sort-toggle"
-            >
-              {sort === 'newest' ? (
-                <><ChevronDown className="w-3.5 h-3.5" /> {t('gatherings.sortLabel', 'Sort')}: {t('gatherings.sortNewest', 'Newest')}</>
-              ) : (
-                <><ChevronUp className="w-3.5 h-3.5" /> {t('gatherings.sortLabel', 'Sort')}: {t('gatherings.sortOldest', 'Oldest')}</>
+                  {/* Group Name filter section */}
+                  {distinctGroupNames.length > 0 && (
+                    <div>
+                      <p className="text-[10px] font-semibold tracking-[0.15em] uppercase mb-2" style={{ color: 'rgba(255,255,255,0.22)' }}>
+                        {t('gatherings.filterGroupLabel', 'Group or Leader')}
+                      </p>
+                      <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
+                        {(['All', ...distinctGroupNames] as string[]).map((grp) => {
+                          const isActive = activeGroupName === grp;
+                          const label = grp === 'All' ? t('gatherings.filterAll', 'All') : grp;
+                          return (
+                            <button
+                              key={grp}
+                              onClick={() => setActiveGroupName(grp)}
+                              className="px-3 py-1.5 rounded-full text-[11.5px] font-semibold whitespace-nowrap transition-all flex-shrink-0"
+                              style={isActive ? {
+                                background: 'rgba(160,100,255,0.12)',
+                                color: 'rgba(180,130,255,0.85)',
+                                border: '1px solid rgba(160,100,255,0.22)',
+                              } : {
+                                background: 'rgba(255,255,255,0.04)',
+                                color: 'rgba(255,255,255,0.38)',
+                                border: '1px solid rgba(255,255,255,0.08)',
+                              }}
+                              data-testid={`filter-group-${grp.toLowerCase().replace(/\s/g, '-')}`}
+                            >
+                              {label}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+                </>
               )}
-            </button>
-          </div>
-        </div>}
+            </div>
+          );
+        })()}
 
         {/* Content */}
         {isLoading ? (
@@ -3113,10 +3150,15 @@ export default function Gatherings() {
                           </span>
                         </div>
                         <p className="text-white/70 font-semibold text-[14px]">
-                          {mostRecentDraft.messageTitle || mostRecentDraft.churchName || (
+                          {mostRecentDraft.messageTitle || (
                             <span style={{ fontStyle: 'italic', color: 'rgba(255,255,255,0.30)' }}>{t('gatherings.untitledDraft', 'Untitled draft')}</span>
                           )}
                         </p>
+                        {(mostRecentDraft.churchName || mostRecentDraft.groupName || mostRecentDraft.location || mostRecentDraft.pastorName) && (
+                          <p className="text-[12px] mt-0.5 truncate" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                            {[mostRecentDraft.churchName || mostRecentDraft.groupName || mostRecentDraft.location, mostRecentDraft.pastorName].filter(Boolean).join(' · ')}
+                          </p>
+                        )}
                         {mostRecentDraft.notes && (
                           <p className="text-[12px] mt-1 leading-snug line-clamp-2" style={{ color: 'rgba(255,255,255,0.35)' }}>
                             {mostRecentDraft.notes}
