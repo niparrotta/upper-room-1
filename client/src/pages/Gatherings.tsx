@@ -603,7 +603,10 @@ function GatheringDetailSheet({
   }
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center px-4" style={{ zIndex: 80 }}>
+    <div
+      className="fixed inset-0 flex items-center justify-center px-4"
+      style={{ zIndex: 80, paddingTop: 'env(safe-area-inset-top, 16px)', paddingBottom: 'env(safe-area-inset-bottom, 16px)' }}
+    >
       <div className="absolute inset-0" style={{ background: 'rgba(0,0,0,0.72)' }} onClick={onClose} />
       <div
         ref={scrollRef}
@@ -612,7 +615,7 @@ function GatheringDetailSheet({
           background: '#0d1424',
           border: '1px solid rgba(255,255,255,0.09)',
           boxShadow: '0 24px 80px rgba(0,0,0,0.55)',
-          maxHeight: 'min(90vh, calc(100dvh - env(safe-area-inset-top, 20px) - env(safe-area-inset-bottom, 20px) - 32px))',
+          maxHeight: 'min(90vh, calc(100dvh - env(safe-area-inset-top, 20px) - env(safe-area-inset-bottom, 20px) - 80px))',
           WebkitOverflowScrolling: 'touch',
           overscrollBehavior: 'contain',
           touchAction: 'pan-y',
@@ -782,7 +785,7 @@ function GatheringDetailSheet({
           ) : (
             /* ── READ-ONLY MODE ── */
             <div className="space-y-5">
-              {/* Meta row: category badge + date */}
+              {/* 1. Date + category badge */}
               <div className="flex items-center gap-2 flex-wrap">
                 {session.category && session.category.trim() && (
                   <span
@@ -827,6 +830,16 @@ function GatheringDetailSheet({
                 </div>
               )}
 
+              {/* Notes */}
+              {session.notes && (
+                <div>
+                  <p style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</p>
+                  <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.60)' }} data-testid="text-detail-notes">
+                    {session.notes}
+                  </p>
+                </div>
+              )}
+
               {/* Key Verse */}
               {session.theme && (
                 <div>
@@ -837,15 +850,6 @@ function GatheringDetailSheet({
                 </div>
               )}
 
-              {/* Notes */}
-              {session.notes && (
-                <div>
-                  <p style={labelStyle}>{t('gatherings.fieldNotes', 'Notes')}</p>
-                  <p className="text-[14px] leading-relaxed whitespace-pre-wrap" style={{ color: 'rgba(255,255,255,0.60)' }} data-testid="text-detail-notes">
-                    {session.notes}
-                  </p>
-                </div>
-              )}
 
               {/* No content at all */}
               {!session.messageTitle && !session.groupName && !session.churchName && !session.pastorName && !session.theme && !session.notes && (
