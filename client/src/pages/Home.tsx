@@ -1424,7 +1424,14 @@ export default function Home() {
               </h2>
               <p
                 className="text-foreground"
-                style={{ fontSize: '14px', fontWeight: 400, opacity: 0.75, marginTop: '6px', marginBottom: '16px' }}
+                style={{ fontSize: '13px', fontWeight: 400, opacity: 0.5, marginTop: '4px', marginBottom: '0px' }}
+                data-testid="text-daily-habit-subtitle"
+              >
+                {t('home.dailyHabitSubtitle', "Listen to today's chapters and come back tomorrow")}
+              </p>
+              <p
+                className="text-foreground"
+                style={{ fontSize: '14px', fontWeight: 400, opacity: 0.75, marginTop: '6px', marginBottom: isViewingToday ? '0px' : '16px' }}
                 data-testid="text-reading-meta"
               >
                 {displayPlanChapters} {displayPlanChapters === 1 ? t('home2.chapter', 'chapter') : t('home2.chapters', 'chapters')}
@@ -1434,6 +1441,15 @@ export default function Home() {
                   </span>
                 )}
               </p>
+              {isViewingToday && (
+                <p
+                  className="text-foreground"
+                  style={{ fontSize: '13px', fontWeight: 400, opacity: 0.5, marginTop: '4px', marginBottom: '16px' }}
+                  data-testid="text-daily-plan-context"
+                >
+                  {t('home.dailyPlanContext', 'Part of your daily plan')}
+                </p>
+              )}
               {SHOW_BE_STILL && !hasSavedPosition && (
                 <p
                   className="text-center text-foreground/30 mb-3"

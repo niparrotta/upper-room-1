@@ -122,7 +122,9 @@ const resources = {
         addToCalendar: "Add to calendar",
         listeningNow: "Listening now",
         todayTotal: "Today total",
-        listenersToday: "walking today"
+        listenersToday: "walking today",
+        dailyHabitSubtitle: "Listen to today's chapters and come back tomorrow",
+        dailyPlanContext: "Part of your daily plan"
       },
       listeningComplete: {
         headline: "You just gave your attention to God.",
@@ -1590,7 +1592,9 @@ const resources = {
         addToCalendar: "Agregar al calendario",
         listeningNow: "Escuchando ahora",
         todayTotal: "Total de hoy",
-        listenersToday: "caminando hoy"
+        listenersToday: "caminando hoy",
+        dailyHabitSubtitle: "Escucha los capítulos de hoy y vuelve mañana",
+        dailyPlanContext: "Parte de tu plan diario"
       },
       listeningComplete: {
         headline: "Acabas de darle tu atenci\u00f3n a Dios.",
@@ -3045,7 +3049,9 @@ const resources = {
         addToCalendar: "Aggiungi al calendario",
         listeningNow: "In ascolto ora",
         todayTotal: "Totale di oggi",
-        listenersToday: "camminando oggi"
+        listenersToday: "camminando oggi",
+        dailyHabitSubtitle: "Ascolta i capitoli di oggi e torna domani",
+        dailyPlanContext: "Parte del tuo piano quotidiano"
       },
       listeningComplete: {
         headline: "Hai appena dato la tua attenzione a Dio.",
