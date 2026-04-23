@@ -7,7 +7,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useTranslation } from "react-i18next";
 import {
   Church, Plus, ChevronDown, ChevronUp, ChevronLeft, X, Loader2, Trash2, Check, Pencil, ArrowLeft, BookOpen,
-  Search, Share2, ChevronRight,
+  Search, Share2, ChevronRight, Bookmark, PenLine,
 } from "lucide-react";
 import { getLoginUrl } from "@/lib/auth-utils";
 import { SaveVerseSheet } from "@/components/SaveVerseSheet";
@@ -2315,12 +2315,12 @@ export default function Gatherings() {
             </h1>
           </div>
           <p className="text-[13px] ml-12" style={{ color: 'rgba(255,255,255,0.38)' }}>
-            {t('gatherings.subtitle', 'Remember what God has shown you')}
+            {t('gatherings.subtitle', 'Capture what you hear and follow along')}
           </p>
         </div>
 
-        {/* Control row */}
-        <div className="mb-5 space-y-3">
+        {/* Control row — only shown when there are saved gatherings */}
+        {(!isLoading && sessions.length > 0) && <div className="mb-5 space-y-3">
           {/* Category filter pills */}
           <div className="flex gap-1.5 overflow-x-auto pb-1 no-scrollbar">
             {(['All', ...distinctCategories] as string[]).map((key) => {
@@ -2376,7 +2376,7 @@ export default function Gatherings() {
               }
             </button>
           </div>
-        </div>
+        </div>}
 
         {/* Content */}
         {isLoading ? (
@@ -2391,32 +2391,81 @@ export default function Gatherings() {
 
           if (sessions.length === 0) {
             return (
-              // Empty state
-              <div className="flex flex-col items-center justify-center py-20 text-center px-4">
+              <div className="flex flex-col items-center text-center px-2 pt-4 pb-12">
+                {/* Hero block */}
                 <div
-                  className="w-16 h-16 rounded-2xl flex items-center justify-center mb-6"
-                  style={{ background: 'rgba(212,175,55,0.06)', border: '1px solid rgba(212,175,55,0.12)' }}
+                  className="w-16 h-16 rounded-2xl flex items-center justify-center mb-5"
+                  style={{ background: 'rgba(212,175,55,0.08)', border: '1px solid rgba(212,175,55,0.16)' }}
                 >
-                  <Church className="w-8 h-8" style={{ color: 'rgba(212,175,55,0.35)' }} />
+                  <Church className="w-8 h-8" style={{ color: 'rgba(212,175,55,0.65)' }} />
                 </div>
-                <h3 className="text-[17px] font-semibold mb-2" style={{ color: 'rgba(255,255,255,0.65)' }} data-testid="empty-state-title">
-                  {t('gatherings.emptyTitle', 'Your gatherings will appear here')}
-                </h3>
-                <p className="text-[13px] mb-8 max-w-xs leading-relaxed" style={{ color: 'rgba(255,255,255,0.30)' }}>
-                  {t('gatherings.emptyBody', 'Save church messages, Bible studies, and moments from your walk.')}
+                <h2 className="text-[20px] font-bold mb-2 tracking-tight" style={{ color: 'rgba(255,255,255,0.88)' }} data-testid="empty-state-title">
+                  {t('gatherings.heroTitle', 'Start a Gathering')}
+                </h2>
+                <p className="text-[13.5px] leading-relaxed mb-7 max-w-[260px]" style={{ color: 'rgba(255,255,255,0.40)' }}>
+                  {t('gatherings.heroDescription', 'Follow along during church or Bible study, save verses, and take notes.')}
                 </p>
+
+                {/* Example card */}
+                <div className="w-full max-w-xs mb-6">
+                  <p className="text-[10.5px] font-semibold tracking-widest uppercase mb-2 text-left" style={{ color: 'rgba(212,175,55,0.50)' }}>
+                    {t('gatherings.exampleLabel', 'Example')}
+                  </p>
+                  <div
+                    className="w-full rounded-2xl px-4 py-4 text-left pointer-events-none select-none"
+                    style={{ background: 'rgba(212,175,55,0.05)', border: '1px solid rgba(212,175,55,0.16)' }}
+                  >
+                    <p className="text-[15px] font-semibold mb-0.5" style={{ color: 'rgba(255,255,255,0.80)' }}>
+                      {t('gatherings.exampleCardTitle', 'Sunday Service')}
+                    </p>
+                    <p className="text-[12.5px] mb-2.5" style={{ color: 'rgba(212,175,55,0.65)' }}>
+                      {t('gatherings.exampleCardSubtitle', 'James 2')}
+                    </p>
+                    <p className="text-[11.5px]" style={{ color: 'rgba(255,255,255,0.28)' }}>
+                      {t('gatherings.exampleCardMeta', 'Family Church')}
+                    </p>
+                  </div>
+                </div>
+
+                {/* CTA */}
                 <button
                   onClick={() => startGatheringMutation.mutate()}
                   disabled={startGatheringMutation.isPending}
-                  className="px-5 py-2.5 rounded-2xl font-semibold text-[13px] transition-all active:scale-[0.97] disabled:opacity-50"
-                  style={{ background: 'rgba(212,175,55,0.12)', color: 'rgba(212,175,55,0.85)', border: '1px solid rgba(212,175,55,0.20)' }}
+                  className="flex items-center gap-2 px-6 py-3 rounded-full font-semibold text-[14px] transition-all active:scale-[0.97] disabled:opacity-50 mb-8"
+                  style={{ background: 'rgba(212,175,55,0.14)', color: 'rgba(212,175,55,0.92)', border: '1px solid rgba(212,175,55,0.26)' }}
                   data-testid="button-create-first-entry"
                 >
                   {startGatheringMutation.isPending
-                    ? <><Loader2 className="w-4 h-4 animate-spin inline mr-1" /> {t('gatherings.starting', 'Starting…')}</>
-                    : t('gatherings.startGathering', 'Start Gathering')
+                    ? <><Loader2 className="w-4 h-4 animate-spin" /> {t('gatherings.starting', 'Starting…')}</>
+                    : <><Plus className="w-4 h-4" /> {t('gatherings.startGathering', 'Start Gathering')}</>
                   }
                 </button>
+
+                {/* How it works */}
+                <div className="w-full max-w-xs text-left">
+                  <p className="text-[11px] font-semibold tracking-widest uppercase mb-3" style={{ color: 'rgba(255,255,255,0.25)' }}>
+                    {t('gatherings.howItWorks', 'How it works')}
+                  </p>
+                  <div className="flex flex-col gap-3">
+                    {([
+                      { icon: BookOpen, key: 'step1', fallback: 'Open a gathering when service begins' },
+                      { icon: Bookmark, key: 'step2', fallback: 'Save verses as your pastor references them' },
+                      { icon: PenLine, key: 'step3', fallback: 'Take notes as you listen' },
+                    ] as const).map(({ icon: Icon, key, fallback }, i) => (
+                      <div key={key} className="flex items-start gap-3">
+                        <div
+                          className="w-7 h-7 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
+                          style={{ background: 'rgba(212,175,55,0.07)', border: '1px solid rgba(212,175,55,0.12)' }}
+                        >
+                          <Icon className="w-3.5 h-3.5" style={{ color: 'rgba(212,175,55,0.55)' }} />
+                        </div>
+                        <p className="text-[12.5px] leading-snug pt-1" style={{ color: 'rgba(255,255,255,0.38)' }}>
+                          {t(`gatherings.${key}`, fallback)}
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+                </div>
               </div>
             );
           }
