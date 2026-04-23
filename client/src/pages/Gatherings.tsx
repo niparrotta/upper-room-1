@@ -1323,6 +1323,9 @@ function GatheringModeSheet({
   const [keywordError, setKeywordError] = useState('');
   const [savingKey, setSavingKey] = useState<string | null>(null);
   const [savedKeys, setSavedKeys] = useState<Set<string>>(new Set());
+  const [verseSavedVisible, setVerseSavedVisible] = useState(false);
+  const [verseSavedFading, setVerseSavedFading] = useState(false);
+  const verseSavedTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const searchInputRef = useRef<HTMLInputElement>(null);
   const targetVerseRef = useRef<HTMLButtonElement | null>(null);
   const scrollIdleTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -1439,6 +1442,13 @@ function GatheringModeSheet({
       setSavedKeys(prev => new Set(prev).add(key));
       queryClient.invalidateQueries({ queryKey: ['/api/sunday-room/sessions'] });
       handleVerseAdded(saved);
+      if (verseSavedTimerRef.current) clearTimeout(verseSavedTimerRef.current);
+      setVerseSavedFading(false);
+      setVerseSavedVisible(true);
+      verseSavedTimerRef.current = setTimeout(() => {
+        setVerseSavedFading(true);
+        verseSavedTimerRef.current = setTimeout(() => setVerseSavedVisible(false), 400);
+      }, 1600);
     } catch {
       toast({ title: t('gatherings.couldNotSave', 'Could not save verse'), variant: 'destructive' });
     } finally {
@@ -1572,6 +1582,12 @@ function GatheringModeSheet({
     if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
   }, [step]);
 
+  useEffect(() => {
+    return () => {
+      if (verseSavedTimerRef.current) clearTimeout(verseSavedTimerRef.current);
+    };
+  }, []);
+
   function handleSearchScroll() {
     setIsScrollIdle(false);
     if (scrollIdleTimerRef.current) clearTimeout(scrollIdleTimerRef.current);
@@ -1660,6 +1676,9 @@ function GatheringModeSheet({
               <Pencil className="w-3 h-3" />
               {t('gatherings.details', 'Details')}
             </button>
+            <p className="text-center text-[12px] mt-4 px-4" style={{ color: 'rgba(255,255,255,0.32)', lineHeight: 1.6 }}>
+              {t('gatherings.sessionHelperLine', 'Follow the message. Search the verses being taught, save them, and take notes as you listen.')}
+            </p>
           </div>
 
           {/* Follow Along card */}
@@ -1748,6 +1767,13 @@ function GatheringModeSheet({
                   )}
                 </div>
               </div>
+
+              {/* Search helper text */}
+              {step === 'book-grid' && (
+                <p className="text-[11px] mb-3" style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.5 }}>
+                  {t('gatherings.searchHelper', 'Type a verse or keyword, then tap a verse below to save it to this Gathering')}
+                </p>
+              )}
 
               {/* Step: book-grid */}
               {step === 'book-grid' && (
@@ -2055,6 +2081,9 @@ function GatheringModeSheet({
                 }}
                 data-testid="textarea-inline-notes"
               />
+              <p className="mt-2 text-[11px]" style={{ color: 'rgba(255,255,255,0.28)', lineHeight: 1.5 }}>
+                {t('gatherings.notesHelper', 'Write down what is being taught as you listen')}
+              </p>
             </div>
           </div>
 
@@ -2150,6 +2179,23 @@ function GatheringModeSheet({
         verseReference={shareVerse?.reference ?? ''}
         bookName={shareVerse?.book ?? ''}
       />
+
+      {/* Verse-saved feedback toast */}
+      {verseSavedVisible && (
+        <div
+          className="pointer-events-none fixed left-0 right-0 flex justify-center"
+          style={{ bottom: 'calc(6.5rem + env(safe-area-inset-bottom, 0px))', zIndex: 95, transition: 'opacity 400ms ease', opacity: verseSavedFading ? 0 : 1 }}
+        >
+          <div
+            className="flex items-center gap-2 px-4 py-2 rounded-full text-[12px] font-semibold"
+            style={{ background: 'rgba(212,175,55,0.18)', color: 'rgba(212,175,55,0.95)', border: '1px solid rgba(212,175,55,0.30)', backdropFilter: 'blur(12px)', WebkitBackdropFilter: 'blur(12px)' }}
+            data-testid="label-verse-saved-feedback"
+          >
+            <Check className="w-3.5 h-3.5" />
+            {t('gatherings.verseSavedToGathering', 'Saved to this Gathering')}
+          </div>
+        </div>
+      )}
 
       {/* Floating back button — appears after user pauses scrolling in a sub-step */}
       {isInSubStep && isScrollIdle && (
