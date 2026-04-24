@@ -30,14 +30,15 @@ export function EncourageSheet({
   return createPortal(
     <>
       <div
-        className="fixed inset-0 z-[9998] bg-black/50"
+        className="fixed inset-0 z-[99998] bg-black/50"
         style={{ animation: "encourage-fade-in 0.2s ease-out forwards" }}
         onClick={(e) => { e.stopPropagation(); onClose(); }}
+        onPointerDown={(e) => e.stopPropagation()}
         aria-hidden
       />
 
       <div
-        className="fixed bottom-0 left-0 right-0 z-[9999]"
+        className="fixed bottom-0 left-0 right-0 z-[99999]"
         style={{
           background: "hsl(var(--card) / 0.98)",
           borderTop: "1px solid hsl(var(--border) / 0.18)",
@@ -47,6 +48,7 @@ export function EncourageSheet({
           paddingBottom: "max(env(safe-area-inset-bottom, 0px), 1rem)",
         }}
         onClick={(e) => e.stopPropagation()}
+        onPointerDown={(e) => e.stopPropagation()}
       >
         <div className="flex justify-center pt-2 pb-1">
           <div className="w-8 h-[3px] rounded-full bg-border/30" />

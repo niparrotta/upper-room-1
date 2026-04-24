@@ -431,7 +431,8 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
 
         <div className="flex items-center gap-2 flex-shrink-0">
           <button
-            onClick={(e) => { e.stopPropagation(); if (!encouraged) setShowMessages(v => !v); }}
+            onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (!encouraged) setShowMessages(v => !v); }}
+            onPointerDown={(e) => { e.stopPropagation(); }}
             disabled={encourageMutation.isPending || encouraged}
             className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
               encouraged
