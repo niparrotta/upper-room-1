@@ -429,10 +429,10 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 flex-shrink-0">
+        <div className="flex items-center gap-2 flex-shrink-0" data-vaul-no-drag>
           <button
             onClick={(e) => { e.stopPropagation(); e.preventDefault(); if (!encouraged) setShowMessages(v => !v); }}
-            onPointerDown={(e) => { e.stopPropagation(); }}
+            onPointerDown={(e) => { e.stopPropagation(); e.nativeEvent.stopImmediatePropagation(); }}
             disabled={encourageMutation.isPending || encouraged}
             className={`flex items-center gap-1.5 text-xs px-2.5 py-1.5 rounded-lg border transition-all duration-200 ${
               encouraged
@@ -441,6 +441,7 @@ function FriendCard({ friend }: { friend: FriendProgress }) {
                 ? 'border-primary/10 text-muted-foreground opacity-50'
                 : 'border-primary/40 text-primary/80 hover:bg-primary/10 hover:border-primary/60 active:scale-95'
             }`}
+            data-vaul-no-drag
             data-testid={`button-encourage-${friend.userId}`}
           >
             <Heart className={`w-3 h-3 transition-all duration-200 ${
