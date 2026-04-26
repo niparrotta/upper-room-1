@@ -3181,4 +3181,189 @@ export function registerBibleApiRoutes(app: Express) {
     }
   });
 
+  // ── Romans 12:2 Privacy Policy ──────────────────────────────────────────────
+  // Standalone page — NOT linked from the Upper Room app or navigation.
+  // Only accessible by direct URL: /romans-privacy
+  app.get("/romans-privacy", (_req, res) => {
+    res.setHeader("Content-Type", "text/html; charset=utf-8");
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Privacy Policy – Romans 12:2</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: Georgia, 'Times New Roman', serif;
+      background: #faf9f6;
+      color: #1a1a1a;
+      line-height: 1.75;
+      padding: 2rem 1rem;
+    }
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+      background: #fff;
+      border: 1px solid #e0ddd6;
+      border-radius: 8px;
+      padding: 3rem 2.5rem;
+    }
+    h1 { font-size: 1.9rem; font-weight: bold; margin-bottom: 0.4rem; color: #111; }
+    .meta { font-size: 0.9rem; color: #666; margin-bottom: 2rem; }
+    h2 { font-size: 1.15rem; font-weight: bold; margin-top: 2rem; margin-bottom: 0.5rem; color: #111; }
+    h3 { font-size: 1rem; font-weight: bold; margin-top: 1.25rem; margin-bottom: 0.3rem; color: #333; }
+    p { margin-bottom: 0.85rem; }
+    ul { margin: 0.5rem 0 0.85rem 1.4rem; }
+    li { margin-bottom: 0.3rem; }
+    table { width: 100%; border-collapse: collapse; margin: 1rem 0; font-size: 0.92rem; }
+    th, td { border: 1px solid #ddd; padding: 0.6rem 0.85rem; text-align: left; }
+    th { background: #f4f2ee; font-weight: bold; }
+    a { color: #4a6fa5; }
+    hr { border: none; border-top: 1px solid #e0ddd6; margin: 2rem 0; }
+    @media (max-width: 600px) {
+      .container { padding: 1.5rem 1rem; }
+      h1 { font-size: 1.4rem; }
+    }
+  </style>
+</head>
+<body>
+<div class="container">
+  <h1>Privacy Policy for Romans 12:2</h1>
+  <p class="meta">
+    <strong>Effective Date:</strong> April 26, 2026 &nbsp;|&nbsp;
+    <strong>Last Updated:</strong> April 26, 2026
+  </p>
+
+  <p>This Privacy Policy describes how Nicola Parrotta ("we," "us," or "our") collects, uses, and shares information when you use the Romans 12:2 mobile application (the "App").</p>
+  <p>By using the App, you agree to the collection and use of information in accordance with this policy.</p>
+
+  <hr />
+
+  <h2>1. Information We Collect</h2>
+
+  <h3>a. Information You Provide to Us</h3>
+  <ul>
+    <li><strong>Account Information:</strong> When you create an account, we collect your email address and a hashed password.</li>
+    <li><strong>Voice Recordings:</strong> If you choose to use the personalized voice feature, we collect short audio recordings of your voice that you submit. These recordings are sent to our voice generation provider (ElevenLabs) to create a synthetic voice model used to read meditations back to you.</li>
+    <li><strong>User Content:</strong> Meditation text, playlists, and other content you create or save in the App.</li>
+    <li><strong>Support Communications:</strong> If you contact us for support, we collect your email and the contents of your message.</li>
+  </ul>
+
+  <h3>b. Information Collected Automatically</h3>
+  <ul>
+    <li><strong>Device Information:</strong> Device type, operating system, OS version, language, and time zone.</li>
+    <li><strong>Usage Data:</strong> Features used, screens viewed, playback events, and crash logs.</li>
+    <li><strong>Subscription Status:</strong> Whether you have an active subscription, your plan tier, and renewal status.</li>
+  </ul>
+
+  <h3>c. Information We Do NOT Collect</h3>
+  <ul>
+    <li>We do not collect your contacts, location, photos, or browsing history.</li>
+    <li>We do not sell your personal information.</li>
+  </ul>
+
+  <hr />
+
+  <h2>2. How We Use Your Information</h2>
+  <p>We use the information we collect to:</p>
+  <ul>
+    <li>Provide, operate, and maintain the App.</li>
+    <li>Generate synthesized voice audio from your recordings so meditations can be read in a personalized voice.</li>
+    <li>Process subscriptions and verify entitlements.</li>
+    <li>Send transactional emails (e.g., password resets, account confirmations).</li>
+    <li>Diagnose technical problems, prevent abuse, and improve the App.</li>
+    <li>Comply with legal obligations.</li>
+  </ul>
+
+  <hr />
+
+  <h2>3. Third-Party Services</h2>
+  <p>We share limited information with the following third-party service providers, who process it on our behalf:</p>
+  <table>
+    <thead>
+      <tr><th>Provider</th><th>Purpose</th><th>Data Shared</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>ElevenLabs</td><td>Voice cloning and audio generation</td><td>Voice recordings, generated audio requests</td></tr>
+      <tr><td>RevenueCat</td><td>Subscription and payment management</td><td>Anonymous user ID, subscription events, device info</td></tr>
+      <tr><td>Apple App Store / Google Play</td><td>App distribution and in-app purchases</td><td>Payment information (handled directly by Apple/Google — we never see your card details)</td></tr>
+      <tr><td>Replit</td><td>Backend hosting</td><td>All data above</td></tr>
+    </tbody>
+  </table>
+  <p>Each provider has its own privacy policy. We encourage you to review them:</p>
+  <ul>
+    <li><a href="https://elevenlabs.io/privacy" target="_blank" rel="noopener">ElevenLabs Privacy Policy</a></li>
+    <li><a href="https://www.revenuecat.com/privacy" target="_blank" rel="noopener">RevenueCat Privacy Policy</a></li>
+    <li><a href="https://www.apple.com/legal/privacy/" target="_blank" rel="noopener">Apple Privacy Policy</a></li>
+    <li><a href="https://policies.google.com/privacy" target="_blank" rel="noopener">Google Privacy Policy</a></li>
+  </ul>
+
+  <hr />
+
+  <h2>4. Voice Data and Biometric Information</h2>
+  <p>Because voice recordings can be considered biometric data under some laws (such as Illinois's BIPA, Texas CUBI, and the EU GDPR):</p>
+  <ul>
+    <li>We only collect voice recordings if you actively submit them for the voice-cloning feature.</li>
+    <li>Your voice recordings and the generated voice model are used only to produce audio playback for you within the App.</li>
+    <li>We do not sell, lease, trade, or otherwise profit from your voice data.</li>
+    <li>You may delete your voice model at any time from within the App's Profile settings. Deletion removes the model from both our systems and ElevenLabs.</li>
+    <li>Voice recordings and generated voice models are retained until you delete them or your account.</li>
+  </ul>
+
+  <hr />
+
+  <h2>5. Data Retention</h2>
+  <p>We retain your information for as long as your account is active or as needed to provide the App. You can request deletion of your account and associated data at any time by emailing us at <a href="mailto:niparrotta@gmail.com">niparrotta@gmail.com</a> or using the in-app delete account feature. Upon deletion, we will remove your personal data within 30 days, except where retention is required by law (e.g., financial records).</p>
+
+  <hr />
+
+  <h2>6. Data Security</h2>
+  <p>We use industry-standard measures to protect your information, including encryption in transit (HTTPS/TLS), hashed passwords, and access controls on our backend. However, no method of transmission or storage is 100% secure, and we cannot guarantee absolute security.</p>
+
+  <hr />
+
+  <h2>7. Children's Privacy</h2>
+  <p>The App is not directed to children under 13, and we do not knowingly collect personal information from children under 13. If you believe a child has provided us with personal information, please contact us and we will delete it.</p>
+
+  <hr />
+
+  <h2>8. Your Rights</h2>
+  <p>Depending on where you live, you may have the right to:</p>
+  <ul>
+    <li>Access the personal information we hold about you.</li>
+    <li>Correct inaccurate information.</li>
+    <li>Delete your information.</li>
+    <li>Export your information in a portable format.</li>
+    <li>Opt out of certain processing.</li>
+    <li>Withdraw consent previously given.</li>
+  </ul>
+  <p>To exercise any of these rights, email us at <a href="mailto:niparrotta@gmail.com">niparrotta@gmail.com</a>. We will respond within 30 days.</p>
+  <p><strong>California Residents (CCPA/CPRA):</strong> You have the right to know what personal information we collect, to request deletion, and to opt out of any "sale" or "sharing" of personal information. We do not sell or share personal information as those terms are defined under California law.</p>
+  <p><strong>EU/UK Residents (GDPR):</strong> Our legal bases for processing are: (a) performance of a contract (providing the App), (b) your consent (for voice recordings), and (c) our legitimate interests (security, improving the product). You have the right to lodge a complaint with your local data protection authority.</p>
+
+  <hr />
+
+  <h2>9. International Data Transfers</h2>
+  <p>Your information may be processed in countries other than the country where you live, including the United States. We rely on standard contractual clauses or equivalent safeguards where required.</p>
+
+  <hr />
+
+  <h2>10. Changes to This Policy</h2>
+  <p>We may update this Privacy Policy from time to time. When we do, we will revise the "Last Updated" date at the top. Material changes will be communicated through the App or by email.</p>
+
+  <hr />
+
+  <h2>11. Contact Us</h2>
+  <p>If you have any questions about this Privacy Policy or your data, please contact us:</p>
+  <ul>
+    <li><strong>Email:</strong> <a href="mailto:niparrotta@gmail.com">niparrotta@gmail.com</a></li>
+    <li><strong>Mailing Address:</strong> 751 California Ave, Middletown, NY 10940</li>
+    <li><strong>Name:</strong> Nicola Parrotta</li>
+  </ul>
+</div>
+</body>
+</html>`);
+  });
+
 }
