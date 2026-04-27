@@ -851,6 +851,12 @@ export default function Leaderboard() {
     }
   }, [circleSubView]);
 
+  useEffect(() => {
+    if ((circleSubView === 'notifications' || circleSubView === 'messages') && circleSubContentRef.current) {
+      circleSubContentRef.current.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [circleSubView]);
+
   useLiveStats();
 
   useEffect(() => {
@@ -900,6 +906,7 @@ export default function Leaderboard() {
   const [isSearching, setIsSearching] = useState(false);
   const openedSettingsForContacts = useRef(false);
   const handleContactSyncRef = useRef<(opts?: { background?: boolean }) => Promise<void>>(async () => {});
+  const circleSubContentRef = useRef<HTMLDivElement>(null);
 
   const hashStrings = async (values: string[]): Promise<string[]> => {
     const encoder = new TextEncoder();
@@ -1353,14 +1360,15 @@ export default function Leaderboard() {
 
           {/* Sub-view: Activity (Notifications) */}
           {circleSubView === 'notifications' && isAuthenticated && (
-            <div data-testid="circle-sub-notifications">
+            <div ref={circleSubContentRef} data-testid="circle-sub-notifications">
               <NotificationsSection />
             </div>
           )}
 
           {/* Sub-view: Verse Messages */}
           {circleSubView === 'messages' && isAuthenticated && (
-            threadFriendId ? (
+            <div ref={circleSubContentRef}>
+            {threadFriendId ? (
               <div className="space-y-3" data-testid="section-thread-view">
                 <div className="flex items-center gap-2 pb-2 border-b border-border/20">
                   <button
@@ -1642,6 +1650,8 @@ export default function Leaderboard() {
                 )}
               </div>
             )
+            }
+            </div>
           )}
         </>
       )}
