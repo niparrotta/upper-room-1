@@ -1,0 +1,54 @@
+Build a clean, elegant, single-page landing page (NOT a full website) for the Christian meditation app "Romans 12:2".
+
+Use dark elegant theme: deep navy/black background (#0A1428), gold accents (#D4AF37), soft white text. Calm, premium, spiritual feel.
+
+Make it one single scrolling HTML page using Tailwind CSS via CDN. Fully responsive and mobile-friendly.
+
+Structure exactly like this:
+
+1. **Hero Section** (full viewport height)
+   - Large headline: "Your mind feels loud... God's truth in YOUR voice changes everything."
+   - Subheadline: "Daily personalized biblical audio that helps believers renew their minds and feel closer to God."
+   - One prominent gold button: "Get on the App Store"
+
+2. **The Struggle Section**
+   - Heading: "For believers who want transformation but still feel mentally stuck"
+   - Three simple cards:
+     - Anxious thoughts that won’t stop
+     - Feeling "not enough"
+     - Lack of consistency and structure
+
+3. **The Solution**
+   - Big centered text: "Romans 12:2 brings you back to God through daily truth spoken in your own voice."
+
+4. **How It Works** (3 clean steps in a row)
+   - 1. Record 10 seconds of your voice
+   - 2. Get daily Scripture-based meditations
+   - 3. Renew your mind and find peace
+   - Use gold numbered circles
+
+5. **See The App** 
+   - Heading: "Experience the difference"
+   - Horizontal scroll or grid with 4 real app screenshots (Library, Player, Meditation list, Premium profile)
+
+6. **Pricing**
+   - Centered premium card:
+     • Premium — $6.99/month
+     • Full library + unlimited voice recordings + daily content
+     • Big gold "Get it on the App Store" button
+
+7. **Closing Section**
+   - Emotional quote: “For believers whose minds feel loud, scattered, or heavy… Romans 12:2 helps bring you back to God every single day.”
+   - Final big gold CTA button: "Get on the App Store"
+
+Footer: Simple copyright "© 2026 Romans 12:2"
+
+Requirements:
+- Very clean and minimal — focus on conversion
+- Smooth scroll and subtle fade-in animations
+- Mobile-first, beautiful on phones
+- Use system fonts or Inter + serif for headings
+- Add placeholder image URLs (I will replace them later)
+- Meta title: "Romans 12:2 — Renew Your Mind Daily in Your Own Voice"
+
+Generate the complete code in one index.html file with Tailwind CDN so I can run it instantly.
