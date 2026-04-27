@@ -857,6 +857,14 @@ export default function Leaderboard() {
     }
   }, [circleSubView]);
 
+  useEffect(() => {
+    if (!threadFriendId) return;
+    const timer = setTimeout(() => {
+      threadBottomRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, 120);
+    return () => clearTimeout(timer);
+  }, [threadFriendId, threadMessages]);
+
   useLiveStats();
 
   useEffect(() => {
@@ -907,6 +915,7 @@ export default function Leaderboard() {
   const openedSettingsForContacts = useRef(false);
   const handleContactSyncRef = useRef<(opts?: { background?: boolean }) => Promise<void>>(async () => {});
   const circleSubContentRef = useRef<HTMLDivElement>(null);
+  const threadBottomRef = useRef<HTMLDivElement>(null);
 
   const hashStrings = async (values: string[]): Promise<string[]> => {
     const encoder = new TextEncoder();
@@ -1587,7 +1596,23 @@ export default function Leaderboard() {
                   <p className="text-[10px]" style={{ color: 'rgba(255,255,255,0.18)' }}>
                     {t('friends.shareVerseHint', 'Hold any verse while reading to share it')}
                   </p>
+                  <button
+                    onClick={() => {
+                      setThreadFriendId(null);
+                      setSavingMsgId(null);
+                      setSaveMsgTarget(null);
+                      queryClient.invalidateQueries({ queryKey: ['/api/verse-messages/received'] });
+                      circleSubContentRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                    }}
+                    className="flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-medium transition-all mt-1"
+                    style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', color: 'rgba(255,255,255,0.40)' }}
+                    data-testid="button-thread-back-bottom"
+                  >
+                    <ChevronLeft className="w-3.5 h-3.5" />
+                    {t('friends.backToMessages', 'Back to messages')}
+                  </button>
                 </div>
+                <div ref={threadBottomRef} />
               </div>
             ) : (
               <div className="space-y-2" data-testid="section-conversation-inbox">
