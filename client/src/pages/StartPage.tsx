@@ -500,35 +500,36 @@ export default function StartPage() {
         <div className="absolute inset-0 pointer-events-none" style={{ background: 'radial-gradient(ellipse 80% 60% at 50% 20%, hsl(38 50% 55% / 0.12) 0%, transparent 70%)' }} />
 
 
+        <div className="mb-3 flex flex-col items-center gap-1">
+          <span
+            className="uppercase tracking-[0.28em] font-bold"
+            style={{ fontSize: '0.72rem', color: 'hsl(44 65% 55% / 0.65)' }}
+          >
+            THE UPPER ROOM
+          </span>
+          <div className="w-8 h-px" style={{ background: 'hsl(44 65% 55% / 0.25)' }} />
+        </div>
+
         <h1
-          className="font-display font-bold max-w-[320px] mb-8"
+          className="font-display font-bold max-w-[310px] mb-5"
           data-testid="text-start-headline"
-          style={{ lineHeight: 1.08 }}
+          style={{ lineHeight: 1.1 }}
         >
           <span
-            className="block uppercase tracking-widest"
-            style={{ fontSize: '0.95rem', color: 'hsl(44 65% 55% / 0.55)', letterSpacing: '0.25em', marginBottom: '0.6rem' }}
-          >
-            {t('start.headlinePre', 'STOP FALLING OFF.')}
-          </span>
-          <span
             className="block"
-            style={{ fontSize: 'clamp(1.25rem, 5vw, 1.55rem)', color: 'hsl(220 10% 90% / 0.80)', fontWeight: 700, letterSpacing: '0.01em', lineHeight: 1.25, marginBottom: '0.25rem' }}
+            style={{ fontSize: 'clamp(1.65rem, 6vw, 2rem)', color: 'hsl(220 10% 92%)', fontWeight: 800, letterSpacing: '-0.01em', lineHeight: 1.15 }}
           >
-            {t('start.headlineAccent', 'Build a daily habit with God.')}
+            {t('start.headlineAccent', 'Build a Daily Habit With God')}
           </span>
         </h1>
 
         <p
-          className="text-[1.05rem] leading-relaxed text-foreground/85 font-medium mb-2 max-w-[260px]"
-          style={{ letterSpacing: '0.01em' }}
+          className="text-[1rem] leading-relaxed font-normal mb-10 max-w-[270px]"
+          style={{ color: 'hsl(220 10% 75% / 0.80)', letterSpacing: '0.005em' }}
           data-testid="text-start-subheadline"
         >
-          {t('start.subheadline', 'Build a daily habit that actually sticks.')}
-        </p>
-
-        <p className="text-sm leading-snug text-foreground/45 mb-11 max-w-[240px]" data-testid="text-start-supporting-line">
-          {t('start.supportingLine', 'Just press play. Come back tomorrow.')}
+          {t('start.subheadline', 'Listen to scripture in one tap each day.')}<br />
+          {t('start.supportingLine', 'Stay consistent without overthinking.')}
         </p>
 
         <div className="flex flex-col items-center gap-3.5 w-full max-w-[320px]">
@@ -547,26 +548,18 @@ export default function StartPage() {
             data-testid="button-appstore-hero"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start Listening')}
+            {t('start.ctaHabit', 'Download Free on App Store')}
           </a>
-
-          <button
-            onClick={handleContinue}
-            className="text-[11px] text-foreground/35 hover:text-foreground/55 transition-colors py-1.5 tracking-wide"
-            data-testid="button-start-continue"
-          >
-            {t('start.continueWebApp', 'Continue to Web App')}
-          </button>
         </div>
 
-        <p className="mt-4 text-[11px] tracking-widest text-foreground/40 font-medium uppercase" data-testid="text-start-pill">
-          {t('start.pillText', 'Free · No setup · Start in seconds')}
+        <p className="mt-4 text-[11.5px] text-foreground/45 font-medium" data-testid="text-start-pill">
+          {t('start.pillText', 'Free • No Account Needed • Start In Seconds')}
         </p>
 
         <div className="mt-7 flex flex-col items-center gap-3 w-full max-w-[260px]" data-testid="list-benefit-bullets">
           {[
             t('start.bullet1Body', 'Just press play'),
-            t('start.bullet2Body', 'Listen and read along'),
+            t('start.bullet2Body', 'Follow along with text'),
             t('start.bullet3Body', 'Stay consistent every day'),
           ].map((b) => (
             <div
@@ -759,7 +752,7 @@ export default function StartPage() {
             data-testid="button-appstore-sticky"
           >
             <AppleLogo size="lg" />
-            {t('start.ctaHabit', 'Start Listening')}
+            {t('start.ctaHabit', 'Download Free on App Store')}
           </a>
           <button
             onClick={handleContinue}
