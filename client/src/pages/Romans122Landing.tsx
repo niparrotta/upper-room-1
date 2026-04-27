@@ -3,6 +3,7 @@ import bookIconPath from "@assets/8FE6AFCF-0712-40FC-87B4-D697889F66CF_177730097
 import screenshot1Path from "@assets/IMG_9643_1777300976022.PNG";
 import screenshot2Path from "@assets/IMG_9644_1777300976022.PNG";
 import screenshot3Path from "@assets/IMG_9645_1777300976022.PNG";
+import screenshot4Path from "@assets/IMG_9611_1777301891663.PNG";
 
 const GOLD = "#D4AF37";
 const BG = "#0A1428";
@@ -283,7 +284,7 @@ export default function Romans122Landing() {
           style={{ WebkitOverflowScrolling: "touch" }}
           data-testid="section-screenshots"
         >
-          {[screenshot1Path, screenshot2Path, screenshot3Path, screenshot1Path].map((src, i) => (
+          {[screenshot1Path, screenshot2Path, screenshot3Path, screenshot4Path].map((src, i) => (
             <div
               key={i}
               className="flex-shrink-0 snap-center"
