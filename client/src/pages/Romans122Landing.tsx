@@ -24,8 +24,8 @@ function AppStoreCTA({ size = "md", label = "Get it on the App Store" }: { size?
     <a
       href={APP_STORE_URL}
       data-testid="link-app-store-cta"
-      className={`inline-flex items-center gap-2.5 rounded-full font-semibold transition-opacity hover:opacity-90 active:opacity-75 ${padding} ${text}`}
-      style={{ background: GOLD, color: "#0A1428" }}
+      className={`inline-flex items-center gap-2.5 rounded-full font-bold transition-all hover:opacity-90 hover:scale-105 active:scale-95 ${padding} ${text}`}
+      style={{ background: GOLD, color: BG, boxShadow: `0 0 24px rgba(212,175,55,0.35)` }}
     >
       <AppleIcon />
       {label}
@@ -33,10 +33,9 @@ function AppStoreCTA({ size = "md", label = "Get it on the App Store" }: { size?
   );
 }
 
-function useFadeIn(threshold = 0.15) {
+function useFadeIn(threshold = 0.12) {
   const ref = useRef<HTMLDivElement>(null);
   const [visible, setVisible] = useState(false);
-
   useEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -47,7 +46,6 @@ function useFadeIn(threshold = 0.15) {
     obs.observe(el);
     return () => obs.disconnect();
   }, [threshold]);
-
   return { ref, visible };
 }
 
@@ -59,8 +57,8 @@ function FadeIn({ children, delay = 0, className = "" }: { children: React.React
       className={className}
       style={{
         opacity: visible ? 1 : 0,
-        transform: visible ? "translateY(0)" : "translateY(24px)",
-        transition: `opacity 0.65s ease ${delay}ms, transform 0.65s ease ${delay}ms`,
+        transform: visible ? "translateY(0)" : "translateY(28px)",
+        transition: `opacity 0.7s ease ${delay}ms, transform 0.7s ease ${delay}ms`,
       }}
     >
       {children}
@@ -71,10 +69,24 @@ function FadeIn({ children, delay = 0, className = "" }: { children: React.React
 function GoldCircle({ number }: { number: number }) {
   return (
     <div
-      className="flex-shrink-0 w-10 h-10 rounded-full flex items-center justify-center font-bold text-base"
-      style={{ background: GOLD, color: BG }}
+      className="flex-shrink-0 w-14 h-14 rounded-full flex items-center justify-center font-bold text-xl"
+      style={{
+        background: `radial-gradient(circle at 35% 35%, rgba(212,175,55,0.95), rgba(180,140,20,1))`,
+        color: BG,
+        boxShadow: `0 0 20px rgba(212,175,55,0.30)`,
+      }}
     >
       {number}
+    </div>
+  );
+}
+
+function Divider() {
+  return (
+    <div className="flex items-center gap-4 my-2">
+      <div className="flex-1 h-px" style={{ background: `linear-gradient(to right, transparent, rgba(212,175,55,0.25))` }} />
+      <div className="w-1.5 h-1.5 rounded-full" style={{ background: GOLD, opacity: 0.5 }} />
+      <div className="flex-1 h-px" style={{ background: `linear-gradient(to left, transparent, rgba(212,175,55,0.25))` }} />
     </div>
   );
 }
@@ -92,117 +104,143 @@ export default function Romans122Landing() {
       style={{ background: BG, color: "#F0EDE6", fontFamily: "'Inter', system-ui, sans-serif", scrollBehavior: "smooth" }}
     >
       <style>{`
-        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:wght@400;600;700&display=swap');
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Playfair+Display:ital,wght@0,400;0,600;0,700;1,400;1,600&display=swap');
         .r122-serif { font-family: 'Playfair Display', Georgia, serif; }
         .r122-gold { color: ${GOLD}; }
-        .r122-gold-border { border-color: ${GOLD}; }
         .r122-scrollbar-hide::-webkit-scrollbar { display: none; }
         .r122-scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+        .r122-pain-card:hover { border-color: rgba(212,175,55,0.22) !important; transform: translateY(-2px); }
+        .r122-pain-card { transition: border-color 0.2s, transform 0.2s; }
       `}</style>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
       <section
-        className="relative flex flex-col items-center justify-center text-center px-6 pt-20 pb-24 min-h-screen"
+        className="relative flex flex-col items-center justify-center text-center px-6 pt-24 pb-28 min-h-screen"
         style={{
-          background: `radial-gradient(ellipse 90% 60% at 50% 10%, rgba(212,175,55,0.18) 0%, transparent 65%), ${BG}`,
+          background: `radial-gradient(ellipse 100% 65% at 50% 0%, rgba(212,175,55,0.16) 0%, transparent 60%), ${BG}`,
         }}
       >
         <div
           className="absolute inset-0 pointer-events-none"
-          style={{ background: "radial-gradient(ellipse 120% 40% at 50% 100%, rgba(212,175,55,0.06) 0%, transparent 70%)" }}
+          style={{ background: "radial-gradient(ellipse 120% 35% at 50% 100%, rgba(212,175,55,0.05) 0%, transparent 70%)" }}
         />
 
         <div className="relative z-10 flex flex-col items-center max-w-2xl mx-auto">
-          <div className="mb-6 flex flex-col items-center gap-3">
+          <div className="mb-8 flex flex-col items-center gap-3">
             <img
               src={bookIconPath}
               alt="Romans 12:2 app icon"
               data-testid="img-app-logo"
-              className="w-20 h-20 rounded-2xl shadow-lg"
-              style={{ boxShadow: `0 0 32px rgba(212,175,55,0.35)` }}
+              className="w-24 h-24 rounded-3xl shadow-2xl"
+              style={{ boxShadow: `0 0 48px rgba(212,175,55,0.40), 0 8px 32px rgba(0,0,0,0.5)` }}
             />
-            <span className="text-xs font-semibold tracking-[0.2em] uppercase" style={{ color: GOLD, opacity: 0.85 }}>
+            <span className="text-xs font-semibold tracking-[0.22em] uppercase" style={{ color: GOLD, opacity: 0.80 }}>
               Romans 12:2
             </span>
           </div>
 
           <h1
-            className="r122-serif text-4xl sm:text-5xl md:text-6xl font-bold leading-tight mb-5"
+            className="r122-serif text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.15] mb-6"
             data-testid="text-hero-headline"
             style={{ color: "#F0EDE6" }}
           >
-            Renew Your Mind{" "}
-            <span className="r122-gold">Daily</span>
+            Your mind feels loud…
             <br />
-            in Your Own Voice
+            <span className="r122-gold italic">even when you pray.</span>
           </h1>
 
           <p
-            className="text-base sm:text-lg leading-relaxed mb-8 max-w-md"
-            style={{ color: "rgba(240,237,230,0.68)" }}
+            className="text-lg sm:text-xl leading-relaxed mb-10 max-w-lg"
+            style={{ color: "rgba(240,237,230,0.70)" }}
             data-testid="text-hero-subheadline"
           >
-            Speak scripture aloud. Let it sink deeper. Transform the way you think — one verse at a time.
+            Daily biblical meditations spoken in your own voice —<br className="hidden sm:block" />
+            so God's truth <span style={{ color: GOLD }}>finally sticks.</span>
           </p>
 
           <AppStoreCTA size="lg" />
 
-          <p className="mt-4 text-xs" style={{ color: "rgba(240,237,230,0.35)" }}>
-            Free to start · iOS
+          <p className="mt-5 text-xs tracking-wide" style={{ color: "rgba(240,237,230,0.32)" }}>
+            Free to start · iOS · 7-day trial
           </p>
         </div>
 
         <div
           className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 animate-bounce"
-          style={{ color: `${GOLD}60` }}
+          style={{ color: `${GOLD}55` }}
         >
-          <div className="w-px h-8 mx-auto" style={{ background: `linear-gradient(to bottom, transparent, ${GOLD}60)` }} />
+          <div className="w-px h-8 mx-auto" style={{ background: `linear-gradient(to bottom, transparent, ${GOLD}55)` }} />
           <svg className="w-4 h-4" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24">
             <path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
           </svg>
         </div>
       </section>
 
+      {/* ── VERSE BANNER ─────────────────────────────────────────────────── */}
+      <div
+        className="px-6 py-10 text-center"
+        style={{ background: `rgba(212,175,55,0.07)`, borderTop: "1px solid rgba(212,175,55,0.14)", borderBottom: "1px solid rgba(212,175,55,0.14)" }}
+      >
+        <FadeIn>
+          <blockquote
+            className="r122-serif text-xl sm:text-2xl md:text-3xl font-semibold italic leading-snug max-w-3xl mx-auto"
+            style={{ color: "rgba(240,237,230,0.88)" }}
+            data-testid="text-verse-banner"
+          >
+            "Do not conform to the pattern of this world, <span className="r122-gold not-italic">but be transformed</span> by the renewing of your mind."
+          </blockquote>
+          <cite className="mt-4 block text-sm not-italic font-semibold tracking-widest uppercase" style={{ color: `${GOLD}90` }}>
+            Romans 12:2
+          </cite>
+        </FadeIn>
+      </div>
+
       {/* ── STRUGGLE ─────────────────────────────────────────────────────── */}
-      <section className="px-6 py-20 max-w-5xl mx-auto">
-        <FadeIn className="text-center mb-12">
-          <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-4">
+      <section className="px-6 py-24 max-w-5xl mx-auto">
+        <FadeIn className="text-center mb-16">
+          <p className="text-xs font-semibold tracking-[0.22em] uppercase mb-4" style={{ color: GOLD, opacity: 0.70 }}>
+            Sound familiar?
+          </p>
+          <h2 className="r122-serif text-3xl sm:text-4xl md:text-5xl font-bold mb-5 leading-tight">
             Your mind is{" "}
             <span className="r122-gold">constantly pulled</span>
             {" "}away.
           </h2>
-          <p className="text-base max-w-xl mx-auto leading-relaxed" style={{ color: "rgba(240,237,230,0.60)" }}>
+          <p className="text-base sm:text-lg max-w-xl mx-auto leading-relaxed" style={{ color: "rgba(240,237,230,0.55)" }}>
             Noise, distraction, and anxiety fill the space where peace should be. Scripture promises transformation — but passive reading rarely gets you there.
           </p>
         </FadeIn>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
           {[
             {
-              icon: "😔",
+              icon: "💭",
               title: "You read, but it doesn't stick",
-              body: "Words pass through your eyes and vanish before you close the app.",
+              body: "Words pass through your eyes and vanish before you close the app. An hour later it's gone.",
             },
             {
               icon: "🔄",
               title: "You restart the same plan",
-              body: "You've begun again more times than you can count. The pattern never changes.",
+              body: "You've begun again more times than you can count. The cycle feels impossible to break.",
             },
             {
               icon: "😮‍💨",
-              title: "You feel guilty for drifting",
-              body: "The shame of inconsistency crowds out the peace you were seeking.",
+              title: "You feel distant — and guilty",
+              body: "The shame of drifting crowds out the very peace you were trying to find.",
             },
           ].map((card, i) => (
-            <FadeIn key={card.title} delay={i * 100}>
+            <FadeIn key={card.title} delay={i * 110}>
               <div
-                className="rounded-2xl p-6 h-full flex flex-col gap-3"
-                style={{ background: "rgba(255,255,255,0.04)", border: "1px solid rgba(255,255,255,0.08)" }}
+                className="r122-pain-card rounded-2xl p-7 h-full flex flex-col gap-4"
+                style={{
+                  background: "rgba(255,255,255,0.035)",
+                  border: "1px solid rgba(255,255,255,0.07)",
+                }}
                 data-testid={`card-struggle-${i}`}
               >
-                <span className="text-2xl">{card.icon}</span>
+                <span className="text-3xl">{card.icon}</span>
                 <h3 className="font-semibold text-base leading-snug" style={{ color: "#F0EDE6" }}>{card.title}</h3>
-                <p className="text-sm leading-relaxed" style={{ color: "rgba(240,237,230,0.55)" }}>{card.body}</p>
+                <p className="text-sm leading-relaxed flex-1" style={{ color: "rgba(240,237,230,0.52)" }}>{card.body}</p>
               </div>
             </FadeIn>
           ))}
@@ -211,76 +249,91 @@ export default function Romans122Landing() {
 
       {/* ── SOLUTION ─────────────────────────────────────────────────────── */}
       <section
-        className="px-6 py-24 text-center"
-        style={{ background: "rgba(212,175,55,0.05)", borderTop: "1px solid rgba(212,175,55,0.12)", borderBottom: "1px solid rgba(212,175,55,0.12)" }}
+        className="px-6 py-28 text-center"
+        style={{
+          background: `radial-gradient(ellipse 90% 70% at 50% 50%, rgba(212,175,55,0.09) 0%, transparent 65%), rgba(212,175,55,0.03)`,
+          borderTop: "1px solid rgba(212,175,55,0.14)",
+          borderBottom: "1px solid rgba(212,175,55,0.14)",
+        }}
       >
         <div className="max-w-3xl mx-auto">
           <FadeIn>
-            <p className="text-xs font-semibold tracking-[0.2em] uppercase mb-6" style={{ color: GOLD, opacity: 0.75 }}>
-              The solution
+            <p className="text-xs font-semibold tracking-[0.22em] uppercase mb-6" style={{ color: GOLD, opacity: 0.72 }}>
+              The difference
             </p>
-            <h2 className="r122-serif text-3xl sm:text-5xl font-bold leading-tight mb-6">
+            <h2 className="r122-serif text-3xl sm:text-5xl font-bold leading-tight mb-8">
               Hear scripture in{" "}
               <span className="r122-gold">your own voice</span>
               <br />
               and watch it change you.
             </h2>
-            <p className="text-base sm:text-lg leading-relaxed max-w-2xl mx-auto" style={{ color: "rgba(240,237,230,0.65)" }}>
-              Romans 12:2 guides you to record yourself reading scripture aloud, then listens it back to you — so God's word lands with the intimacy and conviction only your own voice carries.
+            <Divider />
+            <p className="text-base sm:text-lg leading-relaxed max-w-2xl mx-auto mt-8" style={{ color: "rgba(240,237,230,0.68)" }}>
+              There's something that happens when you hear <em>your own voice</em> speak God's Word back to you. It doesn't sound like a stranger. It doesn't sound like a podcast. It sounds like{" "}
+              <span style={{ color: GOLD }}>conviction</span> — because it is.
+            </p>
+            <p className="text-base sm:text-lg leading-relaxed max-w-2xl mx-auto mt-4" style={{ color: "rgba(240,237,230,0.55)" }}>
+              Romans 12:2 guides you to record short scripture meditations in your own voice, then plays them back throughout your day — turning God's truth into something your soul can actually hold.
             </p>
           </FadeIn>
         </div>
       </section>
 
       {/* ── HOW IT WORKS ─────────────────────────────────────────────────── */}
-      <section className="px-6 py-20 max-w-3xl mx-auto">
-        <FadeIn className="text-center mb-12">
+      <section className="px-6 py-28 max-w-3xl mx-auto">
+        <FadeIn className="text-center mb-16">
+          <p className="text-xs font-semibold tracking-[0.22em] uppercase mb-4" style={{ color: GOLD, opacity: 0.70 }}>
+            The practice
+          </p>
           <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-3">How it works</h2>
-          <p className="text-sm" style={{ color: "rgba(240,237,230,0.50)" }}>Three steps. Daily. Transformative.</p>
+          <p className="text-base" style={{ color: "rgba(240,237,230,0.48)" }}>Three steps. Daily. Transformative.</p>
         </FadeIn>
 
-        <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-12">
           {[
             {
               step: 1,
               title: "Choose your verse",
-              body: "Pick from a curated daily verse or search by topic. Every verse is paired with its context so you understand what you're speaking.",
+              body: "Pick from a curated daily verse or search by topic. Every verse is paired with context so you understand what you're speaking into your life.",
             },
             {
               step: 2,
               title: "Record yourself reading it aloud",
-              body: "Speaking scripture engages your whole being — mind, breath, and voice — in a way that silent reading never can.",
+              body: "Speaking scripture engages your whole being — mind, breath, and voice — in a way that silent reading never can. This is where transformation begins.",
             },
             {
               step: 3,
               title: "Listen back through your day",
-              body: "Your recordings become a personal library of scripture in your own voice. Play them on walks, during commutes, before bed.",
+              body: "Your recordings become a personal library of scripture in your own voice. Play them on walks, during commutes, before sleep. Let it repeat until it's yours.",
             },
           ].map((s, i) => (
-            <FadeIn key={s.step} delay={i * 120}>
-              <div className="flex items-start gap-5" data-testid={`card-step-${s.step}`}>
+            <FadeIn key={s.step} delay={i * 130}>
+              <div className="flex items-start gap-7" data-testid={`card-step-${s.step}`}>
                 <GoldCircle number={s.step} />
-                <div>
-                  <h3 className="font-semibold text-base mb-1" style={{ color: "#F0EDE6" }}>{s.title}</h3>
-                  <p className="text-sm leading-relaxed" style={{ color: "rgba(240,237,230,0.58)" }}>{s.body}</p>
+                <div className="pt-2">
+                  <h3 className="font-bold text-lg mb-2" style={{ color: "#F0EDE6" }}>{s.title}</h3>
+                  <p className="text-base leading-relaxed" style={{ color: "rgba(240,237,230,0.56)" }}>{s.body}</p>
                 </div>
               </div>
+              {i < 2 && (
+                <div className="ml-7 mt-6 pl-7 border-l" style={{ borderColor: "rgba(212,175,55,0.12)", height: "24px" }} />
+              )}
             </FadeIn>
           ))}
         </div>
       </section>
 
       {/* ── APP SCREENSHOTS ───────────────────────────────────────────────── */}
-      <section className="py-20 overflow-hidden">
-        <FadeIn className="text-center mb-10 px-6">
-          <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-3">Built for daily rhythm</h2>
-          <p className="text-sm max-w-md mx-auto" style={{ color: "rgba(240,237,230,0.52)" }}>
-            Clean, focused, and distraction-free — every screen is designed to pull you deeper into the Word.
+      <section className="py-24 overflow-hidden">
+        <FadeIn className="text-center mb-12 px-6">
+          <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-4">Built for daily rhythm</h2>
+          <p className="text-base max-w-md mx-auto" style={{ color: "rgba(240,237,230,0.50)" }}>
+            Clean, focused, distraction-free — every screen designed to pull you deeper into the Word.
           </p>
         </FadeIn>
 
         <div
-          className="flex gap-4 px-8 overflow-x-auto r122-scrollbar-hide snap-x snap-mandatory"
+          className="flex gap-5 px-8 overflow-x-auto r122-scrollbar-hide snap-x snap-mandatory"
           style={{ WebkitOverflowScrolling: "touch" }}
           data-testid="section-screenshots"
         >
@@ -288,46 +341,59 @@ export default function Romans122Landing() {
             <div
               key={i}
               className="flex-shrink-0 snap-center"
-              style={{ width: "clamp(200px, 55vw, 280px)" }}
+              style={{ width: "clamp(200px, 55vw, 270px)" }}
               data-testid={`img-screenshot-${i}`}
             >
               <img
                 src={src}
                 alt={`App screenshot ${i + 1}`}
-                className="w-full rounded-2xl shadow-2xl"
-                style={{ border: "1px solid rgba(212,175,55,0.15)", boxShadow: "0 16px 48px rgba(0,0,0,0.5)" }}
+                className="w-full rounded-2xl"
+                style={{
+                  border: "1px solid rgba(212,175,55,0.15)",
+                  boxShadow: "0 20px 60px rgba(0,0,0,0.55), 0 0 0 1px rgba(255,255,255,0.04)",
+                }}
               />
             </div>
           ))}
           <div className="flex-shrink-0 w-4" />
         </div>
+
+        <p className="text-center text-xs mt-6 px-6" style={{ color: "rgba(240,237,230,0.25)" }}>
+          ← Swipe to explore →
+        </p>
       </section>
 
       {/* ── PRICING ──────────────────────────────────────────────────────── */}
-      <section className="px-6 py-20">
+      <section className="px-6 py-24">
         <div className="max-w-md mx-auto">
-          <FadeIn className="text-center mb-8">
+          <FadeIn className="text-center mb-10">
             <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-3">Simple pricing</h2>
-            <p className="text-sm" style={{ color: "rgba(240,237,230,0.52)" }}>One plan. Everything included.</p>
+            <p className="text-base" style={{ color: "rgba(240,237,230,0.50)" }}>One plan. Everything included.</p>
           </FadeIn>
 
           <FadeIn delay={100}>
             <div
-              className="rounded-3xl p-8 flex flex-col items-center text-center"
+              className="rounded-3xl p-10 flex flex-col items-center text-center"
               style={{
-                background: "rgba(255,255,255,0.04)",
-                border: `1px solid ${GOLD}40`,
-                boxShadow: `0 0 48px rgba(212,175,55,0.10)`,
+                background: "rgba(212,175,55,0.04)",
+                border: `1px solid rgba(212,175,55,0.30)`,
+                boxShadow: `0 0 60px rgba(212,175,55,0.10), 0 8px 32px rgba(0,0,0,0.3)`,
               }}
               data-testid="card-pricing"
             >
-              <div className="mb-1">
-                <span className="r122-serif text-5xl font-bold r122-gold">$6.99</span>
-                <span className="text-sm ml-1" style={{ color: "rgba(240,237,230,0.50)" }}>/month</span>
-              </div>
-              <p className="text-xs mb-6" style={{ color: "rgba(240,237,230,0.40)" }}>or save with annual billing</p>
+              <p className="text-xs font-semibold tracking-[0.2em] uppercase mb-6" style={{ color: GOLD, opacity: 0.70 }}>
+                Full Access
+              </p>
 
-              <ul className="text-sm space-y-3 mb-8 text-left w-full">
+              <div className="mb-2 flex items-end gap-2 justify-center">
+                <span className="r122-serif text-6xl font-bold r122-gold leading-none">$9.99</span>
+                <span className="text-sm pb-2" style={{ color: "rgba(240,237,230,0.45)" }}>/month</span>
+              </div>
+              <p className="text-xs mb-8" style={{ color: "rgba(240,237,230,0.35)" }}>
+                or save with annual billing
+              </p>
+
+              <ul className="text-sm space-y-4 mb-10 text-left w-full">
                 {[
                   "Unlimited voice recordings",
                   "Full verse library with context",
@@ -335,15 +401,22 @@ export default function Romans122Landing() {
                   "Daily verse reminders",
                   "Offline playback",
                 ].map((feature) => (
-                  <li key={feature} className="flex items-center gap-3" data-testid={`text-pricing-feature-${feature.replace(/\s+/g, "-").toLowerCase()}`}>
-                    <span className="w-4 h-4 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold" style={{ background: GOLD, color: BG }}>✓</span>
-                    <span style={{ color: "rgba(240,237,230,0.78)" }}>{feature}</span>
+                  <li key={feature} className="flex items-center gap-4" data-testid={`text-pricing-feature-${feature.replace(/\s+/g, "-").toLowerCase()}`}>
+                    <span
+                      className="w-5 h-5 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold"
+                      style={{ background: GOLD, color: BG }}
+                    >
+                      ✓
+                    </span>
+                    <span style={{ color: "rgba(240,237,230,0.80)" }}>{feature}</span>
                   </li>
                 ))}
               </ul>
 
-              <AppStoreCTA size="md" />
-              <p className="mt-3 text-xs" style={{ color: "rgba(240,237,230,0.35)" }}>7-day free trial · Cancel anytime</p>
+              <AppStoreCTA size="lg" label="Start Free Trial" />
+              <p className="mt-4 text-xs" style={{ color: "rgba(240,237,230,0.32)" }}>
+                7-day free trial · Cancel anytime
+              </p>
             </div>
           </FadeIn>
         </div>
@@ -351,10 +424,10 @@ export default function Romans122Landing() {
 
       {/* ── CLOSING ──────────────────────────────────────────────────────── */}
       <section
-        className="px-6 py-28 text-center"
+        className="px-6 py-32 text-center"
         style={{
-          background: `radial-gradient(ellipse 80% 60% at 50% 50%, rgba(212,175,55,0.12) 0%, transparent 70%), ${BG}`,
-          borderTop: "1px solid rgba(212,175,55,0.10)",
+          background: `radial-gradient(ellipse 80% 65% at 50% 50%, rgba(212,175,55,0.13) 0%, transparent 68%), ${BG}`,
+          borderTop: "1px solid rgba(212,175,55,0.12)",
         }}
       >
         <div className="max-w-2xl mx-auto">
@@ -362,24 +435,28 @@ export default function Romans122Landing() {
             <img
               src={bookIconPath}
               alt="Romans 12:2"
-              className="w-14 h-14 rounded-xl mx-auto mb-8"
-              style={{ boxShadow: `0 0 24px rgba(212,175,55,0.30)` }}
+              className="w-16 h-16 rounded-2xl mx-auto mb-10"
+              style={{ boxShadow: `0 0 32px rgba(212,175,55,0.35)` }}
             />
             <blockquote
-              className="r122-serif text-2xl sm:text-3xl font-semibold leading-snug mb-4"
+              className="r122-serif text-2xl sm:text-3xl md:text-4xl font-semibold italic leading-snug mb-4"
               style={{ color: "#F0EDE6" }}
               data-testid="text-closing-quote"
             >
               "Do not conform to the pattern of this world,{" "}
-              <span className="r122-gold">but be transformed</span>
+              <span className="r122-gold not-italic">but be transformed</span>
               {" "}by the renewing of your mind."
             </blockquote>
-            <cite className="text-sm not-italic mb-10 block" style={{ color: "rgba(240,237,230,0.45)" }}>
+            <cite className="text-sm not-italic font-semibold tracking-[0.2em] uppercase mb-12 block" style={{ color: `${GOLD}80` }}>
               Romans 12:2
             </cite>
 
-            <p className="text-base leading-relaxed mb-10 max-w-lg mx-auto" style={{ color: "rgba(240,237,230,0.60)" }}>
-              Transformation begins with a single voice — yours. Start renewing your mind today.
+            <Divider />
+
+            <p className="text-lg leading-relaxed mt-10 mb-12 max-w-lg mx-auto" style={{ color: "rgba(240,237,230,0.62)" }}>
+              Transformation doesn't come from reading more. It comes from <span style={{ color: GOLD }}>hearing</span> — really hearing — what God says about you.
+              <br /><br />
+              Start with your own voice. Start today.
             </p>
 
             <AppStoreCTA size="lg" />
@@ -390,9 +467,9 @@ export default function Romans122Landing() {
       {/* ── FOOTER ───────────────────────────────────────────────────────── */}
       <footer
         className="px-6 py-8 text-center text-xs"
-        style={{ color: "rgba(240,237,230,0.28)", borderTop: "1px solid rgba(255,255,255,0.05)" }}
+        style={{ color: "rgba(240,237,230,0.24)", borderTop: "1px solid rgba(255,255,255,0.04)" }}
       >
-        <p>© {new Date().getFullYear()} Romans 12:2. All rights reserved.</p>
+        <p>© {new Date().getFullYear()} Romans 12:2 · All rights reserved.</p>
       </footer>
     </div>
   );
