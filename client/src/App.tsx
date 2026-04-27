@@ -20,6 +20,7 @@ const Onboarding = lazy(() => import("@/pages/Onboarding"));
 const Friends = lazy(() => import("@/pages/Friends"));
 const UserProfile = lazy(() => import("@/pages/UserProfile"));
 const InnerRoom = lazy(() => import("@/pages/InnerRoom"));
+const Romans122Landing = lazy(() => import("@/pages/Romans122Landing"));
 import { Navigation, MobileBottomNav } from "@/components/Navigation";
 import { GlobalMiniPlayer } from "@/components/GlobalMiniPlayer";
 import { GlobalAudioProvider, useGlobalAudio } from "@/contexts/GlobalAudioContext";
@@ -258,6 +259,9 @@ function Router() {
       </Route>
       <Route path="/start">
         <StartPage />
+      </Route>
+      <Route path="/romans122">
+        <Suspense fallback={<PageLoader />}><Romans122Landing /></Suspense>
       </Route>
       <Route path="/recover">
         <Suspense fallback={<PageLoader />}><RecoverPage /></Suspense>
