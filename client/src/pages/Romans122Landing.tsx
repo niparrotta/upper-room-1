@@ -111,6 +111,27 @@ export default function Romans122Landing() {
         .r122-scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
         .r122-pain-card:hover { border-color: rgba(212,175,55,0.22) !important; transform: translateY(-2px); }
         .r122-pain-card { transition: border-color 0.2s, transform 0.2s; }
+        @keyframes r122-wave-1 { 0%,100%{height:18px;opacity:0.18} 50%{height:52px;opacity:0.32} }
+        @keyframes r122-wave-2 { 0%,100%{height:32px;opacity:0.22} 50%{height:14px;opacity:0.12} }
+        @keyframes r122-wave-3 { 0%,100%{height:44px;opacity:0.28} 50%{height:22px;opacity:0.16} }
+        @keyframes r122-wave-4 { 0%,100%{height:12px;opacity:0.14} 50%{height:48px;opacity:0.26} }
+        @keyframes r122-wave-5 { 0%,100%{height:38px;opacity:0.24} 50%{height:16px;opacity:0.13} }
+        .r122-bar { width: 3px; border-radius: 99px; background: ${GOLD}; display: inline-block; }
+        .r122-bar-1 { animation: r122-wave-1 2.1s ease-in-out infinite; }
+        .r122-bar-2 { animation: r122-wave-2 1.7s ease-in-out infinite; }
+        .r122-bar-3 { animation: r122-wave-3 2.4s ease-in-out infinite; }
+        .r122-bar-4 { animation: r122-wave-4 1.9s ease-in-out infinite; }
+        .r122-bar-5 { animation: r122-wave-5 2.6s ease-in-out infinite; }
+        .r122-bar-6 { animation: r122-wave-1 1.5s ease-in-out infinite 0.3s; }
+        .r122-bar-7 { animation: r122-wave-3 2.0s ease-in-out infinite 0.6s; }
+        .r122-bar-8 { animation: r122-wave-2 1.8s ease-in-out infinite 0.2s; }
+        .r122-bar-9 { animation: r122-wave-4 2.3s ease-in-out infinite 0.5s; }
+        .r122-bar-10 { animation: r122-wave-5 1.6s ease-in-out infinite 0.4s; }
+        .r122-bar-11 { animation: r122-wave-1 2.2s ease-in-out infinite 0.1s; }
+        .r122-bar-12 { animation: r122-wave-3 1.9s ease-in-out infinite 0.7s; }
+        .r122-bar-13 { animation: r122-wave-2 2.5s ease-in-out infinite 0.3s; }
+        .r122-bar-14 { animation: r122-wave-5 1.7s ease-in-out infinite 0.2s; }
+        .r122-bar-15 { animation: r122-wave-4 2.1s ease-in-out infinite 0.8s; }
       `}</style>
 
       {/* ── HERO ─────────────────────────────────────────────────────────── */}
@@ -131,36 +152,65 @@ export default function Romans122Landing() {
               src={bookIconPath}
               alt="Romans 12:2 app icon"
               data-testid="img-app-logo"
-              className="w-24 h-24 rounded-3xl shadow-2xl"
-              style={{ boxShadow: `0 0 48px rgba(212,175,55,0.40), 0 8px 32px rgba(0,0,0,0.5)` }}
+              className="w-28 h-28 rounded-3xl shadow-2xl"
+              style={{ boxShadow: `0 0 64px rgba(212,175,55,0.50), 0 8px 40px rgba(0,0,0,0.6)` }}
             />
             <span className="text-xs font-semibold tracking-[0.22em] uppercase" style={{ color: GOLD, opacity: 0.80 }}>
               Romans 12:2
             </span>
           </div>
 
-          <h1
-            className="r122-serif text-4xl sm:text-5xl md:text-6xl font-bold leading-[1.15] mb-6"
-            data-testid="text-hero-headline"
-            style={{ color: "#F0EDE6" }}
+          {/* Waveform animation behind headline */}
+          <div
+            className="absolute pointer-events-none select-none"
+            style={{ top: "38%", left: "50%", transform: "translateX(-50%)", width: "min(520px, 90vw)", zIndex: 0 }}
+            aria-hidden="true"
           >
-            Your mind feels loud…
+            <div className="flex items-end justify-center gap-[5px]" style={{ height: "64px" }}>
+              {[1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].map((n) => (
+                <span key={n} className={`r122-bar r122-bar-${n}`} />
+              ))}
+            </div>
+          </div>
+
+          <h1
+            className="r122-serif text-4xl sm:text-5xl md:text-[3.8rem] font-bold leading-[1.12] mb-5 relative z-10"
+            data-testid="text-hero-headline"
+            style={{ color: "#F0EDE6", textShadow: "0 2px 40px rgba(0,0,0,0.6)" }}
+          >
+            Hear Biblical Affirmations
             <br />
-            <span className="r122-gold italic">even when you pray.</span>
+            <span className="r122-gold">in Your Own Voice</span>
           </h1>
 
           <p
-            className="text-lg sm:text-xl leading-relaxed mb-10 max-w-lg"
-            style={{ color: "rgba(240,237,230,0.78)" }}
+            className="text-lg sm:text-xl leading-relaxed mb-10 max-w-md relative z-10"
+            style={{ color: "rgba(240,237,230,0.80)" }}
             data-testid="text-hero-subheadline"
           >
-            Biblical affirmations generated in your voice, so God's truth{" "}
-            <span style={{ color: GOLD }}>finally sticks.</span>
+            God's truth spoken as if you are saying it.
+            <br />
+            <span style={{ color: "rgba(240,237,230,0.60)" }}>Renew your mind in just 10 minutes a day.</span>
           </p>
 
-          <AppStoreCTA size="lg" />
+          <div className="relative z-10">
+            <a
+              href={APP_STORE_URL}
+              data-testid="link-app-store-cta-hero"
+              className="inline-flex items-center gap-3 rounded-full font-bold transition-all hover:opacity-92 hover:scale-105 active:scale-95 px-10 py-5 text-lg"
+              style={{
+                background: GOLD,
+                color: BG,
+                boxShadow: `0 0 40px rgba(212,175,55,0.55), 0 8px 32px rgba(212,175,55,0.25)`,
+                letterSpacing: "0.01em",
+              }}
+            >
+              <AppleIcon />
+              Get it on the App Store
+            </a>
+          </div>
 
-          <p className="mt-5 text-xs tracking-wide" style={{ color: "rgba(240,237,230,0.32)" }}>
+          <p className="mt-5 text-xs tracking-wide relative z-10" style={{ color: "rgba(240,237,230,0.32)" }}>
             Free to start · iOS
           </p>
         </div>
