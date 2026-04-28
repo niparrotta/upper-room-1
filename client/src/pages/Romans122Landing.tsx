@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import bookIconPath from "@assets/8FE6AFCF-0712-40FC-87B4-D697889F66CF_1777300976022.PNG";
+import bookIconPath from "@assets/romans_logo_1777382642012.png";
 import screenshot1Path from "@assets/IMG_9643_1777300976022.PNG";
 import screenshot2Path from "@assets/IMG_9644_1777300976022.PNG";
 import screenshot3Path from "@assets/IMG_9645_1777300976022.PNG";
