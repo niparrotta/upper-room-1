@@ -151,17 +151,17 @@ export default function Romans122Landing() {
 
           <p
             className="text-lg sm:text-xl leading-relaxed mb-10 max-w-lg"
-            style={{ color: "rgba(240,237,230,0.70)" }}
+            style={{ color: "rgba(240,237,230,0.78)" }}
             data-testid="text-hero-subheadline"
           >
-            Daily biblical meditations spoken in your own voice —<br className="hidden sm:block" />
-            so God's truth <span style={{ color: GOLD }}>finally sticks.</span>
+            Biblical affirmations generated in your voice, so God's truth{" "}
+            <span style={{ color: GOLD }}>finally sticks.</span>
           </p>
 
           <AppStoreCTA size="lg" />
 
           <p className="mt-5 text-xs tracking-wide" style={{ color: "rgba(240,237,230,0.32)" }}>
-            Free to start · iOS · 7-day trial
+            Free to start · iOS
           </p>
         </div>
 
@@ -328,7 +328,7 @@ export default function Romans122Landing() {
         <FadeIn className="text-center mb-12 px-6">
           <h2 className="r122-serif text-3xl sm:text-4xl font-bold mb-4">Built for daily rhythm</h2>
           <p className="text-base max-w-md mx-auto" style={{ color: "rgba(240,237,230,0.50)" }}>
-            Clean, focused, distraction-free — every screen designed to pull you deeper into the Word.
+            Clean, focused, distraction free. Every screen designed to pull you deeper into the Word.
           </p>
         </FadeIn>
 
@@ -395,7 +395,6 @@ export default function Romans122Landing() {
 
               <ul className="text-sm space-y-4 mb-10 text-left w-full">
                 {[
-                  "Unlimited voice recordings",
                   "Full verse library with context",
                   "Personal audio scripture library",
                   "Daily verse reminders",
@@ -413,9 +412,9 @@ export default function Romans122Landing() {
                 ))}
               </ul>
 
-              <AppStoreCTA size="lg" label="Start Free Trial" />
+              <AppStoreCTA size="lg" label="Get it on the App Store" />
               <p className="mt-4 text-xs" style={{ color: "rgba(240,237,230,0.32)" }}>
-                7-day free trial · Cancel anytime
+                Cancel anytime
               </p>
             </div>
           </FadeIn>
