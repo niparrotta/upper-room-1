@@ -1,0 +1,38 @@
+[1G[0K⠙[1G[0K
+[2mRunning [22m3[2m tests using [22m1[2m worker[22m
+
+     [2m1 [22m[2m…s › Seeking question shows guidance text instead of an add-answer button[22m
+[1A[2K[0G  [31m✘[39m  [2m1 [22m[31m…king question shows guidance text instead of an add-answer button[39m[2m (2.2s)[22m[1E     [2m2 [22m[2m…te Question shows confirmation sheet and removes the question on confirm[22m
+[1A[2K[0G  [32m✓[39m  [2m2 [22m…tion shows confirmation sheet and removes the question on confirm[2m (6.5s)[22m[1E     [2m3 [22m[2m… Clicking the backdrop closes the dropdown without deleting the question[22m
+[1A[2K[0G  [32m✓[39m  [2m3 [22m…ng the backdrop closes the dropdown without deleting the question[2m (1.9s)[22m[1E
+
+[31m  1) [chromium] › tests/ask-tab-dropdown.spec.ts:27:3 › ASK tab three-dots dropdown interactions › Seeking question shows guidance text instead of an add-answer button [39m
+
+    Error: [2mexpect([22m[31mreceived[39m[2m).[22mtoBeTruthy[2m()[22m
+
+    Received: [31mfalse[39m
+
+    [0m [90m 12 |[39m     data[33m:[39m { email[33m,[39m password }[33m,[39m
+     [90m 13 |[39m   })[33m;[39m
+    [31m[1m>[22m[39m[90m 14 |[39m   expect(regRes[33m.[39mok())[33m.[39mtoBeTruthy()[33m;[39m
+     [90m    |[39m                       [31m[1m^[22m[39m
+     [90m 15 |[39m }
+     [90m 16 |[39m
+     [90m 17 |[39m [36masync[39m [36mfunction[39m createQuestion(page[33m:[39m [33mPage[39m[33m,[39m questionText[33m:[39m string)[33m:[39m [33mPromise[39m[33m<[39m[33mnumber[39m[33m>[39m {[0m
+    [2m    at registerAndLogin (/home/runner/workspace/tests/ask-tab-dropdown.spec.ts:14:23)[22m
+    [2m    at /home/runner/workspace/tests/ask-tab-dropdown.spec.ts:28:5[22m
+
+[2m    Error Context: test-results/ask-tab-dropdown-ASK-tab-t-c8951-ead-of-an-add-answer-button-chromium/error-context.md[22m
+
+[2m    attachment #2: [1mtrace[2m (application/zip) [2m─────────────────────────────────────[2m[22m
+[2m    test-results/ask-tab-dropdown-ASK-tab-t-c8951-ead-of-an-add-answer-button-chromium/trace.zip[22m
+[2m    Usage:[22m
+
+[2m        npx playwright show-trace test-results/ask-tab-dropdown-ASK-tab-t-c8951-ead-of-an-add-answer-button-chromium/trace.zip[22m
+
+[2m    [2m────────────────────────────────────────────────────────────────────────────[2m[22m
+
+[31m  1 failed[39m
+[31m    [chromium] › tests/ask-tab-dropdown.spec.ts:27:3 › ASK tab three-dots dropdown interactions › Seeking question shows guidance text instead of an add-answer button [39m
+[32m  2 passed[39m[2m (12.6s)[22m
+[1G[0K⠙[1G[0K

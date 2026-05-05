@@ -1,0 +1,30 @@
+[1G[0K⠙[1G[0K
+Test 1: user with bibleCompletions=1 gets 0 inserts
+  ✓ no records inserted — expected 0, got 0
+
+Test 2: user with bibleCompletions=3 gets 0 inserts
+  ✓ no records inserted for run-4 user — expected 0, got 0
+
+Test 3: first-run user (bibleCompletions=0) gets inserts with runNumber=1
+  ✓ all 3 chapters inserted — expected 3, got 3
+  ✓ every record has runNumber=1
+  ✓ all records belong to correct user
+
+Test 4: runNumber stays 1 when bibleCompletions=0 regardless of chapter data
+  ✓ 1 record inserted — expected 1, got 1
+  ✓ runNumber is 1
+
+Test 5: run-2 user returns empty; run-1 user returns populated list
+  ✓ run-2 user: 0 inserts — expected 0, got 0
+  ✓ run-1 user: 2 inserts — expected 2, got 2
+  ✓ run-1 inserts all have runNumber=1
+
+Test 6: chapters already in existingKeys are excluded
+  ✓ only 1 new chapter inserted — expected 1, got 1
+  ✓ correct chapter inserted
+
+────────────────────────────────────────────────────────────
+Results: 12 passed, 0 failed
+
+All backfill safeguard tests passed.
+[1G[0K⠙[1G[0K

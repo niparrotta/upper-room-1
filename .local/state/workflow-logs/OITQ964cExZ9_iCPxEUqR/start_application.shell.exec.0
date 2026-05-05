@@ -1,0 +1,159 @@
+[1G[0K⠙[1G[0K⠹[1G[0K⠸[1G[0K
+> rest-express@1.0.0 dev
+> NODE_ENV=development tsx server/index.ts
+
+[1G[0K⠸[1G[0K[db] Email unique constraint removed (if existed)
+[db] scripture_questions.verse_text column ensured
+[db] user_settings.timezone column ensured
+[db] user_settings.scripture_reminder_time column default set to 19:33
+[db] Reminder time migration: no users on old default (06:33)
+[db] Reminder migration verified: 0 rows remain on old default (06:33)
+[db] Profile backfill: created 3 missing profile rows
+[WS] WebSocket server ready on /ws
+[startup] Personal plan migration error: error: column "plan_type" does not exist
+    at [90m/home/runner/workspace/[39mnode_modules/[4mpg-pool[24m/index.js:45:11
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)[39m {
+  length: [33m109[39m,
+  severity: [32m'ERROR'[39m,
+  code: [32m'42703'[39m,
+  detail: [90mundefined[39m,
+  hint: [90mundefined[39m,
+  position: [32m'56'[39m,
+  internalPosition: [90mundefined[39m,
+  internalQuery: [90mundefined[39m,
+  where: [90mundefined[39m,
+  schema: [90mundefined[39m,
+  table: [90mundefined[39m,
+  column: [90mundefined[39m,
+  dataType: [90mundefined[39m,
+  constraint: [90mundefined[39m,
+  file: [32m'parse_relation.c'[39m,
+  line: [32m'3727'[39m,
+  routine: [32m'errorMissingColumn'[39m
+}
+[startup] verse_messages: reaction column ensured
+7:22:11 PM [scheduler] Daily reminder scheduler started (fires every minute, next tick in 49s)
+7:22:11 PM [scheduler] Streak reminder scheduler started (fires every minute, next tick in 49s)
+[startup] Community stats: 347 registered users, 2 on leaderboard, 359 total listeners (incl. anonymous), 2 countries
+7:22:13 PM [express] serving on port 5000
+7:22:14 PM [express] [AudioAPI] IQ Bible API is healthy
+[push] Credential status — APNs: configured (endpoint: sandbox, derived from NODE_ENV) | FCM: configured
+[push] APNs provider created (production=false)
+[push] APNs provider initialized successfully at startup (production=false)
+[startup] Chapter completions backfill: 14 users scanned, 0 new completions created
+[startup] Journey backfill: 347 users scanned, 0 journeys updated
+[AUTH] New email user created: c653d4ca-c431-481e-96e6-59957c4d477b (asktest-wwo2z5t@example.com)
+[AUTH] Email registration success: c653d4ca-c431-481e-96e6-59957c4d477b (asktest-wwo2z5t@example.com)
+7:22:16 PM [express] POST /api/auth/email/register 200 in 520ms :: {"ok":true,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b"}
+7:22:16 PM [express] POST /api/scripture-questions 200 in 15ms :: {"id":343,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"Why did the disciples not understand?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:16.038Z","answeredAt":null}
+Browserslist: browsers data (caniuse-lite) is 7 months old. Please run:
+  npx update-browserslist-db@latest
+  Why you should do it regularly: https://github.com/browserslist/update-db#readme
+[startup] Journey score backfill: 0 users scored
+7:22:21 PM [express] GET /api/auth/user 200 in 16ms :: {"id":"c653d4ca-c431-481e-96e6-59957c4d477b","email":"asktest-wwo2z5t@example.com","firstName":null,"lastName":null,"profileImageUrl":null,"phoneNumber":null,"isAdmin":false,"isInstitutional":false,"passwordHash":"$2b$12$sQVKMMHiNr3kSPmDBpLCYOIcTJ2OViyR0vD.Y4nakWGSWYCWH/zbG","createdAt":"2026-05-04T19:22:15.841Z","updatedAt":"2026-05-04T19:22:15.841Z"}
+7:22:21 PM [express] POST /api/auth/touch 200 in 16ms :: {"ok":true}
+[achievements] userId=c653d4ca-c431-481e-96e6-59957c4d477b currentTitle=Seeker stage=1 titlePct=0
+7:22:21 PM [express] POST /api/auth/touch 200 in 26ms :: {"ok":true}
+7:22:21 PM [express] GET /api/ws/token 200 in 18ms :: {"token":"67cf4b51-fd17-4a0b-a903-b3d2c73a408a"}
+7:22:21 PM [express] GET /api/achievements 200 in 49ms :: {"currentTitle":"Seeker","currentStage":1,"titlePct":0,"chaptersInCycle":0,"badges":[]}
+7:22:21 PM [express] POST /api/auth/touch 200 in 25ms :: {"ok":true}
+7:22:21 PM [express] GET /api/progress/journey 200 in 27ms :: {"id":550,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b","journeyDaysCompleted":0,"lastJourneyDayCompletedAt":null,"bibleCompletions":0,"currentRunNumber":1,"currentStreak":0,"longestStreak":0,"journeyScore":0,"lastPostListenModalShownAt":null,"currentTitle":"Seeker","currentStage":1,"badges":[],"cycleStartBook":"Genesis","cycleWrapped":false,"createdAt":"2026-05-04T19:22:21.633Z","booksCompletedCurrentCycle":0,"encouragementsSent":0,"acceptedFriendsCount":0,"encouragementsReceived":0,"totalScriptureTime":0}
+7:22:21 PM [express] POST /api/auth/touch 200 in 34ms :: {"ok":true}
+7:22:21 PM [express] POST /api/auth/touch 200 in 39ms :: {"ok":true}
+[WS] User c653d4ca-c431-481e-96e6-59957c4d477b connected (1 tab(s))
+7:22:21 PM [express] POST /api/auth/touch 200 in 17ms :: {"ok":true}
+7:22:21 PM [express] GET /api/scripture-questions 200 in 110ms :: [{"id":343,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"Why did the disciples not understand?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:16.038Z","answeredAt":null}]
+7:22:21 PM [express] GET /api/verse-collections 200 in 111ms :: [{"id":679,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b","name":"Questions for the Holy Spirit","createdAt":"2026-05-04T19:22:21.752Z","verseCount":0},{"id":680,"userId":"c653d4ca-c431-481e-96e6-59957c4d477b","name":"HIS MESSAGE TO ME","createdAt":"2026-05-04T19:22:21.844Z","verseCount":0}]
+[startup] Achievements backfill: 348 users processed
+[WS] User c653d4ca-c431-481e-96e6-59957c4d477b disconnected
+[AUTH] New email user created: eb8677a2-5189-4eba-b574-7cb4b75a6391 (asktest-1jpz6rd@example.com)
+[AUTH] Email registration success: eb8677a2-5189-4eba-b574-7cb4b75a6391 (asktest-1jpz6rd@example.com)
+7:22:22 PM [express] POST /api/auth/email/register 200 in 356ms :: {"ok":true,"userId":"eb8677a2-5189-4eba-b574-7cb4b75a6391"}
+7:22:22 PM [express] POST /api/scripture-questions 200 in 7ms :: {"id":344,"userId":"eb8677a2-5189-4eba-b574-7cb4b75a6391","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"What is the meaning of grace?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:22.569Z","answeredAt":null}
+7:22:23 PM [express] GET /api/auth/user 200 in 10ms :: {"id":"eb8677a2-5189-4eba-b574-7cb4b75a6391","email":"asktest-1jpz6rd@example.com","firstName":null,"lastName":null,"profileImageUrl":null,"phoneNumber":null,"isAdmin":false,"isInstitutional":false,"passwordHash":"$2b$12$oRCg.z0sRfuEzG89FRfTO.i.c4AUL/K1tLxef4n7P5ZzMy2.poVNO","createdAt":"2026-05-04T19:22:22.536Z","updatedAt":"2026-05-04T19:22:22.536Z"}
+7:22:24 PM [express] GET /api/auth/user 304 in 9ms :: {"id":"eb8677a2-5189-4eba-b574-7cb4b75a6391","email":"asktest-1jpz6rd@example.com","firstName":null,"lastName":null,"profileImageUrl":null,"phoneNumber":null,"isAdmin":false,"isInstitutional":false,"passwordHash":"$2b$12$oRCg.z0sRfuEzG89FRfTO.i.c4AUL/K1tLxef4n7P5ZzMy2.poVNO","createdAt":"2026-05-04T19:22:22.536Z","updatedAt":"2026-05-04T19:22:22.536Z"}
+7:22:24 PM [express] POST /api/auth/touch 200 in 9ms :: {"ok":true}
+[achievements] GET error error: duplicate key value violates unique constraint "user_journey_user_id_unique"
+    at [90m/home/runner/workspace/[39mnode_modules/[4mpg-pool[24m/index.js:45:11
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)[39m
+    at async <anonymous> [90m(/home/runner/workspace/[39mnode_modules/[4msrc[24m/node-postgres/session.ts:104:19[90m)[39m
+    at async DatabaseStorage.getOrCreateJourney [90m(/home/runner/workspace/[39mserver/storage.ts:1339:25[90m)[39m
+    at async <anonymous> [90m(/home/runner/workspace/[39mserver/routes.ts:720:23[90m)[39m {
+  length: [33m261[39m,
+  severity: [32m'ERROR'[39m,
+  code: [32m'23505'[39m,
+  detail: [32m'Key (user_id)=(eb8677a2-5189-4eba-b574-7cb4b75a6391) already exists.'[39m,
+  hint: [90mundefined[39m,
+  position: [90mundefined[39m,
+  internalPosition: [90mundefined[39m,
+  internalQuery: [90mundefined[39m,
+  where: [90mundefined[39m,
+  schema: [32m'public'[39m,
+  table: [32m'user_journey'[39m,
+  column: [90mundefined[39m,
+  dataType: [90mundefined[39m,
+  constraint: [32m'user_journey_user_id_unique'[39m,
+  file: [32m'nbtinsert.c'[39m,
+  line: [32m'673'[39m,
+  routine: [32m'_bt_check_unique'[39m
+}
+Internal Server Error: error: duplicate key value violates unique constraint "user_journey_user_id_unique"
+    at [90m/home/runner/workspace/[39mnode_modules/[4mpg-pool[24m/index.js:45:11
+[90m    at process.processTicksAndRejections (node:internal/process/task_queues:95:5)[39m
+    at async <anonymous> [90m(/home/runner/workspace/[39mnode_modules/[4msrc[24m/node-postgres/session.ts:104:19[90m)[39m
+    at async DatabaseStorage.getOrCreateJourney [90m(/home/runner/workspace/[39mserver/storage.ts:1339:25[90m)[39m
+    at async DatabaseStorage.getBooksCompletedCurrentCycle [90m(/home/runner/workspace/[39mserver/storage.ts:1505:21[90m)[39m
+    at async Promise.all (index 1)
+    at async <anonymous> [90m(/home/runner/workspace/[39mserver/routes.ts:668:85[90m)[39m {
+  length: [33m261[39m,
+  severity: [32m'ERROR'[39m,
+  code: [32m'23505'[39m,
+  detail: [32m'Key (user_id)=(eb8677a2-5189-4eba-b574-7cb4b75a6391) already exists.'[39m,
+  hint: [90mundefined[39m,
+  position: [90mundefined[39m,
+  internalPosition: [90mundefined[39m,
+  internalQuery: [90mundefined[39m,
+  where: [90mundefined[39m,
+  schema: [32m'public'[39m,
+  table: [32m'user_journey'[39m,
+  column: [90mundefined[39m,
+  dataType: [90mundefined[39m,
+  constraint: [32m'user_journey_user_id_unique'[39m,
+  file: [32m'nbtinsert.c'[39m,
+  line: [32m'673'[39m,
+  routine: [32m'_bt_check_unique'[39m
+}
+7:22:24 PM [express] POST /api/auth/touch 200 in 42ms :: {"ok":true}
+7:22:24 PM [express] POST /api/auth/touch 200 in 39ms :: {"ok":true}
+7:22:24 PM [express] GET /api/ws/token 200 in 29ms :: {"token":"29e6c413-0c96-4e00-9112-c9b72a8a1534"}
+7:22:24 PM [express] GET /api/achievements 500 in 33ms :: {"message":"Error fetching achievements"}
+7:22:24 PM [express] GET /api/progress/journey 500 in 44ms :: {"message":"duplicate key value violates unique constraint \"user_journey_user_id_unique\""}
+7:22:24 PM [express] POST /api/auth/touch 200 in 43ms :: {"ok":true}
+7:22:24 PM [express] POST /api/auth/touch 200 in 45ms :: {"ok":true}
+7:22:24 PM [express] POST /api/auth/touch 200 in 23ms :: {"ok":true}
+7:22:24 PM [express] GET /api/scripture-questions 200 in 24ms :: [{"id":344,"userId":"eb8677a2-5189-4eba-b574-7cb4b75a6391","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"What is the meaning of grace?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:22.569Z","answeredAt":null}]
+7:22:24 PM [express] GET /api/verse-collections 200 in 30ms :: [{"id":681,"userId":"eb8677a2-5189-4eba-b574-7cb4b75a6391","name":"Questions for the Holy Spirit","createdAt":"2026-05-04T19:22:24.242Z","verseCount":0},{"id":682,"userId":"eb8677a2-5189-4eba-b574-7cb4b75a6391","name":"HIS MESSAGE TO ME","createdAt":"2026-05-04T19:22:24.247Z","verseCount":0}]
+[WS] User eb8677a2-5189-4eba-b574-7cb4b75a6391 connected (1 tab(s))
+7:22:24 PM [express] DELETE /api/scripture-questions/344 200 in 9ms :: {"success":true}
+7:22:24 PM [express] GET /api/scripture-questions 200 in 13ms :: []
+[WS] User eb8677a2-5189-4eba-b574-7cb4b75a6391 disconnected
+[AUTH] New email user created: 88291639-0584-4dc9-b3c0-484300bd936c (asktest-7m4w2w0@example.com)
+[AUTH] Email registration success: 88291639-0584-4dc9-b3c0-484300bd936c (asktest-7m4w2w0@example.com)
+7:22:25 PM [express] POST /api/auth/email/register 200 in 390ms :: {"ok":true,"userId":"88291639-0584-4dc9-b3c0-484300bd936c"}
+7:22:25 PM [express] POST /api/scripture-questions 200 in 8ms :: {"id":345,"userId":"88291639-0584-4dc9-b3c0-484300bd936c","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"What does it mean to walk by faith?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:25.086Z","answeredAt":null}
+7:22:26 PM [express] GET /api/auth/user 200 in 11ms :: {"id":"88291639-0584-4dc9-b3c0-484300bd936c","email":"asktest-7m4w2w0@example.com","firstName":null,"lastName":null,"profileImageUrl":null,"phoneNumber":null,"isAdmin":false,"isInstitutional":false,"passwordHash":"$2b$12$N8k.GLP.HDM10J6rWORWduatBBWXyn1gPnVHlRuoLwOfgew10Eqhi","createdAt":"2026-05-04T19:22:25.048Z","updatedAt":"2026-05-04T19:22:25.048Z"}
+7:22:26 PM [express] GET /api/auth/user 304 in 7ms :: {"id":"88291639-0584-4dc9-b3c0-484300bd936c","email":"asktest-7m4w2w0@example.com","firstName":null,"lastName":null,"profileImageUrl":null,"phoneNumber":null,"isAdmin":false,"isInstitutional":false,"passwordHash":"$2b$12$N8k.GLP.HDM10J6rWORWduatBBWXyn1gPnVHlRuoLwOfgew10Eqhi","createdAt":"2026-05-04T19:22:25.048Z","updatedAt":"2026-05-04T19:22:25.048Z"}
+7:22:26 PM [express] POST /api/auth/touch 200 in 14ms :: {"ok":true}
+[achievements] userId=88291639-0584-4dc9-b3c0-484300bd936c currentTitle=Seeker stage=1 titlePct=0
+7:22:26 PM [express] POST /api/auth/touch 200 in 19ms :: {"ok":true}
+7:22:26 PM [express] POST /api/auth/touch 200 in 19ms :: {"ok":true}
+7:22:26 PM [express] GET /api/achievements 200 in 34ms :: {"currentTitle":"Seeker","currentStage":1,"titlePct":0,"chaptersInCycle":0,"badges":[]}
+7:22:26 PM [express] POST /api/auth/touch 200 in 15ms :: {"ok":true}
+7:22:26 PM [express] GET /api/ws/token 200 in 20ms :: {"token":"b0fd2903-65b4-4ffb-a734-dfc46105a4b9"}
+7:22:26 PM [express] GET /api/progress/journey 200 in 38ms :: {"id":554,"userId":"88291639-0584-4dc9-b3c0-484300bd936c","journeyDaysCompleted":0,"lastJourneyDayCompletedAt":null,"bibleCompletions":0,"currentRunNumber":1,"currentStreak":0,"longestStreak":0,"journeyScore":0,"lastPostListenModalShownAt":null,"currentTitle":"Seeker","currentStage":1,"badges":[],"cycleStartBook":"Genesis","cycleWrapped":false,"createdAt":"2026-05-04T19:22:26.893Z","booksCompletedCurrentCycle":0,"encouragementsSent":0,"acceptedFriendsCount":0,"encouragementsReceived":0,"totalScriptureTime":0}
+7:22:26 PM [express] POST /api/auth/touch 200 in 36ms :: {"ok":true}
+7:22:26 PM [express] GET /api/scripture-questions 200 in 26ms :: [{"id":345,"userId":"88291639-0584-4dc9-b3c0-484300bd936c","scriptureReference":"","bookName":"","chapter":0,"verseText":null,"questionText":"What does it mean to walk by faith?","status":"seeking","answerText":null,"answerVerseReference":null,"answerVerseText":null,"receivedAt":null,"createdAt":"2026-05-04T19:22:25.086Z","answeredAt":null}]
+7:22:26 PM [express] GET /api/verse-collections 200 in 26ms :: [{"id":683,"userId":"88291639-0584-4dc9-b3c0-484300bd936c","name":"Questions for the Holy Spirit","createdAt":"2026-05-04T19:22:26.928Z","verseCount":0},{"id":684,"userId":"88291639-0584-4dc9-b3c0-484300bd936c","name":"HIS MESSAGE TO ME","createdAt":"2026-05-04T19:22:26.931Z","verseCount":0}]
+7:22:26 PM [express] POST /api/auth/touch 200 in 32ms :: {"ok":true}
+[WS] User 88291639-0584-4dc9-b3c0-484300bd936c connected (1 tab(s))
+[WS] User 88291639-0584-4dc9-b3c0-484300bd936c disconnected

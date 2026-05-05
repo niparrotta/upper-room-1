@@ -1,0 +1,8 @@
+Revamp Romans 12:2 hero section
+
+- New headline: "Hear Biblical Affirmations / in Your Own Voice" (white + gold)
+- New subheadline: "God's truth spoken as if you are saying it. / Renew your mind in just 10 minutes a day."
+- Added 15-bar golden audio waveform animation (CSS keyframes, very subtle) behind headline
+- Bigger App Store button: px-10 py-5 text-lg with stronger gold glow shadow
+- Book icon slightly larger (w-28 h-28) with stronger glow
+- All changes scoped to hero section of Romans122Landing.tsx only
